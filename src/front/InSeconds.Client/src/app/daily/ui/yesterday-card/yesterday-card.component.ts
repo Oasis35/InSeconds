@@ -27,7 +27,9 @@ const MIN_HEIGHT = 3;
             <a [routerLink]="['/history/daily', day().date]" class="-my-2 flex min-h-11 min-w-11 shrink-0 items-center justify-end gap-1.5 text-[15px] font-bold touch-manipulation text-(--text-light)"
                [attr.aria-label]="'daily.yesterday.see' | translate" data-testid="home-yesterday-see">{{ 'common.see' | translate }} <span aria-hidden="true">›</span></a>
           </div>
-          <p class="text-sm leading-snug text-(--text-muted)" data-testid="home-yesterday-hardest">{{ 'daily.yesterday.hardest' | translate: { artist: day().hardest.artist, percent: day().hardest.foundPercent } }}</p>
+          @if (day().hardest; as hardest) {
+            <p class="text-sm leading-snug text-(--text-muted)" data-testid="home-yesterday-hardest">{{ 'daily.yesterday.hardest' | translate: { artist: hardest.artist, percent: hardest.foundPercent } }}</p>
+          }
         </div>
       </div>
       <ol class="flex items-end gap-2">

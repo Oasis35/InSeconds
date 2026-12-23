@@ -5,13 +5,12 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { WeekReview, barRatio } from '../../domain/week-review';
-import { pluralKey } from '../../domain/streak';
 
 /**
  * Le bilan de la semaine passée du joueur, sept barres (lundi au dimanche) et ses chiffres :
- * - `compact` (accueil du lundi, sans cadre, titre au « // ») : « La semaine dernière », la moyenne en grand, « 4 jours sur 7 · mardi : 3 120 », un lien « Voir le détail »
+ * - `compact` (accueil du lundi, sans cadre, petite tuile « joués 4/7 ») : « La semaine dernière », la moyenne en grand, « meilleur jour (mardi) : 3 120 », un lien « Voir le détail »
  *   vers l'historique et une croix pour la fermer ;
- * - `full` (historique) : « Ta semaine » avec ses dates, jours joués, moyenne, meilleur jour, et le meilleur morceau (celui qui a rapporté le
+ * - `full` (historique) : « Ta semaine » avec ses dates, moyenne, meilleur jour, et le meilleur morceau (celui qui a rapporté le
  *   plus de points).
  * Orange = le joueur : le meilleur jour est plein, les autres plus sombres, un jour sans partie un simple trait.
  */
@@ -50,19 +49,14 @@ import { pluralKey } from '../../domain/streak';
         </div>
         <div class="flex items-center justify-between gap-3 pt-3 text-sm" style="border-top:1px solid var(--border-medium)">
           <p class="min-w-0 text-(--text-muted)">
-            <b style="color:var(--text-hi)" data-testid="week-review-days">{{ ('daily.weekReview.daysOfSeven.' + plural()) | translate: { n: review().playedCount } }}</b>
             @if (bestDayName(); as name) {
-              <span> · {{ name }} : <b class="tabular-nums text-(--color-accent-3)">{{ review().bestScore | appPoints }}</b></span>
+              {{ 'daily.weekReview.bestDayLabel' | translate: { day: name } }} : <b class="tabular-nums whitespace-nowrap text-(--color-accent-3)">{{ review().bestScore | appPoints }}</b>
             }
           </p>
           <a routerLink="/history/daily" class="shrink-0 min-h-11 inline-flex items-center underline underline-offset-4 touch-manipulation text-(--text-light)" data-testid="week-review-link">{{ 'daily.weekReview.seeDetail' | translate }} <span aria-hidden="true">&nbsp;›</span></a>
         </div>
       } @else {
-        <div class="grid grid-cols-3 gap-2">
-          <p class="flex flex-col gap-0.5">
-            <b class="text-[26px] leading-none tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)">{{ review().playedCount }}<span class="font-normal text-(--text-muted)"> / 7</span></b>
-            <span class="text-[13px] text-(--text-muted)">{{ 'daily.weekReview.daysPlayed' | translate }}</span>
-          </p>
+        <div class="grid grid-cols-2 gap-2">
           <p class="flex flex-col gap-0.5">
             <b class="text-[26px] leading-none tabular-nums" style="font-family:var(--font-score);color:var(--color-accent-3)" data-testid="week-review-average">{{ review().averageScore | appPoints }}</b>
             <span class="text-[13px] text-(--text-muted)">{{ 'daily.weekReview.averageShort' | translate }}</span>
@@ -109,8 +103,6 @@ export class WeekReviewCardComponent {
   /** `true` : la carte compacte de l'accueil (avec croix et lien) ; sinon la carte complète de l'historique. */
   readonly compact = input(false);
   readonly closed = output<void>();
-
-  protected readonly plural = computed(() => pluralKey(this.review().playedCount));
 
   private format(day: string, options: Intl.DateTimeFormatOptions): string {
     return new Intl.DateTimeFormat(this.lang() === 'fr' ? 'fr-FR' : 'en-GB', { ...options, timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));

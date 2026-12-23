@@ -267,8 +267,6 @@
         "daily": "Défis du jour"
       },
       "average": "Moyenne",
-      "today": "Aujourd'hui",
-      "yesterday": "Hier",
       "previousMonth": "Mois précédent",
       "nextMonth": "Mois suivant",
       "loading": "Chargement…"
@@ -2014,7 +2012,6 @@
     },
     "profile": {
       "title": "Ton profil d'oreille",
-      "seeAll": "Tout voir",
       "averageEightWeeks": "Ta moyenne, 8 semaines",
       "average": "Ta moyenne par défi",
       "trend": "{{ value }} % en 4 semaines",
@@ -2123,11 +2120,6 @@
       "close": "Fermer",
       "average": "de moyenne",
       "averageShort": "moyenne",
-      "daysOfSeven": {
-        "one": "{{ n }} jour sur 7",
-        "other": "{{ n }} jours sur 7"
-      },
-      "daysPlayed": "jours joués",
       "bestDay": "{{ day }} : {{ score }}",
       "bestDayLabel": "meilleur jour ({{ day }})",
       "bestTrack": "Meilleur morceau :",
@@ -2304,8 +2296,7 @@
       "emptyBody": "Ajoute ta première playlist et défie tes amis",
       "all": "Voir toutes les playlists ({{count}})",
       "toPlay": "à jouer",
-      "lastPlayed": "Dernière jouée : {{ title }}",
-      "lastAdded": "Dernière ajoutée : {{ title }}"
+      "latest": "Dernière en date : {{ title }}"
     },
     "create": {
       "title": "Ta playlist en défi",
@@ -2793,8 +2784,8 @@
       "memberWaiting": "{{ name }} n'a pas encore joué",
       "mePlayed": "Tu as joué",
       "meWaiting": "Tu n'as pas encore joué",
+      "inviteFailed": "Échec",
       "tilePlayed": "joué",
-      "tileGroups": "groupes",
       "moreMembers": "et {{ count }} autres membres"
     },
     "invite": {

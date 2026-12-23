@@ -85,7 +85,7 @@ test.describe('Groupes entre amis', () => {
     await friend.page.getByTestId('ranking-period-today').click();
     await expect(friend.page).toHaveURL(/period=today/);
     await expect(friend.page.getByTestId('today-locked')).toBeVisible();
-    await expect(friend.page.getByTestId('today-count')).toHaveText('1 sur 3 a joué');
+    await expect(friend.page.getByTestId('ranking-tile')).toHaveAccessibleName('1 sur 3 a joué');
     await expect(friend.page.getByTestId('score-value')).toHaveCount(0);
     await expect(friend.page.getByTestId('ranking-play')).toHaveAttribute('href', '/daily');
 

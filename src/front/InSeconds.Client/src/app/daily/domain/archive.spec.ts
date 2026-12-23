@@ -54,7 +54,8 @@ describe('yesterdayOf', () => {
     const day = yesterdayOf(ARCHIVE_DAY({ tracks: [ARCHIVE_TRACK(1, { notFoundPercent: 19 }), ARCHIVE_TRACK(2, { notFoundPercent: 82 }), ARCHIVE_TRACK(3, { notFoundPercent: 82 })] }));
 
     expect(day?.tracks.map(track => track.foundPercent)).toEqual([81, 18, 18]);
-    expect(day?.hardest.position).toBe(2);
+    expect(day?.hardest?.position).toBe(2);
+    expect(yesterdayOf(ARCHIVE_DAY({ tracks: [ARCHIVE_TRACK(1, { notFoundPercent: 0 })] }))?.hardest).toBeNull();
   });
 
   it('rien sous le seuil de joueurs, ni sans aucun pourcentage', () => {

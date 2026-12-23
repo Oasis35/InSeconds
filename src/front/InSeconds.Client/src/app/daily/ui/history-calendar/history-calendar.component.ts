@@ -4,7 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
 import { formatScore, utcDayOf } from '../../../ui/format/day-label';
 import { MonthNavComponent } from '../../../ui/history/month-nav.component';
-import { CalendarCell, DailyHistory, calendarWeeks, dayLink } from '../../domain/history';
+import { CalendarCell, DailyHistory, bestDayOf, calendarWeeks, dayLink } from '../../domain/history';
 import { StatRingComponent } from '../stat-ring/stat-ring.component';
 
 const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
@@ -25,7 +25,7 @@ const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
     <section class="flex flex-col gap-3" data-testid="history-calendar">
       <app-month-nav [month]="history().month" [previous]="history().previousMonth" [next]="history().nextMonth" [lang]="lang()"
         [note]="bestDay() ? ('daily.history.month.bestDay' | translate: { day: bestDay() }) : ('daily.history.month.none' | translate)">
-        <app-block-tile [top]="'daily.history.month.tile' | translate" [value]="history().monthPlayedCount + '/' + history().monthPublishedCount" />
+        <app-block-tile [top]="'daily.history.month.tile' | translate" [value]="played()" />
       </app-month-nav>
 
       <div class="grid grid-cols-7 gap-1 text-center text-xs text-(--text-faint)" aria-hidden="true">
@@ -108,12 +108,16 @@ export class HistoryCalendarComponent {
   /** Le maximum d'un défi du mois (le plus haut, si les réglages ont changé en cours de mois) ; 0 sans défi. */
   protected readonly maxScore = computed(() => Math.max(0, ...this.history().days.map(d => d.maxPossibleScore)));
 
-  /** Le quantième de son meilleur score du mois (« 11 », « 1er »), le premier en cas d'égalité ; vide sans partie finie. */
+  /** Le quantième de son meilleur score du mois (« 11 », « 1er »), vide sans partie finie. */
   protected readonly bestDay = computed(() => {
-    const scored = this.history().days.filter(day => (day.score ?? 0) > 0);
-    if (scored.length === 0) return '';
-    const best = scored.reduce((top, day) => ((day.score ?? 0) > (top.score ?? 0) ? day : top));
-    return bestDayText(best.date, this.lang());
+    const best = bestDayOf(this.history().days);
+    return best === null ? '' : bestDayText(best, this.lang());
+  });
+
+  /** « 19/23 » ; le 1er du mois, avant sa partie, aucun jour ne compte encore : « 0 ». */
+  protected readonly played = computed(() => {
+    const { monthPlayedCount, monthPublishedCount } = this.history();
+    return monthPublishedCount > 0 ? `${monthPlayedCount}/${monthPublishedCount}` : String(monthPlayedCount);
   });
 
   protected readonly playedRatio = computed(() => {

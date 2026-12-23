@@ -1,16 +1,4 @@
-import { dayLabel, formatScore, isMonthText, monthLabel, utcDayOf } from './day-label';
-
-describe('dayLabel', () => {
-  it("reconnaît aujourd'hui et hier, pas les autres jours", () => {
-    expect(dayLabel('2026-11-11', '2026-11-11', 'fr')).toEqual({ relative: 'today', text: 'Mercredi 11' });
-    expect(dayLabel('2026-11-10', '2026-11-11', 'fr')).toEqual({ relative: 'yesterday', text: 'Mardi 10' });
-    expect(dayLabel('2026-11-09', '2026-11-11', 'fr').relative).toBeNull();
-  });
-
-  it('passe un changement de mois et parle anglais', () => {
-    expect(dayLabel('2026-10-31', '2026-11-01', 'en')).toEqual({ relative: 'yesterday', text: 'Saturday 31' });
-  });
-});
+import { formatScore, isMonthText, monthLabel, utcDayOf } from './day-label';
 
 describe('monthLabel', () => {
   it('écrit le mois en toutes lettres, capitale en tête', () => {

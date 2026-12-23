@@ -21,7 +21,7 @@ import { GroupsStore } from '../../data-access/groups.store';
 import { PendingInvite } from '../../data-access/pending-invite';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { Group } from '../../domain/group';
-import { GroupView, groupViewOf, playLinkOf, todayRows, weekRows } from '../../domain/group-scores';
+import { GroupView, crewOf, groupViewOf, playLinkOf, todayRows, weekRows } from '../../domain/group-scores';
 import { LeaveOwnerData, LeaveOwnerSheet } from './leave-owner.sheet';
 import { ManageGroupChoice, ManageGroupData, ManageGroupSheet } from './manage-group.sheet';
 import { RenameGroupData, RenameGroupSheet } from './rename-group.sheet';
@@ -94,7 +94,7 @@ export class RankingPage {
   /** Qui a joué aujourd'hui dans le groupe regardé, pour la tuile et sa phrase ; `null` tant que ses scores ne sont pas lus. */
   protected readonly crew = computed(() => {
     const today = this.modes()?.[0]?.today;
-    return today ? { played: today.filter(entry => entry.played).length, total: today.length, phrase: playedPhrase(today) } : null;
+    return today ? { ...crewOf(today), phrase: playedPhrase(today) } : null;
   });
   protected readonly playedCountKey = playedCountKey;
   /** Les noms des groupes servent de titre : le titre de la page reste pour les lecteurs d'écran. */

@@ -16,7 +16,7 @@ import { YesterdayCardComponent } from '../../ui/yesterday-card/yesterday-card.c
   imports: [YesterdayCardComponent],
   providers: [provideDailyApi()],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block' },
+  host: { class: 'block', '(document:visibilitychange)': 'refresh()' },
   template: `
     @if (day(); as day) {
       <app-yesterday-card class="mt-(--space-block)" [day]="day" [lang]="language.current()" />
@@ -28,16 +28,24 @@ export class YesterdayEntryComponent {
   private readonly api = inject(DailyApi);
   protected readonly day = signal<Yesterday | null>(null);
 
+  /** Le jour lu : une app restée ouverte après minuit UTC relit la nouvelle veille au retour sur l'onglet. */
+  private asked = '';
+
   constructor() {
-    if (isPlatformBrowser(inject(PLATFORM_ID))) void this.load();
+    if (isPlatformBrowser(inject(PLATFORM_ID))) void this.refresh();
   }
 
-  private async load(): Promise<void> {
+  protected async refresh(): Promise<void> {
+    const date = yesterdayUtc(new Date());
+    if (date === this.asked) return;
+    this.asked = date;
+    let day: Yesterday | null = null;
     try {
-      const day = await this.api.archiveDay(yesterdayUtc(new Date()));
-      this.day.set(day ? yesterdayOf(day) : null);
+      const archive = await this.api.archiveDay(date);
+      day = archive ? yesterdayOf(archive) : null;
     } catch {
       // Un plus, jamais une panne de l'accueil.
     }
+    if (date === this.asked) this.day.set(day);
   }
 }

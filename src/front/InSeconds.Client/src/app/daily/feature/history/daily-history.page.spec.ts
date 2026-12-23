@@ -40,6 +40,19 @@ describe('DailyHistoryPage', () => {
     expect(el.querySelector('[data-testid="history-replay"] app-block-tile')?.textContent).toContain(String((fake.replayPages[''] as ReplayPage).allCount));
   });
 
+  it('« À réécouter » sans aucun raté, ou illisible : le titre seul, sans petite tuile', async () => {
+    const empty = new FakeDailyApi();
+    empty.replayPages = {};
+    expect((await render('/history/daily', empty)).el.querySelector('[data-testid="history-replay"] app-block-tile')).toBeNull();
+    TestBed.resetTestingModule();
+
+    const down = new FakeDailyApi();
+    down.replayPages = { '': new Error('panne') };
+    const { el } = await render('/history/daily', down);
+    expect(el.querySelector('[data-testid="history-replay"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="history-replay"] app-block-tile')).toBeNull();
+  });
+
   it('lit le mois de l’adresse', async () => {
     const { fake } = await render('/history/daily?mois=2026-09');
 

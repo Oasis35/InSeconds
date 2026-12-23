@@ -12,7 +12,7 @@ import { monthLabel } from '../format/day-label';
     <div class="flex items-center gap-1">
       <ng-content />
       <div class="ml-2.5 min-w-0 flex-1">
-        <h2 class="truncate text-lg min-[375px]:text-xl font-extrabold leading-tight text-(--text-hi)" style="font-family:var(--font-display)" data-testid="month-label">{{ label() }}</h2>
+        <h2 class="text-lg min-[375px]:text-xl font-extrabold leading-tight text-(--text-hi)" style="font-family:var(--font-display)" data-testid="month-label">{{ label() }}</h2>
         @if (note()) {
           <p class="mt-0.5 text-sm leading-snug text-(--text-muted)" data-testid="month-note">{{ note() }}</p>
         }

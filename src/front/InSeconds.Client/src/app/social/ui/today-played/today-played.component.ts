@@ -1,25 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { playedCountKey } from '../../domain/friends-card';
 import { TranslatePipe } from '@ngx-translate/core';
 import { avatarOf, initialOf } from '../../domain/group';
 import { TodayScoreEntry } from '../../domain/group-scores';
 
 /**
- * « Aujourd'hui » tant que le joueur n'a pas fini son défi : aucun score, seulement qui a joué (« 2 sur 5 ont joué ») et, par membre, « a joué » ou
- * « pas encore ». Ceux qui ont joué d'abord. Le bouton qui mène au défi est posé par la page, sauf après un abandon sans réponse.
+ * « Aujourd'hui » tant que le joueur n'a pas fini son défi : aucun score, seulement, par membre, « a joué » ou
+ * « pas encore ». Ceux qui ont joué d'abord ; leur nombre est dans la petite tuile de la page. Le bouton qui mène au défi est posé par la page, sauf après un abandon sans réponse.
  */
 @Component({
   selector: 'app-today-played',
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="p-4 flex flex-col gap-3" data-testid="today-locked"
-             style="background:var(--bg-surface);border:1px solid var(--border-medium);border-radius:var(--radius-card)">
+    <section class="flex flex-col gap-3" data-testid="today-locked">
       <p class="text-sm leading-relaxed text-(--text-light)" data-testid="today-locked-reason">
         {{ (abandoned() ? 'social.scores.lockedAbandoned' : 'social.scores.locked') | translate }}
-      </p>
-      <p class="text-base font-bold text-(--text-hi)" data-testid="today-count">
-        {{ countKey() | translate: { played: played(), members: members().length } }}
       </p>
       <ul class="flex flex-col">
         @for (member of members(); track $index) {
@@ -49,8 +44,4 @@ export class TodayPlayedComponent {
     [...this.entries()]
       .sort((a, b) => Number(b.played) - Number(a.played))
       .map(entry => ({ pseudo: entry.pseudo, isMe: entry.isMe, played: entry.played, initial: initialOf(entry.pseudo), avatar: avatarOf(entry.pseudo) })));
-
-  protected readonly played = computed(() => this.entries().filter(entry => entry.played).length);
-  /** « Personne n'a encore joué », « 1 sur 5 a joué », « 2 sur 5 ont joué ». */
-  protected readonly countKey = computed(() => playedCountKey(this.played()));
 }

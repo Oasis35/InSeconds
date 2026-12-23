@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -16,9 +16,9 @@ import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-bac
 import { isMonthText, utcDayOf } from '../../../ui/format/day-label';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { HomeLegalLineComponent } from '../../../ui/legal-line/home-legal-line.component';
-import { DailyApi } from '../../data-access/daily.api';
 import { DailyHistoryStore } from '../../data-access/daily-history.store';
 import { EarProfileStore } from '../../data-access/ear-profile.store';
+import { ReplayStore } from '../../data-access/replay.store';
 import { WeekReviewStore } from '../../data-access/week-review.store';
 import { formatGameDate, gameDayTile } from '../../domain/archive';
 import { EarProfileCardComponent } from '../../ui/ear-profile-card/ear-profile-card.component';
@@ -36,15 +36,15 @@ import { DAILY_CHALLENGE_ID } from '../provide-daily-status';
     HomeLegalLineComponent, TranslatePipe, RouterLink, PointsPipe, DecorBackgroundComponent, BrandComponent, InstagramLinkComponent, AccountLinkComponent,
     HistoryCalendarComponent, EarProfileCardComponent, StatusScreenComponent, WeekReviewCardComponent, HistoryEntriesComponent, BlockTileComponent,
   ],
-  providers: [DailyHistoryStore, EarProfileStore, WeekReviewStore],
+  providers: [DailyHistoryStore, EarProfileStore, WeekReviewStore, ReplayStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './daily-history.page.html',
 })
 export class DailyHistoryPage {
-  private readonly api = inject(DailyApi);
   protected readonly store = inject(DailyHistoryStore);
   protected readonly profile = inject(EarProfileStore);
   private readonly weekStore = inject(WeekReviewStore);
+  private readonly replay = inject(ReplayStore);
   protected readonly language = inject(LanguageService);
   protected readonly chrome = inject(ShellChromeStore);
   protected readonly errorReporting = inject(ErrorReportingService);
@@ -79,8 +79,8 @@ export class DailyHistoryPage {
     return review && review.playedCount > 0 ? review : null;
   });
 
-  /** Combien de morceaux ratés l'attendent dans « À réécouter » ; `null` tant que ce n'est pas lu (ou si la lecture échoue). */
-  protected readonly missed = signal<number | null>(null);
+  /** Combien de morceaux ratés l'attendent dans « À réécouter » : « – » pendant la lecture ; `null` sans aucun raté ou en panne, la petite tuile s'efface. */
+  protected readonly missed = computed(() => (this.replay.status() === 'loading' ? '–' : this.replay.status() === 'ready' && this.replay.allCount() || null));
 
   constructor() {
     // Chaque changement de mois dans l'adresse relit l'historique (les flèches sont des liens).
@@ -90,7 +90,7 @@ export class DailyHistoryPage {
     });
     void this.profile.load('8w');
     void this.weekStore.load();
-    void this.api.replay('all', null).then(page => this.missed.set(page.allCount), () => undefined);
+    void this.replay.load('all');
   }
 
   protected retry(): void {

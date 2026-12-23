@@ -48,6 +48,13 @@ describe('GroupLineComponent', () => {
     await vi.waitFor(() => expect(row.scrollLeft).toBe(90));
   });
 
+  it('suit un nom qui change de largeur sans changer de groupe', async () => {
+    const { fixture, row, line } = render();
+    await fixture.whenStable();
+    row.querySelector<HTMLElement>('[data-group-name="1"]')!.style.width = '60px';
+    await vi.waitFor(() => expect(line.style.width).toBe('60px'));
+  });
+
   it('signale la fin du tour, et ne se remplit que si on le demande', async () => {
     const { fixture, line } = render();
     await fixture.whenStable();

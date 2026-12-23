@@ -18,9 +18,9 @@ import { ButtonComponent } from '../../../ui/button/button.component';
     <section class="relative flex flex-col gap-3" data-testid="guest-tile" [attr.data-kind]="kind()">
       <div class="flex items-center gap-3.5" [class.pr-9]="dismissible()">
         @if (tile(); as tile) { <app-block-tile [top]="tile.top" [value]="tile.value" data-testid="guest-tile-count" /> }
-        <h2 class="min-w-0 font-(--font-display) text-lg font-extrabold leading-tight text-(--text-hi)" [class.slash-title]="!tile()">{{ title() }}</h2>
+        <h2 class="min-w-0 font-(--font-display) text-xl font-extrabold leading-tight text-(--text-hi)" [class.slash-title]="!tile()">{{ title() }}</h2>
       </div>
-      <p class="text-[15px] leading-snug text-(--text-muted)">{{ body() }}</p>
+      <p class="text-sm leading-snug text-(--text-muted)">{{ body() }}</p>
       @if (dismissible()) {
         <button type="button" (click)="dismissed.emit()" [attr.aria-label]="'account.guestTile.dismiss' | translate" data-testid="guest-tile-dismiss"
           class="absolute -top-2.5 -right-2 w-11 h-11 flex items-center justify-center text-sm touch-manipulation text-(--text-muted)">✕</button>

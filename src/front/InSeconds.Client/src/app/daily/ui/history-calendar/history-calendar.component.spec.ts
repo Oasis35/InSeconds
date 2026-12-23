@@ -37,6 +37,10 @@ describe('HistoryCalendarComponent', () => {
     expect(el.querySelector('[data-testid="month-note"]')?.textContent).toBe('daily.history.month.bestDay');
   });
 
+  it('le 1er du mois avant sa partie : « 0 », jamais « 0/0 »', () => {
+    expect(render(HISTORY({ monthPlayedCount: 0, monthPublishedCount: 0 })).querySelector('[data-testid="block-tile-value"]')?.textContent).toBe('0');
+  });
+
   it('sans partie ce mois-ci, la phrase le dit', () => {
     expect(render(HISTORY({ days: [], monthPlayedCount: 0 })).querySelector('[data-testid="month-note"]')?.textContent).toBe('daily.history.month.none');
   });

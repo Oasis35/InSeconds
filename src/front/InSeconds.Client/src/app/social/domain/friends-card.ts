@@ -1,4 +1,4 @@
-import { GroupScores, ModeScores, TodayScoreEntry } from './group-scores';
+import { GroupScores, ModeScores, TodayScoreEntry, crewOf } from './group-scores';
 
 /** Un membre sur la carte amis avant que le joueur ait fini son défi : son nom et s'il a joué, jamais un score. */
 export interface FriendPresence {
@@ -36,8 +36,7 @@ export function todayTop(scores: ModeScores, size: number): readonly TodayScoreE
 export function groupCardView(scores: GroupScores): FriendsCardView | null {
   const daily = scores.modes[0];
   if (!daily) return null;
-  const played = daily.today.filter(entry => entry.played).length;
-  const total = daily.today.length;
+  const { played, total } = crewOf(daily.today);
   // Le joueur d'abord, puis ceux qui ont joué : la rangée se lit « moi, et qui m'attend ».
   const members = [...daily.today]
     .sort((a, b) => Number(b.isMe) - Number(a.isMe) || Number(b.played) - Number(a.played))

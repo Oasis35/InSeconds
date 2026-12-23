@@ -44,15 +44,15 @@ const PLACES = 5;
             <div class="flex items-center gap-3">
               @if (groups().length > 1) {
                 <!-- Les noms gardent leur ordre, coupés au bord ; « Voir » reste hors de la coupe, toujours atteignable. -->
-                <div class="relative -my-2 flex min-w-0 flex-1 items-center gap-4 overflow-hidden whitespace-nowrap" role="group" [attr.aria-label]="'social.home.groups' | translate" data-testid="friends-card-groups">
+                <div class="relative -my-3 -ml-1 flex min-w-0 flex-1 py-1 pl-1 items-center gap-4 overflow-hidden whitespace-nowrap" role="group" [attr.aria-label]="'social.home.groups' | translate" data-testid="friends-card-groups">
                   @for (group of groups(); track group.id) {
                     <button type="button" (click)="groupSelected.emit(group.id)" [attr.aria-pressed]="group.id === groupId()" [attr.data-testid]="'friends-card-group-' + group.id"
                       [attr.title]="group.name" class="flex min-h-11 min-w-11 max-w-[min(48vw,16rem)] shrink-0 items-center font-display font-extrabold leading-tight touch-manipulation"
-                      [class]="group.id === groupId() ? 'text-xl text-(--text-hi)' : 'text-base text-(--text-muted) opacity-70'">
+                      [class]="group.id === groupId() ? 'text-xl text-(--text-hi)' : 'text-base text-(--text-muted)'">
                       <span class="block min-w-0 truncate pb-1" [attr.data-group-name]="group.id" data-testid="friends-card-name">{{ group.name }}</span>
                     </button>
                   }
-                  <app-group-line [active]="groupId()" [turning]="turning()" (filled)="advance($event)" />
+                  <app-group-line [active]="groupId()" [turning]="turning()" (filled)="advance()" />
                 </div>
                 <h2 class="sr-only" data-testid="friends-card-title">{{ title() }}</h2>
               } @else {
@@ -133,18 +133,15 @@ const PLACES = 5;
           </button>
         }
       } @else {
-        <div class="flex items-center gap-3.5">
-          <app-block-tile tone="others" [top]="'social.home.tileGroups' | translate" [value]="0" />
-          <div class="min-w-0 flex-1">
-            <div class="flex items-start justify-between gap-3">
-              <h2 class="font-(--font-display) text-xl font-extrabold leading-tight text-(--text-hi)">{{ 'social.empty.title' | translate }}</h2>
-              @if (showNew()) {
-                <span class="shrink-0 inline-flex items-center h-[22px] px-2 rounded-md text-xs font-bold" data-testid="friends-card-new"
-                  style="color:var(--color-violet);border:1px solid rgb(var(--rgb-violet) / 0.6);background:rgb(var(--rgb-violet) / 0.12)">{{ 'social.announce.chip' | translate }}</span>
-              }
-            </div>
-            <p class="mt-1 text-sm leading-snug text-(--text-muted)">{{ 'social.empty.body' | translate }}</p>
+        <div>
+          <div class="flex items-start justify-between gap-3">
+            <h2 class="slash-title font-(--font-display) text-xl font-extrabold leading-tight text-(--text-hi)" style="--mk:var(--color-violet)">{{ 'social.empty.title' | translate }}</h2>
+            @if (showNew()) {
+              <span class="shrink-0 inline-flex items-center h-[22px] px-2 rounded-md text-xs font-bold" data-testid="friends-card-new"
+                style="color:var(--color-violet);border:1px solid rgb(var(--rgb-violet) / 0.6);background:rgb(var(--rgb-violet) / 0.12)">{{ 'social.announce.chip' | translate }}</span>
+            }
           </div>
+          <p class="mt-1 text-sm leading-snug text-(--text-muted)">{{ 'social.empty.body' | translate }}</p>
         </div>
         <a appButton variant="accent" [block]="true" routerLink="/ranking/new" data-testid="friends-card-create">{{ 'social.empty.create' | translate }}</a>
       }
@@ -157,7 +154,7 @@ export class FriendsHomeCardComponent {
   readonly lang = input<'fr' | 'en'>('fr');
   /** La pastille « Nouveau » (l'annonce des groupes, carte fermée) : seulement pour un compte sans groupe. */
   readonly showNew = input(false);
-  /** Les groupes du joueur : dès qu'il y en a plusieurs, une pastille chacun pour changer celui que la carte montre. */
+  /** Les groupes du joueur : dès qu'il y en a plusieurs, leurs noms pour changer celui que la carte montre. */
   readonly groups = input<readonly Group[]>([]);
   /** Où en est le partage du lien du groupe (« Lien copié », « Copie impossible » quelques secondes), rendu par l'entrée qui le fait. */
   readonly inviteState = input<'idle' | 'copied' | 'failed'>('idle');
@@ -207,11 +204,11 @@ export class FriendsHomeCardComponent {
       .map(member => ({ ...member, initial: initialOf(member.pseudo), avatar: avatarOf(member.pseudo), label: presenceLabel(member) }));
   });
   protected readonly hidden = computed(() => (this.crew()?.members.length ?? 0) - this.members().length);
-  /** « Inviter » prend la place libre au bout de la rangée ; rangée pleine ou classement : une ligne dessous. */
-  protected readonly inviteRound = computed(() => this.view().kind === 'pending' && (this.crew()?.members.length ?? 0) < PLACES);
+  /** « Inviter » prend la place libre au bout de la rangée ; rangée pleine ou classement : une ligne dessous. Dans plusieurs groupes, toujours la ligne : la carte garde sa hauteur quand les groupes défilent. */
+  protected readonly inviteRound = computed(() => this.view().kind === 'pending' && this.groups().length < 2 && (this.crew()?.members.length ?? 0) < PLACES);
   protected readonly inviteKey = computed(() => {
     if (this.inviteState() === 'copied') return 'social.invite.copied';
-    return this.inviteState() === 'failed' ? 'social.invite.failed' : 'social.home.invite';
+    return this.inviteState() === 'failed' ? 'social.home.inviteFailed' : 'social.home.invite';
   });
 
   protected readonly rows = computed(() => {
@@ -240,16 +237,10 @@ export class FriendsHomeCardComponent {
     this.stopped.emit();
   }
 
-  protected advance(event: AnimationEvent): void {
+  /** Le trait est plein. Si la lecture du groupe suivant échoue, elle est retentée à la fin du tour d'après. */
+  protected advance(): void {
     const next = this.neighbour(1);
-    if (!this.turning() || !next) return;
-    this.autoAdvanced.emit(next.id);
-    // Le trait repart : si la lecture du groupe suivant échoue, elle est retentée à la fin du tour d'après.
-    const bar = event.target as HTMLElement;
-    bar.style.animation = 'none';
-    // Lire la géométrie oblige le navigateur à prendre en compte l'arrêt avant la relance.
-    bar.getBoundingClientRect();
-    bar.style.animation = '';
+    if (this.turning() && next) this.autoAdvanced.emit(next.id);
   }
 
   protected press(event: PointerEvent): void {

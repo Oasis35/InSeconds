@@ -30,7 +30,7 @@ const PEEK = 28;
   `,
   template: `
     @for (id of [active()]; track id) {
-      <span class="block h-full bg-(--color-violet)" [class.turn-fill]="turning()" data-testid="group-line-fill" (animationend)="filled.emit($event)"></span>
+      <span class="block h-full bg-(--color-violet)" [class.turn-fill]="turning()" data-testid="group-line-fill" (animationend)="turn($event)"></span>
     }
   `,
 })
@@ -38,7 +38,7 @@ export class GroupLineComponent {
   /** L'id du groupe regardé. */
   readonly active = input.required<number | null>();
   readonly turning = input(false);
-  readonly filled = output<AnimationEvent>();
+  readonly filled = output<void>();
 
   protected readonly place = signal({ x: 0, y: 0, width: 0 });
   /** Posé une première fois : à partir de là seulement, il glisse. */
@@ -59,6 +59,16 @@ export class GroupLineComponent {
     });
   }
 
+  /** Le tour est fini : le dire, et repartir (le groupe peut ne pas changer, si sa lecture échoue). */
+  protected turn(event: AnimationEvent): void {
+    const fill = event.target as HTMLElement;
+    fill.style.animation = 'none';
+    // Lire la géométrie oblige le navigateur à prendre en compte l'arrêt avant la relance.
+    fill.getBoundingClientRect();
+    fill.style.animation = '';
+    this.filled.emit();
+  }
+
   private follow(id: number | null): void {
     const row = this.host.nativeElement.parentElement;
     const name = row?.querySelector<HTMLElement>(`[data-group-name="${id}"]`);
@@ -68,7 +78,7 @@ export class GroupLineComponent {
     const x = Math.round(box.left - frame.left + row.scrollLeft);
     this.place.set({ x, y: Math.round(box.bottom - frame.top) - 2, width: Math.round(box.width) });
     if (x < row.scrollLeft || x + box.width > row.scrollLeft + row.clientWidth) {
-      row.scrollTo({ left: Math.max(0, x - PEEK), behavior: this.settled() ? 'smooth' : 'instant' });
+      row.scrollTo({ left: x - Math.min(PEEK, Math.max(0, row.clientWidth - box.width)), behavior: this.settled() ? 'smooth' : 'instant' });
     }
     if (box.width > 0) requestAnimationFrame(() => this.settled.set(true));
   }

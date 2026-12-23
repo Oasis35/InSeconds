@@ -16,7 +16,7 @@
         <a routerLink="/daily" class="flex items-center gap-3.5 touch-manipulation" data-testid="history-today">
           <app-block-tile [top]="today.tile.weekday" [value]="today.tile.day" [label]="today.label" />
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="text-xl font-extrabold leading-tight text-(--text-hi)" style="font-family:var(--font-display)">{{ 'daily.welcome.title' | translate }}</span>
+            <span class="text-lg min-[400px]:text-xl font-extrabold leading-tight text-(--text-hi)" style="font-family:var(--font-display)">{{ 'daily.welcome.title' | translate }}</span>
             <span class="text-sm text-(--text-muted)">
               @if (today.verdict; as word) {
                 <b class="text-(--text-hi)">{{ 'gameplay.result.verdict.' + word | translate }}</b>
@@ -27,14 +27,14 @@
             </span>
           </span>
           @if (today.score !== null) {
-            <span class="shrink-0 text-[34px] font-extrabold leading-none tabular-nums text-(--text-hi)" style="font-family:var(--font-score)">{{ today.score | appPoints }}</span>
+            <span class="shrink-0 text-[28px] min-[375px]:text-[34px] font-extrabold leading-none tabular-nums text-(--text-hi)" style="font-family:var(--font-score)">{{ today.score | appPoints }}</span>
           }
         </a>
       } @else {
         <a routerLink="/daily" class="flex items-center gap-3.5 min-h-14 touch-manipulation" data-testid="history-today">
           <app-block-tile [top]="today.tile.weekday" [value]="today.tile.day" [label]="today.label" />
           <span class="flex-1 min-w-0 flex flex-col gap-0.5">
-            <span class="text-xl font-extrabold leading-tight text-(--text-hi)" style="font-family:var(--font-display)">{{ 'daily.welcome.title' | translate }}</span>
+            <span class="text-lg min-[400px]:text-xl font-extrabold leading-tight text-(--text-hi)" style="font-family:var(--font-display)">{{ 'daily.welcome.title' | translate }}</span>
             <span class="text-sm text-(--text-muted)">{{ 'daily.history.todayToPlay' | translate }}</span>
           </span>
           <!-- Le rendu du bouton plein (appButton primary) : un <button> ne peut pas vivre dans un lien. -->
@@ -70,9 +70,11 @@
     <app-history-entries />
 
     <a routerLink="/history/daily/a-reecouter" class="flex items-center gap-3.5 min-h-16 touch-manipulation" data-testid="history-replay">
-      <app-block-tile tone="listen" [top]="'daily.replay.tile' | translate" [value]="missed() ?? '–'" />
+      @if (missed(); as missed) {
+        <app-block-tile tone="listen" [top]="'daily.replay.tile' | translate" [value]="missed" [label]="missed === '–' ? '' : (missed + ' ' + ('daily.replay.tile' | translate))" />
+      }
       <span class="flex-1 min-w-0 flex flex-col gap-0.5">
-        <span class="text-xl font-extrabold leading-tight text-(--text-hi)" style="font-family:var(--font-display)">{{ 'daily.replay.title' | translate }}</span>
+        <span class="text-xl font-extrabold leading-tight text-(--text-hi)" [class.slash-title]="!missed()" style="font-family:var(--font-display);--mk:var(--color-accent-2)">{{ 'daily.replay.title' | translate }}</span>
         <span class="text-sm text-(--text-muted)">{{ 'daily.replay.entry' | translate }}</span>
       </span>
       <span aria-hidden="true" class="w-14 h-14 shrink-0 rounded-full flex items-center justify-center text-lg border-2 border-(--color-accent-2) text-(--color-accent-2)">▶</span>

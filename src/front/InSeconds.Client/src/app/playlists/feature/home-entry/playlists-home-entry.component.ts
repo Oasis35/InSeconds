@@ -31,7 +31,7 @@ const ADD_PLACES: Readonly<Record<number, { circle: string; line: string }>> = {
 
 /**
  * La tuile « Blind test maison » de l'accueil (entrée `HOME_MODE_ENTRIES`, après la carte amis, ou avant le pitch « Créer un groupe » d'un compte sans groupe une fois le défi fait). Sans cadre. Sans playlist : cinq ronds « + »
- * (le premier nommé « Ajouter ») qui ouvrent le champ dans un panneau bas (`AddPlaylistSheetComponent`), où l'on trouve aussi la composition à la main. Avec : « Tes playlists », une bande de pochettes rondes (un toucher = ▶) finie par un rond « Ajouter » (le même panneau) quand il s'y voit sans défiler (sinon « Ajouter » est sur la ligne du bas), et « Toutes les playlists ». Elle ne prend jamais la tête de l'accueil : le défi, puis son
+ * (le premier nommé « Ajouter ») qui ouvrent le champ dans un panneau bas (`AddPlaylistSheetComponent`), où l'on trouve aussi la composition à la main. Avec : « Tes playlists », une bande de pochettes rondes (un toucher = ▶) finie par un rond « Ajouter » (le même panneau) quand il s'y voit sans défiler (sinon « Ajouter » est sur la ligne du bas), et « Voir tout » au bout du titre. La petite tuile compte les playlists à jouer. Elle ne prend jamais la tête de l'accueil : le défi, puis son
  * résultat, gardent le seul focus. Sa place est gardée pendant la lecture de « Tes playlists ». Au lancement, elle ne s'affiche qu'aux testeurs. Elle embarque son propre client d'API (la tuile est chargée à la demande).
  */
 @Component({
@@ -47,10 +47,10 @@ const ADD_PLACES: Readonly<Record<number, { circle: string; line: string }>> = {
     } @else if (visible()) {
       <section class="@container mt-(--space-block)" data-testid="playlists-tile">
         <div class="flex items-center gap-3.5">
-          <app-block-tile [top]="'playlists.tile.toPlay' | translate" [value]="all().length" data-testid="playlists-tile-count" />
+          @if (playable(); as count) { <app-block-tile [top]="'playlists.tile.toPlay' | translate" [value]="count" data-testid="playlists-tile-count" /> }
           <div class="min-w-0 flex-1">
             <div class="flex items-center justify-between gap-3">
-              <h2 class="min-w-0 font-(--font-display) text-lg min-[360px]:text-xl font-extrabold leading-tight text-(--text-hi)">{{ (recent().length === 0 ? 'playlists.tile.title' : 'playlists.tile.titleMine') | translate }}</h2>
+              <h2 class="min-w-0 font-(--font-display) text-lg min-[360px]:text-xl font-extrabold leading-tight text-(--text-hi)" [class.slash-title]="playable() === 0">{{ (recent().length === 0 ? 'playlists.tile.title' : 'playlists.tile.titleMine') | translate }}</h2>
               @if (recent().length > 0) {
                 <!-- La zone de toucher (44 px) dépasse de la ligne : le titre et sa phrase restent serrés contre la tuile. -->
                 <a routerLink="/playlists/new" class="-my-2 flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap text-[15px] font-bold text-(--text-light) touch-manipulation" data-testid="playlists-tile-all"
@@ -120,11 +120,13 @@ export class PlaylistsHomeEntryComponent {
   /** Les playlists déjà collées, la plus récemment active d'abord (vide tant que la lecture n'a pas répondu, ou si elle échoue : le champ suffit). */
   protected readonly all = signal<readonly MyPlaylist[]>([]);
   protected readonly recent = computed(() => this.all().slice(0, HOME_RECENT_COUNT));
-  /** La phrase sous le titre : la dernière playlist jouée (ou la dernière ajoutée, pas encore jouée) ; sans playlist, l'invitation à en ajouter une. */
+  /** Le chiffre de la petite tuile : ses playlists, sans celles que la source ne retrouve plus. */
+  protected readonly playable = computed(() => this.all().filter(playlist => !playlist.gone).length);
+  /** La phrase sous le titre : la playlist la plus récemment active (jouée ou ajoutée, le serveur ne dit pas lequel) ; sans playlist, l'invitation à en ajouter une. */
   protected readonly line = computed(() => {
     const latest = this.recent()[0];
     if (!latest) return { key: 'playlists.tile.emptyBody', params: {} };
-    return { key: latest.seenTracks ? 'playlists.tile.lastPlayed' : 'playlists.tile.lastAdded', params: { title: latest.title } };
+    return { key: 'playlists.tile.latest', params: { title: latest.title } };
   });
   /** Les classes du rond « Ajouter » et de sa ligne (`null` : trop de pochettes, la ligne seule). */
   protected readonly addPlace = computed(() => ADD_PLACES[this.recent().length] ?? null);

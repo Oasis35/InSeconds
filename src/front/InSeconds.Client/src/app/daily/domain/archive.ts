@@ -126,11 +126,11 @@ export interface YesterdayTrack {
   readonly foundPercent: number;
 }
 
-/** « Hier » : ses morceaux et le plus dur (le moins trouvé, le premier en cas d'égalité). */
+/** « Hier » : ses morceaux et le plus dur, celui que marque aussi la page du jour (`mostMissedPosition`) ; aucun si personne n'en a raté. */
 export interface Yesterday {
   readonly date: string;
   readonly tracks: readonly YesterdayTrack[];
-  readonly hardest: YesterdayTrack;
+  readonly hardest: YesterdayTrack | null;
 }
 
 /** Ce que l'accueil montre d'un jour publié ; `null` sous le seuil de joueurs (le serveur ne donne alors aucun pourcentage). */
@@ -139,5 +139,6 @@ export function yesterdayOf(day: ArchiveDay): Yesterday | null {
   const tracks = day.tracks.flatMap(({ position, artist, title, notFoundPercent }) =>
     notFoundPercent === null ? [] : [{ position, artist, title, foundPercent: 100 - notFoundPercent }]);
   if (tracks.length === 0) return null;
-  return { date: day.date, tracks, hardest: tracks.reduce((low, track) => (track.foundPercent < low.foundPercent ? track : low)) };
+  const position = mostMissedPosition(day);
+  return { date: day.date, tracks, hardest: tracks.find(track => track.position === position) ?? null };
 }

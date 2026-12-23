@@ -27,6 +27,22 @@ describe('YesterdayEntryComponent', () => {
     expect(card?.textContent).toContain('Eminem');
   });
 
+  it("au retour sur l'onglet, ne relit que si le jour a changé", async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-23T10:00:00Z'));
+      const { asked } = await render(() => Promise.resolve(day(true)));
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(asked).toHaveBeenCalledTimes(1);
+
+      vi.setSystemTime(new Date('2026-12-24T07:00:00Z'));
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(asked).toHaveBeenLastCalledWith('2026-12-23');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each([
     ['sous le seuil de joueurs', () => Promise.resolve(day(false))],
     ['sans défi publié hier', () => Promise.resolve(null)],

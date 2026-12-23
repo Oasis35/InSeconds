@@ -21,10 +21,10 @@ import { StatRingComponent } from '../stat-ring/stat-ring.component';
       <span class="flex items-center gap-3.5">
         <app-block-tile [top]="'daily.profile.tile' | translate" [value]="'daily.profile.days' | translate: { count: profile().bestStreak }" />
         <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span class="text-xl font-extrabold leading-tight" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'daily.profile.title' | translate }}</span>
+          <span class="text-lg min-[400px]:text-xl font-extrabold leading-tight" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'daily.profile.title' | translate }}</span>
           <span class="text-sm text-(--text-muted)">{{ (profile().gamesPlayed === 1 ? 'daily.profile.gamesInWeeks.one' : 'daily.profile.gamesInWeeks.other') | translate: { count: profile().gamesPlayed } }}</span>
         </span>
-        <span class="shrink-0 text-[13px] text-(--text-light)">{{ 'daily.profile.seeAll' | translate }} <span aria-hidden="true">›</span></span>
+        <span class="shrink-0 text-[15px] font-bold text-(--text-light)">{{ 'common.seeAll' | translate }} <span aria-hidden="true">›</span></span>
       </span>
       <span class="flex items-end gap-3.5">
         <span class="flex flex-col gap-0.5 shrink-0">

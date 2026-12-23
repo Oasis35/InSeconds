@@ -267,8 +267,6 @@
         "daily": "Daily challenges"
       },
       "average": "Average",
-      "today": "Today",
-      "yesterday": "Yesterday",
       "previousMonth": "Previous month",
       "nextMonth": "Next month",
       "loading": "Loading…"
@@ -2014,7 +2012,6 @@
     },
     "profile": {
       "title": "Your ear profile",
-      "seeAll": "See all",
       "averageEightWeeks": "Your average, 8 weeks",
       "average": "Your average per challenge",
       "trend": "{{ value }}% over 4 weeks",
@@ -2123,11 +2120,6 @@
       "close": "Close",
       "average": "average",
       "averageShort": "average",
-      "daysOfSeven": {
-        "one": "{{ n }} day out of 7",
-        "other": "{{ n }} days out of 7"
-      },
-      "daysPlayed": "days played",
       "bestDay": "{{ day }}: {{ score }}",
       "bestDayLabel": "best day ({{ day }})",
       "bestTrack": "Best track:",
@@ -2304,8 +2296,7 @@
       "emptyBody": "Add your first playlist and challenge your friends",
       "all": "See all playlists ({{count}})",
       "toPlay": "to play",
-      "lastPlayed": "Last played: {{ title }}",
-      "lastAdded": "Last added: {{ title }}"
+      "latest": "Latest: {{ title }}"
     },
     "create": {
       "title": "Your playlist as a challenge",
@@ -2793,8 +2784,8 @@
       "memberWaiting": "{{ name }} hasn't played yet",
       "mePlayed": "You have played",
       "meWaiting": "You haven't played yet",
+      "inviteFailed": "Failed",
       "tilePlayed": "played",
-      "tileGroups": "groups",
       "moreMembers": "and {{ count }} more members"
     },
     "invite": {

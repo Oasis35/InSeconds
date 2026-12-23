@@ -9,7 +9,7 @@ import { PrepareProgressComponent } from '../../ui/prepare-progress/prepare-prog
 import { PlaylistLauncher, launchMessageKey } from '../launch/playlist-launcher';
 
 export interface AddPlaylistSheetData {
-  /** Propose aussi la composition à la main (tuile sans playlist ; avec des playlists, « Toutes les playlists » y mène). */
+  /** Propose aussi la composition à la main (tuile sans playlist ; avec des playlists, « Voir tout » y mène). */
   readonly offerCompose: boolean;
 }
 
