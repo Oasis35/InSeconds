@@ -1,5 +1,6 @@
 using InSeconds.Api.Infrastructure.Errors;
 using InSeconds.Api.Infrastructure.Time;
+using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Daily.Domain;
 using InSeconds.Api.Modules.Players.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -23,6 +24,9 @@ public interface IDailyProfileQueries
     /// </summary>
     Task<AnswerTally> GetAnswerTallyAsync(Guid? playerId, DateOnly since, CancellationToken ct);
 
+    /// <summary>Ses réponses à partir de <paramref name="since"/>, par morceau, dans les parties qu'on ne peut plus jouer.</summary>
+    Task<IReadOnlyList<TrackTally>> ListTrackTalliesAsync(Guid playerId, DateOnly since, CancellationToken ct);
+
     /// <summary>Le jour de sa première partie terminée ; vide s'il n'en a pas.</summary>
     Task<DateOnly?> GetFirstGameDateAsync(Guid playerId, CancellationToken ct);
 
@@ -41,6 +45,11 @@ public sealed record EarProfilePointResponse(DateOnly Start, int? Average, int? 
 /// <param name="PlayersPercent">La même part pour tous les joueurs ; vide sous 100 réponses.</param>
 public sealed record EarProfileStepResponse(decimal Seconds, int Percent, int? PlayersPercent);
 
+/// <summary>Un pays de « D'où viennent les artistes ».</summary>
+/// <param name="Country">Code ISO 3166-1 à deux lettres : le front l'écrit dans la langue du joueur.</param>
+/// <param name="Percent">La part de ses réponses sur ce pays où il a trouvé l'artiste.</param>
+public sealed record EarProfileCountryResponse(string Country, int Percent);
+
 /// <summary>Le profil d'oreille du joueur sur une période.</summary>
 /// <param name="Period">`8w` (8 semaines, un point par semaine), `6m` (6 mois) ou `all` (depuis sa première partie), un point par mois.</param>
 /// <param name="AverageScore">Sa moyenne sur la période ; vide sans partie.</param>
@@ -56,6 +65,7 @@ public sealed record EarProfileStepResponse(decimal Seconds, int Percent, int? P
 /// <param name="TitleFoundPercent">La part de ses réponses où il a trouvé le titre ; vide sans réponse.</param>
 /// <param name="PlayersArtistFoundPercent">La même part pour tous les joueurs ; vide sous 100 réponses.</param>
 /// <param name="PlayersTitleFoundPercent">La même part pour tous les joueurs ; vide sous 100 réponses.</param>
+/// <param name="Countries">Les pays des artistes (cinq au plus, 5 réponses au moins chacun), du mieux au moins bien reconnu ; vide sous deux pays.</param>
 public sealed record EarProfileResponse(
     string Period,
     IReadOnlyList<EarProfilePointResponse> Points,
@@ -72,7 +82,8 @@ public sealed record EarProfileResponse(
     int? ArtistFoundPercent,
     int? TitleFoundPercent,
     int? PlayersArtistFoundPercent,
-    int? PlayersTitleFoundPercent);
+    int? PlayersTitleFoundPercent,
+    IReadOnlyList<EarProfileCountryResponse> Countries);
 
 public static class GetEarProfileEndpoint
 {
@@ -84,7 +95,7 @@ public static class GetEarProfileEndpoint
     /// <summary>
     /// <c>GET /api/daily/profile?period=8w|6m|all</c> : le profil d'oreille **du joueur de la requête** : la courbe de ses moyennes à côté de celle
     /// des joueurs, sa meilleure série, ses trouvés au premier palier, ses parties, son meilleur score, la part de ses réponses par palier, ses parts
-    /// d'artistes et de titres trouvés, chaque fois comparées à tous les joueurs (jamais sous 5 parties ni sous 100 réponses). Calculé à la lecture,
+    /// d'artistes et de titres trouvés, les pays des artistes qu'il reconnaît, chaque fois comparées à tous les joueurs (jamais sous 5 parties ni sous 100 réponses). Calculé à la lecture,
     /// rien de stocké en plus de la série ; jamais un chiffre sur un joueur nommé. 400 <c>daily.invalid_period</c>, 401 sans identité.
     /// </summary>
     [Authorize]
@@ -92,7 +103,8 @@ public static class GetEarProfileEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     public static async Task<EarProfileResponse> Get(
-        [FromQuery] string? period, ICurrentPlayer current, IDailyProfileQueries queries, IGameCalendar calendar, [NotBody] DailyRules rules, CancellationToken ct)
+        [FromQuery] string? period, ICurrentPlayer current, IDailyProfileQueries queries, IGameCalendar calendar,
+        ITrackDirectory directory, [NotBody] DailyRules rules, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
         var today = calendar.Today;
@@ -111,6 +123,11 @@ public static class GetEarProfileEndpoint
         var (steps, notFound, playersNotFound) = EarProfile.Steps(durations, mine, everyone);
         var playersShown = everyone.Total >= AnswerSpeedHistory.MinAnswers;
 
+        var tallies = await queries.ListTrackTalliesAsync(playerId, start, ct);
+        var tracks = await directory.GetAsync([.. tallies.Select(t => t.TrackId)], ct);
+        var countries = EarProfile.Countries(
+            tallies, tracks.Values.Where(t => t.ArtistCountry is not null).ToDictionary(t => t.Id, t => t.ArtistCountry!));
+
         return new EarProfileResponse(
             chosen,
             [.. EarProfile.Points(chosen, start, today, inPeriod, players).Select(p => new EarProfilePointResponse(p.Start, p.Average, p.PlayersAverage, p.Games))],
@@ -127,6 +144,7 @@ public static class GetEarProfileEndpoint
             EarProfile.Percent(mine.ArtistFound, mine.Total),
             EarProfile.Percent(mine.TitleFound, mine.Total),
             playersShown ? EarProfile.Percent(everyone.ArtistFound, everyone.Total) : null,
-            playersShown ? EarProfile.Percent(everyone.TitleFound, everyone.Total) : null);
+            playersShown ? EarProfile.Percent(everyone.TitleFound, everyone.Total) : null,
+            [.. countries.Select(c => new EarProfileCountryResponse(c.Country, c.Percent))]);
     }
 }

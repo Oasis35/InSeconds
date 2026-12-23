@@ -442,5 +442,6 @@ function toEarProfile(p: EarProfileResponse): EarProfile {
     titleFoundPercent: p.titleFoundPercent ?? null,
     playersArtistFoundPercent: p.playersArtistFoundPercent ?? null,
     playersTitleFoundPercent: p.playersTitleFoundPercent ?? null,
+    countries: p.countries.map(c => ({ country: c.country, percent: c.percent })),
   };
 }

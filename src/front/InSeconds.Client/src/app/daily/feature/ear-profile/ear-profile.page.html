@@ -114,6 +114,24 @@
             <p class="text-xs text-(--text-faint)">{{ 'daily.profile.splitNote' | translate }}</p>
           }
         </section>
+
+        @if (profile.countries.length > 0) {
+          <section class="flex flex-col gap-3 p-4" style="background:var(--bg-surface);border:1px solid var(--border-medium);border-radius:var(--radius-card)" data-testid="profile-countries">
+            <h2 class="text-[15px] font-semibold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'daily.profile.countriesTitle' | translate }}</h2>
+            @for (row of profile.countries; track row.country) {
+              <div class="flex flex-col gap-1.5" data-testid="profile-country">
+                <div class="flex justify-between gap-3 text-[13px]">
+                  <span class="min-w-0 truncate text-(--text-muted)">{{ row.country | appCountry }}</span>
+                  <b class="shrink-0 tabular-nums text-(--text-hi)">{{ row.percent }} %</b>
+                </div>
+                <div class="h-2 rounded" style="background:rgb(var(--rgb-text) / 0.08)">
+                  <div class="h-full rounded bg-(--color-accent-3)" [style.width.%]="row.percent"></div>
+                </div>
+              </div>
+            }
+            <p class="text-xs text-(--text-faint)">{{ 'daily.profile.countriesNote' | translate }}</p>
+          </section>
+        }
       }
     }
     <app-home-legal-line class="mt-auto" />

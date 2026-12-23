@@ -53,6 +53,20 @@ public sealed class EfDailyProfileQueries(InSecondsDbContext db) : IDailyProfile
         return new AnswerTally(totals.Total, totals.Artist, totals.Title, found);
     }
 
+    public async Task<IReadOnlyList<TrackTally>> ListTrackTalliesAsync(Guid playerId, DateOnly since, CancellationToken ct)
+    {
+        var rows = await (from answer in db.Set<SessionAnswer>().AsNoTracking()
+                          join session in db.Set<DailySession>().AsNoTracking() on answer.SessionId equals session.Id
+                          join challenge in db.Set<DailyChallenge>().AsNoTracking() on session.ChallengeId equals challenge.Id
+                          join track in db.Set<ChallengeTrack>().AsNoTracking()
+                              on new { ChallengeId = challenge.Id, answer.Position } equals new { track.ChallengeId, track.Position }
+                          where session.PlayerId == playerId && session.Status != SessionStatus.Pending && challenge.Date >= since
+                          group answer by track.TrackId into byTrack
+                          select new { TrackId = byTrack.Key, Answers = byTrack.Count(), Artist = byTrack.Count(a => a.ArtistCorrect) })
+            .ToListAsync(ct);
+        return rows.Select(r => new TrackTally(r.TrackId, r.Answers, r.Artist)).ToList();
+    }
+
     public async Task<DateOnly?> GetFirstGameDateAsync(Guid playerId, CancellationToken ct) =>
         await (from session in db.Set<DailySession>().AsNoTracking()
                join challenge in db.Set<DailyChallenge>().AsNoTracking() on session.ChallengeId equals challenge.Id

@@ -31,7 +31,7 @@ public sealed record HintResponse(int Level, IReadOnlyList<HintFactResponse> Fac
     public static HintResponse Of(int level, TrackInfo track, int hintsRemaining) =>
         new(
             level,
-            TrackHints.Reveal(level, new HintSubject(track.Artist, track.DisplayTitle, track.ReleaseYear))
+            TrackHints.Reveal(level, new HintSubject(track.Artist, track.DisplayTitle, track.ReleaseYear, track.ArtistCountry))
                 .Select(f => new HintFactResponse(f.Kind.WireName(), f.Value))
                 .ToList(),
             Math.Max(0, hintsRemaining));

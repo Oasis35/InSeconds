@@ -42,6 +42,9 @@ public sealed class Track
 
     public short? ReleaseYear { get; private set; }
 
+    /// <summary>Le pays de rattachement de l'artiste chez MusicBrainz (ISO 3166-1, deux lettres) ; vide tant qu'il n'est pas connu.</summary>
+    public string? ArtistCountry { get; private set; }
+
     /// <summary>Le code de l'enregistrement, lu chez Deezer par le contrôle des extraits ; vide tant qu'il ne l'est pas.</summary>
     public string? Isrc { get; private set; }
 
@@ -248,6 +251,9 @@ public sealed class Track
     /// <summary>Longueur d'un code ISRC.</summary>
     public const int IsrcLength = 12;
 
+    /// <summary>Longueur d'un code de pays.</summary>
+    public const int CountryLength = 2;
+
     /// <summary>Note le code lu chez Deezer. Un autre code que celui connu remet l'année à vérifier ; vide ou mal formé : ignoré.</summary>
     public void RecordIsrc(string? isrc)
     {
@@ -264,12 +270,14 @@ public sealed class Track
 
     /// <summary>
     /// La réponse de MusicBrainz (<c>null</c> : il ne sait pas). Deezer date souvent la réédition : une année plus ancienne remplace la sienne,
-    /// jamais une plus récente.
+    /// jamais une plus récente. Un pays connu n'est jamais effacé par une réponse qui n'en a pas.
     /// </summary>
     /// <returns>Vrai si l'année du morceau a changé.</returns>
-    public bool RecordMusicBrainz(int? year, DateTimeOffset now)
+    public bool RecordMusicBrainz(int? year, DateTimeOffset now, string? country = null)
     {
         MusicBrainzCheckedAt = now;
+        if (country is { Length: CountryLength })
+            ArtistCountry = country;
         if (year is not { } found || !RecordingYear.IsPlausible(found, now) || found >= ReleaseYear)
             return false;
 
@@ -369,7 +377,10 @@ public sealed class Track
         // L'année ci-dessous est à nouveau celle de Deezer : elle est à revérifier. Un autre morceau n'a plus le même code.
         MusicBrainzCheckedAt = null;
         if (metadata.DeezerTrackId != DeezerTrackId)
+        {
             Isrc = null;
+            ArtistCountry = null;
+        }
         DeezerTrackId = metadata.DeezerTrackId;
         Artist = RequireText(metadata.Artist, nameof(metadata.Artist));
         Title = RequireText(metadata.Title, nameof(metadata.Title));

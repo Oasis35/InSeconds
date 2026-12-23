@@ -3,6 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RoundHint, HintError, HintFact, decadeLabel } from '../../domain/hint';
 import { SecondsPipe } from '../../../ui/format/seconds.pipe';
+import { CountryNamePipe } from '../../../ui/format/country-name.pipe';
 import { ButtonComponent } from '../../../ui/button/button.component';
 
 /**
@@ -14,7 +15,7 @@ import { ButtonComponent } from '../../../ui/button/button.component';
  */
 @Component({
   selector: 'app-hint-bar',
-  imports: [TranslatePipe, SecondsPipe, ButtonComponent, NgTemplateOutlet],
+  imports: [TranslatePipe, SecondsPipe, CountryNamePipe, ButtonComponent, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // En bloc, pour que le formulaire mette sa marge entre la pastille et la saisie (un élément personnalisé est en ligne par défaut).
   host: { class: 'block' },
@@ -29,7 +30,7 @@ import { ButtonComponent } from '../../../ui/button/button.component';
             </svg>
             <p class="min-w-0 text-[15px] leading-snug">
               @for (fact of taken.facts; track fact.kind; let last = $last) {
-                <span data-testid="hint-fact" [attr.data-kind]="fact.kind">{{ factKey(fact) | translate: factParams(fact) }}</span>@if (!last) { <span aria-hidden="true"> · </span> }
+                <span data-testid="hint-fact" [attr.data-kind]="fact.kind">{{ factKey(fact) | translate: factParams(fact, fact.kind === 'country' ? (fact.value | appCountry) : '') }}</span>@if (!last) { <span aria-hidden="true"> · </span> }
               }
             </p>
           </div>
@@ -97,11 +98,11 @@ export class HintBarComponent {
     return `gameplay.hint.fact.${fact.kind}`;
   }
 
-  protected factParams(fact: HintFact): Record<string, string | number> {
+  protected factParams(fact: HintFact, country: string): Record<string, string | number> {
     if (fact.kind === 'decade') {
       const { year, short } = decadeLabel(fact.value);
       return { year, short };
     }
-    return { value: fact.value };
+    return { value: fact.kind === 'country' ? country : fact.value };
   }
 }

@@ -74,6 +74,42 @@ public class EarProfileEndpointTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task LesPaysDesArtistes_SurSesSeulesReponses()
+    {
+        var gamer = await _game.NewPlayerAsync();
+        var other = await _game.NewPlayerAsync("Autre");
+        for (var day = 1; day <= 2; day++)
+        {
+            await _game.App.AddChallengeAsync(Today.AddDays(-day), 1, 2, 3, 4, 5);
+            await _game.AddSessionAsync(gamer.Id, Today.AddDays(-day), 1,
+                (1m, true, false, false, 700), (1m, true, false, false, 700), (1m, true, false, false, 700), (1m, false, false, false, 0), (1m, false, false, false, 0));
+            await _game.AddSessionAsync(other.Id, Today.AddDays(-day), 1, [.. Enumerable.Repeat((1m, false, false, false, 0), 5)]);
+        }
+
+        // Les trois premiers morceaux de chaque défi sont français, les deux derniers américains.
+        await _game.Api.ExecuteAsync("""
+            UPDATE catalogue.tracks SET artist_country = CASE WHEN ct.position <= 3 THEN 'FR' ELSE 'US' END
+            FROM daily.challenge_tracks ct WHERE ct.track_id = tracks.id
+            """);
+
+        var profile = await ProfileAsync(gamer);
+
+        // 6 réponses françaises ; 4 américaines, sous le seuil : un seul pays, rien à comparer.
+        Assert.Empty(profile.Countries);
+
+        await _game.App.AddChallengeAsync(Today.AddDays(-3), 1, 2, 3, 4, 5);
+        await _game.AddSessionAsync(gamer.Id, Today.AddDays(-3), 1, [.. Enumerable.Repeat((1m, false, false, false, 0), 5)]);
+        await _game.Api.ExecuteAsync("""
+            UPDATE catalogue.tracks SET artist_country = CASE WHEN ct.position <= 3 THEN 'FR' ELSE 'US' END
+            FROM daily.challenge_tracks ct WHERE ct.track_id = tracks.id
+            """);
+
+        profile = await ProfileAsync(gamer);
+
+        Assert.Equal([new EarProfileCountryResponse("FR", 67), new EarProfileCountryResponse("US", 0)], profile.Countries);
+    }
+
+    [Fact]
     public async Task SixMoisEtDepuisLeDebut_UnPointParMois()
     {
         var gamer = await _game.NewPlayerAsync();

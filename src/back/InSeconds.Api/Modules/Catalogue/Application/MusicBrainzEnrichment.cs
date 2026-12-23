@@ -5,7 +5,7 @@ using InSeconds.MusicBrainz;
 
 namespace InSeconds.Api.Modules.Catalogue.Application;
 
-/// <summary>Le rattrapage de l'année de sortie par MusicBrainz, à la fin du contrôle nocturne.</summary>
+/// <summary>Le rattrapage de l'année de sortie et du pays de l'artiste par MusicBrainz, à la fin du contrôle nocturne.</summary>
 public sealed class MusicBrainzOptions
 {
     public const string Section = "Catalogue:MusicBrainz";
@@ -30,7 +30,7 @@ internal static class MusicBrainzEnrichment
     private static readonly TimeSpan MaxDuration = TimeSpan.FromMinutes(15);
 
     /// <summary>
-    /// Demande, un par un, l'année des morceaux qui ont un code ISRC et ne sont pas vérifiés, les jamais vérifiés d'abord. Chaque réponse est
+    /// Demande, un par un, l'année et le pays des morceaux qui ont un code ISRC et ne sont pas vérifiés, les jamais vérifiés d'abord. Chaque réponse est
     /// enregistrée tout de suite. Sans réponse, le morceau reste à demander. Un morceau d'un défi en cours attend le passage suivant : son année
     /// (indice « décennie », réponses) ne change pas pendant qu'on le joue.
     /// </summary>
@@ -75,8 +75,9 @@ internal static class MusicBrainzEnrichment
             }
 
             consecutiveFailures = 0;
+            var found = lookup as RecordingLookup.Found;
             var previous = track.ReleaseYear;
-            var changed = track.RecordMusicBrainz((lookup as RecordingLookup.Found)?.Year, time.GetUtcNow());
+            var changed = track.RecordMusicBrainz(found?.Year, time.GetUtcNow(), found?.Country);
             if (await store.SaveMusicBrainzAsync(track, changed, ct) && changed)
             {
                 corrected++;
