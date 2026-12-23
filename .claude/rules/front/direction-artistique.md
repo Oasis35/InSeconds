@@ -27,7 +27,7 @@ Tokens dans `:root` de `src/front/InSeconds.Client/src/styles.scss`. Jamais de h
 ## L'accueil, sans tuiles
 
 - Aucun cadre ni fond de carte sur l'accueil (décision du 23/12/2026) : des sections posées sur un fond uni (`.da-bg--flat`), la grille seulement sous l'en-tête et au-dessus du pied (`horizon` de `ui/decor-background`). La prochaine action n'est marquée que par le seul bouton plein (aucun `tube-amber`).
-- Un titre de section est précédé du « // » de la marque (`.slash-title`, couleur par `--mk` : ambre le joueur, violet les autres). Une section à défilement horizontal (groupes, pochettes) déborde jusqu'au bord de l'écran.
+- Un titre de section est précédé du « // » de la marque (`.slash-title`, couleur par `--mk` : ambre le joueur, violet les autres). Une section à défilement horizontal (pochettes, noms des groupes) déborde jusqu'au bord de l'écran, sauf les noms de groupes quand le « + » les suit.
 
 ## Une couleur = un sens
 

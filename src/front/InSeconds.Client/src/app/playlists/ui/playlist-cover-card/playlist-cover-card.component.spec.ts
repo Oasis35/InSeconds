@@ -25,7 +25,10 @@ describe('PlaylistCoverCardComponent', () => {
   it('dit les nouveaux titres en pastille', () => {
     const { el } = render({ fresh: 3 });
 
-    expect(el.querySelector('[data-testid="cover-fresh"]')?.textContent?.trim()).toBe('+3');
+    expect(el.querySelector('[data-testid="cover-fresh"] [aria-hidden="true"]')?.textContent?.trim()).toBe('+3');
+    // Le nom du bouton ne dit que quoi jouer : les nouveaux titres le décrivent.
+    const described = el.querySelector('[data-testid="cover-play"]')!.getAttribute('aria-describedby')!;
+    expect(el.querySelector(`#${described}`)?.textContent?.trim()).toBe('playlists.tile.fresh');
   });
 
   it('un toucher sur la carte entière lance la lecture', () => {

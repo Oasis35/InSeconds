@@ -217,7 +217,7 @@ describe('PlaylistsHomeEntryComponent', () => {
     expect(TestBed.inject(ShellChromeStore).groupChallengePending()).toBe(false);
   });
 
-  it('un testeur sans playlist voit aussi le bloc, au-dessus de « Coller un lien »', async () => {
+  it('un testeur sans playlist voit aussi le bloc, au-dessus des ronds', async () => {
     const { el, settle } = render(['players.tester'], [], [alert('G1')]);
     await settle();
 

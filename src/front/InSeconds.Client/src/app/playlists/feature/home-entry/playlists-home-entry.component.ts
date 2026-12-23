@@ -101,12 +101,12 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
             }
           </div>
           <!-- La même ligne que celle des groupes : ajouter à gauche, tout voir à droite. -->
-          <div class="mt-1 flex items-center justify-between gap-3">
-            <button type="button" class="flex min-h-11 items-center gap-2.5 text-[15px] font-bold text-(--text-muted) touch-manipulation" data-testid="playlists-tile-add" (click)="openAdd()">
+          <div class="mt-1 flex flex-wrap items-center justify-between gap-x-3">
+            <button type="button" class="flex whitespace-nowrap min-h-11 items-center gap-2.5 text-[15px] font-bold text-(--text-muted) touch-manipulation" data-testid="playlists-tile-add" (click)="openAdd()">
               <span aria-hidden="true" class="flex size-[30px] shrink-0 items-center justify-center rounded-full border border-dashed border-(--color-accent-3) text-lg text-(--color-accent-3)">+</span>
               {{ 'playlists.tile.add' | translate }}
             </button>
-            <a routerLink="/playlists/new" class="ml-auto flex min-h-11 items-center gap-2 text-[15px] font-bold text-(--text-hi) touch-manipulation" data-testid="playlists-tile-all">
+            <a routerLink="/playlists/new" class="ml-auto flex min-h-11 items-center gap-2 whitespace-nowrap text-[15px] font-bold text-(--text-hi) touch-manipulation" data-testid="playlists-tile-all">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11M4 5v3M3.5 12H5M3.5 18H5"/></svg>
               {{ 'playlists.tile.all' | translate: { count: all().length } }} <span aria-hidden="true">›</span>
             </a>

@@ -2258,7 +2258,7 @@
       "title": "Your playlist, as a challenge",
       "sheetTitle": "Add a playlist",
       "emptyBody": "Add your first playlist and challenge your friends",
-    "all": "All playlists ({{count}})"
+      "all": "All playlists ({{count}})"
     },
     "create": {
       "title": "Your playlist as a challenge",

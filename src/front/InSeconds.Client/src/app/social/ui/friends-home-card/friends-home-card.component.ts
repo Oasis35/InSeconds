@@ -46,7 +46,7 @@ const SWIPE_DISTANCE = 40;
         }
         @default {
           @if (showTabs()) {
-            <div class="flex items-center gap-[18px] whitespace-nowrap" role="group" [attr.aria-label]="'social.home.groups' | translate" data-testid="friends-card-groups">
+            <div class="flex items-center gap-[18px] whitespace-nowrap" [class.-mr-5]="!canCreate()" role="group" [attr.aria-label]="'social.home.groups' | translate" data-testid="friends-card-groups">
               <!-- Les noms sont coupés au bord ; le « + » reste hors de la coupe, toujours atteignable. -->
               <div class="-my-1 -ml-1 flex min-w-0 items-baseline gap-[18px] overflow-x-clip py-1 pl-1">
               @for (group of ordered(); track group.id) {
@@ -107,7 +107,7 @@ const SWIPE_DISTANCE = 40;
               <ol class="flex flex-col" data-testid="friends-card-top">
                 @for (row of rows; track $index) {
                   <li class="flex min-h-11 items-center gap-3" data-testid="friends-card-row" [attr.data-me]="row.isMe ? 'true' : null">
-                    <span class="w-3 text-sm tabular-nums" [style.color]="row.isMe ? 'var(--color-accent-3)' : 'var(--text-muted)'">{{ row.rank }}</span>
+                    <span class="w-5 shrink-0 text-center text-sm tabular-nums" [style.color]="row.isMe ? 'var(--color-accent-3)' : 'var(--text-muted)'">{{ row.rank }}</span>
                     <span class="flex items-center justify-center w-[30px] h-[30px] shrink-0 rounded-full text-[13px] font-bold" aria-hidden="true"
                       [style.background]="row.isMe ? 'var(--color-accent-3)' : 'var(--avatar-' + row.avatar + ')'" style="color:var(--bg-page)">{{ row.initial }}</span>
                     <span class="w-16 shrink-0 truncate text-[15px] font-bold" [style.color]="row.isMe ? 'var(--color-accent-3)' : 'var(--text-hi)'">
@@ -127,16 +127,16 @@ const SWIPE_DISTANCE = 40;
           }
 
           @if (groupId(); as id) {
-            <div class="flex items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-x-3">
               <!-- « Inviter » : un rond en pointillé et son mot, plus discret qu'un bouton (hors appButton) ; le même partage que la page des classements. -->
-              <button type="button" class="flex min-h-11 items-center gap-2.5 text-[15px] font-bold touch-manipulation text-(--text-muted)" (click)="invite.emit(id)" data-testid="friends-card-invite">
+              <button type="button" class="flex min-h-11 items-center gap-2.5 whitespace-nowrap text-[15px] font-bold touch-manipulation text-(--text-muted)" (click)="invite.emit(id)" data-testid="friends-card-invite">
                 <span aria-hidden="true" class="flex w-[30px] h-[30px] shrink-0 items-center justify-center rounded-full text-lg" style="border:1px dashed var(--color-violet);color:var(--color-violet)">+</span>
                 @if (inviteState() === 'copied') { {{ 'social.invite.copied' | translate }} }
                 @else if (inviteState() === 'failed') { {{ 'social.invite.failed' | translate }} }
                 @else { {{ 'social.home.invite' | translate }} }
               </button>
               <a routerLink="/ranking" [queryParams]="rankingParams(id)" data-testid="friends-card-ranking"
-                class="inline-flex items-center gap-2 min-h-11 text-[15px] font-bold touch-manipulation text-(--text-hi)">
+                class="ml-auto inline-flex items-center gap-2 min-h-11 whitespace-nowrap text-[15px] font-bold touch-manipulation text-(--text-hi)">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11M4 5v3M3.5 12H5M3.5 18H5"/></svg>
                 {{ (view().kind === 'revealed' ? 'social.home.seeRankingToday' : 'social.home.seeGroup') | translate }} <span aria-hidden="true">›</span>
               </a>

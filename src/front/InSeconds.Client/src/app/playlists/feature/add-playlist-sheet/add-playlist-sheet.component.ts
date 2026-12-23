@@ -41,7 +41,7 @@ export interface AddPlaylistSheetData {
         }
       </form>
       <div modalActions class="flex items-center justify-between gap-3 pt-2">
-        @if (data.offerCompose) {
+        @if (data.offerCompose && !busy()) {
           <a routerLink="/playlists/new" [state]="{ compose: true }" class="flex min-h-11 items-center text-sm text-(--text-light) underline" data-testid="playlists-tile-compose" (click)="ref.close()">
             {{ 'playlists.create.compose' | translate }}
           </a>
