@@ -188,6 +188,10 @@ h1, h2, h3, .font-display {
   overflow: hidden;
   opacity: 0.55;
   pointer-events: none;
+  /* La grille reste pleine autour du logo et de la première carte, puis s'éteint vers le bas : le contenu qui suit se lit sur un fond calme,
+     sans que le fond ne devienne uni (un reste de grille, 8 %, se devine encore). Un masque, jamais un voile posé par-dessus. */
+  mask-image: linear-gradient(to bottom, #000 0, #000 100px, rgb(0 0 0 / 0.08) 240px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 100px, rgb(0 0 0 / 0.08) 240px);
 }
 
 .da-grid::before {
