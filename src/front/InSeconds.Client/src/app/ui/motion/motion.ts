@@ -2,7 +2,7 @@ import { gsap } from 'gsap';
 import { motionReduced } from './reduced-motion';
 
 /**
- * Les animations du site, sur GSAP : de petits gestes physiques (une carte qui monte, un champ qui tremble, un chiffre qui marque un temps fort), jamais de rebond ni de lueur. Seuls `transform` et `opacity` bougent, et rien ne
+ * Les animations du site, sur GSAP : de petits gestes physiques (une carte qui monte, un champ qui tremble, un chiffre qui marque un temps fort), jamais de rebond ni de lueur. Seuls `transform` et `opacity` bougent (et l'anneau d'un décompte, `onEachFrame`), et rien ne
  * s'anime entre un clic et le son qu'il lance. En mouvement réduit (et dans les tests de bout en bout), tout est posé sans animation.
  */
 
@@ -41,4 +41,11 @@ export function pop(element: HTMLElement): void {
 export function explainScore(lines: readonly HTMLElement[], delay = 0.2): void {
   if (motionReduced() || lines.length === 0) return;
   gsap.from(lines, { opacity: 0, y: 4, duration: 0.25, stagger: 0.3, delay, ease: SETTLE, clearProps: MOVED });
+}
+
+/** Rappelle `update` à chaque image, pour ce qui suit une horloge (un décompte). Rien en mouvement réduit. Rend de quoi l'arrêter. */
+export function onEachFrame(update: () => void): () => void {
+  if (motionReduced()) return () => undefined;
+  gsap.ticker.add(update);
+  return () => gsap.ticker.remove(update);
 }
