@@ -31,7 +31,7 @@ public sealed class DatabaseSettingsConfigurationProvider(string connectionStrin
 
     public override void Load()
     {
-        var data = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string?> data = [with(StringComparer.OrdinalIgnoreCase)];
         try
         {
             using var connection = new NpgsqlConnection(connectionString);

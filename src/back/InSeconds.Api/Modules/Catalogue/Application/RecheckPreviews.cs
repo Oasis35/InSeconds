@@ -66,7 +66,7 @@ internal static class PreviewRechecker
     public static async Task<IReadOnlyList<PreviewRecheck>> RecheckAsync(
         IReadOnlyList<Track> tracks, ICatalogueStore store, ITrackMetadataSource deezer, TimeProvider time, RefreshOptions settings, CancellationToken ct)
     {
-        var results = new List<PreviewRecheck>(tracks.Count);
+        List<PreviewRecheck> results = [with(capacity: tracks.Count)];
         await PacedBatches.RunAsync(tracks, settings, time, pauseBeforeFirst: false, (t, c) => deezer.GetTrackAsync(t.DeezerTrackId, c), async (batch, lookups) =>
         {
             var now = time.GetUtcNow();

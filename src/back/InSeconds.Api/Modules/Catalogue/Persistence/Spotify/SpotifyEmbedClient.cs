@@ -16,11 +16,8 @@ public sealed record SpotifyTrack(string Artist, string Title);
 public sealed record SpotifyPlaylist(string Id, string Title, IReadOnlyList<SpotifyTrack> Tracks, string? CoverUrl = null);
 
 /// <summary>Le résultat de la lecture d'une playlist Spotify : trouvée, introuvable (ou privée), ou pas de réponse exploitable.</summary>
-public abstract record SpotifyLookup
+public closed record SpotifyLookup
 {
-    private SpotifyLookup()
-    {
-    }
 
     public sealed record Found(SpotifyPlaylist Playlist) : SpotifyLookup;
 

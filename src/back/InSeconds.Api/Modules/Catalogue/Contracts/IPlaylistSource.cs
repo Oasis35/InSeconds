@@ -65,11 +65,8 @@ public interface IPlaylistSource
 }
 
 /// <summary>Le résultat de <see cref="IPlaylistSource.CheckAsync"/> : trois cas, jamais un <c>null</c> ambigu (piège 16).</summary>
-public abstract record PlaylistCheck
+public closed record PlaylistCheck
 {
-    private PlaylistCheck()
-    {
-    }
 
     /// <summary>La playlist existe : le nombre de morceaux que Deezer annonce et son empreinte (qui change quand elle est modifiée, même à taille égale ; <c>null</c> si Deezer n'en donne pas).</summary>
     public sealed record Found(int AnnouncedTracks, string? Checksum = null) : PlaylistCheck;
@@ -85,11 +82,8 @@ public abstract record PlaylistCheck
 public sealed record PlaylistSearchHit(long DeezerTrackId, string Artist, string Title, string PreviewUrl);
 
 /// <summary>Le résultat d'une recherche : des morceaux jouables (une liste vide est une réponse), ou pas de réponse de Deezer (<see cref="Unavailable"/>, rien ne s'en conclut, piège 16).</summary>
-public abstract record PlaylistSearch
+public closed record PlaylistSearch
 {
-    private PlaylistSearch()
-    {
-    }
 
     public sealed record Found(IReadOnlyList<PlaylistSearchHit> Hits) : PlaylistSearch;
 
@@ -97,11 +91,8 @@ public abstract record PlaylistSearch
 }
 
 /// <summary>Un morceau lu chez Deezer : jouable, ou réponse déterminée qu'il ne l'est pas (inconnu, sans extrait), ou pas de réponse.</summary>
-public abstract record PlaylistTrackLookup
+public closed record PlaylistTrackLookup
 {
-    private PlaylistTrackLookup()
-    {
-    }
 
     public sealed record Found(PlaylistTrack Track) : PlaylistTrackLookup;
 
@@ -159,11 +150,8 @@ public sealed record PlaylistContent(
 /// Le résultat de la lecture d'une playlist, jamais un <c>null</c> ambigu : « ce n'est pas une playlist » n'est pas « Deezer ne la connaît pas »
 /// (<see cref="NotFound"/>), qui n'est pas « Deezer n'a pas répondu » (<see cref="Unavailable"/>, rien ne s'en conclut, piège 16).
 /// </summary>
-public abstract record PlaylistReading
+public closed record PlaylistReading
 {
-    private PlaylistReading()
-    {
-    }
 
     public sealed record Found(PlaylistContent Playlist) : PlaylistReading;
 

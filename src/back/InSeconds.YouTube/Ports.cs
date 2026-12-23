@@ -8,11 +8,8 @@ public sealed record VideoDetails(
     string VideoId, string Title, string Channel, long? Views, int? DurationSeconds, DateTimeOffset? PublishedAt, bool Embeddable);
 
 /// <summary>Résultat d'une recherche de vidéos : « rien trouvé » (<see cref="Found"/> vide) n'est ni le quota atteint ni une panne.</summary>
-public abstract record VideoSearchLookup
+public closed record VideoSearchLookup
 {
-    private VideoSearchLookup()
-    {
-    }
 
     /// <summary>Les identifiants de vidéo, dans l'ordre pertinent de YouTube.</summary>
     public sealed record Found(IReadOnlyList<string> VideoIds) : VideoSearchLookup;
@@ -28,11 +25,8 @@ public abstract record VideoSearchLookup
 }
 
 /// <summary>Résultat de la lecture des détails de vidéos. Une vidéo absente de la réponse (supprimée, privée) est absente de <see cref="Found"/>.</summary>
-public abstract record VideoDetailsLookup
+public closed record VideoDetailsLookup
 {
-    private VideoDetailsLookup()
-    {
-    }
 
     public sealed record Found(IReadOnlyList<VideoDetails> Videos) : VideoDetailsLookup;
 

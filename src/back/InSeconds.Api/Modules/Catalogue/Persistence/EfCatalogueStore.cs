@@ -85,7 +85,7 @@ public sealed class EfCatalogueStore(InSecondsDbContext db) : ICatalogueStore
         var ids = wanted.Select(g => g.Id).ToArray();
         var known = await db.Set<Genre>().Where(g => ids.Contains(g.Id)).ToDictionaryAsync(g => g.Id, ct);
 
-        var result = new List<Genre>(wanted.Count);
+        List<Genre> result = [with(capacity: wanted.Count)];
         foreach (var reference in wanted)
         {
             if (known.TryGetValue(reference.Id, out var existing))

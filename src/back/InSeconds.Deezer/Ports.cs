@@ -17,11 +17,8 @@ public sealed record DeezerGenre(long Id, string Name);
 /// d'extrait » (<see cref="Missing"/>) n'est pas « Deezer n'a pas répondu » (<see cref="Unavailable"/>, quota,
 /// panne), et seul le premier permet de conclure (piège 16 du CLAUDE.md racine).
 /// </summary>
-public abstract record PreviewLookup
+public closed record PreviewLookup
 {
-    private PreviewLookup()
-    {
-    }
 
     /// <summary>Extrait trouvé : <paramref name="Url"/> est signée et expire (piège 14).</summary>
     public sealed record Found(string Url) : PreviewLookup;
@@ -34,11 +31,8 @@ public abstract record PreviewLookup
 }
 
 /// <summary>Résultat de la lecture d'un morceau chez Deezer, avec les mêmes trois cas que <see cref="PreviewLookup"/>.</summary>
-public abstract record TrackMetadataLookup
+public closed record TrackMetadataLookup
 {
-    private TrackMetadataLookup()
-    {
-    }
 
     public sealed record Found(DeezerTrack Track) : TrackMetadataLookup;
 
@@ -55,11 +49,8 @@ public interface IPreviewProvider
 }
 
 /// <summary>Résultat du téléchargement d'un extrait : le son, ou rien d'exploitable.</summary>
-public abstract record PreviewDownload
+public closed record PreviewDownload
 {
-    private PreviewDownload()
-    {
-    }
 
     /// <summary>Le fichier de l'extrait, tel que le CDN l'a servi (un MP3 d'environ 480 Ko), en mémoire : jamais écrit sur disque.</summary>
     public sealed record Downloaded(byte[] Content) : PreviewDownload;
@@ -82,11 +73,8 @@ public interface IPreviewAudioSource
 /// Résultat d'une recherche, avec la même distinction que <see cref="PreviewLookup"/> : « Deezer n'a rien trouvé »
 /// (<see cref="Found"/> avec une liste vide) n'est pas « Deezer n'a pas répondu » (<see cref="Unavailable"/>).
 /// </summary>
-public abstract record SearchLookup
+public closed record SearchLookup
 {
-    private SearchLookup()
-    {
-    }
 
     /// <summary>Les morceaux trouvés, dans l'ordre de pertinence de Deezer (liste vide si rien ne correspond).</summary>
     public sealed record Found(IReadOnlyList<DeezerTrack> Tracks) : SearchLookup;
@@ -108,11 +96,8 @@ public interface ITrackMetadataSource
 }
 
 /// <summary>Résultat de la lecture d'un album chez Deezer, avec les mêmes trois cas que <see cref="PreviewLookup"/>.</summary>
-public abstract record AlbumLookup
+public closed record AlbumLookup
 {
-    private AlbumLookup()
-    {
-    }
 
     /// <summary>Les genres de l'album, dans l'ordre de Deezer (liste vide si l'album n'en a aucun).</summary>
     public sealed record Found(IReadOnlyList<DeezerGenre> Genres) : AlbumLookup;
@@ -133,11 +118,8 @@ public interface IAlbumSource
 /// Résultat de la lecture d'une liste de morceaux (playlist ou palmarès), avec les trois cas de <see cref="PreviewLookup"/> : une liste
 /// vide (<see cref="Found"/>) n'est pas une liste absente (<see cref="NotFound"/>, code 800) ni une réponse manquante (<see cref="Unavailable"/>).
 /// </summary>
-public abstract record TrackListLookup
+public closed record TrackListLookup
 {
-    private TrackListLookup()
-    {
-    }
 
     /// <summary>Les morceaux de la liste, dans l'ordre de Deezer. L'année n'est pas connue (Deezer ne la donne pas dans une liste) ; le rang et l'extrait le sont.</summary>
     public sealed record Found(IReadOnlyList<DeezerTrack> Tracks) : TrackListLookup;
@@ -156,11 +138,8 @@ public abstract record TrackListLookup
 public sealed record DeezerPlaylistInfo(long PlaylistId, string Title, int TrackCount, string? PictureUrl = null, string? Checksum = null);
 
 /// <summary>Résultat de la lecture d'une playlist (sans ses morceaux), avec les trois cas de <see cref="TrackListLookup"/>.</summary>
-public abstract record PlaylistInfoLookup
+public closed record PlaylistInfoLookup
 {
-    private PlaylistInfoLookup()
-    {
-    }
 
     public sealed record Found(DeezerPlaylistInfo Playlist) : PlaylistInfoLookup;
 
@@ -185,11 +164,8 @@ public interface ITrackListSource
 /// Résultat de la lecture d'un artiste chez Deezer, avec les mêmes trois cas que <see cref="PreviewLookup"/> : un artiste dont Deezer ne donne pas le
 /// nombre de fans (réponse sans le champ, panne, quota) n'est jamais « sans fans », il est <see cref="Unavailable"/> (piège 16).
 /// </summary>
-public abstract record ArtistLookup
+public closed record ArtistLookup
 {
-    private ArtistLookup()
-    {
-    }
 
     /// <summary>Les fans de l'artiste (le champ <c>nb_fan</c> de Deezer, zéro compris : zéro fan est une réponse).</summary>
     public sealed record Found(long ArtistId, int Fans) : ArtistLookup;
@@ -207,11 +183,8 @@ public interface IArtistLookup
 }
 
 /// <summary>Résultat de la résolution d'un lien court Deezer (<c>link.deezer.com/s/…</c>) vers une playlist, avec les trois cas de <see cref="PlaylistInfoLookup"/>.</summary>
-public abstract record ShortLinkLookup
+public closed record ShortLinkLookup
 {
-    private ShortLinkLookup()
-    {
-    }
 
     /// <summary>Le lien mène à une playlist : son identifiant.</summary>
     public sealed record Found(long PlaylistId) : ShortLinkLookup;
@@ -262,11 +235,8 @@ public enum SearchStep
 }
 
 /// <summary>Résultat de la recherche d'une version jouable : « il n'y en a pas » (<see cref="NoneFound"/>) n'est pas « Deezer n'a pas répondu » (<see cref="Unavailable"/>, piège 16).</summary>
-public abstract record PlayableVersionLookup
+public closed record PlayableVersionLookup
 {
-    private PlayableVersionLookup()
-    {
-    }
 
     /// <summary>Une version jouable (extrait présent) : <paramref name="Track"/> porte son identifiant, son extrait, son album et son ISRC.</summary>
     /// <param name="Step">Quelle étape l'a trouvée (vide : non relevée).</param>
