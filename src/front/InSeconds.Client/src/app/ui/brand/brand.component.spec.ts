@@ -75,11 +75,20 @@ describe('BrandComponent', () => {
     expect(fixture.nativeElement.querySelector('.brand-slash')?.textContent).toBe('//');
   });
 
-  it('défile avec la page : ni barre collante ni fond flouté', () => {
+  it('reste en haut au défilement, sans fond flouté', () => {
     const fixture = TestBed.createComponent(BrandComponent);
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
-    expect(getComputedStyle(host).position).not.toBe('sticky');
+    expect(getComputedStyle(host).position).toBe('sticky');
     expect(host.innerHTML).not.toContain('backdrop-filter');
+  });
+
+  it('cache le contenu qui passe dessous par un exemplaire du décor, et prend les touchers à sa place', () => {
+    const fixture = TestBed.createComponent(BrandComponent);
+    fixture.detectChanges();
+    const veil = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.brand-veil')!;
+    expect(veil.querySelectorAll('.da-grid')).toHaveLength(1);
+    expect(getComputedStyle(veil).maskImage).toContain('linear-gradient');
+    expect(getComputedStyle(veil).pointerEvents).toBe('auto');
   });
 });

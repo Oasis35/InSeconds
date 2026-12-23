@@ -1,9 +1,9 @@
 <div class="da-bg da-bg--flat min-h-app flex flex-col relative text-(--text-body)">
-  <app-decor-background [faded]="true" />
+  <app-decor-background />
 
   <main class="relative flex-1 flex flex-col px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip">
+    <app-brand [homeLink]="!store.isPlaying()" />
     <header class="pb-2.5">
-      <app-brand [homeLink]="!store.isPlaying()" />
       @if (store.isPlaying() && store.challenge(); as challenge) {
         <app-play-header [title]="challenge.title" [coverUrl]="challenge.coverUrl" [currentIndex]="store.currentIndex()" [trackCount]="store.trackCount()" />
       }
