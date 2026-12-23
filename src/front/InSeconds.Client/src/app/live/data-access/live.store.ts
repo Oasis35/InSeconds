@@ -149,6 +149,19 @@ export const LiveStore = signalStore(
       patchState(store, { outcome: recordOutcome(trip.totalScore, record), record: best > 0 ? best : null });
     };
 
+    /** Le morceau en cours se joue sans lui. */
+    const watch = (stop: LiveStop, trip: LiveTrip | null) => {
+      if (stop.number === store.startedStop()) return;
+      if (store.startedStop() > 0 && !store.reveal()) {
+        // Le train est reparti sans lui en pleine manche (téléphone en veille) : elle ne se répond plus, il attend le suivant, ou son trajet est fini.
+        round.reset();
+        patchState(store, { startedStop: 0, ended: trip?.completed ? trip : null });
+      } else if (store.others().some(o => !o.done)) {
+        // Son morceau est fini pour tous : personne n'« écoute encore ».
+        patchState(store, { others: store.others().filter(o => o.done) });
+      }
+    };
+
     const receive = (train: LiveState) => {
       const now = performance.now();
       patchState(store, { train, receivedAt: now, now, failures: 0, refusal: null });
@@ -170,14 +183,7 @@ export const LiveStore = signalStore(
       // La réponse à un envoi peut arriver après le départ du morceau suivant : l'écran ne revient jamais en arrière.
       if (!stop || stop.number < store.startedStop()) return;
       if (!stop.playing) {
-        // Le train est reparti sans lui en pleine manche (téléphone en veille) : elle ne se répond plus, il attend le suivant, ou son trajet est fini.
-        if (stop.number !== store.startedStop() && store.startedStop() > 0 && !store.reveal()) {
-          round.reset();
-          patchState(store, { startedStop: 0, ended: train.trip?.completed ? train.trip : null });
-        } else if (stop.number !== store.startedStop() && store.others().some(o => !o.done)) {
-          // Ce morceau est fini pour tous : personne n'« écoute encore ».
-          patchState(store, { others: store.others().filter(o => o.done) });
-        }
+        watch(stop, train.trip);
         return;
       }
       if (stop.number !== store.startedStop()) startRound(stop, train);
