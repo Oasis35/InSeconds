@@ -8,6 +8,7 @@ import { BrandComponent } from '../../../ui/brand/brand.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { SecondsPipe } from '../../../ui/format/seconds.pipe';
+import { CountryNamePipe } from '../../../ui/format/country-name.pipe';
 import { HomeLegalLineComponent } from '../../../ui/legal-line/home-legal-line.component';
 import { EarProfileStore } from '../../data-access/ear-profile.store';
 import { ProfilePeriod, favouriteStep, playersFavouriteStep } from '../../domain/ear-profile';
@@ -19,12 +20,12 @@ const PERIODS: readonly ProfilePeriod[] = ['8w', '6m', 'all'];
 /**
  * Le profil d'oreille (`/history/daily/profil`) : sur 8 semaines, 6 mois ou depuis le début, sa moyenne et sa tendance avec la courbe face aux
  * joueurs (la tuile de focus), quatre chiffres, « Quand tu trouves » (ses parts par palier, en ambre, face aux joueurs, en violet) et « Artiste
- * ou titre ? ». Les comparaisons n'existent qu'au-dessus des seuils du serveur ; jamais un autre joueur nommé.
+ * ou titre ? », puis « D'où viennent les artistes » (les pays qu'il reconnaît le mieux). Les comparaisons n'existent qu'au-dessus des seuils du serveur ; jamais un autre joueur nommé.
  */
 @Component({
   selector: 'app-ear-profile-page',
   imports: [
-    TranslatePipe, RouterLink, PointsPipe, SecondsPipe, DecorBackgroundComponent, BrandComponent, AccountLinkComponent, HomeLegalLineComponent,
+    TranslatePipe, RouterLink, PointsPipe, SecondsPipe, CountryNamePipe, DecorBackgroundComponent, BrandComponent, AccountLinkComponent, HomeLegalLineComponent,
     EarProfileChartComponent, StatusScreenComponent,
   ],
   providers: [EarProfileStore],

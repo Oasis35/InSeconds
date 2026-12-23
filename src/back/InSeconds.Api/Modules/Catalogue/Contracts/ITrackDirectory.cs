@@ -6,12 +6,13 @@ namespace InSeconds.Api.Modules.Catalogue.Contracts;
 /// <param name="AltTitles">Autres titres acceptés comme bonne réponse (admin) ; vide : aucun. Jamais montrés au joueur.</param>
 /// <param name="DisplayTitle">Titre montré au joueur (sans parenthèses ni crochets, <see cref="TrackTitles.CleanDisplayTitle"/>).</param>
 /// <param name="CoverUrl">Adresse de la pochette, reconstruite avec <c>Catalogue:CoverUrlTemplate</c>.</param>
+/// <param name="ArtistCountry">Pays de rattachement de l'artiste (ISO 3166-1, deux lettres), vide s'il n'est pas connu.</param>
 /// <param name="DeezerRank">Rang (popularité) chez Deezer, vide s'il n'a jamais été lu.</param>
 /// <param name="Genres">Noms des genres de l'album du morceau (Deezer), par ordre alphabétique ; vide tant qu'ils ne sont pas lus, ou si l'album n'en a pas. Servis par la carte « Genre ».</param>
 /// <param name="ThemeIds">Les thèmes que l'admin a associés au morceau (<see cref="ITrackDirectory.ListThemesAsync"/> en donne les noms), vide : aucun.</param>
 public sealed record TrackInfo(
     int Id, long DeezerTrackId, string Artist, string Title, string DisplayTitle, string? CoverUrl, int? ReleaseYear, int? DeezerRank,
-    IReadOnlyList<string> Genres, IReadOnlyList<int>? ThemeIds = null, IReadOnlyList<string>? AltTitles = null);
+    IReadOnlyList<string> Genres, IReadOnlyList<int>? ThemeIds = null, IReadOnlyList<string>? AltTitles = null, string? ArtistCountry = null);
 
 /// <summary>Lecture des morceaux par les autres modules.</summary>
 public interface ITrackDirectory

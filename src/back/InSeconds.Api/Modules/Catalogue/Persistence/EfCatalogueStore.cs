@@ -137,13 +137,17 @@ public sealed class EfCatalogueStore(InSecondsDbContext db) : ICatalogueStore
     {
         var (deezerId, isrc, year, checkedAt, updatedAt) =
             (track.DeezerTrackId, track.Isrc, track.ReleaseYear, track.MusicBrainzCheckedAt, track.UpdatedAt);
+        var country = track.ArtistCountry;
         var row = db.Set<Track>().Where(t => t.Id == track.Id && t.DeezerTrackId == deezerId && t.Isrc == isrc);
         return yearChanged
             ? await row.ExecuteUpdateAsync(s => s
                 .SetProperty(t => t.ReleaseYear, year)
+                .SetProperty(t => t.ArtistCountry, country)
                 .SetProperty(t => t.MusicBrainzCheckedAt, checkedAt)
                 .SetProperty(t => t.UpdatedAt, updatedAt), ct) > 0
-            : await row.ExecuteUpdateAsync(s => s.SetProperty(t => t.MusicBrainzCheckedAt, checkedAt), ct) > 0;
+            : await row.ExecuteUpdateAsync(s => s
+                .SetProperty(t => t.ArtistCountry, country)
+                .SetProperty(t => t.MusicBrainzCheckedAt, checkedAt), ct) > 0;
     }
 
     // Une requête par morceau (ExecuteUpdate, validée tout de suite) : pas de transaction ouverte pendant les pauses du

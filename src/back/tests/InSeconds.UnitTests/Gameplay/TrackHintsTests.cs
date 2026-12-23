@@ -45,6 +45,26 @@ public class TrackHintsTests
     }
 
     [Fact]
+    public void Niveau2_AvecUnPays_LePaysPuisLesInitiales()
+    {
+        var facts = TrackHints.Reveal(2, Daft with { Country = "FR" });
+
+        Assert.Equal([new HintFact(HintKind.Country, "FR"), new HintFact(HintKind.ArtistInitials, "D. P.")], facts);
+    }
+
+    [Fact]
+    public void LePaysNEstQuAvecLArtiste_NiveauxUnEtTroisNeLeDisentPas()
+    {
+        var french = Daft with { Country = "FR" };
+
+        Assert.DoesNotContain(TrackHints.Reveal(1, french).Concat(TrackHints.Reveal(3, french)), f => f.Kind == HintKind.Country);
+        Assert.Equal(
+            [HintKind.Decade, HintKind.Country, HintKind.ArtistInitials, HintKind.TitleInitials],
+            TrackHints.Reveal(4, french).Select(f => f.Kind));
+        Assert.Equal("country", HintKind.Country.WireName());
+    }
+
+    [Fact]
     public void Niveau3_LesInitialesDuTitre_SansLArtiste()
     {
         var fact = Assert.Single(TrackHints.Reveal(3, Daft));

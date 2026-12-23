@@ -30,6 +30,22 @@ public class TrackMusicBrainzTests
     }
 
     [Fact]
+    public void LePaysSeGarde_EtPartAvecUnAutreMorceau()
+    {
+        var track = Track.Create(Metadata(1, 1976), Now);
+
+        Assert.False(track.RecordMusicBrainz(null, Now, "SE"));
+        Assert.Equal("SE", track.ArtistCountry);
+
+        track.RecordMusicBrainz(1976, Now); // une réponse sans pays n'efface rien
+        track.ReplaceDeezerSource(Metadata(1, 1976), Now);
+        Assert.Equal("SE", track.ArtistCountry);
+
+        track.ReplaceDeezerSource(Metadata(2, 1976), Now);
+        Assert.Null(track.ArtistCountry);
+    }
+
+    [Fact]
     public void LaVerificationSeRefait_ApresLeDelai_UnCodeNeuf_OuUneActualisation()
     {
         var age = TimeSpan.FromDays(180);

@@ -217,7 +217,7 @@
         },
         "hints": {
           "title": "What are hints for?",
-          "body": "You have 2 hints for the whole game, to use whenever you want, from 1 second of listening. They give the decade of the track, then the initials of the artist and of the title."
+          "body": "You have 2 hints for the whole game, to use whenever you want, from 1 second of listening. They give the decade of the track, then the artist's country and initials, then the title's initials."
         },
         "replay": {
           "title": "Can I play again?",
@@ -375,12 +375,13 @@
       "left": "{{ count }} left",
       "level": {
         "1": "Decade",
-        "2": "Artist initials",
+        "2": "Artist",
         "3": "Title initials",
         "4": "Everything"
       },
       "fact": {
         "decade": "{{ year }}s",
+        "country": "Country: {{ value }}",
         "artist_initials": "Artist: {{ value }}",
         "title_initials": "Title: {{ value }}"
       }
@@ -2032,7 +2033,9 @@
         "artist": "Artist found",
         "title": "Title found"
       },
-      "splitNote": "The purple mark: the players' share."
+      "splitNote": "The purple mark: the players' share.",
+      "countriesTitle": "Where the artists come from",
+      "countriesNote": "The share of tracks where you found the artist, country by country."
     },
     "homeLine": {
       "default": "Start",
@@ -2487,7 +2490,7 @@
       },
       "HintUnlockDurationsSeconds": {
         "label": "Hint listening thresholds (s)",
-        "help": "Listening times that unlock, in order: the decade, the artist's initials, the title's initials, then all three together. The list must increase."
+        "help": "Listening times that unlock, in order: the decade, the artist's country and initials, the title's initials, then everything together. The list must increase."
       },
       "StreakFreezeEveryDays": {
         "label": "One streak freeze every (days)",

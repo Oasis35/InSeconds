@@ -73,4 +73,4 @@ Le dépôt est public : une capture de l'app qui montrerait une pochette y stock
 
 ## Envoi à un tiers
 
-- L'ISRC d'un morceau du pool, lu chez Deezer, est envoyé à **MusicBrainz** (fondation MetaBrainz) pour connaître l'année de première sortie (tâche `catalogue-refresh`). Rien d'autre ne part, aucune donnée de joueur. Les conditions Deezer résumées ici ne traitent pas de ce partage.
+- L'ISRC d'un morceau du pool, lu chez Deezer, est envoyé à **MusicBrainz** (fondation MetaBrainz) pour connaître l'année de première sortie et le pays de rattachement de l'artiste (tâche `catalogue-refresh`). Rien d'autre ne part, aucune donnée de joueur. Les conditions Deezer résumées ici ne traitent pas de ce partage.

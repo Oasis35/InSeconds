@@ -2328,6 +2328,22 @@
           }
         }
       },
+      "EarProfileCountryResponse": {
+        "required": [
+          "country",
+          "percent"
+        ],
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "EarProfilePointResponse": {
         "required": [
           "start",
@@ -2378,7 +2394,8 @@
           "artistFoundPercent",
           "titleFoundPercent",
           "playersArtistFoundPercent",
-          "playersTitleFoundPercent"
+          "playersTitleFoundPercent",
+          "countries"
         ],
         "type": "object",
         "properties": {
@@ -2475,6 +2492,12 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EarProfileCountryResponse"
+            }
           }
         }
       },

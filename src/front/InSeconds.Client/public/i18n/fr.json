@@ -217,7 +217,7 @@
         },
         "hints": {
           "title": "À quoi servent les indices ?",
-          "body": "Tu as 2 indices pour toute la partie, à utiliser quand tu veux, à partir d'1 seconde d'écoute. Ils donnent la décennie du morceau, puis les initiales de l'artiste et du titre."
+          "body": "Tu as 2 indices pour toute la partie, à utiliser quand tu veux, à partir d'1 seconde d'écoute. Ils donnent la décennie du morceau, puis le pays et les initiales de l'artiste, puis les initiales du titre."
         },
         "replay": {
           "title": "Je peux rejouer ?",
@@ -375,12 +375,13 @@
       "left": "{{ count }} restants",
       "level": {
         "1": "Décennie",
-        "2": "Initiales artiste",
+        "2": "Artiste",
         "3": "Initiales titre",
         "4": "Tout"
       },
       "fact": {
         "decade": "Années {{ short }}",
+        "country": "Pays : {{ value }}",
         "artist_initials": "Artiste : {{ value }}",
         "title_initials": "Titre : {{ value }}"
       }
@@ -2032,7 +2033,9 @@
         "artist": "Artiste trouvé",
         "title": "Titre trouvé"
       },
-      "splitNote": "Le trait violet : la part des joueurs."
+      "splitNote": "Le trait violet : la part des joueurs.",
+      "countriesTitle": "D'où viennent les artistes",
+      "countriesNote": "La part des morceaux où tu as trouvé l'artiste, pays par pays."
     },
     "homeLine": {
       "default": "Commencer",
@@ -2487,7 +2490,7 @@
       },
       "HintUnlockDurationsSeconds": {
         "label": "Seuils d'écoute des indices (s)",
-        "help": "Durées d'écoute qui ouvrent, dans l'ordre : la décennie, les initiales de l'artiste, celles du titre, puis les trois ensemble. La liste doit croître."
+        "help": "Durées d'écoute qui ouvrent, dans l'ordre : la décennie, le pays et les initiales de l'artiste, les initiales du titre, puis le tout ensemble. La liste doit croître."
       },
       "StreakFreezeEveryDays": {
         "label": "Un gel de série tous les (jours)",

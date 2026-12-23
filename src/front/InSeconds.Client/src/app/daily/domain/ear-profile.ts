@@ -17,7 +17,16 @@ export interface ProfileStep {
   readonly playersPercent: number | null;
 }
 
+/** Un pays d'artistes : la part de ses réponses sur ce pays où il a trouvé l'artiste. */
+export interface ProfileCountry {
+  /** Code ISO 3166-1 à deux lettres. */
+  readonly country: string;
+  readonly percent: number;
+}
+
 export interface EarProfile {
+  /** Du mieux au moins bien reconnu ; vide sous deux pays. */
+  readonly countries: readonly ProfileCountry[];
   readonly period: ProfilePeriod;
   readonly points: readonly ProfilePoint[];
   readonly averageScore: number | null;

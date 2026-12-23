@@ -67,6 +67,18 @@ public class HintTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AuDeuxiemeNiveau_LePaysConnuAccompagneLesInitiales()
+    {
+        await _game.Api.ExecuteAsync($"UPDATE catalogue.tracks SET artist_country = 'SE' WHERE id = {_trackId}");
+        await _alice.ListenAsync(_session, 1, 3);
+
+        var hint = await ReadAsync(await _alice.HintAsync(_session, 1));
+
+        Assert.Equal(["country", "artist_initials"], hint.Facts.Select(f => f.Kind));
+        Assert.Equal("SE", hint.Facts[0].Value);
+    }
+
+    [Fact]
     public async Task AvantLePremierSeuil_PasDIndice_409()
     {
         await _alice.ListenAsync(_session, 1, 0.5m);

@@ -25,6 +25,17 @@ describe('EarProfilePage', () => {
     expect(el.querySelector('[data-testid="profile-split"]')).not.toBeNull();
   });
 
+  it('montre les pays des artistes, et rien sans comparaison possible', async () => {
+    const { el } = await render();
+    const rows = [...el.querySelectorAll('[data-testid="profile-country"]')].map(r => r.textContent!.replace(/\s+/g, ' ').trim());
+    expect(rows).toEqual(['France72 %', 'États-Unis41 %']);
+    TestBed.resetTestingModule();
+
+    const none = new FakeDailyApi();
+    none.earProfile = EAR_PROFILE({ countries: [] });
+    expect((await render(none)).el.querySelector('[data-testid="profile-countries"]')).toBeNull();
+  });
+
   it('une autre période relit le profil', async () => {
     const { fixture, el, fake } = await render();
 

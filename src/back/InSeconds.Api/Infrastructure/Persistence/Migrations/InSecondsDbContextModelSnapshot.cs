@@ -16,7 +16,7 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223093608_AddTrackOriginalYear";
+    public override string LastMigrationId => "20261223103345_AddTrackArtistCountry";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -775,6 +775,11 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("artist");
+
+                b.Property<string>("ArtistCountry")
+                    .HasMaxLength(2)
+                    .HasColumnType("character varying(2)")
+                    .HasColumnName("artist_country");
 
                 b.Property<string>("CoverHash")
                     .HasColumnType("text")

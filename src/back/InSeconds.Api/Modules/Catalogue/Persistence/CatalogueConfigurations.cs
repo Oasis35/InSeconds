@@ -52,6 +52,7 @@ internal sealed class TrackConfiguration : IEntityTypeConfiguration<Track>
         // isrc : le code de l'enregistrement ; music_brainz_checked_at : quand MusicBrainz a répondu pour lui.
         builder.Property(t => t.Isrc).HasMaxLength(Track.IsrcLength);
         builder.Property(t => t.MusicBrainzCheckedAt);
+        builder.Property(t => t.ArtistCountry).HasMaxLength(Track.CountryLength);
         // La forme de l'extrait : un blob de quelques Ko (bytea), le nom du fichier dont elle vient et sa date. Les requêtes du pool et des modes
         // ne lisent jamais l'entité entière (projections) : ce blob ne voyage qu'avec le contrôle nocturne et la réponse de démarrage.
         builder.Property(t => t.Waveform);

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { RoundHint } from '../../domain/hint';
 import { HintBarComponent } from './hint-bar.component';
 
@@ -44,6 +44,16 @@ describe('HintBarComponent', () => {
     button.click();
 
     expect(taken).toHaveBeenCalledTimes(1);
+  });
+
+  it("un pays est écrit par son nom, pas par son code", () => {
+    const { fixture, el } = render({ hint: { level: 2, facts: [{ kind: 'country', value: 'SE' }] } });
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('fr', { gameplay: { hint: { fact: { country: 'Pays : {{ value }}' } } } });
+    translate.use('fr');
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="hint-fact"]')!.textContent!.trim()).toBe('Pays : Suède');
   });
 
   it('le bouton est désactivé pendant la demande', () => {
