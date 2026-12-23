@@ -1,6 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
-import { Router, RouterLink, provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { SessionStore } from '../../../core/session/session.store';
@@ -12,6 +11,7 @@ import { GROUP_SEEN_KEY } from '../../data-access/group-news';
 import { MyPlaylist } from '../../domain/my-playlists';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { GROUP_ALERT_COLLAPSED_KEY, HOME_RECENT_COUNT } from './playlists-home-entry.component';
+import { AddPlaylistSheetComponent } from '../add-playlist-sheet/add-playlist-sheet.component';
 import { PlaylistLauncher } from '../launch/playlist-launcher';
 import { PlaylistsHomeEntryComponent } from './playlists-home-entry.component';
 
@@ -32,12 +32,15 @@ describe('PlaylistsHomeEntryComponent', () => {
   let api: FakePlaylistsApi;
   let navigate: ReturnType<typeof vi.spyOn>;
 
+  let openSheet: ReturnType<typeof vi.fn>;
+
   function render(permissions: string[] | null, playlists: MyPlaylist[] | null = [], alerts: GroupAlert[] | null = []) {
     api = new FakePlaylistsApi();
+    openSheet = vi.fn();
     api.mineOutcome = playlists;
     api.groupAlertsOutcome = alerts;
     TestBed.configureTestingModule({
-      providers: [provideTranslateService(), provideRouter([]), { provide: ModalService, useValue: { open: () => ({ closed: of(true) }) } }],
+      providers: [provideTranslateService(), provideRouter([]), { provide: ModalService, useValue: { open: () => ({ closed: of(true) }), openSheet } }],
     });
     // La tuile embarque son propre client d'API : on met le faux à sa place.
     TestBed.overrideComponent(PlaylistsHomeEntryComponent, { set: { providers: [provideFakePlaylistsApi(api), PlaylistLauncher] } });
@@ -47,18 +50,7 @@ describe('PlaylistsHomeEntryComponent', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const settle = async () => { await flushMicrotasks(); await fixture.whenStable(); fixture.detectChanges(); };
-    const type = async (value: string) => {
-      await settle();
-      // Sans playlist, le champ s'ouvre au toucher de « Coller un lien ».
-      el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-paste"]')?.click();
-      await settle();
-      const input = el.querySelector<HTMLInputElement>('[data-testid="playlists-tile-input"]')!;
-      input.value = value;
-      input.dispatchEvent(new Event('input'));
-      await settle();
-    };
-    const submit = async () => { el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-submit"]')!.click(); await settle(); };
-    return { el, fixture, settle, type, submit };
+    return { el, fixture, settle, openSheet };
   }
 
   it('garde la tuile quand la relecture du battement échoue', async () => {
@@ -72,55 +64,26 @@ describe('PlaylistsHomeEntryComponent', () => {
     expect(el.querySelector('[data-testid="playlists-tile-recent"]')).not.toBeNull();
   });
 
-  it('montre la tuile à un testeur, avec des ronds « + » qui ouvrent le champ, sous lequel est la composition à la main', async () => {
-    const { el, fixture, settle } = render(['players.tester']);
+  it('montre la tuile à un testeur, avec des ronds « + » qui ouvrent le panneau du lien, composition à la main comprise', async () => {
+    const { el, settle, openSheet } = render(['players.tester']);
     await settle();
 
     expect(el.querySelector('[data-testid="playlists-tile"]')).not.toBeNull();
-    expect(el.querySelector('[data-testid="playlists-tile-input"]')).toBeNull();
     expect(el.querySelectorAll('[data-testid="playlists-tile-slot"]')).toHaveLength(4);
-    el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-paste"]')!.click();
-    await settle();
-    expect(el.querySelector('[data-testid="playlists-tile-input"]')).not.toBeNull();
-    expect(el.querySelector('[data-testid="playlists-tile-submit"]')).toBeNull();
     expect(el.querySelector('[data-testid="playlists-tile-recent"]')).toBeNull();
-    expect(el.querySelector('[data-testid="playlists-tile-compose"]')?.getAttribute('href')).toBe('/playlists/new');
-    // Le lien d'une composition à la main dit à l'écran de l'ouvrir d'emblée.
-    const compose = fixture.debugElement.query(By.css('[data-testid="playlists-tile-compose"]')).injector.get(RouterLink);
-    expect(compose.state).toEqual({ compose: true });
+    el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-paste"]')!.click();
+
+    expect(openSheet).toHaveBeenCalledWith(AddPlaylistSheetComponent, expect.objectContaining({ data: { offerCompose: true } }));
   });
 
-  it('un lien tapé fait apparaître « Jouer », qui crée le défi et ouvre le jeu en démarrage direct', async () => {
-    const { type, submit } = render(['players.tester']);
-    api.outcomes = [{ kind: 'ok', challenge: CHALLENGE }];
-    await type('https://link.deezer.com/s/3xK9');
+  it('avec des playlists, « Ajouter » ouvre le même panneau, sans la composition à la main', async () => {
+    const { el, settle, openSheet } = render(['players.tester'], [make(1)]);
+    await settle();
 
-    await submit();
+    el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-add"]')!.click();
 
-    expect(api.calls).toEqual(['create:https://link.deezer.com/s/3xK9']);
-    expect(navigate).toHaveBeenCalledWith(['/p', CHALLENGE.code], { state: { autoStart: true } });
-  });
-
-  it('un défi qui demande un choix (petite playlist) mène à l\'écran du défi prêt, avec le défi', async () => {
-    const { type, submit } = render(['players.tester']);
-    const small = { ...CHALLENGE, smallPlaylist: true };
-    api.outcomes = [{ kind: 'ok', challenge: small }];
-    await type('https://link.deezer.com/s/3xK9');
-
-    await submit();
-
-    expect(navigate).toHaveBeenCalledWith(['/playlists/new'], { state: { challenge: small } });
-  });
-
-  it('un refus est dit sous le champ et le texte reste', async () => {
-    const { el, type, submit } = render(['players.tester']);
-    api.outcomes = [{ kind: 'playlist_not_found' }];
-    await type('https://link.deezer.com/s/3xK9');
-
-    await submit();
-
-    expect(el.querySelector('[data-testid="playlists-tile-error"]')?.textContent?.trim()).toBe('errors.playlists.playlist_not_found');
-    expect(el.querySelector<HTMLInputElement>('[data-testid="playlists-tile-input"]')!.value).toBe('https://link.deezer.com/s/3xK9');
+    expect(openSheet).toHaveBeenCalledWith(AddPlaylistSheetComponent, expect.objectContaining({ data: { offerCompose: false } }));
+    expect(el.querySelector('[data-testid="playlists-tile-input"]')).toBeNull();
   });
 
   it('montre une pochette par playlist (la plus récente d\'abord), un toucher tire 5 autres et ouvre le jeu', async () => {
@@ -130,7 +93,7 @@ describe('PlaylistsHomeEntryComponent', () => {
     const titles = Array.from(el.querySelectorAll('[data-testid="cover-title"]')).map(t => t.textContent?.trim());
     expect(titles).toEqual(['Playlist 1', 'Playlist 2', 'Playlist 3']);
     expect(el.querySelector('[data-testid="playlists-tile-all"]')?.getAttribute('href')).toBe('/playlists/new');
-    // Avec des playlists, le champ n'est pas là : la dernière case de la bande, « Ajouter », l'ouvre.
+    // Le champ n'est jamais dans la tuile : « Ajouter » ouvre le panneau.
     expect(el.querySelector('[data-testid="playlists-tile-input"]')).toBeNull();
     expect(el.querySelector('[data-testid="playlists-tile-add"]')).not.toBeNull();
 
@@ -177,39 +140,6 @@ describe('PlaylistsHomeEntryComponent', () => {
 
     expect(el.querySelector('[data-testid="playlists-tile-placeholder"]')).toBeNull();
     expect(el.querySelector('[data-testid="playlists-tile-paste"]')).not.toBeNull();
-  });
-
-  it('la case « Ajouter » ouvre un champ vide qui prend le focus, sans lire le presse-papiers, et « Annuler » le referme', async () => {
-    const readText = vi.spyOn(navigator.clipboard, 'readText');
-    const { el, settle } = render(['players.tester'], [make(1)]);
-    await settle();
-    const input = () => el.querySelector<HTMLInputElement>('[data-testid="playlists-tile-input"]');
-    const open = async () => {
-      el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-add"]')!.click();
-      await settle();
-      await settle();
-    };
-
-    await open();
-
-    expect(el.querySelector('[data-testid="playlists-tile-add"]')).toBeNull();
-    expect(input()!.value).toBe('');
-    expect(document.activeElement).toBe(input());
-    expect(el.querySelector('[data-testid="playlists-tile-submit"]')).toBeNull();
-    input()!.value = 'https://link.deezer.com/s/3xK9';
-    input()!.dispatchEvent(new Event('input'));
-    await settle();
-    expect(el.querySelector('[data-testid="playlists-tile-submit"]')).not.toBeNull();
-
-    el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-cancel"]')!.click();
-    await settle();
-
-    expect(input()).toBeNull();
-    // Le texte ne survit pas à « Annuler ».
-    await open();
-    expect(input()!.value).toBe('');
-    expect(readText).not.toHaveBeenCalled();
-    readText.mockRestore();
   });
 
   it('ne montre rien à un compte sans le droit testeur, ni ne lit ses playlists', async () => {

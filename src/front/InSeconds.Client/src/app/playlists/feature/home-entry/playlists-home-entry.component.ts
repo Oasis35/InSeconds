@@ -1,24 +1,23 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { SessionStore } from '../../../core/session/session.store';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { StoragePort } from '../../../core/storage/storage.port';
-import { ButtonComponent } from '../../../ui/button/button.component';
+import { ModalService } from '../../../ui/modal/modal.service';
 import { formatOrdinal } from '../../../ui/format/ordinal';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { GroupNews } from '../../data-access/group-news';
 import { PlaylistsApi } from '../../data-access/playlists.api';
 import { startPlaylistsHeartbeat } from '../../data-access/playlists-heartbeat';
 import { providePlaylistsApi } from '../../data-access/playlists.providers';
-import { PLAYLIST_INPUT_MAX } from '../../domain/challenge';
 import { GroupAlert, blockAlerts, followedAlerts, hasAnyNews, isCollapsed, pendingAlerts, withCollapsed } from '../../domain/group-alert';
 import { MyPlaylist } from '../../domain/my-playlists';
 import { PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
 import { PlaylistCoverCardComponent } from '../../ui/playlist-cover-card/playlist-cover-card.component';
-import { PrepareProgressComponent } from '../../ui/prepare-progress/prepare-progress.component';
+import { AddPlaylistSheetComponent, AddPlaylistSheetData } from '../add-playlist-sheet/add-playlist-sheet.component';
 import { PLAYLISTS_TESTER_PERMISSION } from '../../domain/tester';
 import { PlaylistLauncher, launchMessageKey } from '../launch/playlist-launcher';
 
@@ -30,13 +29,13 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
 
 /**
  * La tuile « Blind test maison » de l'accueil (entrée `HOME_MODE_ENTRIES`, après la carte amis, ou avant le pitch « Créer un groupe » d'un compte sans groupe une fois le défi fait). Sans cadre. Sans playlist : cinq ronds « + »
- * (le premier nommé « Ajouter ») qui ouvrent le champ, sous lequel on trouve la composition à la main. Avec : « Tes playlists », une bande de pochettes rondes (un toucher = ▶) et une ligne « Ajouter » (le champ s'ouvre sur place) / « Toutes les playlists ». Elle ne prend jamais la tête de l'accueil : le défi, puis son
+ * (le premier nommé « Ajouter ») qui ouvrent le champ dans un panneau bas (`AddPlaylistSheetComponent`), où l'on trouve aussi la composition à la main. Avec : « Tes playlists », une bande de pochettes rondes (un toucher = ▶) et une ligne « Ajouter » (le même panneau) / « Toutes les playlists ». Elle ne prend jamais la tête de l'accueil : le défi, puis son
  * résultat, gardent le seul focus. Pour un membre d'un groupe qui a un défi de groupe ouvert, un bloc violet « Défi de groupe » prend le haut de la tuile (une ligne par défi : « Léa te défie », puis son score et sa place une fois joué) ; il se réduit en gélule violette à droite du titre (le choix reste dans le navigateur) et allume le point de l'onglet Groupes tant qu'un défi attend le joueur. Sa place est gardée pendant la lecture de « Tes playlists ». Au lancement, elle ne s'affiche qu'aux testeurs. Elle embarque son propre client d'API (la tuile est chargée à la demande).
  */
 @Component({
   selector: 'app-playlists-home-entry',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, NgTemplateOutlet, RouterLink, TranslatePipe, PointsPipe, PlaylistCoverCardComponent, PrepareProgressComponent],
+  imports: [NgTemplateOutlet, RouterLink, TranslatePipe, PointsPipe, PlaylistCoverCardComponent],
   providers: [providePlaylistsApi(), PlaylistLauncher],
   host: { class: 'block' },
   styles: `
@@ -81,19 +80,7 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
               </button>
             }
           </div>
-          @if (adding()) {
-            <div class="mt-3">
-              <ng-container *ngTemplateOutlet="linkForm" />
-              <div class="mt-1 flex items-center justify-between gap-3">
-                <a routerLink="/playlists/new" [state]="{ compose: true }" class="flex min-h-11 items-center text-sm text-(--text-light) underline" data-testid="playlists-tile-compose">
-                  {{ 'playlists.create.compose' | translate }}
-                </a>
-                <button type="button" class="flex min-h-11 items-center text-sm text-(--text-light) underline" data-testid="playlists-tile-cancel" [disabled]="busy()" (click)="closeAdd()">{{ 'playlists.tile.cancel' | translate }}</button>
-              </div>
-            </div>
-          } @else {
-            <p class="mt-2 flex min-h-11 items-center text-sm text-(--text-muted)">{{ 'playlists.tile.emptyBody' | translate }}</p>
-          }
+          <p class="mt-2 flex min-h-11 items-center text-sm text-(--text-muted)">{{ 'playlists.tile.emptyBody' | translate }}</p>
         } @else {
           <div class="flex items-center justify-between gap-2">
             <h2 class="slash-title font-(--font-display) text-[17px] font-extrabold text-(--text-hi)">{{ 'playlists.tile.titleMine' | translate }}</h2>
@@ -113,21 +100,12 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
                                        [fresh]="playlist.newTracks ?? null" (played)="replay(playlist)" />
             }
           </div>
-          @if (adding()) {
-            <div class="mt-2 border-t border-(--border-medium) pt-3">
-              <ng-container *ngTemplateOutlet="linkForm" />
-              <button type="button" class="mt-1 flex min-h-11 w-full items-center justify-center text-sm text-(--text-light) underline" data-testid="playlists-tile-cancel"
-                      [disabled]="busy()" (click)="closeAdd()">{{ 'playlists.tile.cancel' | translate }}</button>
-            </div>
-          }
           <!-- La même ligne que celle des groupes : ajouter à gauche, tout voir à droite. -->
           <div class="mt-1 flex items-center justify-between gap-3">
-            @if (!adding()) {
-              <button type="button" class="flex min-h-11 items-center gap-2.5 text-[15px] font-bold text-(--text-muted) touch-manipulation" data-testid="playlists-tile-add" (click)="openAdd()">
-                <span aria-hidden="true" class="flex size-[30px] shrink-0 items-center justify-center rounded-full border border-dashed border-(--color-accent-3) text-lg text-(--color-accent-3)">+</span>
-                {{ 'playlists.tile.add' | translate }}
-              </button>
-            }
+            <button type="button" class="flex min-h-11 items-center gap-2.5 text-[15px] font-bold text-(--text-muted) touch-manipulation" data-testid="playlists-tile-add" (click)="openAdd()">
+              <span aria-hidden="true" class="flex size-[30px] shrink-0 items-center justify-center rounded-full border border-dashed border-(--color-accent-3) text-lg text-(--color-accent-3)">+</span>
+              {{ 'playlists.tile.add' | translate }}
+            </button>
             <a routerLink="/playlists/new" class="ml-auto flex min-h-11 items-center gap-2 text-[15px] font-bold text-(--text-hi) touch-manipulation" data-testid="playlists-tile-all">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11M4 5v3M3.5 12H5M3.5 18H5"/></svg>
               {{ 'playlists.tile.all' | translate: { count: all().length } }} <span aria-hidden="true">›</span>
@@ -135,7 +113,7 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
           </div>
         }
         @if (error(); as key) {
-          @if (recent().length > 0 && !adding()) {
+          @if (recent().length > 0) {
             <p class="mt-2 text-sm text-(--text-error)" role="alert" data-testid="playlists-tile-error">{{ key | translate }}</p>
           }
         }
@@ -202,24 +180,6 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
         </span>
       </button>
     </ng-template>
-
-    <ng-template #linkForm>
-      <form class="flex flex-col gap-3" (submit)="$event.preventDefault(); create()">
-        <input #linkField type="text" class="app-input w-full" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" data-testid="playlists-tile-input"
-                         [attr.aria-label]="'playlists.create.label' | translate" [placeholder]="'playlists.create.placeholder' | translate" [attr.maxlength]="maxLength" [disabled]="busy()"
-                         [attr.aria-invalid]="error() !== null ? 'true' : null" [value]="text()" (input)="text.set($any($event.target).value); error.set(null)" />
-        @if (error(); as key) {
-          <p class="-mt-1 text-sm text-(--text-error)" role="alert" data-testid="playlists-tile-error">{{ key | translate }}</p>
-        }
-        @if (preparing(); as progress) {
-          <app-prepare-progress [left]="progress.left" [total]="progress.total" />
-        } @else if (text().trim() !== '' || busy()) {
-          <button appButton type="submit" variant="accent" size="lg" [block]="true" [disabled]="busy()" data-testid="playlists-tile-submit">
-            {{ (busy() ? 'playlists.create.submitting' : 'playlists.create.submit') | translate }}
-          </button>
-        }
-      </form>
-    </ng-template>
   `,
 })
 export class PlaylistsHomeEntryComponent {
@@ -228,23 +188,16 @@ export class PlaylistsHomeEntryComponent {
   private readonly launcher = inject(PlaylistLauncher);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  private readonly modal = inject(ModalService);
   private readonly language = inject(LanguageService);
   private readonly storage = inject(StoragePort);
   private readonly chrome = inject(ShellChromeStore);
   private readonly news = inject(GroupNews);
-  private readonly field = viewChild<ElementRef<HTMLInputElement>>('linkField');
 
   protected readonly visible = computed(() => this.session.has(PLAYLISTS_TESTER_PERMISSION));
-  protected readonly maxLength = PLAYLIST_INPUT_MAX;
   /** Les ronds à remplir de la tuile sans playlist, de plus en plus pâles. */
   protected readonly slots = [1, 0.75, 0.6, 0.45, 0.3];
-  protected readonly text = signal('');
-  protected readonly busy = signal(false);
-  /** La recherche des versions jouables (playlist sans assez de titres jouables), tant qu'elle court. */
-  protected readonly preparing = computed(() => this.launcher.preparing());
   protected readonly error = signal<string | null>(null);
-  /** Le champ du lien est ouvert (un toucher sur « Ajouter », ou sur un rond de la tuile sans playlist). */
-  protected readonly adding = signal(false);
   /** Les playlists déjà collées, la plus récemment active d'abord (vide tant que la lecture n'a pas répondu, ou si elle échoue : le champ suffit). */
   protected readonly all = signal<readonly MyPlaylist[]>([]);
   protected readonly recent = computed(() => this.all().slice(0, HOME_RECENT_COUNT));
@@ -282,20 +235,14 @@ export class PlaylistsHomeEntryComponent {
     effect(() => this.chrome.setGroupChallengePending(this.visible() && this.pending().length > 0));
     // Tant que le joueur est sur l'accueil, la tuile se relit toute seule : les playlists qu'il modifie chez Deezer y apparaissent (« +N nouveaux titres »), prêtes avant son ▶.
     startPlaylistsHeartbeat(() => {
-      if (this.visible() && this.session.isLinked() && this.loadingCode() === null && !this.busy()) void this.load();
+      if (this.visible() && this.session.isLinked() && this.loadingCode() === null) void this.load();
     });
   }
 
-  /** « Ajouter » : le champ s'ouvre sur place et prend le focus (le presse-papiers n'est jamais lu : le téléphone le signale au joueur). */
+  /** « Ajouter » (ou un rond de la tuile sans playlist) : le champ du lien s'ouvre dans un panneau bas, avec le client d'API et le lanceur de la tuile. */
   protected openAdd(): void {
-    this.adding.set(true);
-    afterNextRender(() => this.field()?.nativeElement.focus(), { injector: this.injector });
-  }
-
-  protected closeAdd(): void {
-    this.adding.set(false);
-    this.text.set('');
     this.error.set(null);
+    this.modal.openSheet<void, AddPlaylistSheetData, AddPlaylistSheetComponent>(AddPlaylistSheetComponent, { data: { offerCompose: this.recent().length === 0 }, injector: this.injector });
   }
 
   /** Réduit le bloc « Défi de groupe » en gélule (le navigateur s'en souvient, par code de défi). */
@@ -326,25 +273,6 @@ export class PlaylistsHomeEntryComponent {
   protected stateOf(playlist: MyPlaylist): PlaylistRowState {
     if (this.loadingCode() === playlist.code) return 'loading';
     return this.broken()[playlist.code] ?? (playlist.gone ? 'gone' : 'ready');
-  }
-
-  protected async create(): Promise<void> {
-    if (this.busy()) return;
-    this.busy.set(true);
-    this.error.set(null);
-    const result = await this.launcher.create(this.text());
-    this.busy.set(false);
-    switch (result.kind) {
-      case 'started':
-      case 'cancelled':
-        break;
-      case 'ready':
-        // Un défi qui mérite un coup d'œil avant de jouer (petite playlist, ou très longue) : l'écran du défi prêt s'en charge.
-        await this.router.navigate(['/playlists/new'], { state: { challenge: result.challenge } });
-        break;
-      default:
-        this.error.set(launchMessageKey(result.kind));
-    }
   }
 
   protected async replay(playlist: MyPlaylist): Promise<void> {

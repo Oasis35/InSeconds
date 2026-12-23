@@ -140,15 +140,15 @@ test.describe('Blind test maison', () => {
     await page.goto('/');
 
     const tile = page.getByTestId('playlists-tile');
-    await expect(tile.getByTestId('playlists-tile-input')).toHaveCount(0);
+    await expect(page.getByTestId('playlists-tile-input')).toHaveCount(0);
     await tile.getByTestId('playlists-tile-add').click();
-    await expect(tile.getByTestId('playlists-tile-input')).toBeVisible();
+    await expect(page.getByTestId('playlists-tile-input')).toBeVisible();
 
-    await tile.getByTestId('playlists-tile-cancel').click();
-    await expect(tile.getByTestId('playlists-tile-input')).toHaveCount(0);
+    await page.getByTestId('playlists-tile-cancel').click();
+    await expect(page.getByTestId('playlists-tile-input')).toHaveCount(0);
     await tile.getByTestId('playlists-tile-add').click();
-    await tile.getByTestId('playlists-tile-input').fill(PLAYLIST_LINK);
-    await tile.getByTestId('playlists-tile-submit').click();
+    await page.getByTestId('playlists-tile-input').fill(PLAYLIST_LINK);
+    await page.getByTestId('playlists-tile-submit').click();
 
     await expect(page).toHaveURL(/\/playlists\/new$/);
     await expect(page.getByTestId('challenge-ready')).toBeVisible();

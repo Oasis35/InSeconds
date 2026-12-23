@@ -2256,6 +2256,7 @@
       "fresh": "+{{ count }} nouveaux",
       "cancel": "Annuler",
       "title": "Ta playlist en défi",
+      "sheetTitle": "Ajouter une playlist",
       "emptyBody": "Ajoute ta première playlist et défie tes amis",
       "all": "Toutes les playlists ({{count}})"
     },
