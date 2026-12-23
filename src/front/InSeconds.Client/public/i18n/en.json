@@ -408,7 +408,7 @@
     },
     "login": {
       "title": "Log in or sign up",
-      "subtitle": "We'll email you a sign-in link, no password needed. Your streak and scores follow you on every device.",
+      "subtitle": "We'll email you a sign-in link, no password needed.",
       "emailLabel": "Email address",
       "emailPlaceholder": "your@email.com",
       "suggestion": "Did you mean {{ email }}?",
@@ -426,7 +426,6 @@
     },
     "verify": {
       "title": "Verification",
-      "subtitle": "Confirm the login to link this device to your account.",
       "alreadyConnected": "You're already signed in as {{ email }}. If this link was sent to another address, confirming will sign you in to a different account. Never confirm a link someone else sent you.",
       "newAccountTitle": "New account",
       "noAccountFor": "There's no account for",
@@ -441,7 +440,6 @@
       "pseudoLabel": "Pseudo",
       "pseudoPlaceholder": "Your pseudo",
       "pseudoHint": "3 to 20 characters. Visible to other players.",
-      "rankingInfo": "Your pseudo is visible to the members of your groups.",
       "pseudoSubmit": "Confirm",
       "invalidPseudo": "Invalid pseudo (3 to 20 allowed characters).",
       "missingToken": "Incomplete login link.",
@@ -470,7 +468,7 @@
         "save": "Change",
         "saving": "…",
         "saved": "OK",
-        "hint": "3 to 20 characters. Visible to other players.",
+        "hint": "3 to 20 characters.",
         "tooShort": "Three characters minimum.",
         "tooLong": "Twenty characters maximum.",
         "invalid": "Letters, digits, space, _, . or - only.",
@@ -1994,7 +1992,6 @@
     "replay": {
       "title": "Listen again",
       "entry": "The tracks you missed",
-      "intro": "The tracks you missed, newest first.",
       "filters": "Filter the tracks",
       "filter": {
         "all": "All · {{ count }}",
@@ -2047,8 +2044,7 @@
         "title": "Title found"
       },
       "splitNote": "The purple mark: the players' share.",
-      "countriesTitle": "Where the artists come from",
-      "countriesNote": "The share of tracks where you found the artist, country by country."
+      "countriesTitle": "Where the artists come from"
     },
     "homeLine": {
       "default": "Start",
@@ -2750,8 +2746,7 @@
       "error": "The ranking is not responding.",
       "groupsLabel": "My groups",
       "me": "You",
-      "unplayed": "Not played yet",
-      "privacy": "Only the group's members see your username."
+      "unplayed": "Not played yet"
     },
     "empty": {
       "title": "Play against your friends",
@@ -2787,9 +2782,7 @@
       "link": "Manage the group",
       "title": "Manage the group",
       "rename": "Rename the group",
-      "renameHint": "Changes the name members see.",
       "transfer": "Change owner",
-      "transferHint": "Hands the group to another member, without leaving it.",
       "close": "Close"
     },
     "rename": {
@@ -2822,12 +2815,7 @@
     },
     "create": {
       "title": "New group",
-      "subtitle": "A private ranking between friends, family or colleagues.",
       "label": "Group name",
-      "step1": "You create the group",
-      "step2": "You send the link to your friends",
-      "step3": "Everyone appears with their points from their first daily challenge",
-      "privacy": "Only members see your username. You can leave the group whenever you want.",
       "submit": "Create and invite",
       "cancel": "Cancel",
       "tooMany": "You have reached the maximum number of groups.",
@@ -2855,7 +2843,6 @@
       "periodLabel": "Ranking period",
       "week": "This week",
       "today": "Today",
-      "weekHint": "Total of the last {{ days }} days, one dot per day played. A missed day counts as 0.",
       "daysPlayed": "{{ count }} days played out of {{ total }}",
       "daysPlayedOne": "{{ count }} day played out of {{ total }}",
       "locked": "Today's scores show up once you've finished your challenge.",
@@ -2872,8 +2859,7 @@
     },
     "alone": {
       "title": "You're alone in {{ name }}",
-      "invite": "Invite a friend",
-      "body": "Send the link to your friends: everyone shows up here with their daily challenge points."
+      "invite": "Invite a friend"
     },
     "dayFriends": {
       "title": "Your friends that day",
