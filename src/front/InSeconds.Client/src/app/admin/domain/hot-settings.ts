@@ -51,6 +51,7 @@ export const SETTING_DOMAINS: readonly { readonly id: string; readonly groups: r
   { id: 'game', groups: ['daily', 'hints', 'streaks'] },
   { id: 'social', groups: ['social'] },
   { id: 'playlists', groups: ['playlists'] },
+  { id: 'live', groups: ['live'] },
 ];
 
 /**

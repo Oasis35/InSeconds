@@ -1328,6 +1328,7 @@
         "game": "Jeu",
         "social": "Social",
         "playlists": "Playlists",
+        "live": "Live",
         "other": "Autres"
       },
       "group": {
@@ -1343,6 +1344,7 @@
         "suggestions": "Suggestions",
         "votes": "Votes",
         "playlists": "Blind test maison",
+        "live": "Live",
         "social": "Groupes",
         "deezer": "Deezer"
       }
@@ -2643,6 +2645,24 @@
           "label": "Voix minimales pour un résultat",
           "help": "En dessous, l'écran de l'admin ne montre pas de résultat. Le vote n'est qu'un indice : rien n'entre dans le pool sans le clic de l'admin."
         }
+      }
+    },
+    "Live": {
+      "Enabled": {
+        "label": "Live ouvert",
+        "help": "Ouvre le mode live aux testeurs : le bouton de l'accueil et l'écran « /live »."
+      },
+      "TrackSeconds": {
+        "label": "Temps par morceau (secondes)",
+        "help": "Le temps pour répondre avant que le train reparte (20 à 180). Un morceau déjà parti garde le sien."
+      },
+      "PauseSeconds": {
+        "label": "Pause entre deux morceaux (secondes)",
+        "help": "Le compte à rebours après la dernière réponse (3 à 30)."
+      },
+      "AbsenceSeconds": {
+        "label": "Joueur absent après (secondes)",
+        "help": "Sans signe de vie depuis ce délai, un joueur n'est plus attendu (6 à 60)."
       }
     },
     "Playlists": {
