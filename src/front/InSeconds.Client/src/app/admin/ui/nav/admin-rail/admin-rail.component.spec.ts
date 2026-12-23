@@ -41,6 +41,6 @@ describe('AdminRailComponent', () => {
     const { element } = render({ systemAlerts: 2 });
     const status = element.querySelector('[data-testid="rail-system-status"]')!;
     expect(status.textContent).toContain('2');
-    expect(status.getAttribute('style')).toContain('--text-error');
+    expect((status as HTMLElement).style.color).toContain('--text-error');
   });
 });

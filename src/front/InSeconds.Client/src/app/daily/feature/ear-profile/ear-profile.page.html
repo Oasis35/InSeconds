@@ -85,7 +85,7 @@
           </div>
           <div class="flex gap-2">
             @for (bar of bars(); track $index) {
-              <span class="flex-1 text-center text-xs text-(--text-faint)">{{ bar.seconds === null ? '✗' : (bar.seconds | appSeconds) }}</span>
+              <span class="flex-1 text-center text-xs whitespace-nowrap text-(--text-faint)">{{ bar.seconds === null ? '✗' : (bar.seconds | appSeconds) }}</span>
             }
           </div>
           <div class="flex gap-4 text-xs text-(--text-muted)">

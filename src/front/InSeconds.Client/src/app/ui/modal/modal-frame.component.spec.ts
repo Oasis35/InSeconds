@@ -32,7 +32,8 @@ describe('ModalFrameComponent', () => {
     const button = element.querySelector<HTMLButtonElement>('button')!;
 
     expect(button.getAttribute('aria-label')).toBe('common.close');
-    expect(button.classList).toContain('w-11');
+    expect(button.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
+    expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     button.click();
 
     expect(close).toHaveBeenCalledTimes(1);

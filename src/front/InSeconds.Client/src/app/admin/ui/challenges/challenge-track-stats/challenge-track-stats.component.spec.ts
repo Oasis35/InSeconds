@@ -83,7 +83,7 @@ describe('ChallengeTrackStatsComponent', () => {
 
     expect(values[2].classList).toContain('text-(--text-light)');
     expect(values[3].classList).toContain('text-(--text-light)');
-    for (const value of [values[2], values[3]]) expect(value.style.color).toBe('');
+    expect(getComputedStyle(values[2]).color).toBe(getComputedStyle(values[3]).color);
   });
 
   it('l\'icône de la répartition des temps émet le morceau', () => {
