@@ -24,7 +24,7 @@ const HEX_IN_TEMPLATE = new RegExp(
 );
 /** Les seuls fichiers qui gardent du texte sous 12 px : 8 colonnes dans 216 px (graphique des temps, 10 px). */
 export const TEXT_BELOW_12PX_ALLOWED = ['gameplay/ui/guess-time-chart/guess-time-chart.component.ts'];
-const SMALL_TEXT = /\btext-\[(?:[0-9]|1[01])(?:\.\d+)?px\]|font-size\s*:\s*(?:[0-9]|1[01])(?:\.\d+)?px/;
+const SMALL_TEXT = /\b(?:text-\[|font-size\s*:\s*)(?:\d|1[01])(?:\.\d+)?px/;
 const CDK_DIALOG_IMPORT = /import\s*\{[^}]*\bDialog\b[^}]*\}\s*from\s*['"]@angular\/cdk\/dialog['"]/;
 const COMPONENT_FILE = /\.(component|page|dialog|sheet)\.ts$/;
 
