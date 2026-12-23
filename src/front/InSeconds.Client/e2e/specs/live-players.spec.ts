@@ -1,0 +1,66 @@
+import { Browser, Page, expect } from '@playwright/test';
+import { ApiTestClient } from '../fixtures/api-client';
+import { loginAsPlayer } from '../fixtures/player-login';
+import { test } from '../fixtures/test';
+import { BlindRoundPage } from '../pages/blind-round.page';
+import { openOtherDevice } from '../pages/login.page';
+
+// Le live à deux : chacun ne voit l'autre qu'une fois qu'il a répondu lui-même.
+
+/** Un testeur sur son propre appareil, monté dans le train. */
+async function boardAs(browser: Browser, api: ApiTestClient, pseudo: string): Promise<Page> {
+  const page = await openOtherDevice(browser);
+  await page.addInitScript(() => {
+    (window as { __disableAnimations?: boolean }).__disableAnimations = true;
+    (window as { __disableHealthPolling?: boolean }).__disableHealthPolling = true;
+  });
+  await page.clock.install({ time: Date.now() });
+  const playerId = await loginAsPlayer(page, `${pseudo.toLowerCase()}@e2e.test`, pseudo);
+  await api.grantPermission(playerId, 'players.tester');
+  await page.goto('/live');
+  await page.getByTestId('live-board-button').click();
+  await expect(page.getByTestId('live-waiting')).toBeVisible();
+  return page;
+}
+
+test.describe('Live à deux', () => {
+  test.beforeEach(async ({ api }) => {
+    await api.reset();
+    // Un compte à rebours assez long pour que les deux montent avant le premier départ.
+    await api.setLive(true, 8);
+  });
+
+  test.afterAll(async () => {
+    await new ApiTestClient().setLive(false);
+  });
+
+  test('l\'autre joueur apparaît après sa propre réponse, et le morceau suivant attend tout le monde', async ({ browser, api }) => {
+    const tom = await boardAs(browser, api, 'TomLive');
+    const zoe = await boardAs(browser, api, 'ZoeLive');
+    const tomRound = new BlindRoundPage(tom);
+    const zoeRound = new BlindRoundPage(zoe);
+    await expect(tomRound.answerInput).toBeVisible({ timeout: 25_000 });
+    await expect(zoeRound.answerInput).toBeVisible({ timeout: 10_000 });
+
+    // Tom répond : il voit que Zoé cherche encore. Zoé ne voit rien de lui.
+    await tomRound.submitEmpty();
+    const zoeLine = tom.getByTestId('live-other');
+    await expect(zoeLine).toContainText('ZoeLive');
+    await expect(zoeLine).toHaveAttribute('data-outcome', 'searching');
+    await expect(tom.getByTestId('live-waiting-others')).toBeVisible();
+    await expect(zoe.getByTestId('live-others')).toHaveCount(0);
+
+    // Zoé répond à son tour : chacun voit l'autre, et le compte à rebours part pour les deux.
+    await zoeRound.submitEmpty();
+    await expect(zoe.getByTestId('live-other')).toContainText('TomLive');
+    await expect(zoe.getByTestId('live-other')).toHaveAttribute('data-outcome', 'missed');
+    await expect(zoeLine).toHaveAttribute('data-outcome', 'missed');
+    await expect(tom.getByTestId('live-next')).toBeVisible();
+    await expect(zoe.getByTestId('live-next')).toBeVisible();
+
+    await tom.getByTestId('live-leave').click();
+    await zoe.getByTestId('live-leave').click();
+    await tom.context().close();
+    await zoe.context().close();
+  });
+});

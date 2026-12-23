@@ -1,4 +1,4 @@
-import { LiveReveal, LiveState, LiveStop } from '../../domain/live-state';
+import { LiveOther, LiveReveal, LiveState, LiveStop } from '../../domain/live-state';
 import { RoundSubmission } from '../../../gameplay/domain/track-round';
 import { LiveApi, LiveOutcome } from '../live.api';
 
@@ -6,8 +6,13 @@ export const LIVE_REVEAL: LiveReveal = {
   artistCorrect: true, titleCorrect: true, score: 850, listenedSeconds: 1, answered: true, correctArtist: 'Daft Punk', correctTitle: 'Get Lucky', coverUrl: null, deezerTrackId: 42,
 };
 
+export const LIVE_OTHERS: readonly LiveOther[] = [
+  { pseudo: 'Léa', done: false, artistCorrect: false, titleCorrect: false, listenedSeconds: 0 },
+  { pseudo: 'Tom', done: true, artistCorrect: true, titleCorrect: true, listenedSeconds: 1 },
+];
+
 export const LIVE_STOP: LiveStop = {
-  number: 7, remainingSeconds: 60, totalSeconds: 60, playing: true, previewUrl: 'https://cdn.example/a.mp3', waveform: null, listenedSeconds: 0, reveal: null,
+  number: 7, remainingSeconds: 60, totalSeconds: 60, playing: true, previewUrl: 'https://cdn.example/a.mp3', waveform: null, listenedSeconds: 0, reveal: null, others: [],
 };
 
 /** Un train à l'arrêt, personne à bord. */
@@ -24,7 +29,7 @@ export const LIVE_PLAYING: LiveState = { ...LIVE_ABOARD, phase: 'playing', nextI
 
 /** Il a répondu : 850 points, les autres cherchent encore. */
 export const LIVE_ANSWERED: LiveState = {
-  ...LIVE_PLAYING, waitingForOthers: 2, stop: { ...LIVE_STOP, remainingSeconds: 21, reveal: LIVE_REVEAL },
+  ...LIVE_PLAYING, waitingForOthers: 2, stop: { ...LIVE_STOP, remainingSeconds: 21, reveal: LIVE_REVEAL, others: LIVE_OTHERS },
   trip: { length: 5, totalScore: 850, completed: false, stops: [{ stopNumber: 7, artistCorrect: true, titleCorrect: true, score: 850 }] },
 };
 

@@ -16,13 +16,17 @@ public sealed class LivePassenger
 {
     private readonly List<StopResult> _results = [];
 
-    internal LivePassenger(Guid playerId, DateTimeOffset now)
+    internal LivePassenger(Guid playerId, string pseudo, DateTimeOffset now)
     {
         PlayerId = playerId;
+        Pseudo = pseudo;
         LastSeenAt = now;
     }
 
     public Guid PlayerId { get; }
+
+    /// <summary>Son pseudo, tel qu'il était quand il est monté ; montré aux autres joueurs du même morceau, jamais dans un journal.</summary>
+    public string Pseudo { get; internal set; }
 
     /// <summary>Le dernier signe de vie (le téléphone relit l'état toutes les deux secondes).</summary>
     public DateTimeOffset LastSeenAt { get; internal set; }

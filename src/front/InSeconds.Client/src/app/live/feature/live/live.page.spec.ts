@@ -58,10 +58,12 @@ describe('LivePage', () => {
     expect(q('live-clock')).not.toBeNull();
     expect(el.querySelector('app-track-round input')).not.toBeNull();
     expect(q('live-after')).toBeNull();
+    expect(q('live-others')).toBeNull();
   });
 
   it('répondu avant les autres : le résultat, et combien on en attend', async () => {
     const { q } = await render(LIVE_ANSWERED);
+    expect(q('live-others')?.textContent).toContain('Tom');
     expect(q('live-waiting-others')?.textContent).toContain('live.waitingMany');
     expect(q('live-clock')).toBeNull();
   });

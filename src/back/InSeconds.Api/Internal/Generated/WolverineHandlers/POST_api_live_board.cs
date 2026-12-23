@@ -50,9 +50,10 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
+            var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
             var liveGate = new InSeconds.Api.Modules.Live.Application.LiveGate(_liveRules, claimsCurrentPlayer, efPlayerPermissions, _liveStation1);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Live.Application.BoardLiveEndpoint").SetTag("http.route", "/api/live/board").SetTag("http.request.method", "POST");
-            var liveTurn = await InSeconds.Api.Modules.Live.Application.BoardLiveEndpoint.LoadAsync(liveGate, httpContext.RequestAborted).ConfigureAwait(false);
+            var liveTurn = await InSeconds.Api.Modules.Live.Application.BoardLiveEndpoint.LoadAsync(liveGate, claimsCurrentPlayer, efPlayerDirectory, httpContext.RequestAborted).ConfigureAwait(false);
             var problemDetails1 = InSeconds.Api.Modules.Live.Application.BoardLiveEndpoint.Validate(liveTurn);
             // Evaluate whether the processing should stop if there are any problems
             if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))

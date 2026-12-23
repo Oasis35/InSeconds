@@ -101,5 +101,8 @@ function toStop(stop: LiveStopResponse): LiveStop {
           deezerTrackId: reveal.deezerTrackId,
         }
       : null,
+    others: stop.others.map(o => ({
+      pseudo: o.pseudo, done: o.done, artistCorrect: o.artistCorrect, titleCorrect: o.titleCorrect, listenedSeconds: o.listenedSeconds,
+    })),
   };
 }

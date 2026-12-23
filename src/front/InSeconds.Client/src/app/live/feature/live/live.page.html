@@ -26,6 +26,9 @@
             <button roundLinks type="button" class="inline-flex items-center min-h-11 px-2 text-[15px] underline underline-offset-4 touch-manipulation text-(--text-light)" (click)="leave()" data-testid="live-leave">{{ 'live.leave' | translate }}</button>
             <app-round-score roundScore [score]="store.reveal()?.score ?? 0" [breakdown]="store.breakdown()" [deezerTrackId]="store.reveal()?.deezerTrackId ?? null" [lang]="language.current()" />
             <div roundNext class="w-full" data-testid="live-after">
+              @if (store.others().length) {
+                <app-live-others class="pt-3 pb-3" [others]="store.others()" />
+              }
               @if (store.trip()?.completed) {
                 <app-round-next [last]="true" (next)="store.showEnd()" />
               } @else if (store.nextIn(); as next) {
@@ -33,10 +36,9 @@
                   <app-live-clock [seconds]="next" [total]="store.pauseSeconds()" [size]="64" /> {{ 'live.nextTrack' | translate }}
                 </p>
               } @else if (store.isPlaying()) {
-                <div class="pt-2 text-center" data-testid="live-waiting-others">
-                  <p class="text-base font-semibold text-(--text-hi)">{{ (store.waitingForOthers() === 1 ? 'live.waitingOne' : 'live.waitingMany') | translate: { n: store.waitingForOthers() } }}</p>
-                  <p class="mt-1 text-[15px] tabular-nums text-(--text-muted)">{{ 'live.atMost' | translate: { duration: (ceil(store.remaining()) | appSeconds) } }}</p>
-                </div>
+                <p class="pt-2 text-center text-[15px] tabular-nums text-(--text-muted)" data-testid="live-waiting-others">
+                  {{ (store.waitingForOthers() === 1 ? 'live.waitingOne' : 'live.waitingMany') | translate: { n: store.waitingForOthers(), duration: (ceil(store.remaining()) | appSeconds) } }}
+                </p>
               } @else {
                 <p class="pt-2 text-center text-base text-(--text-light)" data-testid="live-late">{{ 'live.late' | translate }}</p>
               }

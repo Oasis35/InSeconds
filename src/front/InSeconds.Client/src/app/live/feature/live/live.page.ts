@@ -16,6 +16,7 @@ import { SecondsPipe } from '../../../ui/format/seconds.pipe';
 import { LiveStore } from '../../data-access/live.store';
 import { LiveClockComponent } from '../../ui/live-clock/live-clock.component';
 import { LiveHeaderComponent } from '../../ui/live-header/live-header.component';
+import { LiveOthersComponent } from '../../ui/live-others/live-others.component';
 
 /**
  * Le live (`/live`, testeurs) : monter, attendre le prochain départ, jouer les mêmes morceaux que les autres au même moment, chacun pour soi. La manche est
@@ -25,7 +26,7 @@ import { LiveHeaderComponent } from '../../ui/live-header/live-header.component'
   selector: 'app-live-page',
   imports: [
     TranslatePipe, RouterLink, PointsPipe, SecondsPipe, BrandComponent, ButtonComponent, DecorBackgroundComponent, TrackRoundComponent, RoundScoreComponent, RoundNextComponent,
-    LiveClockComponent, LiveHeaderComponent,
+    LiveClockComponent, LiveHeaderComponent, LiveOthersComponent,
   ],
   providers: [LiveStore, TrackRoundStore],
   changeDetection: ChangeDetectionStrategy.OnPush,

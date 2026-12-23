@@ -89,15 +89,32 @@ public sealed class LiveTrain
     public int PlayersAt(int stopNumber) => _passengers.Values.Count(p => p.StopNumber == stopNumber);
 
     /// <summary>
+    /// Les autres joueurs de l'arrêt en cours, et où ils en sont : **personne tant que ce joueur n'a pas son propre résultat** (savoir qu'un autre a trouvé
+    /// en 0,5 s est déjà un indice). Par ordre alphabétique : ni classement, ni ordre d'arrivée.
+    /// </summary>
+    public IReadOnlyList<LivePassenger> OthersAt(LiveStop stop, Guid playerId)
+    {
+        ArgumentNullException.ThrowIfNull(stop);
+        return Find(playerId)?.ResultAt(stop.Number) is null
+            ? []
+            : [.. _passengers.Values.Where(p => p.PlayerId != playerId && p.StopNumber == stop.Number).OrderBy(p => p.Pseudo, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>
     /// Le joueur monte. Déjà en route (page rechargée, double toucher) : son trajet continue ; trajet terminé : il en commence un nouveau.
     /// </summary>
-    public void Board(Guid playerId, DateTimeOffset now)
+    /// <param name="pseudo">Montré aux autres joueurs du même morceau (<see cref="OthersAt"/>).</param>
+    public void Board(Guid playerId, string pseudo, DateTimeOffset now)
     {
         ForgetIfGone(playerId, now);
         if (!_passengers.TryGetValue(playerId, out var passenger))
-            _passengers[playerId] = new LivePassenger(playerId, now);
-        else if (passenger.TripCompleted)
-            passenger.NewTrip();
+            _passengers[playerId] = new LivePassenger(playerId, pseudo, now);
+        else
+        {
+            passenger.Pseudo = pseudo;
+            if (passenger.TripCompleted)
+                passenger.NewTrip();
+        }
         See(playerId, now);
     }
 

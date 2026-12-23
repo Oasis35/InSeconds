@@ -39,7 +39,7 @@ public class LiveTrainTests
     private void Board(params Guid[] players)
     {
         foreach (var player in players)
-            _train.Board(player, _now);
+            _train.Board(player, player == _lea ? "Léa" : "Tom", _now);
         Step();
     }
 
@@ -278,7 +278,7 @@ public class LiveTrainTests
     [Fact]
     public void DeezerNeRepondPas_LeTrainAttend_EtReessaiePlusTard()
     {
-        _train.Board(_lea, _now);
+        _train.Board(_lea, "Léa", _now);
         _train.Advance(_now, Timings);
         Assert.True(_train.TryBeginPreparation(_now));
         // Un second téléphone ne prépare pas le même morceau.
@@ -294,7 +294,7 @@ public class LiveTrainTests
     [Fact]
     public void UnMorceauPretEnRetard_LaisseToutLeTempsAuJoueur()
     {
-        _train.Board(_lea, _now);
+        _train.Board(_lea, "Léa", _now);
         _train.Advance(_now, Timings);
         _train.TryBeginPreparation(_now);
         _now = _now.AddSeconds(8);
@@ -344,7 +344,7 @@ public class LiveTrainTests
         _train.See(_lea, _now);
 
         Assert.Null(_train.Find(_lea));
-        _train.Board(_lea, _now);
+        _train.Board(_lea, "Léa", _now);
         Assert.Empty(_train.Find(_lea)!.Results);
         Step();
         Assert.Null(_train.Stop);
@@ -398,5 +398,35 @@ public class LiveTrainTests
             Run(5, _lea);
             Answer(_lea);
         }
+    }
+
+    [Fact]
+    public void LesAutresJoueurs_NeSeVoientQuUneFoisSonPropreResultatConnu()
+    {
+        Board(_tom, _lea);
+        Run(5, _lea, _tom);
+        var stop = _train.Stop!;
+
+        Answer(_tom);
+        Assert.Empty(_train.OthersAt(stop, _lea));
+        Assert.Equal(["Léa"], _train.OthersAt(stop, _tom).Select(p => p.Pseudo));
+
+        Answer(_lea, right: false);
+        Assert.Equal(["Tom"], _train.OthersAt(stop, _lea).Select(p => p.Pseudo));
+    }
+
+    [Fact]
+    public void LesAutresJoueurs_SontCeuxDuMemeMorceau_ParOrdreAlphabetique()
+    {
+        var (zoe, max) = (Guid.NewGuid(), Guid.NewGuid());
+        _train.Board(zoe, "Zoé", _now);
+        _train.Board(max, "max", _now);
+        Board(_lea);
+        Run(5, _lea, zoe, max);
+        Board(_tom);
+
+        Answer(_lea);
+
+        Assert.Equal(["max", "Zoé"], _train.OthersAt(_train.Stop!, _lea).Select(p => p.Pseudo));
     }
 }

@@ -1,6 +1,7 @@
 using FluentValidation;
 using InSeconds.Api.Modules.Gameplay.Contracts;
 using InSeconds.Api.Modules.Live.Domain;
+using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Infrastructure.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -79,11 +80,18 @@ public static class GetLiveEndpoint
 
 public static class BoardLiveEndpoint
 {
-    public static Task<LiveTurn> LoadAsync(LiveGate gate, CancellationToken ct) => gate.EnterAsync((train, playerId, now) =>
+    public static async Task<LiveTurn> LoadAsync(LiveGate gate, ICurrentPlayer current, IPlayerDirectory players, CancellationToken ct)
     {
-        train.Board(playerId, now);
-        return LiveRefusal.None;
-    }, ct);
+        // Lu avant le verrou du train. Un testeur a toujours un compte, donc un pseudo ; effacé à l'instant même, il ne monte pas.
+        var pseudo = current.PlayerId is { } id ? (await players.GetPseudosAsync([id], ct)).GetValueOrDefault(id) : null;
+        if (pseudo is null)
+            return new LiveTurn(await gate.CheckAsync(ct) == LiveAccess.Closed ? LiveAccess.Closed : LiveAccess.NotAllowed);
+        return await gate.EnterAsync((train, playerId, now) =>
+        {
+            train.Board(playerId, pseudo, now);
+            return LiveRefusal.None;
+        }, ct);
+    }
 
     public static ProblemDetails Validate(LiveTurn turn) => LiveProblems.For(turn);
 

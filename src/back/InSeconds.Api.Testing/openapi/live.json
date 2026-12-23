@@ -498,6 +498,34 @@
           }
         }
       },
+      "LiveOtherResponse": {
+        "required": [
+          "pseudo",
+          "done",
+          "artistCorrect",
+          "titleCorrect",
+          "listenedSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "pseudo": {
+            "type": "string"
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "artistCorrect": {
+            "type": "boolean"
+          },
+          "titleCorrect": {
+            "type": "boolean"
+          },
+          "listenedSeconds": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "LiveRevealResponse": {
         "required": [
           "artistCorrect",
@@ -618,7 +646,8 @@
           "previewUrl",
           "waveform",
           "listenedSeconds",
-          "reveal"
+          "reveal",
+          "others"
         ],
         "type": "object",
         "properties": {
@@ -662,6 +691,12 @@
                 "$ref": "#/components/schemas/LiveRevealResponse"
               }
             ]
+          },
+          "others": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiveOtherResponse"
+            }
           }
         }
       },
