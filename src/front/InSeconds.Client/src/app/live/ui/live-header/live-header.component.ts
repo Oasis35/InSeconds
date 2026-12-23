@@ -12,7 +12,7 @@ import { LiveClockComponent } from '../live-clock/live-clock.component';
   template: `
     <div class="mt-1.5 flex items-center gap-3" data-testid="live-header">
       @if (remaining() !== null) {
-        <app-live-clock [seconds]="remaining()!" [total]="60" data-testid="live-clock" />
+        <app-live-clock [seconds]="remaining()!" [total]="trackSeconds()" data-testid="live-clock" />
       }
       <div class="min-w-0 flex-1 flex flex-col gap-2.5">
         <div class="flex items-center gap-2">
@@ -33,6 +33,8 @@ import { LiveClockComponent } from '../live-clock/live-clock.component';
 export class LiveHeaderComponent {
   /** Le temps qui reste ; `null` une fois répondu. */
   readonly remaining = input<number | null>(null);
+  /** Le temps donné au morceau. */
+  readonly trackSeconds = input(0);
   readonly position = input.required<number>();
   readonly length = input.required<number>();
   readonly total = input.required<number>();

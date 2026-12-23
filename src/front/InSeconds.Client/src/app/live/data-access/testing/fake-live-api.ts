@@ -7,12 +7,12 @@ export const LIVE_REVEAL: LiveReveal = {
 };
 
 export const LIVE_STOP: LiveStop = {
-  number: 7, remainingSeconds: 60, playing: true, previewUrl: 'https://cdn.example/a.mp3', waveform: null, listenedSeconds: 0, reveal: null,
+  number: 7, remainingSeconds: 60, totalSeconds: 60, playing: true, previewUrl: 'https://cdn.example/a.mp3', waveform: null, listenedSeconds: 0, reveal: null,
 };
 
 /** Un train à l'arrêt, personne à bord. */
 export const LIVE_PARKED: LiveState = {
-  phase: 'parked', aboard: false, nextInSeconds: null, waitingForOthers: 0, stop: null, trip: null,
+  phase: 'parked', aboard: false, nextInSeconds: null, pauseSeconds: 5, waitingForOthers: 0, stop: null, trip: null,
   durationScores: [{ seconds: 0.5, score: 1000 }, { seconds: 1, score: 850 }, { seconds: 3, score: 550 }],
 };
 

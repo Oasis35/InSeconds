@@ -8,7 +8,7 @@ import { answerSound } from '../../gameplay/domain/answer-sound';
 import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
 import { stakeAt } from '../../gameplay/domain/stake';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
-import { LiveState, LiveStop, secondsLeft, toRoundResult, tripPosition } from '../domain/live-state';
+import { LiveReveal, LiveState, LiveStop, LiveTrip, secondsLeft, toRoundResult, tripPosition } from '../domain/live-state';
 import { LiveApi, LiveOutcome } from './live.api';
 
 /** L'état du train se relit à ce rythme : c'est aussi le signe de présence du joueur (le serveur n'attend plus un absent après 10 s). */
@@ -34,14 +34,19 @@ interface LiveStoreState {
   /** Le joueur a appuyé sur « Monter » dans cette page : sans ce geste, le son ne peut pas partir (page rechargée comprise). */
   joined: boolean;
   boarding: boolean;
+  /** « Monter » n'a pas abouti (panne, réseau) : l'écran le dit à côté du bouton. */
+  boardFailed: boolean;
   /** Le numéro de l'arrêt dont la manche est lancée ; 0 avant. */
   startedStop: number;
-  /** « Voir le résultat » : la fin du trajet est à l'écran. */
-  ended: boolean;
+  /** Le résultat de cet arrêt, gardé même si le train repart sans lui (son trajet est fini, les autres continuent). */
+  reveal: LiveReveal | null;
+  /** « Voir le résultat » : le trajet terminé à l'écran, gardé même si le serveur l'oublie. */
+  ended: LiveTrip | null;
 }
 
 const initialState: LiveStoreState = {
-  train: null, receivedAt: 0, now: 0, refusal: null, failures: 0, joined: false, boarding: false, startedStop: 0, ended: false,
+  train: null, receivedAt: 0, now: 0, refusal: null, failures: 0, joined: false, boarding: false, boardFailed: false,
+  startedStop: 0, reveal: null, ended: null,
 };
 
 /**
@@ -53,7 +58,6 @@ export const LiveStore = signalStore(
   withComputed(store => {
     const elapsed = () => store.now() - store.receivedAt();
     const stop = computed(() => store.train()?.stop ?? null);
-    const reveal = computed(() => (stop()?.number === store.startedStop() ? (stop()?.reveal ?? null) : null));
     /** Le temps qui reste au morceau en cours, le sien ou celui des autres. */
     const remaining = computed(() => secondsLeft(stop()?.remainingSeconds ?? 0, elapsed()));
     return {
@@ -65,33 +69,35 @@ export const LiveStore = signalStore(
         if (!store.joined()) return 'board';
         return store.startedStop() > 0 ? 'round' : 'waiting';
       }),
-      reveal,
       remaining,
+      /** Les durées pleines, pour l'anneau des chronos. */
+      trackSeconds: computed(() => stop()?.totalSeconds ?? 0),
+      pauseSeconds: computed(() => store.train()?.pauseSeconds ?? 0),
       /** Le compte à rebours avant le prochain morceau ; `null` hors compte à rebours. */
       nextIn: computed(() => {
         const next = store.train()?.nextInSeconds ?? null;
         return next === null ? null : secondsLeft(next, elapsed());
       }),
       isPlaying: computed(() => store.train()?.phase === 'playing'),
-      timeUp: computed(() => stop()?.number === store.startedStop() && reveal() === null && remaining() <= 0),
+      timeUp: computed(() => stop()?.number === store.startedStop() && store.reveal() === null && remaining() <= 0),
       waitingForOthers: computed(() => store.train()?.waitingForOthers ?? 0),
-      trip: computed(() => store.train()?.trip ?? null),
-      position: computed(() => { const train = store.train(); return train ? tripPosition(train) : 1; }),
+      trip: computed(() => store.ended() ?? store.train()?.trip ?? null),
+      position: computed(() => tripPosition(store.train()?.trip ?? null, store.reveal() !== null)),
       /** Le joueur est encore à bord avec un trajet entamé (page rechargée) : « Reprendre » plutôt que « Monter ». */
       canResume: computed(() => { const trip = store.train()?.trip; return !!trip && !trip.completed; }),
       offline: computed(() => store.failures() >= FAILURES_BEFORE_OFFLINE),
-      roundResult: computed(() => { const r = reveal(); return r ? toRoundResult(r) : null; }),
-      breakdown: computed(() => { const r = reveal(); return r ? scoreBreakdown({ durationScores: store.train()?.durationScores ?? [] }, r) : null; }),
+      roundResult: computed(() => { const r = store.reveal(); return r ? toRoundResult(r) : null; }),
+      breakdown: computed(() => { const r = store.reveal(); return r ? scoreBreakdown({ durationScores: store.train()?.durationScores ?? [] }, r) : null; }),
     };
   }),
   withMethods((store, api = inject(LiveApi), round = inject(TrackRoundStore), sounds = inject(SoundService)) => {
     let disposed = false;
-    /** Monte à chaque action : la relecture partie avant elle rendrait un état dépassé, on l'ignore. */
+    /** Monte à chaque demande : seule la réponse à la dernière compte, une plus ancienne arrivée en retard rendrait un état dépassé. */
     let epoch = 0;
     const listening = new ListeningReporter((stopNumber, seconds) => api.listened(stopNumber, seconds));
 
     const startRound = (stop: LiveStop, train: LiveState) => {
-      patchState(store, { startedStop: stop.number });
+      patchState(store, { startedStop: stop.number, reveal: null });
       listening.forget(stop.number);
       round.start({
         trackId: stop.number,
@@ -110,6 +116,7 @@ export const LiveStore = signalStore(
     /** Le résultat est connu : la manche le montre d'où qu'elle en soit (réponse partie, temps écoulé, extrait illisible, page rechargée). */
     const showReveal = (stop: LiveStop) => {
       if (!stop.reveal || round.phase() === 'revealed') return;
+      patchState(store, { reveal: stop.reveal });
       const empty = { artist: null, title: null };
       if (round.phase() === 'submit-error') round.retrySubmission();
       else if (round.phase() !== 'submitting' && !round.skipUnplayable()) round.timeUp(empty);
@@ -124,11 +131,20 @@ export const LiveStore = signalStore(
       if (!train.aboard) {
         // Oublié par le serveur (longue absence, redémarrage de l'API) : on remonte par le bouton.
         round.reset();
-        patchState(store, { joined: false, startedStop: 0 });
+        patchState(store, { joined: false, startedStop: 0, reveal: null });
         return;
       }
       const stop = train.stop;
-      if (!stop?.playing) return;
+      // La réponse à un envoi peut arriver après le départ du morceau suivant : l'écran ne revient jamais en arrière.
+      if (!stop || stop.number < store.startedStop()) return;
+      if (!stop.playing) {
+        // Le train est reparti sans lui en pleine manche (téléphone en veille) : elle ne se répond plus, il attend le suivant, ou son trajet est fini.
+        if (stop.number !== store.startedStop() && store.startedStop() > 0 && !store.reveal()) {
+          round.reset();
+          patchState(store, { startedStop: 0, ended: train.trip?.completed ? train.trip : null });
+        }
+        return;
+      }
       if (stop.number !== store.startedStop()) startRound(stop, train);
       showReveal(stop);
     };
@@ -141,7 +157,7 @@ export const LiveStore = signalStore(
       }
       if (outcome.kind === 'closed' || outcome.kind === 'not_allowed') {
         round.reset();
-        patchState(store, { refusal: outcome.kind, joined: false, startedStop: 0, ended: false });
+        patchState(store, { refusal: outcome.kind, joined: false, startedStop: 0, reveal: null, ended: null });
       } else if (outcome.kind === 'error') {
         patchState(store, { failures: store.failures() + 1 });
       }
@@ -149,7 +165,7 @@ export const LiveStore = signalStore(
     };
 
     const refresh = async (): Promise<void> => {
-      const startedAt = epoch;
+      const startedAt = ++epoch;
       const outcome = await api.state();
       if (startedAt === epoch) accept(outcome);
     };
@@ -169,14 +185,14 @@ export const LiveStore = signalStore(
         round.unlockAudio();
         sounds.unlock();
         epoch++;
-        patchState(store, { boarding: true });
+        patchState(store, { boarding: true, boardFailed: false });
         const outcome = await api.board();
         epoch++;
         if (disposed) return;
-        patchState(store, { boarding: false });
+        patchState(store, { boarding: false, boardFailed: outcome.kind === 'error' });
         if (outcome.kind === 'ok') {
           round.reset();
-          patchState(store, { joined: true, ended: false, startedStop: 0 });
+          patchState(store, { joined: true, ended: null, startedStop: 0, reveal: null });
         }
         accept(outcome);
       },
@@ -196,14 +212,16 @@ export const LiveStore = signalStore(
       },
 
       showEnd(): void {
+        const trip = store.trip();
+        if (!trip) return;
         round.reset();
-        patchState(store, { ended: true });
+        patchState(store, { ended: trip });
       },
 
       async leave(): Promise<void> {
         epoch++;
         round.reset();
-        patchState(store, { joined: false, ended: false, startedStop: 0 });
+        patchState(store, { joined: false, ended: null, startedStop: 0, reveal: null });
         await api.leave();
         epoch++;
       },

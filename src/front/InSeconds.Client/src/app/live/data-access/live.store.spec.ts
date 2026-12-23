@@ -4,9 +4,13 @@ import { FakeSoundPort, SoundPort } from '../../core/sound/sound.port';
 import { FakeAudioPort, provideFakeAudio } from '../../gameplay/data-access/testing/fake-audio.port';
 import { FakeWaveformPort, provideFakeWaveform } from '../../gameplay/data-access/testing/fake-waveform.port';
 import { TrackRoundStore } from '../../gameplay/data-access/track-round.store';
+import { LiveState, LiveStop } from '../domain/live-state';
 import { LIVE_POLL_MS, LiveStore } from './live.store';
 import { FakeLiveApi, LIVE_ABOARD, LIVE_ANSWERED, LIVE_PARKED, LIVE_PLAYING, LIVE_STOP, ok, provideFakeLiveApi } from './testing/fake-live-api';
 
+const LIVE_DONE: LiveState = { ...LIVE_ANSWERED, trip: { ...LIVE_ANSWERED.trip!, completed: true } };
+/** Le train est reparti sans ce joueur. */
+const WITHOUT_ME: LiveStop = { ...LIVE_STOP, number: 8, playing: false, previewUrl: null };
 const SUBMISSION = { trackId: 7, listenedSeconds: 1, wasExtended: false, artist: 'Daft Punk', title: null };
 
 describe('LiveStore', () => {
@@ -153,6 +157,61 @@ describe('LiveStore', () => {
     expect(store.timeUp()).toBe(false);
   });
 
+  it('son trajet fini, le résultat reste à l\'écran quand les autres repartent sans lui', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    await reads(LIVE_DONE);
+    await reads({ ...LIVE_DONE, stop: WITHOUT_ME });
+
+    expect(store.screen()).toBe('round');
+    expect(store.reveal()?.score).toBe(850);
+    expect(store.trip()?.completed).toBe(true);
+    expect(round.phase()).toBe('revealed');
+  });
+
+  it.each([[false, 'waiting'], [true, 'ended']] as const)('revenu de veille après le départ du suivant (trajet fini : %s) : sa manche se ferme, écran « %s »', async (completed, screen) => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    await reads({ ...LIVE_ANSWERED, stop: WITHOUT_ME, trip: { ...LIVE_ANSWERED.trip!, completed } });
+
+    expect(store.screen()).toBe(screen);
+    expect(round.phase()).toBeNull();
+  });
+
+  it('deux relectures arrivées dans le désordre : la plus ancienne est ignorée', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    let release!: () => void;
+    api.holdState = new Promise<void>(resolve => { release = resolve; });
+    await pass(LIVE_POLL_MS);
+    api.current = ok({ ...LIVE_PLAYING, stop: { ...LIVE_STOP, number: 8 } });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await pass(0);
+    release();
+    await pass(0);
+
+    expect(store.startedStop()).toBe(8);
+    expect(audio.calls.filter(c => c.startsWith('load'))).toHaveLength(2);
+  });
+
+  it('la réponse à un envoi arrivée après le départ du suivant ne ramène pas en arrière', async () => {
+    await store.board();
+    await reads({ ...LIVE_PLAYING, stop: { ...LIVE_STOP, number: 8 } });
+    await store.submit(SUBMISSION);
+    expect(store.startedStop()).toBe(8);
+    expect(store.reveal()).toBeNull();
+  });
+
+  it('« Monter » en panne le dit, et se réessaie', async () => {
+    api.boarded = { kind: 'error' };
+    await store.board();
+    expect(store.screen()).toBe('board');
+    expect(store.boardFailed()).toBe(true);
+    api.boarded = ok(LIVE_ABOARD);
+    await store.board();
+    expect(store.boardFailed()).toBe(false);
+  });
+
   it('oublié par le serveur, le joueur retrouve « Monter »', async () => {
     await store.board();
     await reads(LIVE_PLAYING);
@@ -189,9 +248,12 @@ describe('LiveStore', () => {
   it('« Rester à bord » après la fin repart pour un trajet neuf', async () => {
     await store.board();
     await reads(LIVE_PLAYING);
+    await reads(LIVE_DONE);
     store.showEnd();
     expect(store.screen()).toBe('ended');
-    await reads(LIVE_ANSWERED);
+    // Le serveur l'a oublié (redéploiement) : son total reste à l'écran.
+    await reads(LIVE_PARKED);
+    expect(store.trip()?.totalScore).toBe(850);
     expect(round.phase()).toBeNull();
 
     await store.board();

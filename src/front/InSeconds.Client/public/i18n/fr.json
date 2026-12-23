@@ -2198,7 +2198,8 @@
     "total": "Total {{points}}",
     "waitingOne": "On attend encore 1 joueur",
     "waitingMany": "On attend encore {{n}} joueurs",
-    "atMost": "{{seconds}} s au plus",
+    "atMost": "{{duration}} au plus",
+    "boardFailed": "Impossible de monter pour l'instant, réessaie",
     "offline": "Connexion perdue, on réessaie…",
     "home": "Retour à l'accueil",
     "end": {

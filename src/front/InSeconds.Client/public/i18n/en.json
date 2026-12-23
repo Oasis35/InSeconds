@@ -2198,7 +2198,8 @@
     "total": "Total {{points}}",
     "waitingOne": "Still waiting for 1 player",
     "waitingMany": "Still waiting for {{n}} players",
-    "atMost": "{{seconds}} s at most",
+    "atMost": "{{duration}} at most",
+    "boardFailed": "Can't get on right now, try again",
     "offline": "Connection lost, retrying…",
     "home": "Back to home",
     "end": {

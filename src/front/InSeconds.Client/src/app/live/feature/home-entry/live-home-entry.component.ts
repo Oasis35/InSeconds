@@ -22,7 +22,7 @@ import { LIVE_TESTER_PERMISSION } from '../../domain/tester';
 export class LiveHomeEntryComponent {
   private readonly api = inject(LiveApi);
   private readonly session = inject(SessionStore);
-  private readonly tester = computed(() => this.session.permissions().includes(LIVE_TESTER_PERMISSION));
+  private readonly tester = computed(() => this.session.has(LIVE_TESTER_PERMISSION));
   protected readonly open = signal(false);
 
   constructor() {

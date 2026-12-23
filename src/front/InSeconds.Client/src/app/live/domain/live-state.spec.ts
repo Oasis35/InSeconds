@@ -1,4 +1,4 @@
-import { LIVE_ABOARD, LIVE_ANSWERED, LIVE_PARKED, LIVE_PLAYING, LIVE_REVEAL } from '../data-access/testing/fake-live-api';
+import { LIVE_ABOARD, LIVE_ANSWERED, LIVE_REVEAL } from '../data-access/testing/fake-live-api';
 import { secondsLeft, toRoundResult, tripPosition } from './live-state';
 
 describe('live-state', () => {
@@ -8,16 +8,15 @@ describe('live-state', () => {
   });
 
   it('la place dans le trajet avance au départ du morceau suivant, pas à la réponse', () => {
-    expect(tripPosition(LIVE_PARKED)).toBe(1);
-    expect(tripPosition(LIVE_ABOARD)).toBe(1);
-    expect(tripPosition(LIVE_PLAYING)).toBe(1);
-    expect(tripPosition(LIVE_ANSWERED)).toBe(1);
-    expect(tripPosition({ ...LIVE_ANSWERED, stop: { ...LIVE_ANSWERED.stop!, number: 8, reveal: null } })).toBe(2);
+    expect(tripPosition(null, false)).toBe(1);
+    expect(tripPosition(LIVE_ABOARD.trip, false)).toBe(1);
+    expect(tripPosition(LIVE_ANSWERED.trip, true)).toBe(1);
+    expect(tripPosition(LIVE_ANSWERED.trip, false)).toBe(2);
   });
 
   it('un trajet fini reste sur son dernier morceau', () => {
     const stops = [1, 2, 3, 4, 5].map(stopNumber => ({ stopNumber, artistCorrect: false, titleCorrect: false, score: 0 }));
-    expect(tripPosition({ ...LIVE_ABOARD, stop: null, trip: { length: 5, totalScore: 0, completed: true, stops } })).toBe(5);
+    expect(tripPosition({ length: 5, totalScore: 0, completed: true, stops }, false)).toBe(5);
   });
 
   it('le résultat ne dit rien des autres joueurs', () => {

@@ -1,9 +1,10 @@
 import { Injectable, inject } from '@angular/core';
-import { firstValueFrom, retry, throwError, timer } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import {
   PlaylistAnswerResponse, PlaylistChallengeView, PlaylistHintResponse, PlaylistsClient, ResumedPlaylistAnswer, StartPlaylistSessionResponse,
 } from '../../api/playlists/api.generated';
 import { toAppError } from '../../core/errors/app-error';
+import { retrySubmission } from '../../core/errors/retry-submission';
 import { HintFactKind, HintOutcome, RoundHint } from '../../gameplay/domain/hint';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
 import { LinkStanding, PlayAnswer, PlayChallenge, StartedPlay } from '../domain/play';
@@ -12,10 +13,6 @@ const CHALLENGE_NOT_FOUND = 'playlists.challenge_not_found';
 const DEEZER_UNAVAILABLE = 'playlists.deezer_unavailable';
 const HINT_LOCKED = 'playlists.hint_locked';
 const HINT_LIMIT_REACHED = 'playlists.hint_limit_reached';
-
-/** Combien de fois on renvoie une réponse que le réseau ou le serveur ont fait échouer (piège 32), et l'attente entre deux essais. */
-const SUBMIT_RETRIES = 2;
-const SUBMIT_RETRY_DELAY_MS = 1000;
 
 /** Lire le défi : trouvé, introuvable (lien erroné ou défi supprimé) ou en erreur. */
 export type ViewOutcome = { readonly kind: 'ok'; readonly challenge: PlayChallenge } | { readonly kind: 'not_found' } | { readonly kind: 'error' };
@@ -99,19 +96,13 @@ export class PlaylistPlayApi {
       title: submission.title ?? undefined,
     };
     const request = this.client.submitPlaylistAnswer(sessionId, body).pipe(
-      retry({ count: SUBMIT_RETRIES, delay: error => (isRetryable(error) ? timer(SUBMIT_RETRY_DELAY_MS) : throwError(() => error)) }),
+      retrySubmission(),
     );
     const response = await firstValueFrom(request);
     return response.retry
       ? { kind: 'retry', artistFound: response.artistCorrect, titleFound: response.titleCorrect }
       : { kind: 'answered', answered: toAnswered(submission.trackId, response), standing: toStanding(response.standing) };
   }
-}
-
-/** Une coupure réseau (statut 0) ou une erreur du serveur (5xx) : la réponse est renvoyée ; un refus applicatif (4xx) ne l'est jamais. */
-function isRetryable(error: unknown): boolean {
-  const status = (error as { status?: unknown } | null)?.status;
-  return typeof status === 'number' && (status === 0 || status >= 500);
 }
 
 function toChallenge(view: PlaylistChallengeView): PlayChallenge {

@@ -1,13 +1,13 @@
 import { Injectable, inject } from '@angular/core';
-import { firstValueFrom, retry, throwError, timer } from 'rxjs';
+import { Observable, firstValueFrom, timeout } from 'rxjs';
 import { LiveClient, LiveStateResponse, LiveStopResponse } from '../../api/live/api.generated';
 import { toAppError } from '../../core/errors/app-error';
+import { retrySubmission } from '../../core/errors/retry-submission';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
 import { LivePhase, LiveState, LiveStop } from '../domain/live-state';
 
-/** Combien de fois on renvoie une réponse que le réseau ou le serveur ont fait échouer (piège 32), et l'attente entre deux essais. */
-const SUBMIT_RETRIES = 2;
-const SUBMIT_RETRY_DELAY_MS = 1000;
+/** Une relecture restée sans réponse (veille, changement de réseau) est abandonnée : la suivante doit partir, c'est elle qui dit la présence. */
+export const STATE_TIMEOUT_MS = 5000;
 
 /** L'état du train, ou pourquoi on ne l'a pas : mode fermé, joueur sans le droit testeur, demande refusée (morceau fini, déjà répondu), panne. */
 export type LiveOutcome =
@@ -29,11 +29,11 @@ export class LiveApi {
   }
 
   state(): Promise<LiveOutcome> {
-    return this.outcome(() => firstValueFrom(this.client.getLive()));
+    return this.outcome(this.client.getLive().pipe(timeout(STATE_TIMEOUT_MS)));
   }
 
   board(): Promise<LiveOutcome> {
-    return this.outcome(() => firstValueFrom(this.client.boardLive()));
+    return this.outcome(this.client.boardLive().pipe(timeout(STATE_TIMEOUT_MS)));
   }
 
   /** Une coupure réseau ou une erreur serveur est retentée ; un refus applicatif (4xx) remonte tout de suite. */
@@ -41,9 +41,7 @@ export class LiveApi {
     const body = {
       stopNumber: submission.trackId, listenedSeconds: submission.listenedSeconds, artist: submission.artist ?? undefined, title: submission.title ?? undefined,
     };
-    return this.outcome(() => firstValueFrom(this.client.answerLive(body).pipe(
-      retry({ count: SUBMIT_RETRIES, delay: error => (isRetryable(error) ? timer(SUBMIT_RETRY_DELAY_MS) : throwError(() => error)) }),
-    )));
+    return this.outcome(this.client.answerLive(body).pipe(retrySubmission()));
   }
 
   /** Pose le palier écouté : le serveur en fait le plancher (piège 35). */
@@ -60,9 +58,9 @@ export class LiveApi {
     }
   }
 
-  private async outcome(call: () => Promise<LiveStateResponse>): Promise<LiveOutcome> {
+  private async outcome(request: Observable<LiveStateResponse>): Promise<LiveOutcome> {
     try {
-      return { kind: 'ok', state: toState(await call()) };
+      return { kind: 'ok', state: toState(await firstValueFrom(request)) };
     } catch (error) {
       const { code, status } = await toAppError(error);
       if (code === 'live.closed') return { kind: 'closed' };
@@ -72,17 +70,13 @@ export class LiveApi {
   }
 }
 
-function isRetryable(error: unknown): boolean {
-  const status = (error as { status?: unknown } | null)?.status;
-  return typeof status === 'number' && (status === 0 || status >= 500);
-}
-
 function toState(response: LiveStateResponse): LiveState {
   const { trip } = response;
   return {
     phase: response.phase as LivePhase,
     aboard: response.aboard,
     nextInSeconds: response.nextInSeconds ?? null,
+    pauseSeconds: response.pauseSeconds,
     waitingForOthers: response.waitingForOthers,
     stop: response.stop ? toStop(response.stop) : null,
     trip: trip
@@ -98,7 +92,7 @@ function toState(response: LiveStateResponse): LiveState {
 function toStop(stop: LiveStopResponse): LiveStop {
   const { reveal } = stop;
   return {
-    number: stop.number, remainingSeconds: stop.remainingSeconds, playing: stop.playing, previewUrl: stop.previewUrl ?? null, waveform: stop.waveform ?? null,
+    number: stop.number, remainingSeconds: stop.remainingSeconds, totalSeconds: stop.totalSeconds, playing: stop.playing, previewUrl: stop.previewUrl ?? null, waveform: stop.waveform ?? null,
     listenedSeconds: stop.listenedSeconds,
     reveal: reveal
       ? {

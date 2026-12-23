@@ -552,6 +552,7 @@
           "phase",
           "aboard",
           "nextInSeconds",
+          "pauseSeconds",
           "waitingForOthers",
           "stop",
           "trip",
@@ -571,6 +572,10 @@
               "number"
             ],
             "format": "double"
+          },
+          "pauseSeconds": {
+            "type": "integer",
+            "format": "int32"
           },
           "waitingForOthers": {
             "type": "integer",
@@ -608,6 +613,7 @@
         "required": [
           "number",
           "remainingSeconds",
+          "totalSeconds",
           "playing",
           "previewUrl",
           "waveform",
@@ -623,6 +629,10 @@
           "remainingSeconds": {
             "type": "number",
             "format": "double"
+          },
+          "totalSeconds": {
+            "type": "integer",
+            "format": "int32"
           },
           "playing": {
             "type": "boolean"

@@ -22,6 +22,8 @@ export interface LiveReveal {
 export interface LiveStop {
   readonly number: number;
   readonly remainingSeconds: number;
+  /** Le temps donné à ce morceau, figé à son départ. */
+  readonly totalSeconds: number;
   /** Le joueur était à bord à son départ : c'est aussi son morceau. */
   readonly playing: boolean;
   readonly previewUrl: string | null;
@@ -50,6 +52,8 @@ export interface LiveState {
   readonly phase: LivePhase;
   readonly aboard: boolean;
   readonly nextInSeconds: number | null;
+  /** La durée du compte à rebours entre deux morceaux. */
+  readonly pauseSeconds: number;
   readonly waitingForOthers: number;
   readonly stop: LiveStop | null;
   readonly trip: LiveTrip | null;
@@ -59,12 +63,10 @@ export interface LiveState {
 /** Ce qu'il reste d'une durée reçue il y a `elapsedMs`, jamais négatif. */
 export const secondsLeft = (seconds: number, elapsedMs: number): number => Math.max(0, seconds - elapsedMs / 1000);
 
-/** Le numéro du morceau dans le trajet : le suivant tant qu'on ne l'a pas répondu, sans dépasser la fin. */
-export function tripPosition(state: LiveState): number {
-  const { trip, stop } = state;
+/** Le numéro du morceau dans le trajet : il avance au départ du suivant, pas à la réponse (`answered` : le résultat est à l'écran). */
+export function tripPosition(trip: LiveTrip | null, answered: boolean): number {
   if (!trip) return 1;
-  const current = stop?.playing && stop.reveal ? trip.stops.length : trip.stops.length + 1;
-  return Math.max(1, Math.min(trip.length, current));
+  return Math.max(1, Math.min(trip.length, trip.stops.length + (answered ? 0 : 1)));
 }
 
 /** Le résultat du morceau tel que la carte de révélation du jeu l'affiche ; les autres joueurs n'y sont pas (aucune statistique dans le live). */

@@ -12,6 +12,7 @@ import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { PointsPipe } from '../../../ui/format/points.pipe';
+import { SecondsPipe } from '../../../ui/format/seconds.pipe';
 import { LiveStore } from '../../data-access/live.store';
 import { LiveClockComponent } from '../../ui/live-clock/live-clock.component';
 import { LiveHeaderComponent } from '../../ui/live-header/live-header.component';
@@ -23,7 +24,7 @@ import { LiveHeaderComponent } from '../../ui/live-header/live-header.component'
 @Component({
   selector: 'app-live-page',
   imports: [
-    TranslatePipe, RouterLink, PointsPipe, BrandComponent, ButtonComponent, DecorBackgroundComponent, TrackRoundComponent, RoundScoreComponent, RoundNextComponent,
+    TranslatePipe, RouterLink, PointsPipe, SecondsPipe, BrandComponent, ButtonComponent, DecorBackgroundComponent, TrackRoundComponent, RoundScoreComponent, RoundNextComponent,
     LiveClockComponent, LiveHeaderComponent,
   ],
   providers: [LiveStore, TrackRoundStore],
