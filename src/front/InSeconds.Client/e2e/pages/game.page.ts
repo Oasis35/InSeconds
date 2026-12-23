@@ -13,6 +13,7 @@ export class GamePage {
   readonly shareButton: Locator;
   readonly shareCopiedButton: Locator;
   readonly retryButton: Locator;
+  readonly refreshButton: Locator;
   /** « 1 / 5 » : le rang du morceau en cours, lu dans ses attributs (jamais dans le texte français). */
   readonly progress: Locator;
   // Reprise
@@ -33,7 +34,7 @@ export class GamePage {
 
   constructor(readonly page: Page) {
     this.startButton           = page.getByRole('button', { name: 'Commencer' });
-    this.noChallengeHeading    = page.getByText("Pas de défi aujourd'hui");
+    this.noChallengeHeading    = page.getByText('Le défi du jour arrive');
     // La même carte du défi sur l'accueil juste après la partie (data-fresh="true") et aux visites suivantes (data-fresh="false").
     this.alreadyPlayedScreen   = page.locator('[data-testid="home-v4"][data-fresh="false"]');
     this.abandonedHeading      = page.getByText('Partie abandonnée');
@@ -42,6 +43,7 @@ export class GamePage {
     this.shareButton           = page.getByRole('button', { name: /Partager mon score/i });
     this.shareCopiedButton     = page.getByRole('button', { name: /Copié/i });
     this.retryButton           = page.getByRole('button', { name: 'Réessayer' });
+    this.refreshButton         = page.getByRole('button', { name: 'Actualiser' });
     this.progress              = page.getByTestId('daily-progress');
     this.resumePromptHeading   = page.getByRole('heading', { name: 'Partie en pause' });
     this.resumeButton          = page.getByRole('button', { name: 'Reprendre' });

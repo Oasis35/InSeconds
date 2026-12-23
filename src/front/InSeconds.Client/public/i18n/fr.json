@@ -1835,8 +1835,9 @@
       "cancel": "Continuer à jouer"
     },
     "noChallenge": {
-      "title": "Pas de défi aujourd'hui",
-      "body": "Reviens un peu plus tard,\nle prochain défi arrive."
+      "title": "Le défi du jour arrive",
+      "body": "Il n'est pas encore prêt.\nReviens dans un instant.",
+      "refresh": "Actualiser"
     },
     "error": {
       "title": "Une erreur est survenue",

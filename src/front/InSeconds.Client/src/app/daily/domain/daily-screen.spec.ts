@@ -14,10 +14,10 @@ describe('screenAfterToday', () => {
 });
 
 describe('refocusContext', () => {
-  it("relit l'état du jour seulement depuis l'accueil et la reprise", () => {
+  it("relit l'état du jour depuis l'accueil, la reprise et « pas de défi »", () => {
     const contexts: [DailyScreen, PeekContext | null][] = [
-      ['welcome', 'refocus'], ['resume_prompt', 'refocus'],
-      ['loading', null], ['done', null], ['already_played', null], ['error', null], ['no_challenge', null],
+      ['welcome', 'refocus'], ['resume_prompt', 'refocus'], ['no_challenge', 'refocus'],
+      ['loading', null], ['done', null], ['already_played', null], ['error', null],
     ];
     for (const [screen, expected] of contexts) expect(refocusContext(screen), screen).toBe(expected);
   });

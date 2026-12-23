@@ -1835,8 +1835,9 @@
       "cancel": "Keep playing"
     },
     "noChallenge": {
-      "title": "No challenge today",
-      "body": "Come back a little later,\nthe next challenge is on its way."
+      "title": "Today's challenge is on its way",
+      "body": "It isn't ready yet.\nCome back in a moment.",
+      "refresh": "Refresh"
     },
     "error": {
       "title": "Something went wrong",

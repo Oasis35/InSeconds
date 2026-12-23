@@ -43,4 +43,12 @@ describe('AdminSegmentsComponent', () => {
     expect(element.querySelectorAll('[data-testid="section-alert"]')).toHaveLength(1);
     expect(element.querySelector('[data-testid="segment-sources"] .sr-only')!.textContent).toContain('admin.nav.attention');
   });
+
+  it('ne coupe aucun libellé : la barre défile à l\'horizontale', () => {
+    const element = render('themes');
+
+    expect(element.querySelector('nav')!.classList).toContain('overflow-x-auto');
+    expect(element.querySelector('a')!.classList).toContain('shrink-0');
+    expect(element.querySelector('a span.truncate')).toBeNull();
+  });
 });
