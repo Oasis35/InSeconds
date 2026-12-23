@@ -13,7 +13,7 @@ describe('LiveClockComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     /** La part de l'anneau encore pleine. */
     const share = () => 1 - Number(el.querySelectorAll('circle')[1].style.strokeDashoffset);
-    return { el, set, share, text: () => el.textContent?.trim() };
+    return { el, fixture, set, share, text: () => el.textContent?.trim() };
   }
 
   beforeEach(() => void vi.useFakeTimers({ toFake: ['performance'] }));
@@ -46,6 +46,25 @@ describe('LiveClockComponent', () => {
     expect(share()).toBeCloseTo(3.03 / 5, 3);
     set(5);
     expect(share()).toBeCloseTo(1, 3);
+  });
+
+  it('écoulé, montre zéro même avec un écart pas encore rattrapé', () => {
+    const { set, share, text } = render(1, 5);
+    set(0.7);
+    vi.advanceTimersByTime(700);
+    set(0);
+    expect(text()).toBe('0');
+    expect(share()).toBeCloseTo(0, 5);
+  });
+
+  it('retiré de l\'écran, ne tourne plus', async () => {
+    const { fixture, share } = render(5, 5);
+    await nextFrames();
+    fixture.destroy();
+    const last = share();
+    vi.advanceTimersByTime(1000);
+    await nextFrames();
+    expect(share()).toBe(last);
   });
 
   it('en mouvement réduit, n\'avance qu\'aux valeurs reçues', async () => {

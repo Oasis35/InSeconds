@@ -42,7 +42,8 @@ export class LiveClockComponent {
     effect(() => {
       const end = performance.now() + this.seconds() * 1000;
       const drift = end - this.end;
-      this.end = Math.abs(drift) > DRIFT_MS ? end : this.end + drift * CATCH_UP;
+      // Écoulé, il ne se rattrape plus : la valeur reçue ne bougera plus, zéro doit s'afficher.
+      this.end = this.seconds() <= 0 || Math.abs(drift) > DRIFT_MS ? end : this.end + drift * CATCH_UP;
       this.total();
       untracked(() => this.draw());
     });
