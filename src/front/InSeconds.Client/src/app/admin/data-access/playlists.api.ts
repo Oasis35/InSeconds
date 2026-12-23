@@ -1,10 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  AdminChallengeTrackResponse, AdminPlaylistDetailResponse, AdminPlaylistResponse, AdminPoolTrackResponse, AdminRefreshRunResponse, AdminSilentSearchResponse, PlaylistComposition, PlaylistsClient,
+  AdminChallengeTrackResponse, AdminDeletedPlaylistResponse, AdminPlaylistDetailResponse, AdminPlaylistResponse, AdminPoolTrackResponse, AdminRefreshRunResponse, AdminSilentSearchResponse, PlaylistComposition, PlaylistsClient,
 } from '../../api/playlists/api.generated';
 import {
-  AdminChangeKind, AdminChallengeTrack, AdminPlaylist, AdminPlaylistComposition, AdminPlaylistDetail, AdminPlaylistKind, AdminPoolState, AdminPoolTrack, AdminRefreshRun, AdminRefreshRunDetail, AdminRunScope, AdminTrackState,
+  AdminChangeKind, AdminChallengeTrack, AdminDeletedPlaylist, AdminPlaylist, AdminPlaylistComposition, AdminPlaylistDetail, AdminPlaylistKind, AdminPoolState, AdminPoolTrack, AdminRefreshRun, AdminRefreshRunDetail, AdminRunScope, AdminTrackState,
 } from '../domain/admin-playlist';
 import { AdminSearchState, AdminSilentSearch } from '../domain/silent-search';
 
@@ -19,6 +19,16 @@ export class AdminPlaylistsApi {
   /** Les playlists déposées, la plus récemment active d'abord (l'ordre vient de l'API, mille au plus). */
   async list(): Promise<AdminPlaylist[]> {
     return (await firstValueFrom(this.client.listAdminPlaylists())).playlists.map(toPlaylist);
+  }
+
+  /** Les playlists supprimées par leur dernier créateur, la plus récemment supprimée d'abord. */
+  async deleted(): Promise<AdminDeletedPlaylist[]> {
+    return (await firstValueFrom(this.client.listAdminDeletedPlaylists())).playlists.map(toDeleted);
+  }
+
+  /** Efface pour de bon une playlist supprimée ; 404 `playlists.deleted_playlist_not_found` (déjà effacée, ou un joueur l'a déposée de nouveau). */
+  async eraseDeleted(playlistId: number): Promise<void> {
+    await firstValueFrom(this.client.deleteAdminDeletedPlaylist(playlistId));
   }
 
   /** Relance la vérification de cette seule playlist (mise en file côté serveur) ; 429 `playlists.refresh_too_soon`, 503 `playlists.refresh_busy`. */
@@ -48,6 +58,13 @@ export class AdminPlaylistsApi {
       search: detail.search ? toSearch(detail.search) : null,
       composition: detail.composition ? toComposition(detail.composition) : null };
   }
+}
+
+function toDeleted(p: AdminDeletedPlaylistResponse): AdminDeletedPlaylist {
+  return {
+    playlistId: p.playlistId, title: p.title ?? null, kind: p.kind === 'spotify' ? 'spotify' : 'deezer', deletedAt: iso(p.deletedAt), purgeAt: iso(p.purgeAt),
+    announced: p.announced ?? null, playable: p.playable ?? null, silent: p.silent ?? null,
+  };
 }
 
 function iso(value: Date | string): string {

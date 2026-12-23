@@ -1,15 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
+import { ModalService } from '../../../ui/modal/modal.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { errorMessageKey } from '../../../core/errors/error-messages';
 import { FileDownload } from '../../../core/download/file-download';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { AdminPlaylistsStore } from '../../data-access/playlists.store';
-import { AdminPlaylistKind, AdminPlaylistView } from '../../domain/admin-playlist';
+import { AdminDeletedPlaylist, AdminPlaylistKind, AdminPlaylistView } from '../../domain/admin-playlist';
 import { MutedExport, koTracks, mutedCsv, mutedFileName } from '../../domain/muted-tracks';
 import { AdminDetailComponent } from '../../ui/detail/admin-detail.component';
 import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
 import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
+import { DeletedPlaylistsComponent } from '../../ui/playlists/deleted-playlists/deleted-playlists.component';
 import { OwnerListComponent } from '../../ui/playlists/owner-list/owner-list.component';
 import { DetailSection, PlaylistDetailComponent } from '../../ui/playlists/playlist-detail/playlist-detail.component';
 import { PlaylistRowComponent } from '../../ui/playlists/playlist-row/playlist-row.component';
@@ -23,7 +25,7 @@ import { injectNestedDetailParam } from '../detail/detail-param';
  */
 @Component({
   selector: 'app-admin-playlists-page',
-  imports: [TranslatePipe, AdminDetailComponent, AdminEmptyStateComponent, AdminLoadErrorComponent, PlaylistRowComponent, PlaylistDetailComponent, OwnerListComponent],
+  imports: [TranslatePipe, AdminDetailComponent, AdminEmptyStateComponent, AdminLoadErrorComponent, PlaylistRowComponent, PlaylistDetailComponent, OwnerListComponent, DeletedPlaylistsComponent],
   providers: [AdminPlaylistsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex w-full min-w-0 justify-center' },
@@ -45,13 +47,20 @@ import { injectNestedDetailParam } from '../detail/detail-param';
             [placeholder]="'admin.playlists.filterPlaceholder' | translate" class="app-input w-full sm:w-64 px-3 py-2 rounded-lg text-sm outline-none" />
         </div>
 
-        @if (store.isFulfilled() && store.playlists().length > 0) {
+        @if (store.isFulfilled() && (store.playlists().length > 0 || store.deleted().length > 0)) {
           <div class="flex flex-wrap items-center gap-2 px-4 pb-3" data-testid="playlists-filters">
             @for (view of views; track view) {
-              <button type="button" data-testid="view-chip" (click)="store.setView(view)" [attr.aria-pressed]="store.filters().view === view"
+              <button type="button" data-testid="view-chip" (click)="showDeleted.set(false); store.setView(view)" [attr.aria-pressed]="!showDeleted() && store.filters().view === view"
                 class="min-h-11 px-3 rounded-(--radius-button) text-sm cursor-pointer"
-                [style.border]="chipBorder(store.filters().view === view)" [style.color]="chipColor(store.filters().view === view)">
+                [style.border]="chipBorder(!showDeleted() && store.filters().view === view)" [style.color]="chipColor(!showDeleted() && store.filters().view === view)">
                 {{ 'admin.playlists.view.' + view | translate }}@if (view === 'problems' && store.problemCount() > 0) { <span class="tabular-nums"> · {{ store.problemCount() }}</span> }
+              </button>
+            }
+            @if (store.deleted().length > 0) {
+              <button type="button" data-testid="deleted-chip" (click)="showDeleted.set(!showDeleted())" [attr.aria-pressed]="showDeleted()"
+                class="min-h-11 px-3 rounded-(--radius-button) text-sm cursor-pointer"
+                [style.border]="chipBorder(showDeleted())" [style.color]="chipColor(showDeleted())">
+                {{ 'admin.playlists.deleted.chip' | translate }}<span class="tabular-nums"> · {{ store.deleted().length }}</span>
               </button>
             }
             @for (origin of origins; track origin) {
@@ -76,7 +85,12 @@ import { injectNestedDetailParam } from '../detail/detail-param';
           }
         }
 
-        @if (store.error(); as error) {
+        @if (showDeleted() && store.deleted().length > 0) {
+          @if (store.eraseError(); as error) {
+            <p class="px-4 pb-3 text-sm text-(--text-error)" role="alert" data-testid="deleted-error">{{ messageKey(error.code) | translate }}</p>
+          }
+          <app-admin-deleted-playlists [playlists]="store.deleted()" [erasing]="store.erasing()" (eraseAsked)="confirmErase($event)" />
+        } @else if (store.error(); as error) {
           <div class="px-4 pb-4">
             <app-admin-load-error [messageKey]="messageKey(error.code)" [traceId]="error.traceId" (retry)="store.load()" />
           </div>
@@ -134,6 +148,9 @@ export class PlaylistsPage {
   }
 
   protected readonly ownersOpen = signal(false);
+  /** La puce « Supprimées » est choisie : la liste montre les playlists que leur créateur a supprimées. */
+  protected readonly showDeleted = signal(false);
+  private readonly modal = inject(ModalService);
   protected readonly selected = computed(() => {
     const value = this.detail.value();
     if (value === null) return null;
@@ -170,6 +187,19 @@ export class PlaylistsPage {
     });
 
     void this.store.load();
+  }
+
+  /** « Supprimer définitivement » : la confirmation dit ce qui part, puis la playlist est effacée pour de bon. */
+  protected async confirmErase(playlist: AdminDeletedPlaylist): Promise<void> {
+    const confirmed = await this.modal.confirm({
+      title: this.translate.instant('admin.playlists.deleted.confirm.title', { title: playlist.title ?? this.translate.instant('admin.playlists.deleted.untitled') }),
+      body: this.translate.instant('admin.playlists.deleted.confirm.body'),
+      confirmLabel: this.translate.instant('admin.playlists.deleted.erase.action'),
+      cancelLabel: this.translate.instant('admin.playlists.deleted.confirm.cancel'),
+      tone: 'danger',
+    });
+    if (confirmed) await this.store.eraseDeleted(playlist.playlistId);
+    if (this.store.deleted().length === 0) this.showDeleted.set(false);
   }
 
   /** « Voir ses N remplacements » : la revue des remplacements, limitée à cette playlist. */

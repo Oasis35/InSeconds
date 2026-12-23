@@ -141,6 +141,9 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IR
     /// <summary>Combien de jours le journal des vérifications d'une playlist est gardé (valeur fixe : un journal d'audit, pas un réglage du jeu).</summary>
     public const int JournalRetentionDays = 180;
 
+    /// <summary>Combien de jours une playlist supprimée par son dernier créateur reste visible de l'admin (ligne et journal), puis part avec la purge de nuit (valeur fixe, comme le journal).</summary>
+    public const int DeletedRetentionDays = 180;
+
     public int MaxPlaylistTracksRead => options.CurrentValue.EffectiveMaxPlaylistTracksRead;
 
     /// <summary>Le délai après lequel une playlist est « à revérifier ».</summary>
@@ -294,6 +297,9 @@ public static class PlaylistsErrorCodes
 
     /// <summary>Le mail d'un signalement n'est pas parti (Brevo en panne ou trop lent) : rien n'est gardé, le joueur peut réessayer.</summary>
     public const string ReportFailed = "playlists.report_failed";
+
+    /// <summary>L'admin veut effacer une playlist supprimée qui n'existe plus (déjà effacée) ou qui sert de nouveau à un défi.</summary>
+    public const string DeletedPlaylistNotFound = "playlists.deleted_playlist_not_found";
 }
 
 internal static class PlaylistsProblems
@@ -378,6 +384,9 @@ internal static class PlaylistsProblems
 
     public static ProblemDetails AdditionsLimitReached() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.AdditionsLimitReached, "Tu as déjà ajouté le maximum de morceaux à cette playlist.");
+
+    public static ProblemDetails DeletedPlaylistNotFound() =>
+        ApiProblem.Of(StatusCodes.Status404NotFound, PlaylistsErrorCodes.DeletedPlaylistNotFound, "Cette playlist supprimée n'existe plus ou sert de nouveau à un défi.");
 
     public static ProblemDetails ReportFailed() =>
         ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, PlaylistsErrorCodes.ReportFailed, "Ton message n'est pas parti. Réessaie dans un instant.");

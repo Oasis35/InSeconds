@@ -3,10 +3,11 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
+import { ModalService } from '../../../ui/modal/modal.service';
 import { FileDownload } from '../../../core/download/file-download';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { problem } from '../../data-access/testing/fake-catalogue-api';
-import { FakeAdminPlaylistsApi, adminPlaylist, adminPlaylistDetail, fakeAdminPlaylistsApi, provideAdminPlaylistsApiFake } from '../../data-access/testing/fake-admin-playlists-api';
+import { FakeAdminPlaylistsApi, adminDeletedPlaylist, adminPlaylist, adminPlaylistDetail, fakeAdminPlaylistsApi, provideAdminPlaylistsApiFake } from '../../data-access/testing/fake-admin-playlists-api';
 import { AdminPlaylist } from '../../domain/admin-playlist';
 import { fakeDetailRouting } from '../testing/fake-detail-routing';
 import { PlaylistsPage } from './playlists.page';
@@ -21,17 +22,19 @@ describe('PlaylistsPage', () => {
   let location: ReturnType<typeof fakeDetailRouting>['location'];
   let query: ReturnType<typeof fakeDetailRouting>['query'];
   let download: { saveText: ReturnType<typeof vi.fn> };
+  let confirmAnswer: boolean;
 
   async function render(options: { playlists?: AdminPlaylist[]; api?: Partial<FakeAdminPlaylistsApi>; wide?: boolean; query?: Record<string, string> } = {}) {
     api = fakeAdminPlaylistsApi({ list: vi.fn(async () => options.playlists ?? [ok, ko, other]), ...options.api });
     const routing = fakeDetailRouting(options.query);
     ({ router, location, query } = routing);
     download = { saveText: vi.fn() };
+    confirmAnswer = true;
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(), provideAdminPlaylistsApiFake(api), { provide: WIDE_SCREEN, useValue: signal(options.wide ?? true) },
         { provide: Router, useValue: router }, { provide: Location, useValue: location },
-        { provide: ActivatedRoute, useValue: routing.route }, { provide: FileDownload, useValue: download },
+        { provide: ActivatedRoute, useValue: routing.route }, { provide: FileDownload, useValue: download }, { provide: ModalService, useValue: { confirm: vi.fn(async () => confirmAnswer) } },
       ],
     });
     const fixture = TestBed.createComponent(PlaylistsPage);
@@ -200,5 +203,51 @@ describe('PlaylistsPage', () => {
     await click('[data-testid="detail-tab-history"]');
     expect(api.history).toHaveBeenCalledWith(2);
     expect(element.querySelector('[data-testid="history-empty"]')).not.toBeNull();
+  });
+
+  it('la puce « Supprimées » n\'existe que s\'il y en a, avec leur nombre', async () => {
+    const without = await render();
+    expect(without.element.querySelector('[data-testid="deleted-chip"]')).toBeNull();
+
+    TestBed.resetTestingModule();
+    const { element } = await render({ api: { deleted: vi.fn(async () => [adminDeletedPlaylist({ playlistId: 7 }), adminDeletedPlaylist({ playlistId: 8, title: null })]) } });
+    expect(element.querySelector('[data-testid="deleted-chip"]')?.textContent).toContain('2');
+  });
+
+  it('la puce montre les supprimées à la place des playlists, sans pseudo', async () => {
+    const { element, click } = await render({ api: { deleted: vi.fn(async () => [adminDeletedPlaylist({ playlistId: 7, title: 'Vieux tubes' })]) } });
+
+    await click('[data-testid="deleted-chip"]');
+
+    expect(element.querySelectorAll('[data-testid="admin-playlist"]')).toHaveLength(0);
+    expect(element.querySelectorAll('[data-testid="deleted-row"]')).toHaveLength(1);
+    expect(element.querySelector('[data-testid="deleted-title"]')?.textContent).toContain('Vieux tubes');
+    expect(element.textContent).not.toContain('Alice');
+  });
+
+  it('« Supprimer définitivement » confirme puis efface ; sans confirmation, rien n\'est effacé', async () => {
+    const eraseDeleted = vi.fn(async () => undefined);
+    const { element, click } = await render({ api: { deleted: vi.fn(async () => [adminDeletedPlaylist({ playlistId: 7 })]), eraseDeleted } });
+    await click('[data-testid="deleted-chip"]');
+
+    confirmAnswer = false;
+    await click('[data-testid="deleted-erase"]');
+    expect(eraseDeleted).not.toHaveBeenCalled();
+
+    confirmAnswer = true;
+    await click('[data-testid="deleted-erase"]');
+    expect(eraseDeleted).toHaveBeenCalledWith(7);
+    expect(element.querySelector('[data-testid="deleted-row"]')).toBeNull();
+    expect(element.querySelectorAll('[data-testid="admin-playlist"]')).toHaveLength(3);
+  });
+
+  it('un autre filtre de vue ramène à la liste des playlists', async () => {
+    const { element, click } = await render({ api: { deleted: vi.fn(async () => [adminDeletedPlaylist()]) } });
+    await click('[data-testid="deleted-chip"]');
+
+    await click('[data-testid="view-chip"]');
+
+    expect(element.querySelector('[data-testid="deleted-row"]')).toBeNull();
+    expect(element.querySelectorAll('[data-testid="admin-playlist"]')).toHaveLength(3);
   });
 });

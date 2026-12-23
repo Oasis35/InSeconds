@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { problem } from './testing/fake-catalogue-api';
-import { FakeAdminPlaylistsApi, adminPlaylist, adminRefreshRun, adminPlaylistDetail, fakeAdminPlaylistsApi, provideAdminPlaylistsApiFake } from './testing/fake-admin-playlists-api';
+import { FakeAdminPlaylistsApi, adminDeletedPlaylist, adminPlaylist, adminRefreshRun, adminPlaylistDetail, fakeAdminPlaylistsApi, provideAdminPlaylistsApiFake } from './testing/fake-admin-playlists-api';
 import { AdminPlaylistDetail } from '../domain/admin-playlist';
 import { AdminPlaylistsStore } from './playlists.store';
 
@@ -174,5 +174,45 @@ describe('AdminPlaylistsStore', () => {
     await late;
 
     expect(store.details()[1].playlist.title).not.toBe('Trop tard');
+  });
+
+  it('lit les playlists supprimées avec la liste ; une lecture qui échoue ne gêne pas la liste', async () => {
+    const store = create({ deleted: vi.fn(async () => [adminDeletedPlaylist()]) });
+    await store.load();
+    expect(store.deleted()).toHaveLength(1);
+
+    TestBed.resetTestingModule();
+    const failing = create({ deleted: vi.fn().mockRejectedValue(problem(500, 'internal')) });
+    await failing.load();
+    expect(failing.isFulfilled()).toBe(true);
+    expect(failing.playlists()).toHaveLength(2);
+    expect(failing.deleted()).toEqual([]);
+  });
+
+  it('efface une playlist supprimée et la retire de la liste', async () => {
+    const eraseDeleted = vi.fn(async () => undefined);
+    const store = create({ deleted: vi.fn(async () => [adminDeletedPlaylist({ playlistId: 7 }), adminDeletedPlaylist({ playlistId: 8 })]), eraseDeleted });
+    await store.load();
+
+    await store.eraseDeleted(7);
+
+    expect(eraseDeleted).toHaveBeenCalledWith(7);
+    expect(store.deleted().map(d => d.playlistId)).toEqual([8]);
+    expect(store.erasing()).toBeNull();
+    expect(store.eraseError()).toBeNull();
+  });
+
+  it('un refus d\'effacement se garde ; un 404 retire quand même la ligne, tout autre refus la garde', async () => {
+    const eraseDeleted = vi.fn().mockRejectedValueOnce(problem(404, 'playlists.deleted_playlist_not_found')).mockRejectedValueOnce(problem(500, 'internal'));
+    const store = create({ deleted: vi.fn(async () => [adminDeletedPlaylist({ playlistId: 7 }), adminDeletedPlaylist({ playlistId: 8 })]), eraseDeleted });
+    await store.load();
+
+    await store.eraseDeleted(7);
+    expect(store.eraseError()?.code).toBe('playlists.deleted_playlist_not_found');
+    expect(store.deleted().map(d => d.playlistId)).toEqual([8]);
+
+    await store.eraseDeleted(8);
+    expect(store.eraseError()?.status).toBe(500);
+    expect(store.deleted().map(d => d.playlistId)).toEqual([8]);
   });
 });

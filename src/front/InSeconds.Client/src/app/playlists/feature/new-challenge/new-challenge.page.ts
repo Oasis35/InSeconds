@@ -158,6 +158,11 @@ export class NewChallengePage {
     void this.loadHub();
   }
 
+  /** Une playlist vient d'être supprimée : on relit la liste (et les défis de groupe, que la suppression a pu annuler). */
+  protected reloadPlaylists(): void {
+    void this.loadHub();
+  }
+
   private async loadHub(): Promise<void> {
     const request = ++this.hubRequest;
     const [view, alerts] = await Promise.all([this.api.mine(), this.api.groupChallenges()]);

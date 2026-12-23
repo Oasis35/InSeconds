@@ -343,4 +343,25 @@ public interface IChallengeStore
     /// (cascade). Rend le nombre de défis supprimés.
     /// </summary>
     Task<int> DeleteUnplayedSinceAsync(DateTimeOffset cutoff, CancellationToken ct);
+
+    /// <summary>
+    /// Ce que supprimer cette playlist emporterait chez d'autres joueurs : les défis de ce créateur sur elle déjà joués par des amis, ceux proposés à un groupe qui est encore actif à <paramref name="now"/>, et
+    /// les parties de ces amis (celles du créateur ne comptent pas). Lecture seule.
+    /// </summary>
+    Task<DeletionImpact> DeletionImpactAsync(Guid creatorId, long playlistId, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>
+    /// Supprime tous les défis de ce créateur sur cette playlist, leurs morceaux, leurs parties (les siennes et celles des amis) et leurs défis de groupe avec (cascade). Rend le nombre de défis supprimés.
+    /// Écriture immédiate, dans la transaction de l'appelant.
+    /// </summary>
+    Task<int> DeleteOfCreatorAsync(Guid creatorId, long playlistId, CancellationToken ct);
+}
+
+/// <summary>Ce que la suppression d'une playlist emporterait chez d'autres joueurs (le message d'avertissement l'annonce ; tout à zéro : rien à dire).</summary>
+/// <param name="LinksPlayed">Les défis de la playlist déjà joués par au moins un autre joueur.</param>
+/// <param name="ActiveGroupChallenges">Les défis proposés à un groupe qui ne sont ni clos ni arrivés à leur date de fin.</param>
+/// <param name="FriendSessions">Les parties des autres joueurs sur ces défis, effacées avec leurs scores.</param>
+public sealed record DeletionImpact(int LinksPlayed, int ActiveGroupChallenges, int FriendSessions)
+{
+    public bool IsEmpty => LinksPlayed == 0 && ActiveGroupChallenges == 0 && FriendSessions == 0;
 }
