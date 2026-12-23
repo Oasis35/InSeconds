@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { enterHomeCard } from '../../../ui/motion/motion';
+import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { GameDayTile } from '../../domain/archive';
@@ -19,7 +20,7 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
  */
 @Component({
   selector: 'app-home-challenge-card',
-  imports: [TranslatePipe, PointsPipe, ButtonComponent, StreakPillComponent, StreakIconComponent],
+  imports: [TranslatePipe, PointsPipe, BlockTileComponent, ButtonComponent, StreakPillComponent, StreakIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -27,11 +28,7 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
       <div class="flex items-center gap-3.5">
         @if (dayTile(); as tile) {
           <!-- La tuile du jour : la date en toutes lettres pour les lecteurs d'écran. -->
-          <div class="flex size-13 shrink-0 flex-col items-center justify-center rounded-(--radius-button)" role="img" [attr.aria-label]="dateLabel()" data-testid="welcome-date"
-            style="border:1px solid rgb(var(--rgb-accent-3) / 0.6);background:rgb(var(--rgb-accent-3) / 0.12);color:var(--color-accent-3)">
-            <span class="text-xs leading-none text-(--text-muted)" aria-hidden="true">{{ tile.weekday }}</span>
-            <b class="text-[22px] leading-[1.1] font-extrabold" style="font-family:var(--font-score)" aria-hidden="true">{{ tile.day }}</b>
-          </div>
+          <app-block-tile [top]="tile.weekday" [value]="tile.day" [label]="dateLabel()" data-testid="welcome-date" />
         }
         <div class="min-w-0 text-left">
           <h2 class="text-xl font-extrabold leading-tight" style="font-family:var(--font-display);color:var(--text-hi)">

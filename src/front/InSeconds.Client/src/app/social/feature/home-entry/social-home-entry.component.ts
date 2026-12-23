@@ -14,8 +14,8 @@ import { FriendsHomeCardComponent } from '../../ui/friends-home-card/friends-hom
 
 /**
  * L'entrée des groupes sur l'accueil, chargée à la demande, pour les comptes : un compte sans groupe
- * y trouve qu'il peut en créer un, un membre voit son groupe (le dernier regardé, au classement ou ici, sinon le premier) et, dans plusieurs groupes, une
- * pastille chacun pour en changer (`select`, les scores du seul groupe choisi). Les scores du jour n'arrivent qu'une fois
+ * y trouve qu'il peut en créer un, un membre voit son groupe (le dernier regardé, au classement ou ici, sinon le premier) et, dans plusieurs groupes, leurs
+ * noms pour en changer (`select`, les scores du seul groupe choisi). Les scores du jour n'arrivent qu'une fois
  * son propre défi fini : c'est le serveur qui le décide (`todayRevealed`), la carte se relit quand le défi du jour se termine. Un invité n'a pas de carte : l'accueil lui propose le compte à part (tuile sous le défi). Une erreur ne montre
  * rien : la carte est un plus, jamais une panne de l'accueil.
  */
@@ -27,13 +27,13 @@ import { FriendsHomeCardComponent } from '../../ui/friends-home-card/friends-hom
   host: { class: 'block', '[style.order]': 'order()' },
   template: `
     @if (shownView(); as view) {
-      <div class="pt-14">
-        <app-friends-home-card [view]="view" [lang]="lang()" [showNew]="announce.chip()" [groups]="groups()" [canCreate]="canCreate() && !announce.card()"
+      <div class="pt-(--space-block)">
+        <app-friends-home-card [view]="view" [lang]="lang()" [showNew]="announce.chip()" [groups]="groups()"
           [inviteState]="inviteState()" (groupSelected)="select($event)" (autoAdvanced)="advance($event)" (stopped)="stopAdvance()" (invite)="invite($event)" />
       </div>
     } @else if (reserving() && view() === null) {
       <!-- La place de la carte pendant sa lecture : les cartes qui suivent ne sautent pas quand celle-ci arrive au-dessus. -->
-      <div class="pt-14 min-h-51" aria-hidden="true" data-testid="friends-card-placeholder"></div>
+      <div class="pt-(--space-block) min-h-51" aria-hidden="true" data-testid="friends-card-placeholder"></div>
     }
   `,
 })
@@ -57,11 +57,8 @@ export class SocialHomeEntryComponent {
    * (CSS `order`, l'emplacement est une colonne : le pitch est un seul bouton, l'ordre de lecture reste correct). Sinon, la carte amis est la première (elle porte les scores).
    */
   protected readonly order = computed(() => (this.placement === 'rest' && this.view()?.kind === 'no_group' ? HOME_ENTRY_ORDER.groupsPitch : HOME_ENTRY_ORDER.friends));
-  /** Les groupes du joueur : dès qu'il y en a plusieurs, la carte offre une pastille chacun. */
+  /** Les groupes du joueur : dès qu'il y en a plusieurs, la carte montre leurs noms. */
   protected readonly groups = signal<readonly Group[]>([]);
-  private readonly maxGroups = signal(0);
-  /** Sous le maximum de groupes (`Social:MaxGroupsPerPlayer`, rendu par le serveur) : « Créer un nouveau groupe » reste offert. */
-  protected readonly canCreate = computed(() => this.groups().length > 0 && this.groups().length < this.maxGroups());
   /**
    * La carte amis, sauf pour un compte sans groupe tant que l'annonce des groupes est ouverte : elle dit déjà la même chose
    * (« Créer un groupe »), une seule tuile s'ajoute au défi. Fermée, la carte revient avec sa pastille « Nouveau ».
@@ -103,7 +100,6 @@ export class SocialHomeEntryComponent {
     if (!linked) {
       this.announce.setGroups([]);
       this.groups.set([]);
-      this.maxGroups.set(0);
       this.view.set(null);
       this.reserving.set(false);
       return;
@@ -142,7 +138,6 @@ export class SocialHomeEntryComponent {
     this.loaded++;
     this.seen.clear();
     this.groups.set(mine);
-    this.maxGroups.set(max);
     this.view.set(view);
     this.reserving.set(false);
   }

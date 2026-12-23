@@ -46,6 +46,25 @@ test.describe('Historique et réponses des jours passés', () => {
     await expect(page.getByTestId(`history-day-${shown}`)).toHaveAttribute('href', `/history/daily/${shown}`);
   });
 
+  test("« Hier » sur l'accueil d'un invité : les morceaux de la veille, et « Voir » vers ses réponses ; rien sous cinq joueurs", async ({ page }) => {
+    const yesterday = gameDay(-1);
+    const block = page.getByTestId('home-yesterday');
+    const answered = page.waitForResponse(`**/api/daily/archive/${yesterday}`);
+    await page.goto('/');
+    await answered;
+    await expect(block).toHaveCount(0);
+
+    // La veille avec assez de joueurs : les pourcentages que le serveur donnerait.
+    const day = await (await page.request.get(`/api/daily/archive/${yesterday}`)).json();
+    const tracks = day.tracks.map((track: object, i: number) => ({ ...track, notFoundPercent: 20 * i }));
+    await page.route(`**/api/daily/archive/${yesterday}`, route => route.fulfill({ json: { ...day, hasStats: true, tracks } }));
+    await page.reload();
+    await expect(block.getByTestId('home-yesterday-track')).toHaveCount(5);
+    await expect(block.getByTestId('home-yesterday-hardest')).toHaveText(/^Le plus dur : .+, 20 %$/);
+    await block.getByTestId('home-yesterday-see').click();
+    await expect(page).toHaveURL(new RegExp(`/history/daily/${yesterday}$`));
+  });
+
   test("« À réécouter » et le profil d'oreille, sans partie jouée", async ({ page }) => {
     await page.goto('/history/daily/a-reecouter');
     await expect(page.getByTestId('replay-empty')).toBeVisible();

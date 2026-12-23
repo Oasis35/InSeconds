@@ -31,6 +31,11 @@ describe('DailyGuestTileComponent', () => {
     expect(render('lost', 1).el.querySelector('[data-testid="guest-tile-dismiss"]')).toBeNull();
   });
 
+  it('sa série en petite tuile ; sans série, le titre seul', () => {
+    expect(render('afterGame', 6).el.querySelector('[data-testid="block-tile-value"]')?.textContent).toBe('6');
+    expect(render('afterGame', 0).el.querySelector('app-block-tile')).toBeNull();
+  });
+
   it.each([[1, 'one'], [9, 'other']] as const)('série perdue de %s jour(s) : le titre au cas « %s »', (streak, plural) => {
     expect(render('lost', streak).el.textContent).toContain(`daily.guestTile.lost.title.${plural}`);
   });

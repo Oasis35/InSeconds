@@ -3,6 +3,9 @@
 
 /* ── Palette InSeconds - DA "IN//SECONDS" (ambre/cyan/violet sur bleu nuit) ──────── */
 :root {
+  /* Le rythme des écrans du joueur : le vide entre deux blocs est le double de celui de l'intérieur d'un bloc. */
+  --space-inner: 1.125rem;
+  --space-block: 2.25rem;
   --env-banner-h: 0px; /* hauteur du bandeau DEV, 2rem quand il est là (html.has-env-banner plus bas) */
   /* Canaux RGB bruts (pour rgba() dynamiques) */
   --rgb-bg:       11 8 30;    /* bleu nuit violacé sombre : la grille s'y lit sans laver les couleurs */

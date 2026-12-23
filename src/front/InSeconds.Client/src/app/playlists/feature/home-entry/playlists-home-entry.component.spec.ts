@@ -124,6 +124,8 @@ describe('PlaylistsHomeEntryComponent', () => {
     await settle();
 
     expect(el.querySelectorAll('[data-testid="cover-play"]')).toHaveLength(HOME_RECENT_COUNT);
+    expect(el.querySelector('[data-testid="block-tile-value"]')?.textContent).toBe('10');
+    expect(el.querySelector('[data-testid="playlists-tile-line"]')?.textContent).toBe('playlists.tile.latest');
     expect(el.querySelector('[data-testid="playlists-tile-all"]')?.getAttribute('href')).toBe('/playlists/new');
   });
 

@@ -15,7 +15,7 @@ import { pluralKey } from '../../domain/streak';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <app-guest-account-tile [kind]="kind()" [title]="titleKey() | translate: { streak: streak() }" [body]="'daily.guestTile.' + kind() + '.body' | translate"
+    <app-guest-account-tile [kind]="kind()" [tile]="streak() > 0 ? { top: ('daily.guestTile.streak' | translate), value: streak() } : null" [title]="titleKey() | translate: { streak: streak() }" [body]="'daily.guestTile.' + kind() + '.body' | translate"
       [dismissible]="kind() !== 'lost'" (dismissed)="dismissed.emit()"></app-guest-account-tile>
   `,
 })

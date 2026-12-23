@@ -31,6 +31,20 @@ describe('HistoryCalendarComponent', () => {
     expect(played.style.getPropertyValue('--cell')).toContain('rgb(var(--rgb-accent-3)');
   });
 
+  it('en tête : ses jours joués sur les défis du mois, et son meilleur jour', () => {
+    const el = render();
+    expect(el.querySelector('app-block-tile')?.textContent).toContain('1/2');
+    expect(el.querySelector('[data-testid="month-note"]')?.textContent).toBe('daily.history.month.bestDay');
+  });
+
+  it('le 1er du mois avant sa partie : « 0 », jamais « 0/0 »', () => {
+    expect(render(HISTORY({ monthPlayedCount: 0, monthPublishedCount: 0 })).querySelector('[data-testid="block-tile-value"]')?.textContent).toBe('0');
+  });
+
+  it('sans partie ce mois-ci, la phrase le dit', () => {
+    expect(render(HISTORY({ days: [], monthPlayedCount: 0 })).querySelector('[data-testid="month-note"]')?.textContent).toBe('daily.history.month.none');
+  });
+
   it('les chiffres du mois', () => {
     const el = render();
 

@@ -6,6 +6,7 @@ import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { settle } from '../../../account/feature/testing/dom';
 import { utcDayOf } from '../../../ui/format/day-label';
 import { EAR_PROFILE, FakeDailyApi, HISTORY, provideFakeDailyApi } from '../../data-access/testing/fake-daily-api';
+import { ReplayPage } from '../../domain/replay';
 import { DailyHistoryPage } from './daily-history.page';
 
 const TODAY = utcDayOf(new Date());
@@ -36,6 +37,20 @@ describe('DailyHistoryPage', () => {
     expect(el.querySelector('[data-testid="history-calendar"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="ear-profile-card"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="history-replay"]')?.getAttribute('href')).toBe('/history/daily/a-reecouter');
+    expect(el.querySelector('[data-testid="history-replay"] app-block-tile')?.textContent).toContain(String((fake.replayPages[''] as ReplayPage).allCount));
+  });
+
+  it('« À réécouter » sans aucun raté, ou illisible : le titre seul, sans petite tuile', async () => {
+    const empty = new FakeDailyApi();
+    empty.replayPages = {};
+    expect((await render('/history/daily', empty)).el.querySelector('[data-testid="history-replay"] app-block-tile')).toBeNull();
+    TestBed.resetTestingModule();
+
+    const down = new FakeDailyApi();
+    down.replayPages = { '': new Error('panne') };
+    const { el } = await render('/history/daily', down);
+    expect(el.querySelector('[data-testid="history-replay"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="history-replay"] app-block-tile')).toBeNull();
   });
 
   it('lit le mois de l’adresse', async () => {
@@ -58,6 +73,7 @@ describe('DailyHistoryPage', () => {
     expect(tile?.textContent).not.toContain('daily.history.play');
     expect(tile?.textContent?.replace(/\s/g, '')).toContain('2400');
     expect(tile?.textContent).toContain('gameplay.result.verdict.veryGood');
+    expect(tile?.querySelector('[data-testid="block-tile-value"]')?.textContent).toBe(String(Number(TODAY.slice(8))));
   });
 
   it("sans partie sur 8 semaines, pas de carte du profil", async () => {
