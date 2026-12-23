@@ -112,7 +112,7 @@ import { FriendPresence, FriendsCardView } from '../../domain/friends-card';
             <!-- Une seule ligne : « Inviter un ami » (le groupe en cours, sans passer par le classement : le même partage que la page des classements) à gauche, le lien du
                  classement à droite (défi fait : « Voir tout le classement » sur « Aujourd'hui » ; sinon « Voir le groupe »). -->
             <div class="flex items-center justify-between gap-3">
-              <button appButton type="button" variant="neutral" size="sm" class="!min-h-9 whitespace-nowrap" (click)="invite.emit(id)" data-testid="friends-card-invite">
+              <button appButton type="button" variant="neutral" size="sm" class="!min-h-11 lg:!min-h-9 whitespace-nowrap" (click)="invite.emit(id)" data-testid="friends-card-invite">
                 @if (inviteState() === 'copied') { {{ 'social.invite.copied' | translate }} }
                 @else if (inviteState() === 'failed') { {{ 'social.invite.failed' | translate }} }
                 @else { {{ 'social.alone.invite' | translate }} }
