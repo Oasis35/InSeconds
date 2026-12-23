@@ -1,5 +1,6 @@
 using InSeconds.Deezer;
 using InSeconds.Infrastructure.Email;
+using InSeconds.MusicBrainz;
 using InSeconds.Waveform;
 using InSeconds.YouTube;
 using NetArchTest.Rules;
@@ -36,6 +37,12 @@ public class ProjectDependencyTests
     public void YouTube_NeConnaitRienDuReste() =>
         // Le client YouTube est un adaptateur isolé : ni l'API, ni les modules, ni l'infrastructure, ni Deezer.
         Assert.DoesNotContain(typeof(YouTubeLinks).Assembly.GetReferencedAssemblies(),
+            a => a.Name!.StartsWith("InSeconds.", StringComparison.Ordinal));
+
+    [Fact]
+    public void MusicBrainz_NeConnaitRienDuReste() =>
+        // Le client MusicBrainz est un adaptateur isolé.
+        Assert.DoesNotContain(typeof(IRecordingLookup).Assembly.GetReferencedAssemblies(),
             a => a.Name!.StartsWith("InSeconds.", StringComparison.Ordinal));
 
     [Fact]

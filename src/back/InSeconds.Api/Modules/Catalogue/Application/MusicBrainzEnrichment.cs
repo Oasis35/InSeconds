@@ -1,0 +1,81 @@
+using InSeconds.Api.Infrastructure.Settings;
+using InSeconds.Api.Modules.Catalogue.Domain;
+using InSeconds.MusicBrainz;
+
+namespace InSeconds.Api.Modules.Catalogue.Application;
+
+/// <summary>Le rattrapage de l'année de sortie par MusicBrainz, à la fin du contrôle nocturne.</summary>
+public sealed class MusicBrainzOptions
+{
+    public const string Section = "Catalogue:MusicBrainz";
+
+    [NotHotSetting("coupe-circuit du rattrapage, réglé en SQL")]
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>Morceaux demandés par passage au plus (une requête par seconde : 500 font environ dix minutes).</summary>
+    [NotHotSetting("durée du contrôle nocturne, réglée en SQL")]
+    public int MaxTracksPerRun { get; set; } = 500;
+}
+
+internal static partial class MusicBrainzEnrichment
+{
+    // Une année de première sortie ne bouge pas, mais MusicBrainz se complète : on redemande au bout de six mois.
+    private static readonly TimeSpan RecheckAfter = TimeSpan.FromDays(180);
+
+    // MusicBrainz en panne : inutile d'attendre le délai de chaque morceau restant.
+    private const int MaxConsecutiveFailures = 10;
+
+    /// <summary>
+    /// Demande, un par un, l'année des morceaux qui ont un code ISRC et ne sont pas vérifiés, les jamais vérifiés d'abord. Chaque réponse est
+    /// enregistrée tout de suite. Sans réponse, le morceau reste à demander.
+    /// </summary>
+    public static async Task<(int Corrected, int Unanswered)> UpdateAsync(
+        IReadOnlyList<Track> tracks, ICatalogueStore store, IRecordingLookup musicBrainz, TimeProvider time, MusicBrainzOptions options,
+        ILogger logger, CancellationToken ct)
+    {
+        if (!options.Enabled)
+            return (0, 0);
+
+        var pending = tracks
+            .Where(t => t.NeedsMusicBrainz(time.GetUtcNow(), RecheckAfter))
+            .OrderBy(t => t.MusicBrainzCheckedAt ?? DateTimeOffset.MinValue)
+            .Take(Math.Max(0, options.MaxTracksPerRun))
+            .ToList();
+
+        var asked = 0;
+        var corrected = 0;
+        var unanswered = 0;
+        var consecutiveFailures = 0;
+        foreach (var track in pending)
+        {
+            var lookup = await musicBrainz.LookupAsync(track.Isrc!, ct);
+            asked++;
+            if (lookup is RecordingLookup.Unavailable)
+            {
+                unanswered++;
+                if (++consecutiveFailures >= MaxConsecutiveFailures)
+                    break;
+                continue;
+            }
+
+            consecutiveFailures = 0;
+            var previous = track.ReleaseYear;
+            var changed = track.RecordMusicBrainz((lookup as RecordingLookup.Found)?.Year, time.GetUtcNow());
+            if (await store.SaveMusicBrainzAsync(track, ct) && changed)
+            {
+                corrected++;
+                LogCorrected(logger, track.Id, previous, track.ReleaseYear);
+            }
+        }
+
+        if (asked > 0)
+            LogCompleted(logger, asked, corrected, unanswered);
+        return (corrected, unanswered);
+    }
+
+    [LoggerMessage(EventId = 1330, Level = LogLevel.Information, Message = "Année du morceau {TrackId} corrigée par MusicBrainz : {PreviousYear} devient {NewYear}.")]
+    private static partial void LogCorrected(ILogger logger, int trackId, short? previousYear, short? newYear);
+
+    [LoggerMessage(EventId = 1331, Level = LogLevel.Information, Message = "Morceaux demandés à MusicBrainz : {Asked}, {Corrected} années corrigées, {Unanswered} sans réponse.")]
+    private static partial void LogCompleted(ILogger logger, int asked, int corrected, int unanswered);
+}

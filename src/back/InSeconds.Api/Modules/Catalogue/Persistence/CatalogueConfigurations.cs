@@ -49,6 +49,9 @@ internal sealed class TrackConfiguration : IEntityTypeConfiguration<Track>
                 // Les morceaux d'un thème se lisent par l'index suivant (les thèmes d'un morceau, par la clé).
                 join.HasIndex(ThemeIdColumn);
             });
+        // isrc : le code de l'enregistrement ; musicbrainz_checked_at : quand MusicBrainz a répondu pour lui.
+        builder.Property(t => t.Isrc).HasMaxLength(Track.IsrcLength);
+        builder.Property(t => t.MusicBrainzCheckedAt);
         // La forme de l'extrait : un blob de quelques Ko (bytea), le nom du fichier dont elle vient et sa date. Les requêtes du pool et des modes
         // ne lisent jamais l'entité entière (projections) : ce blob ne voyage qu'avec le contrôle nocturne et la réponse de démarrage.
         builder.Property(t => t.Waveform);

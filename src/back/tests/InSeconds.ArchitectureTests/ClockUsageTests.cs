@@ -13,6 +13,7 @@ public partial class ClockUsageTests
     [InlineData("InSeconds.Deezer")]
     [InlineData("InSeconds.Waveform")]
     [InlineData("InSeconds.YouTube")]
+    [InlineData("InSeconds.MusicBrainz")]
     public void LeCodeDe_NeLitJamaisLHorlogeSysteme(string project)
     {
         var apiDirectory = Path.Combine(SolutionDirectory(), project);

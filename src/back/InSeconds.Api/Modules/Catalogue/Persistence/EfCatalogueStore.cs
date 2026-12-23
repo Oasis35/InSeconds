@@ -137,6 +137,15 @@ public sealed class EfCatalogueStore(InSecondsDbContext db) : ICatalogueStore
     // contrôle, et une ligne supprimée entre-temps (0 ligne touchée) ne fait perdre aucun autre résultat.
     // Les morceaux lus sans leurs genres, vider la liste ne supprime rien : un morceau dont les genres sont à relire (il a changé
     // d'album) perd ici ses lignes de track_genres, celles de l'ancien album, sans attendre que le nouveau soit lu.
+    public async Task<bool> SaveMusicBrainzAsync(Track track, CancellationToken ct)
+    {
+        var (deezerId, year, checkedAt, updatedAt) = (track.DeezerTrackId, track.ReleaseYear, track.MusicBrainzCheckedAt, track.UpdatedAt);
+        return await db.Set<Track>().Where(t => t.Id == track.Id && t.DeezerTrackId == deezerId).ExecuteUpdateAsync(s => s
+            .SetProperty(t => t.ReleaseYear, year)
+            .SetProperty(t => t.MusicBrainzCheckedAt, checkedAt)
+            .SetProperty(t => t.UpdatedAt, updatedAt), ct) > 0;
+    }
+
     public async Task<IReadOnlySet<int>> SaveRefreshedAsync(IReadOnlyCollection<Track> tracks, CancellationToken ct)
     {
         var saved = new HashSet<int>();
@@ -150,6 +159,8 @@ public sealed class EfCatalogueStore(InSecondsDbContext db) : ICatalogueStore
             var albumId = track.AlbumId;
             var genresCheckedAt = track.GenresCheckedAt;
             var updatedAt = track.UpdatedAt;
+            var isrc = track.Isrc;
+            var checkedByMbAt = track.MusicBrainzCheckedAt;
             var rows = await db.Set<Track>().Where(t => t.Id == track.Id).ExecuteUpdateAsync(s => s
                 .SetProperty(t => t.PreviewStatus, status)
                 .SetProperty(t => t.PreviewCheckedAt, checkedAt)
@@ -158,6 +169,8 @@ public sealed class EfCatalogueStore(InSecondsDbContext db) : ICatalogueStore
                 .SetProperty(t => t.RankUpdatedAt, rankAt)
                 .SetProperty(t => t.AlbumId, albumId)
                 .SetProperty(t => t.GenresCheckedAt, genresCheckedAt)
+                .SetProperty(t => t.Isrc, isrc)
+                .SetProperty(t => t.MusicBrainzCheckedAt, checkedByMbAt)
                 .SetProperty(t => t.UpdatedAt, updatedAt), ct);
             if (rows > 0)
                 saved.Add(track.Id);

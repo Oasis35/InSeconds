@@ -2,10 +2,12 @@
 paths:
   - "src/back/InSeconds.Api/Modules/Catalogue/**"
   - "src/back/InSeconds.Deezer/**"
+  - "src/back/InSeconds.MusicBrainz/**"
   - "src/back/InSeconds.Waveform/**"
   - "src/back/InSeconds.YouTube/**"
   - "src/back/tests/**/Catalogue/**"
   - "src/back/tests/**/Deezer/**"
+  - "src/back/tests/**/MusicBrainz/**"
   - "src/back/tests/**/Waveform/**"
   - "src/back/tests/**/YouTube/**"
 ---
@@ -56,6 +58,13 @@ Conditions de l'API Deezer : piège 47 (seules des métadonnées sont gardées, 
 - Handler **`[NonTransactional]`** : le contrôle dure plusieurs minutes, une transaction ouverte pendant les pauses tiendrait une connexion et tout perdrait sur un morceau supprimé entre-temps. Morceaux lus **détachés**, chaque lot enregistré par `SaveRefreshedAsync` (`ExecuteUpdate` par morceau : un morceau supprimé est ignoré). N'écrit que l'extrait, le rang, l'album et l'état des genres : un renommage ou une désactivation faits pendant le contrôle ne sont jamais écrasés. Les genres d'un album passent par `SaveAlbumGenresAsync` (exception écrite à la règle du `SaveChanges`).
 - Un morceau qui change d'album perd tout de suite les genres de l'ancien (lignes de `track_genres` supprimées par `SaveRefreshedAsync`, car les morceaux sont lus sans leurs genres). Un morceau désactivé n'est pas contrôlé.
 - `[DisableConcurrentExecution(600)]` : la tâche de la nuit attend un contrôle lancé depuis `/jobs` au lieu d'échouer. Compte rendu en dictionnaire.
+
+## Année de première sortie (MusicBrainz)
+
+- Deezer date souvent la réédition ou la compilation. La dernière étape de `catalogue-refresh` (`MusicBrainzEnrichment`) demande à MusicBrainz la première sortie de l'enregistrement, par le code ISRC que le contrôle vient de lire chez Deezer (`tracks.isrc`). Seul l'ISRC part ; seule l'année est gardée (données de base de MusicBrainz, CC0).
+- Elle **écrase** `tracks.release_year` seulement si elle est plus ancienne (et au moins 1900) : indice « décennie », tirage varié et réponses affichées la lisent sans rien changer. L'année de Deezer n'est pas gardée ; le journal 1330 note chaque correction (identifiant du morceau, avant, après).
+- Un morceau à la fois, au plus une requête par seconde (règle de MusicBrainz, tenue par la bibliothèque `MetaBrainz.MusicBrainz`), `User-Agent` avec `contact@inseconds.cc`, ni clé ni secret. `Catalogue:MusicBrainz:MaxTracksPerRun` morceaux par passage, les jamais vérifiés d'abord ; `music_brainz_checked_at` évite de redemander avant 180 jours. Pas de réponse : rien ne change, et dix échecs de suite arrêtent l'étape. Ajouter ou « Actualiser » un morceau remet l'année de Deezer et la vérification à faire.
+- Seuls les morceaux du pool passent : ni les candidats du sas, ni les playlists. Jamais au staging (la tâche n'y tourne pas). Faux de test : `FakeMusicBrainz`. Tests : `RefreshPreviewsHandlerTests`, `MusicBrainzClientTests`.
 
 ## Revérifier un extrait (`RecheckPreviews`)
 

@@ -1,4 +1,5 @@
 using InSeconds.Api.Testing.Deezer;
+using InSeconds.Api.Testing.MusicBrainz;
 using InSeconds.Api.Testing.YouTube;
 using JasperFx.CommandLine;
 using Microsoft.AspNetCore.Hosting;
@@ -62,6 +63,7 @@ public sealed class ApiFactory(
             services.AddTestAuthentication();
             services.AddFakeDeezer();
             services.AddFakeYouTube();
+            services.AddFakeMusicBrainz();
             configureServices?.Invoke(services);
         });
     }

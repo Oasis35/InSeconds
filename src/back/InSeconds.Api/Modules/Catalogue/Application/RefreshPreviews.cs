@@ -3,6 +3,7 @@ using Hangfire;
 using InSeconds.Api.Infrastructure.Jobs;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Deezer;
+using InSeconds.MusicBrainz;
 using InSeconds.Waveform;
 using Microsoft.Extensions.Options;
 using Wolverine;
@@ -13,7 +14,8 @@ namespace InSeconds.Api.Modules.Catalogue.Application;
 /// <summary>
 /// Recontrôle l'extrait (et met à jour le rang) de **tout le pool jouable**, cooldown compris : un mode peut tirer n'importe quel morceau
 /// (à venir), pas seulement ceux que le défi de demain tirerait. Il (re)calcule aussi la forme des extraits dont elle manque, d'une ancienne
-/// version ou périmée (Deezer a remplacé l'extrait : le nom du fichier a changé), avec l'adresse fraîche que le contrôle vient de lire. Lancé
+/// version ou périmée (Deezer a remplacé l'extrait : le nom du fichier a changé), avec l'adresse fraîche que le contrôle vient de lire. Il finit
+/// par les genres d'album, puis par l'année de première sortie chez MusicBrainz (<see cref="MusicBrainzEnrichment"/>). Lancé
 /// par la tâche <c>catalogue-refresh</c> chaque nuit, ou à la main depuis <c>/jobs</c> (c'est ainsi qu'on remplit les formes du pool existant).
 /// </summary>
 public sealed record RefreshPreviews;
@@ -24,7 +26,9 @@ public sealed record RefreshPreviews;
 /// <param name="Failed">Morceaux dont Deezer n'a pas répondu (quota, panne) : leur état est inchangé.</param>
 /// <param name="WaveformsComputed">Formes d'onde calculées pendant ce passage.</param>
 /// <param name="WaveformsFailed">Formes qui n'ont pas pu l'être (extrait non téléchargé ou illisible) : reprises à la prochaine exécution.</param>
-public sealed record PreviewRefreshResult(int Checked, int Updated, int Failed, int WaveformsComputed = 0, int WaveformsFailed = 0)
+/// <param name="YearsCorrected">Années de sortie remplacées par une plus ancienne de MusicBrainz.</param>
+/// <param name="YearsFailed">Morceaux dont MusicBrainz n'a pas répondu : repris à la prochaine exécution.</param>
+public sealed record PreviewRefreshResult(int Checked, int Updated, int Failed, int WaveformsComputed = 0, int WaveformsFailed = 0, int YearsCorrected = 0, int YearsFailed = 0)
 {
     /// <summary>
     /// Le compte rendu tel que la tâche le renvoie à Hangfire : un dictionnaire plutôt que le record lui-même, car
@@ -38,6 +42,8 @@ public sealed record PreviewRefreshResult(int Checked, int Updated, int Failed, 
         ["failed"] = Failed,
         ["waveforms"] = WaveformsComputed,
         ["waveformsFailed"] = WaveformsFailed,
+        ["years"] = YearsCorrected,
+        ["yearsFailed"] = YearsFailed,
     };
 }
 
@@ -55,11 +61,13 @@ public static class RefreshPreviewsHandler
         ICatalogueStore store,
         ITrackMetadataSource deezer,
         IAlbumSource albums,
+        IRecordingLookup musicBrainz,
         WaveformCalculator waveforms,
         IWaveformLock waveformLock,
         CatalogueTelemetry telemetry,
         TimeProvider time,
         IOptionsMonitor<RefreshOptions> options,
+        IOptionsMonitor<MusicBrainzOptions> musicBrainzOptions,
         ILogger<RefreshPreviews> logger,
         CancellationToken ct)
     {
@@ -136,7 +144,8 @@ public static class RefreshPreviewsHandler
         if (waveformLockHeld is not null)
             telemetry.RunFinished(Stopwatch.GetElapsedTime(waveformsStarted), waveformsFailed);
         await RefreshGenresAsync(candidates, store, albums, time, settings, logger, ct);
-        return new PreviewRefreshResult(candidates.Count, updated, failed, waveformsComputed, waveformsFailed);
+        var (corrected, unanswered) = await MusicBrainzEnrichment.UpdateAsync(candidates, store, musicBrainz, time, musicBrainzOptions.CurrentValue, logger, ct);
+        return new PreviewRefreshResult(candidates.Count, updated, failed, waveformsComputed, waveformsFailed, corrected, unanswered);
     }
 
     private static readonly TimeSpan WaveformLockWait = TimeSpan.FromMinutes(10);

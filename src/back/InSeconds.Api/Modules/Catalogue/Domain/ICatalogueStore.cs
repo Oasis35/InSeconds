@@ -88,6 +88,12 @@ public interface ICatalogueStore
     Task<IReadOnlySet<int>> SaveRefreshedAsync(IReadOnlyCollection<Track> tracks, CancellationToken ct);
 
     /// <summary>
+    /// Enregistre tout de suite (sa propre requête) l'année passée par <see cref="Track.RecordMusicBrainz"/>. Un morceau supprimé ou remplacé
+    /// entre-temps est ignoré (faux).
+    /// </summary>
+    Task<bool> SaveMusicBrainzAsync(Track track, CancellationToken ct);
+
+    /// <summary>
     /// Enregistre tout de suite (sa propre requête, pas la transaction d'un handler) la forme de l'extrait d'un morceau déjà passée par
     /// <see cref="Track.RecordWaveform"/>. Un morceau supprimé entre-temps est ignoré (faux). N'écrit que la forme : elle ne croise jamais le
     /// contrôle de l'extrait (<see cref="SaveRefreshedAsync"/>).
