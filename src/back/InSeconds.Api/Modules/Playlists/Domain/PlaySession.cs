@@ -51,7 +51,15 @@ public sealed class PlaySession : TrackLockedSession
     /// </summary>
     public short? CurrentHintYear { get; private set; }
 
-    public void NoteHintYear(int? year) => CurrentHintYear = (short?)year;
+    /// <summary>Prend l'indice du morceau en cours avec l'année connue à cet instant ; un indice déjà pris ne change pas.</summary>
+    public void TakeHint(int level, int hintsPerChallenge, int? releaseYear)
+    {
+        if (HintLevelOfCurrentTrack > 0)
+            return;
+
+        TakeHint(level, hintsPerChallenge);
+        CurrentHintYear = (short?)releaseYear;
+    }
 
     /// <summary>La partie n'est plus à jouer : terminée par sa dernière réponse, ou abandonnée.</summary>
     public bool IsOver => Status != PlayStatus.Pending;

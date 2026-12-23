@@ -146,7 +146,8 @@ public static class StartPlaylistSessionEndpoint
             await SilentPreviews.NoteAsync(challenge, previews, pool, challenges, substitutions, time, ct);
 
         // Rattrape les défis tirés avant la recherche des années, les morceaux échangés depuis et les réponses manquées.
-        if (session is not { IsOver: true })
+        // Jamais avant un 503 : le message ne partirait pas, et les morceaux seraient quand même notés comme mis en file.
+        if (previews is { Unavailable.Count: 0 })
             await years.QueueAsync([.. challenge.Tracks.SelectMany(PlaylistTrackYears.IdsOf)], ct);
 
         await sessions.LockPlayerStartAsync(playerId, ct);
@@ -339,10 +340,7 @@ public static class RequestPlaylistHintEndpoint
         var session = loaded.Session;
         var track = loaded.TrackAt(request.Position)!;
         if (session.HintLevelOfCurrentTrack == 0)
-        {
-            session.TakeHint(rules.HintLevelAt(session.RoundOfCurrentTrack().ListenedSeconds), rules.HintsPerChallenge);
-            session.NoteHintYear(await years.YearOfAsync(track, ct));
-        }
+            session.TakeHint(rules.HintLevelAt(session.RoundOfCurrentTrack().ListenedSeconds), rules.HintsPerChallenge, await years.YearOfAsync(track, ct));
 
         return PlaylistHintResponse.Of(session.HintLevelOfCurrentTrack, track, session.CurrentHintYear, rules.HintsPerChallenge - session.HintsUsed);
     }

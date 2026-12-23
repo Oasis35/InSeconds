@@ -6,9 +6,6 @@ namespace InSeconds.Api.Modules.Catalogue.Domain;
 /// </summary>
 public sealed class TrackReleaseYear
 {
-    /// <summary>Aucun enregistrement n'est plus ancien : une année inférieure est une erreur de saisie.</summary>
-    private const int OldestRecordingYear = 1900;
-
     private TrackReleaseYear()
     {
     }
@@ -46,7 +43,7 @@ public sealed class TrackReleaseYear
     }
 
     private static short? Plausible(int? year, DateTimeOffset now) =>
-        year is { } found && found >= OldestRecordingYear && found <= now.Year ? (short)found : null;
+        year is { } found && RecordingYear.IsPlausible(found, now) ? (short)found : null;
 }
 
 /// <summary>Ce que le pool sait d'un de ces morceaux : son année, et si MusicBrainz l'a déjà vérifiée.</summary>

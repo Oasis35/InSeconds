@@ -248,9 +248,6 @@ public sealed class Track
     /// <summary>Longueur d'un code ISRC.</summary>
     public const int IsrcLength = 12;
 
-    /// <summary>Aucun enregistrement n'est plus ancien : une date inférieure est une erreur de saisie.</summary>
-    private const int OldestRecordingYear = 1900;
-
     /// <summary>Note le code lu chez Deezer. Un autre code que celui connu remet l'année à vérifier ; vide ou mal formé : ignoré.</summary>
     public void RecordIsrc(string? isrc)
     {
@@ -273,7 +270,7 @@ public sealed class Track
     public bool RecordMusicBrainz(int? year, DateTimeOffset now)
     {
         MusicBrainzCheckedAt = now;
-        if (year is not { } found || found < OldestRecordingYear || found > now.Year || found >= ReleaseYear)
+        if (year is not { } found || !RecordingYear.IsPlausible(found, now) || found >= ReleaseYear)
             return false;
 
         ReleaseYear = (short)found;
