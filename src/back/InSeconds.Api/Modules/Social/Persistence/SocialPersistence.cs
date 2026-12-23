@@ -74,13 +74,13 @@ public sealed class EfGroupStore(InSecondsDbContext db) : IGroupStore
     public async Task LockPlayerAsync(Guid playerId, CancellationToken ct)
     {
         RequireTransaction("Le compte des groupes d'un joueur");
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({PlayerLockNamespace}, hashtext({playerId.ToString()}))", ct);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({PlayerLockNamespace}, hashtext({playerId.ToString()}))", ct);
     }
 
     public async Task LockGroupAsync(int groupId, CancellationToken ct)
     {
         RequireTransaction("La modification d'un groupe");
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({GroupLockNamespace}, {groupId})", ct);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({GroupLockNamespace}, {groupId})", ct);
     }
 
     // Un verrou « de transaction » est relâché dès la fin d'une requête hors transaction : il ne protégerait rien.

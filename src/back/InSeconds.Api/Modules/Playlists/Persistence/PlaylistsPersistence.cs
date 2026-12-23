@@ -211,7 +211,7 @@ public sealed class EfGroupChallengeStore(InSecondsDbContext db) : IGroupChallen
     {
         if (db.Database.CurrentTransaction is null)
             throw new InvalidOperationException("L'ouverture d'un défi de groupe doit tourner dans une transaction.");
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({GroupLockNamespace}, {groupId})", ct);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({GroupLockNamespace}, {groupId})", ct);
     }
 
     public Task<int> CloseExpiredAsync(DateTimeOffset now, int? groupId, CancellationToken ct) =>
@@ -356,7 +356,7 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
     {
         if (db.Database.CurrentTransaction is null)
             throw new InvalidOperationException("Le compte des défis d'un joueur doit tourner dans une transaction.");
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({CreatorLockNamespace}, hashtext({creatorId.ToString()}))", ct);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({CreatorLockNamespace}, hashtext({creatorId.ToString()}))", ct);
     }
 
     public async Task<IReadOnlyDictionary<long, DateTimeOffset>> LastDrawnByCreatorAsync(Guid creatorId, long playlistId, CancellationToken ct)
@@ -412,7 +412,7 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
     {
         if (db.Database.CurrentTransaction is null)
             throw new InvalidOperationException("L'attribution d'un code de défi doit tourner dans une transaction.");
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({CodeLockNamespace}, 0)", ct);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({CodeLockNamespace}, 0)", ct);
     }
 
     public Task<int> DeleteUnplayedSinceAsync(DateTimeOffset cutoff, CancellationToken ct) =>
@@ -429,12 +429,12 @@ public sealed class EfPlaylistSourceStore(InSecondsDbContext db) : IPlaylistSour
     // Une ligne neuve (lue chez Deezer à l'instant, puisque personne ne l'avait lue) ; une ligne qui existe ne bouge pas, ni sa date ni sa taille : une lecture servie par le cache
     // peut dater, la vérification seule dit l'état chez Deezer. Les valeurs déjà connues mais encore vides (ligne créée par une réservation) sont complétées.
     public Task RecordCountsAsync(long playlistId, int playableTracks, int silentTracks, CancellationToken ct) =>
-        db.Database.ExecuteSqlInterpolatedAsync($"""
+        db.Database.ExecuteSqlAsync($"""
             UPDATE playlists.playlist_sources SET playable_tracks = {playableTracks}, silent_tracks = {silentTracks} WHERE playlist_id = {playlistId}
             """, ct);
 
     public Task RecordReadAsync(long playlistId, int announcedTracks, string? checksum, int? playableTracks, int? silentTracks, DateTimeOffset now, DateTimeOffset nextCheckAt, CancellationToken ct) =>
-        db.Database.ExecuteSqlInterpolatedAsync($"""
+        db.Database.ExecuteSqlAsync($"""
             INSERT INTO playlists.playlist_sources (playlist_id, announced_tracks, checksum, playable_tracks, silent_tracks, checked_at, next_check_at)
             VALUES ({playlistId}, {announcedTracks}, {checksum}, {playableTracks}, {silentTracks}, {now}, {nextCheckAt})
             ON CONFLICT (playlist_id) DO UPDATE
@@ -443,12 +443,12 @@ public sealed class EfPlaylistSourceStore(InSecondsDbContext db) : IPlaylistSour
             """, ct);
 
     public Task RecordUnavailableAsync(long playlistId, DateTimeOffset retryAt, CancellationToken ct) =>
-        db.Database.ExecuteSqlInterpolatedAsync($"""
+        db.Database.ExecuteSqlAsync($"""
             UPDATE playlists.playlist_sources SET next_check_at = {retryAt}, refresh_claimed_at = NULL WHERE playlist_id = {playlistId}
             """, ct);
 
     public Task RecordCheckAsync(long playlistId, int? announcedTracks, string? checksum, DateTimeOffset now, int unchangedStreak, DateTimeOffset nextCheckAt, CancellationToken ct) =>
-        db.Database.ExecuteSqlInterpolatedAsync($"""
+        db.Database.ExecuteSqlAsync($"""
             UPDATE playlists.playlist_sources
             SET announced_tracks = COALESCE({announcedTracks}, announced_tracks), checksum = COALESCE({checksum}, checksum), checked_at = {now},
                 gone = {announcedTracks is null}, refresh_claimed_at = NULL, unchanged_streak = {unchangedStreak}, next_check_at = {nextCheckAt}
@@ -463,7 +463,7 @@ public sealed class EfPlaylistSourceStore(InSecondsDbContext db) : IPlaylistSour
         var ids = playlistIds.ToArray();
         // Une playlist jamais vue reçoit sa ligne (jamais vérifiée : checked_at à l'origine des temps), puis les plus anciennes sont réservées d'un coup ;
         // SKIP LOCKED : une ouverture simultanée ne prend pas ce qu'une autre est en train de réserver.
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
+        await db.Database.ExecuteSqlAsync($"""
             INSERT INTO playlists.playlist_sources (playlist_id)
             SELECT unnest({ids}::bigint[]) ON CONFLICT (playlist_id) DO NOTHING
             """, ct);
@@ -480,8 +480,8 @@ public sealed class EfPlaylistSourceStore(InSecondsDbContext db) : IPlaylistSour
 
     public async Task<bool> ForceClaimAsync(long playlistId, DateTimeOffset now, DateTimeOffset notAfter, CancellationToken ct)
     {
-        await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO playlists.playlist_sources (playlist_id) VALUES ({playlistId}) ON CONFLICT (playlist_id) DO NOTHING", ct);
-        var claimed = await db.Database.ExecuteSqlInterpolatedAsync($"""
+        await db.Database.ExecuteSqlAsync($"INSERT INTO playlists.playlist_sources (playlist_id) VALUES ({playlistId}) ON CONFLICT (playlist_id) DO NOTHING", ct);
+        var claimed = await db.Database.ExecuteSqlAsync($"""
             UPDATE playlists.playlist_sources SET refresh_claimed_at = {now}
             WHERE playlist_id = {playlistId} AND checked_at <= {notAfter} AND (refresh_claimed_at IS NULL OR refresh_claimed_at <= {notAfter})
             """, ct);
@@ -498,7 +498,7 @@ public sealed class EfRefreshJournal(InSecondsDbContext db) : IRefreshJournal
     {
         if (entry.Changes.Count == 0)
         {
-            await db.Database.ExecuteSqlInterpolatedAsync($"""
+            await db.Database.ExecuteSqlAsync($"""
                 INSERT INTO playlists.refresh_runs (playlist_id, scope, at, forced, gone, announced_before, announced_after, playable_before, playable_after, silent_before, silent_after)
                 VALUES ({entry.PlaylistId}, {(short)entry.Scope}, {entry.At}, {entry.Forced}, {entry.Gone}, {entry.AnnouncedBefore}, {entry.AnnouncedAfter}, {entry.PlayableBefore},
                     {entry.PlayableAfter}, {entry.SilentBefore}, {entry.SilentAfter})
@@ -513,7 +513,7 @@ public sealed class EfRefreshJournal(InSecondsDbContext db) : IRefreshJournal
         var newArtists = entry.Changes.Select(c => c.ReplacementArtist is { } a ? Truncate(a) : null).ToArray();
         var newTitles = entry.Changes.Select(c => c.ReplacementTitle is { } t ? Truncate(t) : null).ToArray();
         // Une seule requête : la ligne et ses changements entrent ensemble ou pas du tout.
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
+        await db.Database.ExecuteSqlAsync($"""
             WITH run AS (
                 INSERT INTO playlists.refresh_runs (playlist_id, scope, at, forced, gone, announced_before, announced_after, playable_before, playable_after, silent_before, silent_after)
                 VALUES ({entry.PlaylistId}, {(short)entry.Scope}, {entry.At}, {entry.Forced}, {entry.Gone}, {entry.AnnouncedBefore}, {entry.AnnouncedAfter}, {entry.PlayableBefore},
@@ -546,7 +546,7 @@ public sealed class EfPoolAdditionStore(InSecondsDbContext db) : IPoolAdditionSt
         if (db.Database.CurrentTransaction is null)
             throw new InvalidOperationException("Les ajouts d'un créateur doivent tourner dans une transaction.");
         var key = $"{creatorId}:{playlistId}";
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({PoolAdditionLockNamespace}, hashtext({key}))", ct);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({PoolAdditionLockNamespace}, hashtext({key}))", ct);
     }
 
     public void Add(PoolAddition addition) => db.Set<PoolAddition>().Add(addition);
@@ -586,7 +586,7 @@ public sealed class EfPoolAdditionStore(InSecondsDbContext db) : IPoolAdditionSt
     {
         long[] playableIds = [.. playable], silentIds = [.. silent], unansweredIds = [.. unanswered];
         // Un titre redevenu jouable revient : l'état se remplace dans les deux sens. Pas de réponse : l'état ne bouge pas, seule la date est reportée.
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
+        await db.Database.ExecuteSqlAsync($"""
             UPDATE playlists.playlist_pool_additions
             SET preview_state = CASE WHEN deezer_track_id = ANY({playableIds}) THEN {(short)PreviewState.Playable} ELSE {(short)PreviewState.Silent} END,
                 preview_checked_at = {now}
@@ -594,7 +594,7 @@ public sealed class EfPoolAdditionStore(InSecondsDbContext db) : IPoolAdditionSt
             """, ct);
         if (unansweredIds.Length > 0)
         {
-            await db.Database.ExecuteSqlInterpolatedAsync($"""
+            await db.Database.ExecuteSqlAsync($"""
                 UPDATE playlists.playlist_pool_additions SET preview_checked_at = {retryAt}
                 WHERE creator_id = {creatorId} AND playlist_id = {playlistId} AND deezer_track_id = ANY({unansweredIds})
                 """, ct);
@@ -610,7 +610,7 @@ public sealed class EfPoolAdditionStore(InSecondsDbContext db) : IPoolAdditionSt
     public Task MarkSilentAsync(Guid creatorId, long playlistId, IReadOnlyCollection<long> deezerTrackIds, DateTimeOffset now, CancellationToken ct)
     {
         long[] ids = [.. deezerTrackIds];
-        return db.Database.ExecuteSqlInterpolatedAsync($"""
+        return db.Database.ExecuteSqlAsync($"""
             UPDATE playlists.playlist_pool_additions SET preview_state = {(short)PreviewState.Silent}, preview_checked_at = {now}
             WHERE creator_id = {creatorId} AND playlist_id = {playlistId} AND deezer_track_id = ANY({ids})
             """, ct);
@@ -668,7 +668,7 @@ public sealed class EfPlaySessionStore(InSecondsDbContext db) : IPlaySessionStor
     public async Task LockPlayerStartAsync(Guid playerId, CancellationToken ct)
     {
         RequireTransaction("Le démarrage d'une partie");
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({StartLockNamespace}, hashtext({playerId.ToString()}))", ct);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({StartLockNamespace}, hashtext({playerId.ToString()}))", ct);
     }
 
     private void RequireTransaction(string what)

@@ -16,7 +16,7 @@ Argument : `$ARGUMENTS` (nom en PascalCase, qui dit ce que fait la migration).
 
 ## Créer
 
-`dotnet-ef` est un outil global (la CI installe la version 10.0.12) : `dotnet tool install --global dotnet-ef --version 10.0.12` s'il manque.
+`dotnet-ef` est un outil global (la CI installe la version 11.0.1) : `dotnet tool install --global dotnet-ef --version 11.0.1` s'il manque.
 
 Depuis `src/back/InSeconds.Api` :
 

@@ -32,7 +32,7 @@ public sealed class EfSubstitutionStore(InSecondsDbContext db) : ISubstitutionSt
 
     // Insertion directe, sans SaveChanges : un conflit (couple déjà connu, refusé compris, ou original déjà remplacé) n'est pas une erreur.
     public async Task<bool> AddIfAbsentAsync(DeezerSubstitution s, CancellationToken ct) =>
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
+        await db.Database.ExecuteSqlAsync($"""
             INSERT INTO catalogue.deezer_substitutions
                 (original_deezer_track_id, original_artist, original_title, original_duration_seconds,
                  replacement_deezer_track_id, replacement_artist, replacement_title, replacement_album_id, replacement_duration_seconds,

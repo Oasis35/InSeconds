@@ -1,7 +1,7 @@
 # Image de prod de l'API. Contexte de build : src/back.
 # Seuls InSeconds.Api, InSeconds.Deezer, InSeconds.Waveform, InSeconds.YouTube et InSeconds.Infrastructure sont copiés : l'hôte de test (InSeconds.Api.Testing,
 # routes /api/e2e, faux email) ne peut pas s'y retrouver (S9). La CI le vérifie sur l'image construite.
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 
 COPY global.json Directory.Build.props Directory.Packages.props ./
@@ -22,7 +22,7 @@ RUN dotnet publish InSeconds.Api/InSeconds.Api.csproj \
     --output /app/publish \
     --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 WORKDIR /app
 
 COPY --from=build /app/publish .

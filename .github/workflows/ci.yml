@@ -230,7 +230,7 @@ jobs:
   # Les clients NSwag du front (src/app/api/*/api.generated.ts), régénérés depuis les documents OpenAPI du back
   # (InSeconds.Api.Testing/openapi, que les tests du back tiennent à jour) : échoue si le résultat diffère du dépôt.
   # Lancé pour le back comme pour le front (sortie e2e de changes) : un endpoint changé sans client régénéré ne touche
-  # que le back. NSwag tourne sur le runtime .NET 10 (`/runtime:Net100` de `npm run generate-api`).
+  # que le back. NSwag tourne sur le runtime .NET 11 (`/runtime:Net110` de `npm run generate-api`).
   api-clients:
     name: "Front : clients API à jour"
     runs-on: ubuntu-latest
@@ -551,7 +551,7 @@ jobs:
         run: dotnet build InSeconds.slnx --configuration Release --no-restore
 
       - name: Install dotnet-ef
-        run: dotnet tool install --global dotnet-ef --version 10.0.12
+        run: dotnet tool install --global dotnet-ef --version 11.0.1
 
       - name: Verify EF model has no pending migrations
         working-directory: src/back/InSeconds.Api
