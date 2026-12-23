@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { formatScore, utcDayOf } from '../../../ui/format/day-label';
 import { MonthNavComponent } from '../../../ui/history/month-nav.component';
 import { CalendarCell, DailyHistory, calendarWeeks, dayLink } from '../../domain/history';
+import { StatRingComponent } from '../stat-ring/stat-ring.component';
 
 const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
   fr: ['L', 'M', 'M', 'J', 'V', 'S', 'D'],
@@ -11,17 +12,16 @@ const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
 };
 
 /**
- * Le calendrier d'un mois de l'historique du défi du jour : ‹ mois ›, une case par jour (lundi en premier), puis les chiffres du mois. Une case
+ * Le calendrier d'un mois de l'historique du défi du jour : ‹ mois ›, une case par jour (lundi en premier), puis « Ton mois » en trois anneaux. Une case
  * jouée est teintée d'ambre selon son score (c'est le joueur), un jour manqué est en pointillé, un jour pas fini a un contour ambre en pointillé,
  * aujourd'hui est cerclé ; un jour sans défi est éteint et ne mène nulle part. Chaque case est un vrai lien : les réponses du jour, ou le défi.
  */
 @Component({
   selector: 'app-history-calendar',
-  imports: [RouterLink, TranslatePipe, MonthNavComponent],
+  imports: [RouterLink, TranslatePipe, MonthNavComponent, StatRingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="flex flex-col gap-3 px-2.5 pt-2 pb-4" style="background:var(--bg-surface);border:1px solid var(--border-medium);border-radius:var(--radius-card)"
-             data-testid="history-calendar">
+    <section class="flex flex-col gap-3" data-testid="history-calendar">
       <app-month-nav [month]="history().month" [previous]="history().previousMonth" [next]="history().nextMonth" [lang]="lang()" />
 
       <div class="grid grid-cols-7 gap-1 text-center text-xs text-(--text-faint)" aria-hidden="true">
@@ -33,7 +33,7 @@ const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
             <span></span>
           } @else if (cell.link) {
             <a [routerLink]="cell.link" class="day" [attr.data-state]="cell.state" [attr.data-testid]="'history-day-' + cell.date"
-               [style.background]="cell.background" [style.color]="cell.color"
+               [style.--cell]="cell.background" [style.color]="cell.color"
                [attr.aria-label]="'daily.history.calendar.' + cell.state | translate: { day: cell.day, score: cell.scoreText }">{{ cell.day }}</a>
           } @else {
             <span class="day day--off" aria-hidden="true">{{ cell.day }}</span>
@@ -53,34 +53,41 @@ const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
         <span class="inline-flex items-center gap-1.5"><span class="swatch" style="border:1px dashed var(--border-neutral)"></span>{{ 'daily.history.calendar.legendMissed' | translate }}</span>
       </div>
 
-      <dl class="grid grid-cols-3 gap-3 pt-3" style="border-top:1px solid var(--border-medium)" data-testid="history-month-stats">
-        <div>
-          <dt class="text-xs text-(--text-muted)">{{ 'daily.history.month.played' | translate }}</dt>
-          <dd class="text-lg font-bold tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)" data-testid="history-month-played">
-            {{ history().monthPlayedCount }}<span class="text-sm font-semibold text-(--text-faint)"> / {{ history().monthPublishedCount }}</span>
-          </dd>
-        </div>
-        <div>
-          <dt class="text-xs text-(--text-muted)">{{ 'daily.history.month.average' | translate }}</dt>
-          <dd class="text-lg font-bold tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)" data-testid="history-month-average">{{ format(history().monthAverageScore) }}</dd>
-        </div>
-        <div>
-          <dt class="text-xs text-(--text-muted)">{{ 'daily.history.month.best' | translate }}</dt>
-          <dd class="text-lg font-bold tabular-nums" style="font-family:var(--font-score);color:var(--color-accent-3)" data-testid="history-month-best">{{ format(history().monthBestScore) }}</dd>
-        </div>
-      </dl>
+      <section class="flex flex-col gap-5 pt-9" data-testid="history-month-stats">
+        <h2 class="slash-title text-xl font-extrabold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'daily.history.month.title' | translate }}</h2>
+        <ul class="grid grid-cols-3 gap-x-3 min-[375px]:gap-x-[18px] m-0 p-0 list-none">
+          <li>
+            <app-stat-ring data-testid="history-month-played" [value]="history().monthPlayedCount" [label]="'daily.history.month.played' | translate"
+              [sub]="'daily.profile.outOf' | translate: { max: history().monthPublishedCount }" [ratio]="playedRatio()" />
+          </li>
+          <li>
+            <app-stat-ring data-testid="history-month-average" [value]="format(history().monthAverageScore)" [label]="'daily.history.month.average' | translate"
+              [sub]="maxScore() ? ('daily.profile.outOf' | translate: { max: format(maxScore()) }) : null" [ratio]="scoreRatio(history().monthAverageScore)" />
+          </li>
+          <li>
+            <app-stat-ring data-testid="history-month-best" [value]="format(history().monthBestScore)" [label]="'daily.history.month.best' | translate"
+              [sub]="maxScore() ? ('daily.profile.outOf' | translate: { max: format(maxScore()) }) : null" [ratio]="scoreRatio(history().monthBestScore)"
+              [highlight]="history().monthBestScore !== null" />
+          </li>
+        </ul>
+      </section>
     </section>
   `,
   styles: `
     .day {
-      height: 44px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-button);
+      position: relative; isolation: isolate; height: 44px; width: 100%; display: flex; align-items: center; justify-content: center; border-radius: 50%;
       font-family: var(--font-score); font-size: 14px; font-weight: 700; touch-action: manipulation;
     }
-    .day[data-state='missed'] { border: 1px dashed var(--border-neutral); }
-    .day[data-state='unfinished'] { border: 1px dashed rgb(var(--rgb-accent-3) / 0.7); }
-    .day[data-state='today'] { border: 2px solid var(--color-accent-3); }
+    /* La case garde 44 px de haut (cible tactile), le rond est dessiné derrière le chiffre et rétrécit avec la colonne. */
+    a.day::before {
+      content: ''; position: absolute; z-index: -1; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: min(100%, 44px); aspect-ratio: 1; box-sizing: border-box; border-radius: 50%; background: var(--cell, transparent);
+    }
+    a.day[data-state='missed']::before { border: 1px dashed var(--border-neutral); }
+    a.day[data-state='unfinished']::before { border: 1px dashed rgb(var(--rgb-accent-3) / 0.7); }
+    a.day[data-state='today']::before { border: 2px solid var(--color-accent-3); }
     .day--off { font-family: var(--font-body); font-size: 13px; font-weight: 400; color: var(--text-faint); opacity: 0.5; }
-    .swatch { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+    .swatch { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
   `,
 })
 export class HistoryCalendarComponent {
@@ -94,6 +101,18 @@ export class HistoryCalendarComponent {
 
   protected readonly cells = computed(() =>
     calendarWeeks(this.history().month, this.history().days).flat().map(cell => (cell === null ? null : this.view(cell))));
+
+  /** Le maximum d'un défi du mois (le plus haut, si les réglages ont changé en cours de mois) ; 0 sans défi. */
+  protected readonly maxScore = computed(() => Math.max(0, ...this.history().days.map(d => d.maxPossibleScore)));
+
+  protected readonly playedRatio = computed(() => {
+    const { monthPlayedCount, monthPublishedCount } = this.history();
+    return monthPublishedCount > 0 ? monthPlayedCount / monthPublishedCount : 0;
+  });
+
+  protected scoreRatio(score: number | null): number {
+    return score === null || this.maxScore() <= 0 ? 0 : score / this.maxScore();
+  }
 
   protected format(score: number | null): string {
     return formatScore(score, this.lang());

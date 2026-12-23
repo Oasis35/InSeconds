@@ -32,7 +32,7 @@ describe('RoundPlayerComponent', () => {
   const twoFrames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
   const layer = (element: HTMLElement, name: string) => element.querySelector<HTMLElement>(`[data-testid="waveform-${name}"]`)!;
-  const bars = (element: HTMLElement) => Array.from(layer(element, 'played').querySelectorAll<HTMLElement>('span'));
+  const bars = (element: HTMLElement) => Array.from(layer(element, 'played').querySelectorAll<HTMLElement>('span:not([data-testid])'));
   /** La part découverte d'une couche, lue sur sa translation (au pixel près une fois la largeur mesurée, en % avant). */
   const shown = (element: HTMLElement, name: string) => {
     const [, value, unit] = /translateX\((-?[\d.]+)(px|%)\)/.exec(layer(element, name).style.transform)!;
@@ -40,10 +40,10 @@ describe('RoundPlayerComponent', () => {
     return 1 + Number(value) / width;
   };
 
-  it('dessine la waveform : 60 barres plates tant que la forme n\'est pas là, puis la vraie forme dans les couches révélées', () => {
+  it('dessine la waveform : 60 petits traits tant que la forme n\'est pas là, puis la vraie forme dans les couches révélées', () => {
     const { fixture, element } = render({ phase: 'listened' });
     expect(bars(element)).toHaveLength(60);
-    expect(element.querySelectorAll('[data-testid="waveform"] span')).toHaveLength(300);
+    expect(element.querySelectorAll('[data-testid="waveform"] span:not([data-testid])')).toHaveLength(180);
     expect(new Set(bars(element).map(bar => bar.style.height))).toEqual(new Set(['14%']));
 
     fixture.componentRef.setInput('peaks', [0.25, 1, 0.5, 0.75]);
@@ -51,12 +51,11 @@ describe('RoundPlayerComponent', () => {
     expect(bars(element).map(bar => bar.style.height)).toEqual(['25%', '100%', '50%', '75%']);
   });
 
-  it('la forme n\'apparaît qu\'au balayage : ce qui n\'est pas joué reste plat, même une fois la forme calculée', () => {
-    const { element } = render({ phase: 'listened', peaks: [0.25, 1, 0.5, 0.75] });
-    const heightsOf = (name: string) => Array.from(layer(element, name).querySelectorAll<HTMLElement>('span')).map(bar => bar.style.height);
-    expect(new Set(heightsOf('unlocked'))).toEqual(new Set(['14%']));
-    const flatBase = Array.from(element.querySelectorAll<HTMLElement>('[data-testid="waveform"] > div:first-child span'));
-    expect(new Set(flatBase.map(bar => bar.style.height))).toEqual(new Set(['14%']));
+  it('rien n\'est dessiné avant d\'être joué : une ligne, et la forme seulement dans les couches révélées au balayage', () => {
+    const { element } = render({ phase: 'listened', chosenSeconds: 5, peaks: [0.25, 1, 0.5, 0.75] });
+    const layers = Array.from(element.querySelectorAll('[data-testid="waveform"] [data-testid^="waveform-"]')).map(e => e.getAttribute('data-testid'));
+    expect(layers).toEqual(['waveform-line', 'waveform-seen', 'waveform-played', 'waveform-trail', 'waveform-head']);
+    const heightsOf = (name: string) => Array.from(layer(element, name).querySelectorAll<HTMLElement>('span:not([data-testid])')).map(bar => bar.style.height);
     for (const name of ['seen', 'played', 'trail']) expect(heightsOf(name)).toEqual(['25%', '100%', '50%', '75%']);
   });
 
@@ -69,7 +68,6 @@ describe('RoundPlayerComponent', () => {
     await twoFrames();
     expect(shown(element, 'played')).toBeLessThan(0.1);
     expect(shown(element, 'seen')).toBeCloseTo(0.2, 2);
-    expect(shown(element, 'unlocked')).toBeCloseTo(0.3, 2);
   });
 
   it('la traîne suit la tête de lecture, ses barres posées exactement sur celles de la couche jouée', async () => {
@@ -79,7 +77,7 @@ describe('RoundPlayerComponent', () => {
     await twoFrames();
     fixture.detectChanges();
     expect(shown(element, 'trail')).toBeCloseTo(0.5, 2);
-    const lefts = (name: string) => Array.from(layer(element, name).querySelectorAll('span')).slice(25, 30).map(bar => bar.getBoundingClientRect().left);
+    const lefts = (name: string) => Array.from(layer(element, name).querySelectorAll('span:not([data-testid])')).slice(25, 30).map(bar => bar.getBoundingClientRect().left);
     lefts('trail').forEach((left, i) => expect(left).toBeCloseTo(lefts('played')[i], 1));
   });
 
@@ -92,19 +90,17 @@ describe('RoundPlayerComponent', () => {
     expect(shown(element, 'seen')).toBe(0);
   });
 
-  it('découvre le cyan pâle jusqu\'au palier débloqué et le cyan vif jusqu\'au palier joué, sur l\'échelle du dernier palier', () => {
+  it('découvre la forme jusqu\'au palier joué, sur l\'échelle du dernier palier', () => {
     const { element } = render({ phase: 'listened', chosenSeconds: 5 });
-    expect(shown(element, 'unlocked')).toBeCloseTo(0.5);
     expect(shown(element, 'played')).toBeCloseTo(0.5);
     // Les barres de la couche restent en place : sa translation est compensée par celle de son contenu.
     const inner = layer(element, 'played').firstElementChild as HTMLElement;
     expect(inner.style.transform).toBe(layer(element, 'played').style.transform.replace('-', ''));
   });
 
-  it('rien de joué pendant le chargement, le palier débloqué déjà en cyan pâle', () => {
+  it('rien de joué pendant le chargement', () => {
     const { element } = render({ phase: 'loading', chosenSeconds: 1 });
     expect(shown(element, 'played')).toBe(0);
-    expect(shown(element, 'unlocked')).toBeCloseTo(0.1);
   });
 
   it('une fois la largeur mesurée, translations au pixel près (jamais de barre cyan posée à une fraction de pixel des grises)', async () => {
@@ -113,7 +109,7 @@ describe('RoundPlayerComponent', () => {
     element.style.width = '263px';
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     fixture.detectChanges();
-    for (const name of ['played', 'unlocked']) {
+    for (const name of ['played', 'seen']) {
       expect(layer(element, name).style.transform).toMatch(/^translateX\(-\d+px\)$/);
       expect((layer(element, name).firstElementChild as HTMLElement).style.transform).toMatch(/^translateX\(\d+px\)$/);
     }
@@ -165,20 +161,21 @@ describe('RoundPlayerComponent', () => {
     expect(element.textContent).toContain('gameplay.round.stake');
   });
 
-  it('le cadre passe à l\'ambre à la seconde tentative (un calque qui apparaît), pas en ligne', () => {
+  it('sans cadre : ni fond ni ombre ; à la seconde tentative la ligne et le chiffre passent à l\'ambre', () => {
+    const line = (e: HTMLElement) => e.querySelector<HTMLElement>('[data-testid="waveform-line"]')!.style.background;
     const first = render({ stake: 850 });
-    expect(first.element.querySelector<HTMLElement>('[data-testid="round-retry-frame"]')?.style.opacity).toBe('0');
-    TestBed.resetTestingModule();
-
-    const second = render({ stake: 595, secondAttempt: true });
-    expect(second.element.querySelector<HTMLElement>('[data-testid="round-retry-frame"]')?.style.opacity).toBe('1');
-    // Plus de « ×0,7 » : les points en jeu ont simplement baissé, et le chiffre prend l'ambre du joueur.
-    expect(second.element.querySelector('[data-testid="round-stake-retry"]')).toBeNull();
-    expect(second.element.querySelector<HTMLElement>('[data-testid="round-stake"]')?.style.color).toContain('accent-3');
+    const frame = first.element.querySelector<HTMLElement>('.player-frame')!;
+    expect(frame.style.background).toBe('');
+    expect(frame.style.boxShadow).toBe('');
+    expect(line(first.element)).toContain('accent-2');
     expect(first.element.querySelector<HTMLElement>('[data-testid="round-stake"]')?.style.color).toContain('text-hi');
     TestBed.resetTestingModule();
 
-    expect(render({ layout: 'inline', secondAttempt: true }).element.querySelector('[data-testid="round-retry-frame"]')).toBeNull();
+    const second = render({ stake: 595, secondAttempt: true });
+    expect(line(second.element)).toContain('accent-3');
+    // Plus de « ×0,7 » : les points en jeu ont simplement baissé, et le chiffre prend l'ambre du joueur.
+    expect(second.element.querySelector('[data-testid="round-stake-retry"]')).toBeNull();
+    expect(second.element.querySelector<HTMLElement>('[data-testid="round-stake"]')?.style.color).toContain('accent-3');
   });
 
   it('à la seconde tentative, la forme d\'onde, le repère du palier et le chiffre passent à l\'ambre ; le rond « écouter plus » reste cyan', () => {
@@ -303,13 +300,12 @@ describe('RoundPlayerComponent en mouvement réduit', () => {
   beforeEach(() => (flags.__disableAnimations = true));
   afterEach(() => delete flags.__disableAnimations);
 
-  it('pas de transition sur le cyan pâle, et la couche vive suit la position au dixième, sans anticiper', async () => {
+  it('la couche vive suit la position au dixième, sans anticiper', async () => {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(RoundPlayerComponent);
     for (const [name, value] of Object.entries({ phase: 'playing', chosenSeconds: 10, steps: [0.5, 1, 2, 5, 10], position: 2.04 })) fixture.componentRef.setInput(name, value);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('.wave-sweep')).toBeNull();
     const played = element.querySelector<HTMLElement>('[data-testid="waveform-played"]')!;
     const width = element.querySelector<HTMLElement>('[data-testid="waveform"]')!.clientWidth;
     await new Promise(resolve => setTimeout(resolve, 50));

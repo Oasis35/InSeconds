@@ -28,14 +28,16 @@ describe('HistoryCalendarComponent', () => {
     const el = render();
 
     const played = el.querySelector<HTMLElement>('[data-testid="history-day-2026-11-19"]')!;
-    expect(played.style.background).toContain('rgb(var(--rgb-accent-3)');
+    expect(played.style.getPropertyValue('--cell')).toContain('rgb(var(--rgb-accent-3)');
   });
 
   it('les chiffres du mois', () => {
     const el = render();
 
-    expect(el.querySelector('[data-testid="history-month-played"]')?.textContent).toContain('1');
-    expect(el.querySelector('[data-testid="history-month-played"]')?.textContent).toContain('/ 2');
-    expect(el.querySelector('[data-testid="history-month-best"]')?.textContent?.replace(/\s/g, '')).toBe('2140');
+    const value = (id: string) => el.querySelector(`[data-testid="${id}"] [data-testid="stat-value"]`)?.textContent?.replace(/\s/g, '');
+    expect(value('history-month-played')).toBe('1');
+    expect(el.querySelector('[data-testid="history-month-played"] [data-testid="stat-sub"]')?.textContent).toBe('daily.profile.outOf');
+    expect(el.querySelector<HTMLElement>('[data-testid="history-month-played"] [data-testid="stat-ring"]')?.style.getPropertyValue('--ratio')).toBe('50%');
+    expect(value('history-month-best')).toBe('2140');
   });
 });

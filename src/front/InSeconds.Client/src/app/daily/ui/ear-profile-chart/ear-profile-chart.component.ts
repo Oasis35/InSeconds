@@ -11,6 +11,7 @@ import { ProfilePoint, chartBounds, chartLine } from '../../domain/ear-profile';
   selector: 'app-ear-profile-chart',
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block' },
   template: `
     @if (lines(); as l) {
       <svg class="w-full block" [attr.height]="height()" [attr.viewBox]="'0 0 ' + width + ' ' + height()" preserveAspectRatio="none" role="img"
@@ -25,14 +26,22 @@ import { ProfilePoint, chartBounds, chartLine } from '../../domain/ear-profile';
         }
       </svg>
     }
+    @if (single()) {
+      <!-- Une seule semaine (ou un seul mois) : un point seul ne se lit pas comme une courbe. -->
+      <p class="mt-1 text-[13px] text-(--text-muted)" data-testid="ear-profile-chart-soon">{{ 'daily.profile.curveSoon.' + unit() | translate }}</p>
+    }
   `,
 })
 export class EarProfileChartComponent {
   readonly points = input.required<readonly ProfilePoint[]>();
   readonly height = input(100);
   readonly lang = input<'fr' | 'en'>('fr');
+  /** Ce que vaut un point : une semaine (8 semaines) ou un mois. */
+  readonly unit = input<'week' | 'month'>('week');
 
   protected readonly width = 320;
+
+  protected readonly single = computed(() => this.points().filter(p => p.average !== null).length === 1);
 
   protected readonly lines = computed(() => {
     const points = this.points();

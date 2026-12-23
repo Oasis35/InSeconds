@@ -14,15 +14,36 @@ describe('EarProfilePage', () => {
     return { fixture, fake, el: fixture.nativeElement as HTMLElement };
   }
 
-  it('montre sa moyenne en tuile de focus, ses chiffres, ses paliers et artiste ou titre', async () => {
-    const { el, fake } = await render();
+  it('montre sa moyenne en grand, ses chiffres, ses paliers et artiste ou titre', async () => {
+    const api = new FakeDailyApi();
+    api.earProfile = EAR_PROFILE({ bestScore: 900 });
+    const { el, fake } = await render(api);
 
-    expect(fake.calls).toEqual(['earProfile 8w']);
-    expect(el.querySelector('[data-testid="profile-average"]')?.classList).toContain('tube-amber');
+    expect(fake.calls).toContain('earProfile 8w');
+    expect(fake.calls).toContain('settings');
     expect(el.querySelector('[data-testid="profile-trend"]')).not.toBeNull();
-    expect(el.querySelector('[data-testid="profile-first-step"]')?.textContent?.trim()).toBe('11');
+    expect(el.querySelector('[data-testid="profile-first-step"] [data-testid="stat-value"]')?.textContent).toBe('11');
+    expect(el.querySelector<HTMLElement>('[data-testid="profile-first-step"] [data-testid="stat-ring"]')?.style.getPropertyValue('--ratio')).toBe('10%');
+    expect(el.querySelector('[data-testid="profile-best"] [data-testid="stat-sub"]')?.textContent).toBe('daily.profile.outOf');
+    expect(el.querySelector('[data-testid="profile-streak"] [data-testid="stat-ring"]')?.classList).toContain('stat-shape--count');
     expect(el.querySelector('[data-testid="profile-steps"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="profile-split"]')).not.toBeNull();
+    const segments = [...el.querySelector('[data-testid="profile-country"]')!.querySelectorAll<HTMLElement>('[aria-hidden="true"] > span')];
+    expect(segments).toHaveLength(14);
+    // 72 % de quatorze segments : dix allumés.
+    expect(segments.filter(s => s.style.background.includes('accent-3'))).toHaveLength(10);
+  });
+
+  it('sans maximum connu, ou battu par un vieux barème, le meilleur score est un simple disque', async () => {
+    for (const change of [(f: FakeDailyApi) => (f.settings = new Error('panne')), (f: FakeDailyApi) => (f.earProfile = EAR_PROFILE({ bestScore: 99_999 }))]) {
+      const fake = new FakeDailyApi();
+      change(fake);
+      const { el } = await render(fake);
+
+      expect(el.querySelector('[data-testid="profile-best"] [data-testid="stat-ring"]')?.classList).toContain('stat-shape--count');
+      expect(el.querySelector('[data-testid="profile-best"] [data-testid="stat-sub"]')).toBeNull();
+      TestBed.resetTestingModule();
+    }
   });
 
   it('montre les pays des artistes, et rien sans comparaison possible', async () => {

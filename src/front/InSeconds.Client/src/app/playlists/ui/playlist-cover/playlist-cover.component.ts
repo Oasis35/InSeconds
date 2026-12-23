@@ -13,7 +13,8 @@ import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core
       @if (!broken()) {
         <img [src]="src" alt="" [attr.width]="size()" [attr.height]="size()" loading="lazy" referrerpolicy="no-referrer" data-testid="playlist-cover"
              [style.width.px]="size()" [style.height.px]="size()" [class]="align() === 'end' ? 'ml-auto' : 'mx-auto'"
-             class="rounded-[10px] border border-(--border-strong) object-cover" (error)="broken.set(true)" />
+             [class.rounded-[10px]]="!round()" [class.rounded-full]="round()" [style.box-shadow]="round() ? '0 0 0 3px var(--color-accent-3)' : null"
+             class="border border-(--border-strong) object-cover" (error)="broken.set(true)" />
       }
     }
   `,
@@ -24,5 +25,7 @@ export class PlaylistCoverComponent {
   readonly size = input(56);
   /** Centrée (arrivée, défi prêt) ou calée à droite (fin de partie). */
   readonly align = input<'center' | 'end'>('center');
+  /** En rond, cerclée d'ambre (l'arrivée par un lien). */
+  readonly round = input(false);
   protected readonly broken = signal(false);
 }
