@@ -23,6 +23,7 @@ public static class CatalogueModule
         services.AddOptions<CatalogueOptions>().BindConfiguration(CatalogueOptions.Section);
         services.AddOptions<RefreshOptions>().BindConfiguration(RefreshOptions.Section);
         services.AddOptions<SpotifyOptions>().BindConfiguration(SpotifyOptions.Section);
+        services.AddOptions<MusicBrainzOptions>().BindConfiguration(MusicBrainzOptions.Section);
         services.AddOptions<SuggestionOptions>().BindConfiguration(SuggestionOptions.Section);
         services.AddOptions<ContributionOptions>().BindConfiguration(ContributionOptions.Section);
         services.AddOptions<VoteOptions>().BindConfiguration(VoteOptions.Section);

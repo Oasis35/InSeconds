@@ -40,6 +40,7 @@ public partial class LogParameterRulesTests
     [InlineData("InSeconds.Deezer")]
     [InlineData("InSeconds.Waveform")]
     [InlineData("InSeconds.YouTube")]
+    [InlineData("InSeconds.MusicBrainz")]
     public void LesJournaux_NeNommentAucuneDonneeDeJoueurNiSecret(string project)
     {
         var directory = Path.Combine(SolutionDirectory(), project);

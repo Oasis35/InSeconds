@@ -4,6 +4,7 @@ using InSeconds.Api.Testing.Deezer;
 using InSeconds.Api.Testing.YouTube;
 using InSeconds.Api.Testing.E2E;
 using InSeconds.Api.Testing.Email;
+using InSeconds.Api.Testing.MusicBrainz;
 using InSeconds.Api.Testing.Spotify;
 using InSeconds.Api.Testing.ApiDocs;
 using JasperFx;
@@ -32,6 +33,7 @@ public sealed class TestingProgram
         builder.Services.AddFakeDeezer();
         builder.Services.AddFakeSpotify();
         builder.Services.AddFakeYouTube();
+        builder.Services.AddFakeMusicBrainz();
         builder.Services.AddE2E();
         builder.Services.AddOpenApiDocuments();
 

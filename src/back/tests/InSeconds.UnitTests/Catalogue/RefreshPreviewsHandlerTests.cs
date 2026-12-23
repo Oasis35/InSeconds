@@ -1,6 +1,8 @@
 using InSeconds.Api.Modules.Catalogue.Application;
+using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Deezer;
+using InSeconds.MusicBrainz;
 using InSeconds.Waveform;
 using System.Diagnostics.Metrics;
 using System.Threading.Channels;
@@ -71,6 +73,8 @@ public class RefreshPreviewsHandlerTests
     private readonly FakeLock _lock = new();
     private readonly CatalogueTelemetry _telemetry = new(new ServiceCollection().AddMetrics().BuildServiceProvider().GetRequiredService<IMeterFactory>());
     private readonly WaveformCalculator _calculator;
+    private readonly FakeRecordingLookup _dates = new();
+    private readonly FakeUsage _usage = new();
 
     // Les formes d'onde ont leurs propres tests (région plus bas) : ici, le compte rendu du contrôle des extraits seul.
     private async Task<PreviewRefreshResult> RunAsync(int batchSize = 10, double delaySeconds = 0) =>
@@ -82,8 +86,126 @@ public class RefreshPreviewsHandlerTests
 
     private Task<PreviewRefreshResult> RunWithWaveformsAsync(IOptionsMonitor<RefreshOptions>? options = null, ILogger<RefreshPreviews>? logger = null) =>
         RefreshPreviewsHandler.Handle(
-            new RefreshPreviews(), _store, _deezer, _albums, _calculator, _lock, _telemetry, _time,
-            options ?? new MutableMonitor(new RefreshOptions { BatchDelay = TimeSpan.Zero }), logger ?? NullLogger<RefreshPreviews>.Instance, Ct);
+            new RefreshPreviews(), _store, _deezer, _albums, _dates, _usage, _calculator, _lock, _telemetry, _time,
+            options ?? new MutableMonitor(new RefreshOptions { BatchDelay = TimeSpan.Zero }), new YearMonitor(_yearOptions), logger ?? NullLogger<RefreshPreviews>.Instance, Ct);
+
+    private readonly MusicBrainzOptions _yearOptions = new();
+
+    // ---------- Année de première sortie (MusicBrainz) ----------
+
+    private static TrackMetadataLookup.Found WithIsrc(long id, string isrc) =>
+        new(new DeezerTrack(id, "A", "T", "https://p.mp3", null, 2008, 100, null, Isrc: isrc));
+
+    private Track AddDated(long id, string isrc)
+    {
+        var track = _store.Add(id, PreviewStatus.Available);
+        _deezer.Reply(id, WithIsrc(id, isrc));
+        return track;
+    }
+
+    [Fact]
+    public async Task Annee_UnePlusAncienneRemplaceCelleDeDeezer_UneSeuleFois()
+    {
+        var track = AddDated(1, "SEAYD7601020");
+        _dates.Replies["SEAYD7601020"] = new RecordingLookup.Found(1976);
+
+        var first = await RunWithWaveformsAsync();
+        var second = await RunWithWaveformsAsync();
+
+        Assert.Equal((short)1976, track.ReleaseYear);
+        Assert.Equal("SEAYD7601020", track.Isrc);
+        Assert.Equal((1, 0), (first.YearsCorrected, second.YearsCorrected));
+        Assert.Single(_dates.Asked);
+    }
+
+    [Fact]
+    public async Task Annee_SansReponse_LeMorceauResteADemander()
+    {
+        var track = AddDated(1, "SEAYD7601020");
+        _dates.Replies["SEAYD7601020"] = new RecordingLookup.Unavailable();
+
+        var result = await RunWithWaveformsAsync();
+
+        Assert.Equal(1, result.YearsFailed);
+        Assert.Null(track.MusicBrainzCheckedAt);
+    }
+
+    [Fact]
+    public async Task Annee_PanneDeMusicBrainz_ArreteApresDixEchecs()
+    {
+        for (var id = 1; id <= 15; id++)
+        {
+            AddDated(id, $"FRAAA00000{id:00}");
+            _dates.Replies[$"FRAAA00000{id:00}"] = new RecordingLookup.Unavailable();
+        }
+
+        await RunWithWaveformsAsync();
+
+        Assert.Equal(10, _dates.Asked.Count);
+    }
+
+    [Fact]
+    public async Task Annee_PlafondParPassage_EtInterrupteur()
+    {
+        AddDated(1, "FRAAA0000001");
+        AddDated(2, "FRAAA0000002");
+        _yearOptions.Enabled = false;
+        await RunWithWaveformsAsync();
+        Assert.Empty(_dates.Asked);
+
+        _yearOptions.Enabled = true;
+        _yearOptions.MaxTracksPerRun = 1;
+        await RunWithWaveformsAsync();
+        Assert.Single(_dates.Asked);
+    }
+
+    private sealed class FakeUsage : ITrackPoolUsage
+    {
+        public HashSet<int> InPlay { get; } = [];
+
+        public Task<IReadOnlyDictionary<int, TrackUsage>> GetAsync(IReadOnlyCollection<int> trackIds, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<int, TrackUsage>>(
+                InPlay.ToDictionary(id => id, _ => new TrackUsage(null, 1, null, true)));
+
+        public Task<IReadOnlyDictionary<int, IReadOnlyList<ModeUsage>>> GetByModeAsync(IReadOnlyCollection<int> trackIds, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<int, IReadOnlyList<ModeUsage>>>(new Dictionary<int, IReadOnlyList<ModeUsage>>());
+    }
+
+    [Fact]
+    public async Task Annee_UnMorceauDuDefiEnCours_AttendLePassageSuivant()
+    {
+        var track = AddDated(1, "SEAYD7601020");
+        _usage.InPlay.Add(track.Id);
+
+        await RunWithWaveformsAsync();
+        Assert.Empty(_dates.Asked);
+
+        _usage.InPlay.Clear();
+        await RunWithWaveformsAsync();
+        Assert.Single(_dates.Asked);
+    }
+
+    private sealed class FakeRecordingLookup : IRecordingLookup
+    {
+        public Dictionary<string, RecordingLookup> Replies { get; } = [];
+
+        public List<string> Asked { get; } = [];
+
+        public Task<RecordingLookup> LookupAsync(string isrc, CancellationToken ct)
+        {
+            Asked.Add(isrc);
+            return Task.FromResult(Replies.GetValueOrDefault(isrc) ?? new RecordingLookup.NotFound());
+        }
+    }
+
+    private sealed class YearMonitor(MusicBrainzOptions value) : IOptionsMonitor<MusicBrainzOptions>
+    {
+        public MusicBrainzOptions CurrentValue => value;
+
+        public MusicBrainzOptions Get(string? name) => value;
+
+        public IDisposable? OnChange(Action<MusicBrainzOptions, string?> listener) => null;
+    }
 
     [Fact]
     public async Task AucunMorceau_RienAVerifier()
@@ -410,8 +532,8 @@ public class RefreshPreviewsHandlerTests
         _deezer.ThrowOnCancel = true;
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => RefreshPreviewsHandler.Handle(
-            new RefreshPreviews(), _store, _deezer, _albums, _calculator, _lock, _telemetry, _time, new MutableMonitor(new RefreshOptions()),
-            NullLogger<RefreshPreviews>.Instance, cts.Token));
+            new RefreshPreviews(), _store, _deezer, _albums, _dates, _usage, _calculator, _lock, _telemetry, _time, new MutableMonitor(new RefreshOptions()),
+            new YearMonitor(_yearOptions), NullLogger<RefreshPreviews>.Instance, cts.Token));
     }
 
     // ---------- Formes d'onde : calculées pendant le contrôle, avec l'adresse que Deezer vient de donner ----------
@@ -696,6 +818,8 @@ public class RefreshPreviewsHandlerTests
         public Task<int> CountThemeTracksAsync(int themeId, CancellationToken ct) => throw new NotSupportedException();
 
         // La forme : le faux garde le morceau, qui porte déjà ce que RecordWaveform y a écrit.
+        public Task<bool> SaveMusicBrainzAsync(Track track, bool yearChanged, CancellationToken ct) => Task.FromResult(!Vanished.Contains(track.Id));
+
         public Task<bool> SaveWaveformAsync(Track track, CancellationToken ct) => Task.FromResult(!Vanished.Contains(track.Id));
 
         public Task<IReadOnlyList<Track>> ListWithoutWaveformAsync(CancellationToken ct) =>

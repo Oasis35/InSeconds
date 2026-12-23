@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Client MusicBrainz : l'année de première sortie d'un enregistrement, lue par son code ISRC. Ne connaît ni l'API ni aucun module. -->
+  <PropertyGroup>
+    <RootNamespace>InSeconds.MusicBrainz</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MetaBrainz.MusicBrainz" />
+  </ItemGroup>
+
+</Project>

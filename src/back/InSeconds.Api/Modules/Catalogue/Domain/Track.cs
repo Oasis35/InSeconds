@@ -42,6 +42,12 @@ public sealed class Track
 
     public short? ReleaseYear { get; private set; }
 
+    /// <summary>Le code de l'enregistrement, lu chez Deezer par le contrôle des extraits ; vide tant qu'il ne l'est pas.</summary>
+    public string? Isrc { get; private set; }
+
+    /// <summary>Quand MusicBrainz a répondu pour ce code (avec ou sans information) ; vide : à demander.</summary>
+    public DateTimeOffset? MusicBrainzCheckedAt { get; private set; }
+
     /// <summary>Rang (popularité) chez Deezer.</summary>
     public int? DeezerRank { get; private set; }
 
@@ -239,6 +245,42 @@ public sealed class Track
         _genres.Clear();
     }
 
+    /// <summary>Longueur d'un code ISRC.</summary>
+    public const int IsrcLength = 12;
+
+    /// <summary>Aucun enregistrement n'est plus ancien : une date inférieure est une erreur de saisie.</summary>
+    private const int OldestRecordingYear = 1900;
+
+    /// <summary>Note le code lu chez Deezer. Un autre code que celui connu remet l'année à vérifier ; vide ou mal formé : ignoré.</summary>
+    public void RecordIsrc(string? isrc)
+    {
+        if (isrc is not { Length: IsrcLength } || isrc == Isrc)
+            return;
+
+        Isrc = isrc;
+        MusicBrainzCheckedAt = null;
+    }
+
+    /// <summary>Le morceau est à demander à MusicBrainz : jamais vérifiée, ou depuis plus de <paramref name="maxAge"/>.</summary>
+    public bool NeedsMusicBrainz(DateTimeOffset now, TimeSpan maxAge) =>
+        Isrc is not null && (MusicBrainzCheckedAt is null || now - MusicBrainzCheckedAt.Value >= maxAge);
+
+    /// <summary>
+    /// La réponse de MusicBrainz (<c>null</c> : il ne sait pas). Deezer date souvent la réédition : une année plus ancienne remplace la sienne,
+    /// jamais une plus récente.
+    /// </summary>
+    /// <returns>Vrai si l'année du morceau a changé.</returns>
+    public bool RecordMusicBrainz(int? year, DateTimeOffset now)
+    {
+        MusicBrainzCheckedAt = now;
+        if (year is not { } found || found < OldestRecordingYear || found > now.Year || found >= ReleaseYear)
+            return false;
+
+        ReleaseYear = (short)found;
+        UpdatedAt = now;
+        return true;
+    }
+
     /// <summary>Les genres de l'album, tels que Deezer vient de les donner (aucun si l'album n'en a pas) : remplace les précédents.</summary>
     public void RecordGenres(IEnumerable<Genre> genres, DateTimeOffset now)
     {
@@ -327,6 +369,10 @@ public sealed class Track
 
     private void Apply(TrackMetadata metadata, DateTimeOffset now)
     {
+        // L'année ci-dessous est à nouveau celle de Deezer : elle est à revérifier. Un autre morceau n'a plus le même code.
+        MusicBrainzCheckedAt = null;
+        if (metadata.DeezerTrackId != DeezerTrackId)
+            Isrc = null;
         DeezerTrackId = metadata.DeezerTrackId;
         Artist = RequireText(metadata.Artist, nameof(metadata.Artist));
         Title = RequireText(metadata.Title, nameof(metadata.Title));

@@ -36,7 +36,7 @@ Les deux dernières (`PlayerDataCommand`) enregistrent les contributeurs par `Ap
 ## Structure
 
 - `InSeconds.Api` : `Program.cs`, `Infrastructure/` (transverse : `Persistence`, `Settings`, `Time`, `Errors`, `Health`, `Auth`, `Messaging`, `Jobs`, `Operations`, `Hosting`), `Modules/<Module>/` (`Players`, `Catalogue`, `Gameplay`, `Daily`, `Social`), `Internal/Generated/` (code Wolverine, commité).
-- `InSeconds.Infrastructure` (email, observabilité, proxies, rate limiting, en-têtes, CORS), `InSeconds.Deezer`, `InSeconds.Waveform`, `InSeconds.YouTube` : ne connaissent ni l'API ni les modules (`ProjectDependencyTests`).
+- `InSeconds.Infrastructure` (email, observabilité, proxies, rate limiting, en-têtes, CORS), `InSeconds.Deezer`, `InSeconds.MusicBrainz`, `InSeconds.Waveform`, `InSeconds.YouTube` : ne connaissent ni l'API ni les modules (`ProjectDependencyTests`).
 - `InSeconds.Api.Testing` : hôte de test, jamais dans l'image de prod (S9).
 - `tests/` : `InSeconds.UnitTests`, `InSeconds.ArchitectureTests`, `InSeconds.IntegrationTests` (un dossier par module, plus `Security/`, `Jobs/`, `Messaging/`, `Operations/`, `Testing/`), `InSeconds.MigrationTests` (scripts de `deploy/vps` et `deploy/infra`).
 - `scripts/integration-durations.mjs` : durée des tests d'intégration par dossier (répartition des jobs CI).
@@ -125,7 +125,7 @@ Une plage par module, jamais un identifiant réutilisé (les tableaux Grafana et
 | 1240 à 1242 | `YouTubeLog` | client YouTube |
 | 1800 à 1812 | `SocialLog` | groupes, classement |
 
-Un nouvel identifiant prend le suivant de sa plage (le prochain du Catalogue : 1254) ; un nouveau module prend une centaine libre (15xx à 17xx).
+Un nouvel identifiant prend le suivant de sa plage (le prochain du Catalogue : 1256) ; un nouveau module prend une centaine libre (15xx à 17xx).
 
 ## Document OpenAPI
 
@@ -138,7 +138,7 @@ Dans `.claude/rules/back/`, chargées quand Claude lit un fichier qui correspond
 | Fichier | Zone |
 |---|---|
 | `players-auth.md` | module Players, authentification, cookie, RGPD |
-| `catalogue-deezer.md` | module Catalogue, `InSeconds.Deezer`, `InSeconds.Waveform` |
+| `catalogue-deezer.md` | module Catalogue, `InSeconds.Deezer`, `InSeconds.MusicBrainz`, `InSeconds.Waveform` |
 | `daily.md` | module Daily |
 | `social.md` | module Social (groupes, classement) |
 | `gameplay.md` | module Gameplay |
