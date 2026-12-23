@@ -72,6 +72,9 @@ public static class OpenApiDocuments
             options.ShouldInclude = description =>
                 routePrefixes.Any(prefix => description.RelativePath?.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) == true);
 
+            // ASP.NET Core 11 sert OpenAPI 3.2 par défaut ; le client NSwag du front et les documents sauvegardés restent en 3.1.
+            options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1;
+
             // Le document ne doit pas dépendre de l'adresse où il a été lu.
             options.AddDocumentTransformer((document, _, _) =>
             {

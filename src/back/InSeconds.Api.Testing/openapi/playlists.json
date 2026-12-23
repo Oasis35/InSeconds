@@ -1,5 +1,5 @@
 {
-  "openapi": "3.1.1",
+  "openapi": "3.1.2",
   "info": {
     "title": "InSeconds · Playlists",
     "version": "v2"
@@ -4090,55 +4090,25 @@
   },
   "tags": [
     {
-      "name": "CreatePlaylistChallengeEndpoint"
+      "name": "AbandonPlaylistSessionEndpoint"
     },
     {
-      "name": "RedrawPlaylistChallengeEndpoint"
-    },
-    {
-      "name": "GetHandMadePoolEndpoint"
-    },
-    {
-      "name": "EditHandMadePoolEndpoint"
-    },
-    {
-      "name": "OpenGroupChallengeEndpoint"
-    },
-    {
-      "name": "GetGroupChallengeDetailEndpoint"
-    },
-    {
-      "name": "EndGroupChallengeEndpoint"
-    },
-    {
-      "name": "GetCreatorGroupsEndpoint"
-    },
-    {
-      "name": "GetGroupChallengeAlertsEndpoint"
+      "name": "AddPoolTrackEndpoint"
     },
     {
       "name": "CreateHandMadePlaylistEndpoint"
     },
     {
-      "name": "SearchHandMadeTracksEndpoint"
+      "name": "CreatePlaylistChallengeEndpoint"
     },
     {
-      "name": "MyPlaylistsEndpoint"
+      "name": "EditHandMadePoolEndpoint"
     },
     {
-      "name": "GetPlaylistChallengeEndpoint"
-    },
-    {
-      "name": "GetPlaylistPreviewsEndpoint"
-    },
-    {
-      "name": "ListAdminPlaylistsEndpoint"
+      "name": "EndGroupChallengeEndpoint"
     },
     {
       "name": "GetAdminPlaylistEndpoint"
-    },
-    {
-      "name": "RefreshAdminPlaylistEndpoint"
     },
     {
       "name": "GetAdminPlaylistHistoryEndpoint"
@@ -4147,34 +4117,64 @@
       "name": "GetAdminPlaylistRunEndpoint"
     },
     {
-      "name": "StartPlaylistSessionEndpoint"
+      "name": "GetCreatorGroupsEndpoint"
     },
     {
-      "name": "UpdatePlaylistListeningEndpoint"
+      "name": "GetGroupChallengeAlertsEndpoint"
     },
     {
-      "name": "AbandonPlaylistSessionEndpoint"
+      "name": "GetGroupChallengeDetailEndpoint"
     },
     {
-      "name": "RequestPlaylistHintEndpoint"
+      "name": "GetHandMadePoolEndpoint"
     },
     {
-      "name": "SubmitPlaylistAnswerEndpoint"
+      "name": "GetPlaylistChallengeEndpoint"
     },
     {
-      "name": "SearchPoolTracksEndpoint"
+      "name": "GetPlaylistPreviewsEndpoint"
     },
     {
-      "name": "AddPoolTrackEndpoint"
+      "name": "GetUnavailablePlaylistTracksEndpoint"
+    },
+    {
+      "name": "ListAdminPlaylistsEndpoint"
+    },
+    {
+      "name": "MyPlaylistsEndpoint"
+    },
+    {
+      "name": "OpenGroupChallengeEndpoint"
     },
     {
       "name": "PreparePlaylistEndpoint"
     },
     {
+      "name": "RedrawPlaylistChallengeEndpoint"
+    },
+    {
+      "name": "RefreshAdminPlaylistEndpoint"
+    },
+    {
       "name": "ReportPlaylistProblemEndpoint"
     },
     {
-      "name": "GetUnavailablePlaylistTracksEndpoint"
+      "name": "RequestPlaylistHintEndpoint"
+    },
+    {
+      "name": "SearchHandMadeTracksEndpoint"
+    },
+    {
+      "name": "SearchPoolTracksEndpoint"
+    },
+    {
+      "name": "StartPlaylistSessionEndpoint"
+    },
+    {
+      "name": "SubmitPlaylistAnswerEndpoint"
+    },
+    {
+      "name": "UpdatePlaylistListeningEndpoint"
     }
   ]
 }

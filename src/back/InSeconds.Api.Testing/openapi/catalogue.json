@@ -1,5 +1,5 @@
 {
-  "openapi": "3.1.1",
+  "openapi": "3.1.2",
   "info": {
     "title": "InSeconds · Catalogue",
     "version": "v2"
@@ -4662,52 +4662,31 @@
   },
   "tags": [
     {
-      "name": "AddTrackEndpoint"
+      "name": "AddCandidatesEndpoint"
     },
     {
-      "name": "GetTracksEndpoint"
+      "name": "AddThemeEndpoint"
+    },
+    {
+      "name": "AddTrackEndpoint"
     },
     {
       "name": "AdminDeezerSearchEndpoint"
     },
     {
-      "name": "ListCandidatesEndpoint"
+      "name": "AssignTracksToThemesEndpoint"
     },
     {
-      "name": "RereadCandidatesEndpoint"
+      "name": "CastVoteEndpoint"
     },
     {
-      "name": "RereadFansEndpoint"
+      "name": "CheckPlaylistEndpoint"
     },
     {
-      "name": "DismissCandidatesEndpoint"
+      "name": "ClearThemeEndpoint"
     },
     {
-      "name": "AddCandidatesEndpoint"
-    },
-    {
-      "name": "GetCandidatePreviewEndpoint"
-    },
-    {
-      "name": "ListCandidateVideosEndpoint"
-    },
-    {
-      "name": "PreviewVideoEndpoint"
-    },
-    {
-      "name": "SetCandidateVideoEndpoint"
-    },
-    {
-      "name": "RemoveCandidateVideoEndpoint"
-    },
-    {
-      "name": "FindClipsEndpoint"
-    },
-    {
-      "name": "GetContributionsSummaryEndpoint"
-    },
-    {
-      "name": "GetContributorEndpoint"
+      "name": "ConfirmSubstitutionEndpoint"
     },
     {
       "name": "ContribSearchEndpoint"
@@ -4716,112 +4695,133 @@
       "name": "ContribStatusEndpoint"
     },
     {
-      "name": "ProposeTrackEndpoint"
-    },
-    {
-      "name": "ListProposalsEndpoint"
-    },
-    {
-      "name": "WithdrawProposalEndpoint"
-    },
-    {
-      "name": "GetProposalPreviewEndpoint"
-    },
-    {
-      "name": "DeleteTrackEndpoint"
-    },
-    {
-      "name": "RenameTrackEndpoint"
-    },
-    {
-      "name": "UpdateTrackEndpoint"
-    },
-    {
-      "name": "GetCatalogueHealthEndpoint"
-    },
-    {
-      "name": "RecheckTrackPreviewsEndpoint"
-    },
-    {
-      "name": "SearchTracksEndpoint"
-    },
-    {
-      "name": "SetTrackDisabledEndpoint"
-    },
-    {
-      "name": "GetSourcesEndpoint"
-    },
-    {
-      "name": "CheckPlaylistEndpoint"
-    },
-    {
-      "name": "FollowPlaylistEndpoint"
-    },
-    {
-      "name": "UnfollowPlaylistEndpoint"
-    },
-    {
-      "name": "RunSuggestionsEndpoint"
-    },
-    {
-      "name": "ListSubstitutionsEndpoint"
-    },
-    {
-      "name": "ConfirmSubstitutionEndpoint"
-    },
-    {
-      "name": "RejectSubstitutionEndpoint"
-    },
-    {
-      "name": "RestoreSubstitutionEndpoint"
-    },
-    {
-      "name": "ReplaceSubstitutionEndpoint"
-    },
-    {
-      "name": "ListThemesEndpoint"
-    },
-    {
-      "name": "AddThemeEndpoint"
-    },
-    {
-      "name": "RenameThemeEndpoint"
+      "name": "CountVotesEndpoint"
     },
     {
       "name": "DeleteThemeEndpoint"
     },
     {
-      "name": "ClearThemeEndpoint"
+      "name": "DeleteTrackEndpoint"
     },
     {
-      "name": "SetThemeIconEndpoint"
+      "name": "DismissCandidatesEndpoint"
     },
     {
-      "name": "SetTrackThemesEndpoint"
+      "name": "FindClipsEndpoint"
     },
     {
-      "name": "AssignTracksToThemesEndpoint"
+      "name": "FollowPlaylistEndpoint"
+    },
+    {
+      "name": "GetCandidatePreviewEndpoint"
+    },
+    {
+      "name": "GetCatalogueHealthEndpoint"
+    },
+    {
+      "name": "GetContributionsSummaryEndpoint"
+    },
+    {
+      "name": "GetContributorEndpoint"
+    },
+    {
+      "name": "GetProposalPreviewEndpoint"
+    },
+    {
+      "name": "GetSourcesEndpoint"
+    },
+    {
+      "name": "GetTracksEndpoint"
+    },
+    {
+      "name": "GetVotePreviewEndpoint"
     },
     {
       "name": "GetVotesSummaryEndpoint"
     },
     {
-      "name": "SubmitCandidatesToVoteEndpoint"
+      "name": "ListCandidateVideosEndpoint"
     },
     {
-      "name": "SendTrackToVoteEndpoint"
+      "name": "ListCandidatesEndpoint"
+    },
+    {
+      "name": "ListProposalsEndpoint"
+    },
+    {
+      "name": "ListSubstitutionsEndpoint"
+    },
+    {
+      "name": "ListThemesEndpoint"
     },
     {
       "name": "ListVotesEndpoint"
     },
     {
-      "name": "CountVotesEndpoint"
+      "name": "PreviewVideoEndpoint"
     },
     {
-      "name": "CastVoteEndpoint"
+      "name": "ProposeTrackEndpoint"
     },
     {
-      "name": "GetVotePreviewEndpoint"
+      "name": "RecheckTrackPreviewsEndpoint"
+    },
+    {
+      "name": "RejectSubstitutionEndpoint"
+    },
+    {
+      "name": "RemoveCandidateVideoEndpoint"
+    },
+    {
+      "name": "RenameThemeEndpoint"
+    },
+    {
+      "name": "RenameTrackEndpoint"
+    },
+    {
+      "name": "ReplaceSubstitutionEndpoint"
+    },
+    {
+      "name": "RereadCandidatesEndpoint"
+    },
+    {
+      "name": "RereadFansEndpoint"
+    },
+    {
+      "name": "RestoreSubstitutionEndpoint"
+    },
+    {
+      "name": "RunSuggestionsEndpoint"
+    },
+    {
+      "name": "SearchTracksEndpoint"
+    },
+    {
+      "name": "SendTrackToVoteEndpoint"
+    },
+    {
+      "name": "SetCandidateVideoEndpoint"
+    },
+    {
+      "name": "SetThemeIconEndpoint"
+    },
+    {
+      "name": "SetTrackDisabledEndpoint"
+    },
+    {
+      "name": "SetTrackThemesEndpoint"
+    },
+    {
+      "name": "SubmitCandidatesToVoteEndpoint"
+    },
+    {
+      "name": "UnfollowPlaylistEndpoint"
+    },
+    {
+      "name": "UpdateTrackEndpoint"
+    },
+    {
+      "name": "WithdrawProposalEndpoint"
     }
   ]
 }

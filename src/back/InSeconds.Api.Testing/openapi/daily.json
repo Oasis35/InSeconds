@@ -1,5 +1,5 @@
 {
-  "openapi": "3.1.1",
+  "openapi": "3.1.2",
   "info": {
     "title": "InSeconds · Daily",
     "version": "v2"
@@ -3803,79 +3803,88 @@
   },
   "tags": [
     {
-      "name": "GetChallengeStatsEndpoint"
-    },
-    {
-      "name": "ListChallengesEndpoint"
-    },
-    {
-      "name": "GetDashboardEndpoint"
-    },
-    {
-      "name": "GetNextChallengeEndpoint"
-    },
-    {
-      "name": "ListPlayerDailyStatsEndpoint"
-    },
-    {
-      "name": "GetPlayerHistoryEndpoint"
-    },
-    {
-      "name": "GetStatsEndpoint"
-    },
-    {
-      "name": "GetForcedTracksEndpoint"
-    },
-    {
-      "name": "SetForcedTracksEndpoint"
-    },
-    {
-      "name": "RecomputeAllDayStatsEndpoint"
-    },
-    {
-      "name": "GetTodayRepairEndpoint"
+      "name": "AbandonSessionEndpoint"
     },
     {
       "name": "GenerateTodayChallengeEndpoint"
     },
     {
-      "name": "ReplaceTodayTrackEndpoint"
-    },
-    {
-      "name": "RegenerateTodayChallengeEndpoint"
+      "name": "GetArchiveDayEndpoint"
     },
     {
       "name": "GetArchiveIndexEndpoint"
     },
     {
-      "name": "GetArchiveDayEndpoint"
-    },
-    {
-      "name": "GetMyArchiveDayEndpoint"
-    },
-    {
       "name": "GetArchivePreviewEndpoint"
+    },
+    {
+      "name": "GetChallengeStatsEndpoint"
     },
     {
       "name": "GetDailyHistoryEndpoint"
     },
     {
+      "name": "GetDailySettingsEndpoint"
+    },
+    {
+      "name": "GetDashboardEndpoint"
+    },
+    {
+      "name": "GetEarProfileEndpoint"
+    },
+    {
+      "name": "GetForcedTracksEndpoint"
+    },
+    {
+      "name": "GetMyArchiveDayEndpoint"
+    },
+    {
+      "name": "GetNextChallengeEndpoint"
+    },
+    {
+      "name": "GetPlayerHistoryEndpoint"
+    },
+    {
       "name": "GetReplayTracksEndpoint"
     },
     {
-      "name": "GetWeekReviewEndpoint"
-    },
-    {
-      "name": "RecomputeDayStatsEndpoint"
-    },
-    {
-      "name": "GetDailySettingsEndpoint"
+      "name": "GetStatsEndpoint"
     },
     {
       "name": "GetTodayEndpoint"
     },
     {
+      "name": "GetTodayRepairEndpoint"
+    },
+    {
+      "name": "GetTodayStatsEndpoint"
+    },
+    {
+      "name": "GetWeekReviewEndpoint"
+    },
+    {
+      "name": "ListChallengesEndpoint"
+    },
+    {
+      "name": "ListPlayerDailyStatsEndpoint"
+    },
+    {
+      "name": "RecomputeAllDayStatsEndpoint"
+    },
+    {
+      "name": "RecomputeDayStatsEndpoint"
+    },
+    {
+      "name": "RegenerateTodayChallengeEndpoint"
+    },
+    {
+      "name": "ReplaceTodayTrackEndpoint"
+    },
+    {
       "name": "RequestHintEndpoint"
+    },
+    {
+      "name": "SetForcedTracksEndpoint"
     },
     {
       "name": "StartSessionEndpoint"
@@ -3885,15 +3894,6 @@
     },
     {
       "name": "UpdateListeningEndpoint"
-    },
-    {
-      "name": "AbandonSessionEndpoint"
-    },
-    {
-      "name": "GetEarProfileEndpoint"
-    },
-    {
-      "name": "GetTodayStatsEndpoint"
     }
   ]
 }

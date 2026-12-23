@@ -15,7 +15,7 @@ Une règle vit à un seul endroit : ailleurs, on y renvoie. Ces fichiers décriv
 
 ## Stack
 
-.NET 10, Wolverine, EF Core, PostgreSQL 17, Hangfire (monolithe modulaire) ; Angular 22 zoneless, NgRx SignalStore, Tailwind v4, Chart.js (graphiques de l'admin, par la seule façade `ui/charts`), élément `Audio` HTML, PWA. Hébergé sur un VPS OVH (Debian 13), conteneurs Docker derrière Caddy et Cloudflare.
+.NET 11, Wolverine, EF Core, PostgreSQL 17, Hangfire (monolithe modulaire) ; Angular 22 zoneless, NgRx SignalStore, Tailwind v4, Chart.js (graphiques de l'admin, par la seule façade `ui/charts`), élément `Audio` HTML, PWA. Hébergé sur un VPS OVH (Debian 13), conteneurs Docker derrière Caddy et Cloudflare.
 
 ## Branches et PR
 
@@ -176,7 +176,7 @@ Sous-agents (`.claude/agents/`, lecture seule) : `relecteur-pr` **avant de sorti
 
 ## Conventions .NET
 
-Solutions `.slnx` ; `global.json` en `rollForward: latestFeature`, qui fixe aussi le lanceur Microsoft.Testing.Platform (`dotnet test --solution …`) ; versions dans `Directory.Packages.props`, avertissements en erreurs ; `net10.0`, nullable et implicit usings.
+Solutions `.slnx` ; `global.json` en `rollForward: latestFeature`, qui fixe aussi le lanceur Microsoft.Testing.Platform (`dotnet test --solution …`) ; versions dans `Directory.Packages.props`, avertissements en erreurs ; `net11.0`, nullable et implicit usings.
 
 ## Pièges connus
 

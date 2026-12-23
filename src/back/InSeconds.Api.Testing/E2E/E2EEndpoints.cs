@@ -69,7 +69,7 @@ public static class E2EEndpoints
         e2e.MapPost("/delete-challenge", async (InSecondsDbContext db, IGameCalendar calendar, CancellationToken ct) =>
         {
             var day = calendar.Today;
-            await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM daily.challenges WHERE date = {day}", ct);
+            await db.Database.ExecuteSqlAsync($"DELETE FROM daily.challenges WHERE date = {day}", ct);
             return Results.Ok();
         });
 
@@ -91,7 +91,7 @@ public static class E2EEndpoints
             await transaction.CommitAsync(ct);
             // Les droits sont relus en base à chaque validation de session (cache d'une minute) ; la session vient d'être créée : aucune
             // validation périmée n'est en cache, la requête suivante voit déjà le rôle admin (le droit players.admin).
-            await db.Database.ExecuteSqlInterpolatedAsync(
+            await db.Database.ExecuteSqlAsync(
                 $"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ({result.PlayerId}, 'players.admin', now()) ON CONFLICT (player_id, key) DO NOTHING", ct);
             return Results.Ok();
         });
@@ -103,7 +103,7 @@ public static class E2EEndpoints
             if (!await db.Set<Player>().AnyAsync(p => p.Id == request.PlayerId, ct))
                 return Results.NotFound();
             DateOnly? lastPlayed = request.LastPlayedDaysAgo is { } daysAgo ? calendar.Today.AddDays(-daysAgo) : null;
-            await db.Database.ExecuteSqlInterpolatedAsync($"""
+            await db.Database.ExecuteSqlAsync($"""
                 INSERT INTO daily.streaks (player_id, current_streak, last_played_date, freezes)
                 VALUES ({request.PlayerId}, {request.Streak}, {lastPlayed}, {(short)request.Freezes})
                 ON CONFLICT (player_id) DO UPDATE

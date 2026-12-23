@@ -21,7 +21,7 @@ public sealed class EfDailyStore(InSecondsDbContext db) : IDailyStore
     public async Task LockGenerationAsync(DateOnly day, CancellationToken ct)
     {
         RequireTransaction("La génération d'un défi");
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({GenerationLockNamespace}, {day.DayNumber})", ct);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({GenerationLockNamespace}, {day.DayNumber})", ct);
     }
 
     public async Task LockPlayerStartAsync(Guid playerId, CancellationToken ct)
@@ -29,14 +29,14 @@ public sealed class EfDailyStore(InSecondsDbContext db) : IDailyStore
         RequireTransaction("Le démarrage d'une partie");
         // hashtext donne un entier de 32 bits à partir de l'identifiant : deux joueurs peuvent partager un verrou (collision rarissime),
         // ils s'attendent alors un instant, sans autre conséquence.
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT pg_advisory_xact_lock({StartLockNamespace}, hashtext({playerId.ToString()}))", ct);
     }
 
     public async Task LockStreakAsync(Guid playerId, CancellationToken ct)
     {
         RequireTransaction("La mise à jour d'une série");
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"SELECT pg_advisory_xact_lock({StreakLockNamespace}, hashtext({playerId.ToString()}))", ct);
     }
 
@@ -127,7 +127,7 @@ public sealed class EfDailyStore(InSecondsDbContext db) : IDailyStore
     public async Task LockDayStatsAsync(int challengeId, CancellationToken ct)
     {
         RequireTransaction("La photo figée d'un jour");
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({DayStatsLockNamespace}, {challengeId})", ct);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({DayStatsLockNamespace}, {challengeId})", ct);
     }
 
     public Task<DayStatsSnapshot?> FindDayStatsAsync(int challengeId, CancellationToken ct) =>

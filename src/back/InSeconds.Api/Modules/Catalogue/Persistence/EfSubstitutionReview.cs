@@ -106,7 +106,7 @@ public sealed class EfSubstitutionReview(InSecondsDbContext db) : ISubstitutionR
             return false;
 
         // Un couple déjà connu (refusé auparavant) est rétabli, jamais doublé : l'admin le choisit lui-même. Le refus et l'insertion partent dans la transaction de la route.
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
+        await db.Database.ExecuteSqlAsync($"""
             INSERT INTO catalogue.deezer_substitutions
                 (original_deezer_track_id, original_artist, original_title, original_duration_seconds,
                  replacement_deezer_track_id, replacement_artist, replacement_title, replacement_album_id, replacement_duration_seconds,
