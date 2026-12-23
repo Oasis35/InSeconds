@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { Router, RouterLink, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { SessionStore } from '../../../core/session/session.store';
@@ -10,7 +11,7 @@ import { GroupAlert } from '../../domain/group-alert';
 import { GROUP_SEEN_KEY } from '../../data-access/group-news';
 import { MyPlaylist } from '../../domain/my-playlists';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
-import { GROUP_ALERT_COLLAPSED_KEY } from './playlists-home-entry.component';
+import { GROUP_ALERT_COLLAPSED_KEY, HOME_RECENT_COUNT } from './playlists-home-entry.component';
 import { PlaylistLauncher } from '../launch/playlist-launcher';
 import { PlaylistsHomeEntryComponent } from './playlists-home-entry.component';
 
@@ -50,13 +51,16 @@ describe('PlaylistsHomeEntryComponent', () => {
     const settle = async () => { await flushMicrotasks(); await fixture.whenStable(); fixture.detectChanges(); };
     const type = async (value: string) => {
       await settle();
+      // Sans playlist, le champ s'ouvre au toucher de « Coller un lien ».
+      el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-paste"]')?.click();
+      await settle();
       const input = el.querySelector<HTMLInputElement>('[data-testid="playlists-tile-input"]')!;
       input.value = value;
       input.dispatchEvent(new Event('input'));
       await settle();
     };
     const submit = async () => { el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-submit"]')!.click(); await settle(); };
-    return { el, settle, type, submit };
+    return { el, fixture, settle, type, submit };
   }
 
   it('garde la tuile quand la relecture du battement échoue', async () => {
@@ -70,12 +74,20 @@ describe('PlaylistsHomeEntryComponent', () => {
     expect(el.querySelector('[data-testid="playlists-tile-recent"]')).not.toBeNull();
   });
 
-  it('montre la tuile à un testeur, avec le champ pour coller un lien', async () => {
-    const { el, settle } = render(['players.tester']);
+  it('montre la tuile à un testeur, avec « Coller un lien » qui ouvre le champ, et le lien vers la composition à la main', async () => {
+    const { el, fixture, settle } = render(['players.tester']);
     await settle();
 
     expect(el.querySelector('[data-testid="playlists-tile"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="playlists-tile-input"]')).toBeNull();
+    expect(el.querySelector('[data-testid="playlists-tile-compose"]')?.getAttribute('href')).toBe('/playlists/new');
+    // Le lien d'une composition à la main dit à l'écran de l'ouvrir d'emblée.
+    const compose = fixture.debugElement.query(By.css('[data-testid="playlists-tile-compose"]')).injector.get(RouterLink);
+    expect(compose.state).toEqual({ compose: true });
+    el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-paste"]')!.click();
+    await settle();
     expect(el.querySelector('[data-testid="playlists-tile-input"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="playlists-tile-paste"]')).toBeNull();
     expect(el.querySelector('[data-testid="playlists-tile-submit"]')).toBeNull();
     expect(el.querySelector('[data-testid="playlists-tile-recent"]')).toBeNull();
   });
@@ -113,32 +125,40 @@ describe('PlaylistsHomeEntryComponent', () => {
     expect(el.querySelector<HTMLInputElement>('[data-testid="playlists-tile-input"]')!.value).toBe('https://link.deezer.com/s/3xK9');
   });
 
-  it('propose de rejouer les deux dernières playlists, ▶ tire 5 autres et ouvre le jeu', async () => {
+  it('montre une pochette par playlist (la plus récente d\'abord), un toucher tire 5 autres et ouvre le jeu', async () => {
     const { el, settle } = render(['players.tester'], [make(1), make(2), make(3)]);
     await settle();
 
-    const titles = Array.from(el.querySelectorAll('[data-testid="row-title"]')).map(t => t.textContent?.trim());
-    expect(titles).toEqual(['Playlist 1', 'Playlist 2']);
+    const titles = Array.from(el.querySelectorAll('[data-testid="cover-title"]')).map(t => t.textContent?.trim());
+    expect(titles).toEqual(['Playlist 1', 'Playlist 2', 'Playlist 3']);
     expect(el.querySelector('[data-testid="playlists-tile-all"]')?.getAttribute('href')).toBe('/playlists/new');
-    // Avec des playlists, le champ n'est pas là : une ligne « Ajouter une playlist » l'ouvre.
+    // Avec des playlists, le champ n'est pas là : la dernière case de la bande, « Ajouter », l'ouvre.
     expect(el.querySelector('[data-testid="playlists-tile-input"]')).toBeNull();
     expect(el.querySelector('[data-testid="playlists-tile-add"]')).not.toBeNull();
 
-    el.querySelector<HTMLElement>('[data-testid="row-play"]')!.click();
+    el.querySelector<HTMLElement>('[data-testid="cover-play"]')!.click();
     await settle();
 
     expect(api.calls).toEqual(['redraw:C1']);
     expect(navigate).toHaveBeenCalledWith(['/p', CHALLENGE.code], { state: { autoStart: true } });
   });
 
-  it('tous les ▶ sont en contour ambre et la tuile n\'a jamais de tube ambre : le défi, puis son résultat, gardent le focus', async () => {
+  it('la tuile n\'a jamais de tube ambre (le défi, puis son résultat, gardent le focus) et la case « Ajouter » ferme la bande', async () => {
     const { el, settle } = render(['players.tester'], [make(1), make(2)]);
     await settle();
 
-    const plays = Array.from(el.querySelectorAll<HTMLElement>('[data-testid="row-play"]'));
-    expect(plays.map(p => p.style.border.includes('var(--color-accent-3)'))).toEqual([true, true]);
-    expect(plays.map(p => p.style.background.includes('var(--color-accent-3)'))).toEqual([false, false]);
     expect(el.querySelector('[data-testid="playlists-tile"]')?.classList.contains('tube-amber')).toBe(false);
+    const strip = el.querySelector('[data-testid="playlists-tile-recent"]')!;
+    expect(strip.lastElementChild?.getAttribute('data-testid')).toBe('playlists-tile-add');
+    expect(strip.querySelectorAll('[data-testid="cover-play"]')).toHaveLength(2);
+  });
+
+  it('la bande ne montre que les plus récentes, « Voir tout » les compte toutes', async () => {
+    const { el, settle } = render(['players.tester'], Array.from({ length: 10 }, (_, i) => make(i + 1)));
+    await settle();
+
+    expect(el.querySelectorAll('[data-testid="cover-play"]')).toHaveLength(HOME_RECENT_COUNT);
+    expect(el.querySelector('[data-testid="playlists-tile-all"]')?.getAttribute('href')).toBe('/playlists/new');
   });
 
   it('garde sa place, vide, pendant la lecture de « Tes playlists », puis la remplace par la tuile', async () => {
@@ -152,15 +172,15 @@ describe('PlaylistsHomeEntryComponent', () => {
     expect(el.querySelector('[data-testid="playlists-tile"]')).not.toBeNull();
   });
 
-  it('une lecture de « Tes playlists » en échec rend quand même la tuile (le champ suffit)', async () => {
+  it('une lecture de « Tes playlists » en échec rend quand même la tuile (« Coller un lien » suffit)', async () => {
     const { el, settle } = render(['players.tester'], null);
     await settle();
 
     expect(el.querySelector('[data-testid="playlists-tile-placeholder"]')).toBeNull();
-    expect(el.querySelector('[data-testid="playlists-tile-input"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="playlists-tile-paste"]')).not.toBeNull();
   });
 
-  it('« Ajouter une playlist » ouvre le champ sur place, rempli d\'un lien copié, et « Annuler » le referme', async () => {
+  it('la case « Ajouter » ouvre le champ sur place, rempli d\'un lien copié, et « Annuler » le referme', async () => {
     Object.defineProperty(window.navigator, 'clipboard', { value: { readText: () => Promise.resolve('https://link.deezer.com/s/3xK9') }, configurable: true });
     const { el, settle } = render(['players.tester'], [make(1)]);
     await settle();
@@ -261,12 +281,12 @@ describe('PlaylistsHomeEntryComponent', () => {
     expect(TestBed.inject(ShellChromeStore).groupChallengePending()).toBe(false);
   });
 
-  it('un testeur sans playlist voit aussi le bloc, au-dessus du champ', async () => {
+  it('un testeur sans playlist voit aussi le bloc, au-dessus de « Coller un lien »', async () => {
     const { el, settle } = render(['players.tester'], [], [alert('G1')]);
     await settle();
 
     expect(el.querySelector('[data-testid="group-alert"]')).not.toBeNull();
-    expect(el.querySelector('[data-testid="playlists-tile-input"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="playlists-tile-paste"]')).not.toBeNull();
   });
 
   it('un compte sans le droit testeur n\'appelle pas la route et ne voit rien', async () => {

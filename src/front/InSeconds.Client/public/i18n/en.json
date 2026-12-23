@@ -2257,13 +2257,14 @@
     "tile": {
       "label": "Home blind test",
       "titleMine": "Your playlists",
-      "add": "Add a playlist",
-      "addHint": "Paste its Deezer or Spotify link",
+      "add": "Add",
+      "paste": "Paste a link",
+      "fresh": "+{{ count }} new",
       "cancel": "Cancel",
       "title": "Your playlist, as a challenge",
-      "bodyBefore": "5 of its tracks, to recognise from",
-      "bodyAfter": ". Like the daily challenge, but whenever you want.",
-    "all": "All my playlists ({{count}})"
+      "bodyBefore": "Paste a Deezer or Spotify link: 5 tracks to recognise in",
+      "bodyAfter": ", with your friends.",
+    "all": "See all ({{count}})"
     },
     "create": {
       "title": "Your playlist as a challenge",
