@@ -19,7 +19,7 @@ public static class ScoreRankingPolicy
         var scored = list.Where(m => m.Score is not null)
             .OrderByDescending(m => m.Score).ThenBy(m => m.Pseudo, StringComparer.OrdinalIgnoreCase).ThenBy(m => m.PlayerId)
             .ToList();
-        var rows = new List<ScoreRow>(list.Count);
+        List<ScoreRow> rows = [with(capacity: list.Count)];
         for (var i = 0; i < scored.Count; i++)
         {
             var rank = i > 0 && scored[i - 1].Score == scored[i].Score ? rows[i - 1].Rank : i + 1;

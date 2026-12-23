@@ -4,6 +4,9 @@ namespace InSeconds.Api.Modules.Players.Contracts;
 /// <param name="LastSeenAt">Dernière visite sur le site (la validation du cookie la note au plus toutes les 5 minutes), vide si jamais vu.</param>
 public sealed record AccountSummary(Guid PlayerId, string Pseudo, string Email, DateTimeOffset CreatedAt, DateTimeOffset? LastSeenAt, bool IsAdmin);
 
+/// <summary>De quoi écrire à un compte au nom du joueur lui-même (un signalement qu'il envoie) : son pseudo et son adresse. Jamais dans un journal, jamais montré à un autre joueur.</summary>
+public sealed record AccountContact(string Pseudo, string Email);
+
 /// <summary>Les joueurs non supprimés, comptés pour le tableau de bord de l'admin.</summary>
 /// <param name="Guests">Joueurs sans compte.</param>
 /// <param name="Registered">Joueurs avec un compte.</param>
@@ -17,8 +20,7 @@ public sealed record ArrivalCount(string Source, int Count);
 /// <summary>Un joueur créé un jour donné, avec ce qu'on a noté de sa première visite (vide avant qu'on le note, ou pour un lien de connexion).</summary>
 /// <param name="Day">Le jour UTC de sa création.</param>
 /// <param name="Source">D'où il vient (<c>instagram</c>, <c>share</c>, <c>direct</c>, un domaine, <c>other</c>).</param>
-/// <param name="DeviceClass">Son appareil de la première visite : <c>phone</c>, <c>tablet</c> ou <c>desktop</c>.</param>
-public sealed record PlayerArrival(Guid PlayerId, DateOnly Day, string? Source, string? DeviceClass);
+public sealed record PlayerArrival(Guid PlayerId, DateOnly Day, string? Source);
 
 /// <summary>Ce que les autres modules ont besoin de savoir d'un joueur.</summary>
 public interface IPlayerDirectory
@@ -28,6 +30,9 @@ public interface IPlayerDirectory
     /// un joueur inconnu n'en a pas (un joueur supprimé ne peut plus s'authentifier : aucune requête ne l'atteint).
     /// </summary>
     Task<bool> HasAccountAsync(Guid playerId, CancellationToken ct);
+
+    /// <summary>Le pseudo et l'adresse du compte de ce joueur ; <c>null</c> pour un invité ou un joueur inconnu. À ne demander que pour un mail que **ce joueur** envoie.</summary>
+    Task<AccountContact?> FindContactAsync(Guid playerId, CancellationToken ct);
 
     /// <summary>Le joueur existe et n'est pas supprimé (invité ou compte).</summary>
     Task<bool> ExistsAsync(Guid playerId, CancellationToken ct);

@@ -12,9 +12,25 @@ public class RedirectingEmailSenderTests
     {
         await CreateSender().SendAsync("joueur@example.com", "Ton lien", "<html><body><p>Salut</p></body></html>", TestContext.Current.CancellationToken);
 
-        var (to, subject, _) = Assert.Single(_inner.Sent);
-        Assert.Equal("moi+staging@example.com", to);
-        Assert.Equal("Ton lien", subject);
+        var sent = Assert.Single(_inner.Sent);
+        Assert.Equal("moi+staging@example.com", sent.To);
+        Assert.Equal("Ton lien", sent.Subject);
+    }
+
+    [Fact]
+    public async Task Envoi_RetireLAdresseDeReponse_EtGardeLesPiecesJointes()
+    {
+        var file = new EmailAttachment("diagnostic.txt", new byte[] { 1, 2 });
+
+        await CreateSender().SendAsync(
+            new EmailMessage("contact@example.com", "Signalement", "<p>Salut</p>", "joueur@example.com", [file]), TestContext.Current.CancellationToken);
+
+        // « Répondre » depuis le staging n'écrit jamais à un vrai joueur : son adresse n'est plus que du texte dans le bandeau.
+        var sent = Assert.Single(_inner.Sent);
+        Assert.Equal("moi+staging@example.com", sent.To);
+        Assert.Null(sent.ReplyTo);
+        Assert.Contains("Réponse prévue vers : joueur@example.com", sent.HtmlBody);
+        Assert.Same(file, Assert.Single(sent.Attachments!));
     }
 
     [Fact]
@@ -42,6 +58,8 @@ public class RedirectingEmailSenderTests
 
         Assert.Contains("&lt;DEV&gt;", banner);
         Assert.Contains("a&amp;b@example.com", banner);
+        Assert.DoesNotContain("Réponse prévue", banner);
+        Assert.Contains("&lt;i&gt;@example.com", RedirectingEmailSender.BuildBanner("DEV", "a@example.com", "<i>@example.com"));
     }
 
     private RedirectingEmailSender CreateSender() =>
@@ -49,11 +67,11 @@ public class RedirectingEmailSenderTests
 
     private sealed class RecordingSender : IEmailSender
     {
-        public List<(string To, string Subject, string HtmlBody)> Sent { get; } = [];
+        public List<EmailMessage> Sent { get; } = [];
 
-        public Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default)
+        public Task SendAsync(EmailMessage message, CancellationToken ct = default)
         {
-            Sent.Add((to, subject, htmlBody));
+            Sent.Add(message);
             return Task.CompletedTask;
         }
     }

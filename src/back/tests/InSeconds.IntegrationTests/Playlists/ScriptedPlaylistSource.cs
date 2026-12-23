@@ -40,6 +40,7 @@ internal sealed class ScriptedPlaylistSource : IPlaylistSource
     {
         LastInput = input;
         Interlocked.Increment(ref _reads);
+        CacheEmpty &= Reading is not PlaylistReading.Found;
         return Task.FromResult(Reading);
     }
 
@@ -55,6 +56,13 @@ internal sealed class ScriptedPlaylistSource : IPlaylistSource
         return Task.FromResult(Reading);
     }
 
+    /// <summary>Vrai : rien en cache (redéploiement, première fois) ; une lecture ou une relecture réussie le remplit.</summary>
+    public bool CacheEmpty { get; set; }
+
+    /// <summary>Ce que le cache garde : la même lecture que <see cref="ReadAsync"/> si elle a abouti, jamais comptée (aucun service n'est appelé).</summary>
+    public Task<PlaylistContent?> PeekAsync(long playlistId, string? originReference, int maxTracks, CancellationToken ct) =>
+        Task.FromResult(CacheEmpty ? null : (Reading as PlaylistReading.Found)?.Playlist);
+
     /// <summary>Les relectures que la file a demandées, dans l'ordre : l'identifiant et si elle était forcée (la playlist a changé).</summary>
     public List<(long PlaylistId, bool Force)> Refreshed { get; } = [];
 
@@ -65,6 +73,7 @@ internal sealed class ScriptedPlaylistSource : IPlaylistSource
     {
         lock (Refreshed)
             Refreshed.Add((deezerPlaylistId, force));
+        CacheEmpty &= !RefreshSucceeds;
         return Task.FromResult(RefreshSucceeds);
     }
 

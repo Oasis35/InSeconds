@@ -32,12 +32,20 @@ internal static class PlaylistSubstitutions
     }
 
     /// <summary>Le contenu d'une playlist convertie (Spotify) après remplacement de ses morceaux ; les perdus ne changent pas (ils n'ont pas d'identifiant Deezer).</summary>
-    public static async Task<PlaylistContent> ApplyAsync(PlaylistContent content, ITrackSubstitutions substitutions, CancellationToken ct)
+    public static Task<PlaylistContent> ApplyAsync(PlaylistContent content, ITrackSubstitutions substitutions, CancellationToken ct) =>
+        WithAsync(content, substitutions.ApplyAsync, ct);
+
+    /// <summary>Comme <see cref="ApplyAsync"/>, sans rien écrire (<see cref="ITrackSubstitutions.PeekAsync"/> : la date de lecture des remplacements n'est pas touchée).</summary>
+    public static Task<PlaylistContent> PeekAsync(PlaylistContent content, ITrackSubstitutions substitutions, CancellationToken ct) =>
+        WithAsync(content, substitutions.PeekAsync, ct);
+
+    private static async Task<PlaylistContent> WithAsync(
+        PlaylistContent content, Func<IReadOnlyCollection<long>, CancellationToken, Task<IReadOnlyDictionary<long, SubstitutionInfo>>> read, CancellationToken ct)
     {
         if (content.Tracks.Count == 0)
             return content;
 
-        var applied = await substitutions.ApplyAsync([.. content.Tracks.Select(t => t.DeezerTrackId)], ct);
+        var applied = await read([.. content.Tracks.Select(t => t.DeezerTrackId)], ct);
         return applied.Count == 0 ? content : content with { Tracks = Replace(content.Tracks, applied) };
     }
 }

@@ -1,11 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  AdminChallengeTrackResponse, AdminPlaylistDetailResponse, AdminPlaylistResponse, AdminPoolTrackResponse, AdminRefreshRunResponse, PlaylistsClient,
+  AdminChallengeTrackResponse, AdminDeletedPlaylistResponse, AdminPlaylistDetailResponse, AdminPlaylistResponse, AdminPoolTrackResponse, AdminRefreshRunResponse, AdminSilentSearchResponse, PlaylistComposition, PlaylistsClient,
 } from '../../api/playlists/api.generated';
 import {
-  AdminChangeKind, AdminChallengeTrack, AdminPlaylist, AdminPlaylistDetail, AdminPlaylistKind, AdminPoolState, AdminPoolTrack, AdminRefreshRun, AdminRefreshRunDetail, AdminRunScope, AdminTrackState,
+  AdminChangeKind, AdminChallengeTrack, AdminDeletedPlaylist, AdminPlaylist, AdminPlaylistComposition, AdminPlaylistDetail, AdminPlaylistKind, AdminPoolState, AdminPoolTrack, AdminRefreshRun, AdminRefreshRunDetail, AdminRunScope, AdminTrackState,
 } from '../domain/admin-playlist';
+import { AdminSearchState, AdminSilentSearch } from '../domain/silent-search';
 
 /**
  * Adaptateur de l'écran Playlists de l'admin : seule porte vers le client généré de Playlists pour les routes admin (lecture seule). Rend des types
@@ -18,6 +19,16 @@ export class AdminPlaylistsApi {
   /** Les playlists déposées, la plus récemment active d'abord (l'ordre vient de l'API, mille au plus). */
   async list(): Promise<AdminPlaylist[]> {
     return (await firstValueFrom(this.client.listAdminPlaylists())).playlists.map(toPlaylist);
+  }
+
+  /** Les playlists supprimées par leur dernier créateur, la plus récemment supprimée d'abord. */
+  async deleted(): Promise<AdminDeletedPlaylist[]> {
+    return (await firstValueFrom(this.client.listAdminDeletedPlaylists())).playlists.map(toDeleted);
+  }
+
+  /** Efface pour de bon une playlist supprimée ; 404 `playlists.deleted_playlist_not_found` (déjà effacée, ou un joueur l'a déposée de nouveau). */
+  async eraseDeleted(playlistId: number): Promise<void> {
+    await firstValueFrom(this.client.deleteAdminDeletedPlaylist(playlistId));
   }
 
   /** Relance la vérification de cette seule playlist (mise en file côté serveur) ; 429 `playlists.refresh_too_soon`, 503 `playlists.refresh_busy`. */
@@ -33,15 +44,27 @@ export class AdminPlaylistsApi {
   /** Une ligne du journal avec les morceaux dont l'état a changé ; 404 `playlists.challenge_not_found`. */
   async run(id: number, runId: number): Promise<AdminRefreshRunDetail> {
     const detail = await firstValueFrom(this.client.getAdminPlaylistRun(id, runId));
-    return { run: toRun(detail.run), changes: detail.changes.map(c => ({ artist: c.artist, title: c.title, kind: c.kind as AdminChangeKind })) };
+    return { run: toRun(detail.run), changes: detail.changes.map(c => ({
+      artist: c.artist, title: c.title, kind: c.kind as AdminChangeKind,
+      replacement: c.replacementArtist && c.replacementTitle ? `${c.replacementArtist} · ${c.replacementTitle}` : undefined,
+    })) };
   }
 
   /** La fiche d'une playlist (n'importe lequel de ses défis la désigne) ; 404 `playlists.challenge_not_found`. */
   async find(id: number): Promise<AdminPlaylistDetail> {
     const detail: AdminPlaylistDetailResponse = await firstValueFrom(this.client.getAdminPlaylist(id));
     return { playlist: toPlaylist(detail.playlist), tracks: detail.tracks.map(toTrack), pool: detail.pool.map(toPoolTrack),
-      silent: detail.silent ? detail.silent.map(t => ({ artist: t.artist, title: t.title })) : null, originUrl: detail.originUrl ?? null };
+      silent: detail.silent ? detail.silent.map(t => ({ artist: t.artist, title: t.title, reason: (t.reason ?? undefined) as 'not_found' | 'refused' | undefined })) : null, originUrl: detail.originUrl ?? null,
+      search: detail.search ? toSearch(detail.search) : null,
+      composition: detail.composition ? toComposition(detail.composition) : null };
   }
+}
+
+function toDeleted(p: AdminDeletedPlaylistResponse): AdminDeletedPlaylist {
+  return {
+    playlistId: p.playlistId, title: p.title ?? null, kind: p.kind === 'spotify' ? 'spotify' : 'deezer', deletedAt: iso(p.deletedAt), purgeAt: iso(p.purgeAt),
+    announced: p.announced ?? null, playable: p.playable ?? null, silent: p.silent ?? null,
+  };
 }
 
 function iso(value: Date | string): string {
@@ -70,8 +93,17 @@ function toPlaylist(p: AdminPlaylistResponse): AdminPlaylist {
     nextCheckAt: p.nextCheckAt ? iso(p.nextCheckAt) : null,
     gone: p.gone,
     stale: p.stale,
+    searching: p.searching,
     problem: p.problem,
   };
+}
+
+function toComposition(c: PlaylistComposition): AdminPlaylistComposition {
+  return { replaced: c.replaced, duplicates: c.duplicates, missing: c.missing, overLimit: c.overLimit };
+}
+
+function toSearch(s: AdminSilentSearchResponse): AdminSilentSearch {
+  return { replaced: s.replaced, withoutVersion: s.withoutVersion, left: s.left, state: s.state as AdminSearchState, since: s.since ? iso(s.since) : null };
 }
 
 function toTrack(t: AdminChallengeTrackResponse): AdminChallengeTrack {

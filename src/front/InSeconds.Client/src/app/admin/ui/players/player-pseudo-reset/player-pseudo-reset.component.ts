@@ -14,7 +14,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   host: { class: 'flex flex-wrap items-center gap-2', 'data-testid': 'pseudo-reset' },
   template: `
     @if (confirming()) {
-      <span class="text-sm" style="color:var(--text-muted)">{{ 'admin.players.resetPseudoConfirm' | translate }}</span>
+      <span class="text-sm text-(--text-muted)">{{ 'admin.players.resetPseudoConfirm' | translate }}</span>
       <button type="button" appButton variant="neutral" size="sm" data-testid="confirm-pseudo-reset" [disabled]="pending()" (click)="confirmed.emit()">{{ 'admin.players.resetPseudoYes' | translate }}</button>
       <button type="button" appButton variant="ghost" size="sm" (click)="confirming.set(false)" [disabled]="pending()">
         {{ 'admin.players.resetPseudoCancel' | translate }}
@@ -23,7 +23,7 @@ import { TranslatePipe } from '@ngx-translate/core';
       <button type="button" appButton variant="neutral" size="sm" data-testid="pseudo-reset-open" (click)="confirming.set(true)">{{ 'admin.players.resetPseudo' | translate }}</button>
     }
     @if (errorKey(); as key) {
-      <p class="basis-full text-sm" role="alert" data-testid="pseudo-reset-error" style="color:var(--text-error)">{{ key | translate }}</p>
+      <p class="basis-full text-sm text-(--text-error)" role="alert" data-testid="pseudo-reset-error">{{ key | translate }}</p>
     }
   `,
 })

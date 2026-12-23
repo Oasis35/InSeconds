@@ -1,5 +1,5 @@
 {
-  "openapi": "3.1.1",
+  "openapi": "3.2.0",
   "info": {
     "title": "InSeconds · Admin",
     "version": "v2"
@@ -446,13 +446,13 @@
       "name": "GetHotSettingsEndpoint"
     },
     {
-      "name": "UpdateHotSettingEndpoint"
+      "name": "GetJobLastRunsEndpoint"
     },
     {
       "name": "GetSystemInfoEndpoint"
     },
     {
-      "name": "GetJobLastRunsEndpoint"
+      "name": "UpdateHotSettingEndpoint"
     }
   ]
 }

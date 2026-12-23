@@ -1,5 +1,5 @@
 {
-  "openapi": "3.1.1",
+  "openapi": "3.2.0",
   "info": {
     "title": "InSeconds · Social",
     "version": "v2"
@@ -1214,8 +1214,7 @@
           "name",
           "memberCount",
           "ownerId",
-          "ownerPseudo",
-          "createdAt"
+          "ownerPseudo"
         ],
         "type": "object",
         "properties": {
@@ -1239,10 +1238,6 @@
               "null",
               "string"
             ]
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
           }
         }
       },
@@ -1713,43 +1708,22 @@
   },
   "tags": [
     {
-      "name": "ListAdminGroupsEndpoint"
-    },
-    {
-      "name": "ListAdminGroupMembersEndpoint"
-    },
-    {
-      "name": "TransferAdminGroupOwnerEndpoint"
-    },
-    {
-      "name": "RemoveAdminGroupMemberEndpoint"
-    },
-    {
-      "name": "RenameAdminGroupEndpoint"
-    },
-    {
-      "name": "ResetAdminGroupNameEndpoint"
+      "name": "CreateGroupEndpoint"
     },
     {
       "name": "DeleteAdminGroupEndpoint"
     },
     {
-      "name": "ListMyGroupsEndpoint"
+      "name": "DeleteGroupEndpoint"
     },
     {
-      "name": "CreateGroupEndpoint"
+      "name": "GetGroupDayScoresEndpoint"
     },
     {
       "name": "GetGroupEndpoint"
     },
     {
-      "name": "DeleteGroupEndpoint"
-    },
-    {
       "name": "GetGroupScoresEndpoint"
-    },
-    {
-      "name": "GetGroupDayScoresEndpoint"
     },
     {
       "name": "GetInvitationEndpoint"
@@ -1761,13 +1735,34 @@
       "name": "LeaveGroupEndpoint"
     },
     {
+      "name": "ListAdminGroupMembersEndpoint"
+    },
+    {
+      "name": "ListAdminGroupsEndpoint"
+    },
+    {
+      "name": "ListMyGroupsEndpoint"
+    },
+    {
+      "name": "RemoveAdminGroupMemberEndpoint"
+    },
+    {
+      "name": "RenameAdminGroupEndpoint"
+    },
+    {
       "name": "RenameGroupEndpoint"
     },
     {
-      "name": "TransferGroupOwnerEndpoint"
+      "name": "ResetAdminGroupNameEndpoint"
     },
     {
       "name": "RotateInviteCodeEndpoint"
+    },
+    {
+      "name": "TransferAdminGroupOwnerEndpoint"
+    },
+    {
+      "name": "TransferGroupOwnerEndpoint"
     }
   ]
 }

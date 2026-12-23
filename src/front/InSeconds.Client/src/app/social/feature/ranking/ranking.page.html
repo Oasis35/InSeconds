@@ -1,4 +1,4 @@
-<div class="da-bg min-h-app flex flex-col relative" style="color:var(--text-body)">
+<div class="da-bg min-h-app flex flex-col relative text-(--text-body)">
   <app-decor-background />
 
   <main class="relative flex-1 flex flex-col gap-5 px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip">
@@ -17,9 +17,9 @@
       <section class="p-5 flex flex-col gap-3" data-testid="ranking-guest"
                style="background:var(--bg-surface);border:1px solid var(--border-medium);border-radius:var(--radius-card)">
         <h2 class="text-lg font-bold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'social.empty.title' | translate }}</h2>
-        <p class="text-sm leading-relaxed" style="color:var(--text-light)">{{ 'social.empty.guestBody' | translate }}</p>
+        <p class="text-sm leading-relaxed text-(--text-light)">{{ 'social.empty.guestBody' | translate }}</p>
         <a appButton variant="primary" routerLink="/account/login" [block]="true" data-testid="ranking-login">{{ 'social.empty.createAccount' | translate }}</a>
-        <a routerLink="/account/login" class="self-center min-h-11 flex items-center text-[13px] underline underline-offset-2" style="color:var(--text-light)"
+        <a routerLink="/account/login" class="self-center min-h-11 flex items-center text-[13px] underline underline-offset-2 text-(--text-light)"
           data-testid="ranking-have-account">{{ 'account.guestTile.haveAccount' | translate }}</a>
       </section>
     } @else {
@@ -33,9 +33,9 @@
       @switch (store.status()) {
         @case ('error') {
           <div class="flex flex-col items-center gap-3 py-6 text-center" data-testid="ranking-error">
-            <p class="text-sm" style="color:var(--text-muted)">{{ 'social.ranking.error' | translate }}</p>
+            <p class="text-sm text-(--text-muted)">{{ 'social.ranking.error' | translate }}</p>
             @if (errorReporting.lastErrorCode(); as code) {
-              <p class="text-xs" style="color:var(--text-faint)">{{ 'errors.code' | translate }} <span class="select-all font-mono">{{ code }}</span></p>
+              <p class="text-xs text-(--text-faint)">{{ 'errors.code' | translate }} <span class="select-all font-mono">{{ code }}</span></p>
             }
             <button appButton type="button" variant="secondary" (click)="retry()">{{ 'common.retry' | translate }}</button>
           </div>
@@ -57,13 +57,13 @@
               <section class="p-5 flex flex-col gap-3" data-testid="ranking-alone"
                        style="background:var(--bg-surface);border:1px solid var(--border-medium);border-radius:var(--radius-card)">
                 <h2 class="text-lg font-bold break-words" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'social.alone.title' | translate: { name: group.name } }}</h2>
-                <p class="text-sm leading-relaxed" style="color:var(--text-light)">{{ 'social.alone.body' | translate }}</p>
+                <p class="text-sm leading-relaxed text-(--text-light)">{{ 'social.alone.body' | translate }}</p>
                 <button appButton type="button" [block]="true" (click)="share.invite(group)" data-testid="ranking-invite">
                   @if (share.copied()) { {{ 'social.invite.copied' | translate }} }
                   @else if (share.failed()) { {{ 'social.invite.failed' | translate }} }
                   @else { {{ 'social.alone.invite' | translate }} }
                 </button>
-                <p class="text-xs text-center" style="color:var(--text-muted)">{{ 'social.ranking.privacy' | translate }}</p>
+                <p class="text-xs text-center text-(--text-muted)">{{ 'social.ranking.privacy' | translate }}</p>
               </section>
             } @else {
               <nav class="flex gap-1 p-1" style="background:var(--bg-surface);border:1px solid var(--border-neutral);border-radius:var(--radius-button)" [attr.aria-label]="'social.scores.periodLabel' | translate">
@@ -80,19 +80,19 @@
 
               @if (store.scoresStatus() === 'error') {
                 <div class="flex flex-col items-center gap-3 py-6 text-center" data-testid="ranking-error">
-                  <p class="text-sm" style="color:var(--text-muted)">{{ 'social.ranking.error' | translate }}</p>
+                  <p class="text-sm text-(--text-muted)">{{ 'social.ranking.error' | translate }}</p>
                   <button appButton type="button" variant="secondary" (click)="retryGroup()">{{ 'common.retry' | translate }}</button>
                 </div>
               } @else if (modes(); as modeList) {
                 <!-- Une rangée par mode servi ; le nom du mode n'apparaît que s'il y en a plusieurs (aujourd'hui, le Défi du jour seul). -->
                 @for (scores of modeList; track scores.mode) {
                   @if (modeList.length > 1) {
-                    <h3 class="text-sm font-semibold pt-1" style="color:var(--text-light)" [attr.data-testid]="'ranking-mode-' + scores.mode">{{ 'social.modes.' + scores.mode | translate }}</h3>
+                    <h3 class="text-sm font-semibold pt-1 text-(--text-light)" [attr.data-testid]="'ranking-mode-' + scores.mode">{{ 'social.modes.' + scores.mode | translate }}</h3>
                   }
                   @if (view() === 'week') {
                     <div class="flex flex-col gap-2">
                       <app-score-list [rows]="weekRows(scores)" [lang]="language.current()" unplayedKey="social.scores.notYet" />
-                      <p class="text-xs text-center" style="color:var(--text-muted)">{{ 'social.scores.weekHint' | translate: { days: scores.weekDays } }}</p>
+                      <p class="text-xs text-center text-(--text-muted)">{{ 'social.scores.weekHint' | translate: { days: scores.weekDays } }}</p>
                     </div>
                   } @else if (scores.todayRevealed) {
                     <app-score-list [rows]="todayRows(scores)" [lang]="language.current()" unplayedKey="social.scores.notYet" />
@@ -106,7 +106,7 @@
                 }
               } @else {
                 <!-- Les scores du groupe se lisent : une hauteur réservée, pour que l'invitation ne saute pas. -->
-                <p class="text-sm text-center animate-pulse py-6 min-h-40" style="color:var(--text-faint)" data-testid="ranking-loading">{{ 'social.ranking.loading' | translate }}</p>
+                <p class="text-sm text-center animate-pulse py-6 min-h-40 text-(--text-faint)" data-testid="ranking-loading">{{ 'social.ranking.loading' | translate }}</p>
               }
 
               <div class="flex flex-col gap-2">
@@ -115,7 +115,7 @@
                   @else if (share.failed()) { {{ 'social.invite.failed' | translate }} }
                   @else { {{ 'social.invite.button' | translate: { name: group.name } }} }
                 </button>
-                <p class="text-xs text-center" style="color:var(--text-muted)">{{ 'social.ranking.privacy' | translate }}</p>
+                <p class="text-xs text-center text-(--text-muted)">{{ 'social.ranking.privacy' | translate }}</p>
               </div>
             }
             @if (store.canCreate()) {
@@ -124,33 +124,33 @@
             }
             @if (store.selected()?.isOwner) {
               <!-- Ce que seul le créateur peut faire (renommer, changer de créateur) : un seul lien, une feuille. -->
-              <button type="button" class="self-center text-xs underline cursor-pointer min-h-11 px-3" style="color:var(--text-muted)" (click)="manage()" data-testid="ranking-manage">
+              <button type="button" class="self-center text-xs underline cursor-pointer min-h-11 px-3 text-(--text-muted)" (click)="manage()" data-testid="ranking-manage">
                 {{ 'social.manage.link' | translate }}
               </button>
               @if (renameFailed()) {
-                <p class="text-xs text-center" role="alert" style="color:var(--text-error)">{{ 'social.rename.failed' | translate }}</p>
+                <p class="text-xs text-center text-(--text-error)" role="alert">{{ 'social.rename.failed' | translate }}</p>
               }
               @if (transferFailed()) {
-                <p class="text-xs text-center" role="alert" style="color:var(--text-error)">{{ 'social.transfer.failed' | translate }}</p>
+                <p class="text-xs text-center text-(--text-error)" role="alert">{{ 'social.transfer.failed' | translate }}</p>
               }
             }
-            <button type="button" class="self-center text-xs underline cursor-pointer min-h-11 px-3" style="color:var(--text-muted)" (click)="leave()" data-testid="ranking-leave">
+            <button type="button" class="self-center text-xs underline cursor-pointer min-h-11 px-3 text-(--text-muted)" (click)="leave()" data-testid="ranking-leave">
               {{ 'social.leave.link' | translate }}
             </button>
             @if (leaveFailed()) {
-              <p class="text-xs text-center" role="alert" style="color:var(--text-error)">{{ 'social.leave.failed' | translate }}</p>
+              <p class="text-xs text-center text-(--text-error)" role="alert">{{ 'social.leave.failed' | translate }}</p>
             }
           } @else {
             <section class="p-5 flex flex-col gap-3" data-testid="ranking-empty"
                      style="background:var(--bg-surface);border:1px solid var(--border-medium);border-radius:var(--radius-card)">
               <h2 class="text-lg font-bold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'social.empty.title' | translate }}</h2>
-              <p class="text-sm leading-relaxed" style="color:var(--text-light)">{{ 'social.empty.body' | translate }}</p>
+              <p class="text-sm leading-relaxed text-(--text-light)">{{ 'social.empty.body' | translate }}</p>
               <a appButton routerLink="/ranking/new" [block]="true" data-testid="ranking-create">{{ 'social.empty.create' | translate }}</a>
             </section>
           }
         }
         @default {
-          <p class="text-sm text-center animate-pulse" style="color:var(--text-faint)">{{ 'social.ranking.loading' | translate }}</p>
+          <p class="text-sm text-center animate-pulse text-(--text-faint)">{{ 'social.ranking.loading' | translate }}</p>
         }
       }
     }

@@ -22,16 +22,16 @@ import { PlayerPseudoResetComponent } from '../player-pseudo-reset/player-pseudo
   host: { class: 'flex flex-col gap-4', 'data-testid': 'player-detail' },
   template: `
     @if (player().isAdmin) {
-      <p class="text-xs" data-testid="player-admin-note" style="color:var(--text-muted)">
+      <p class="text-xs text-(--text-muted)" data-testid="player-admin-note">
         {{ 'admin.players.adminNote' | translate }}
       </p>
     }
 
     <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm" data-testid="player-facts">
       <dt style="color:var(--text-muted)">{{ 'admin.players.createdLabel' | translate }}</dt>
-      <dd class="text-right tabular-nums" style="color:var(--text-hi)">{{ player().createdAt | date:'dd/MM/yyyy' }}</dd>
+      <dd class="text-right tabular-nums text-(--text-hi)">{{ player().createdAt | date:'dd/MM/yyyy' }}</dd>
       <dt style="color:var(--text-muted)">{{ 'admin.players.colLastSeen' | translate }}</dt>
-      <dd class="text-right tabular-nums" style="color:var(--text-hi)">
+      <dd class="text-right tabular-nums text-(--text-hi)">
         @if (player().lastSeenAt; as lastSeenAt) {
           {{ 'admin.players.lastSeenAt' | translate: { date: (lastSeenAt | date:'dd/MM/yy'), time: (lastSeenAt | date:'HH:mm') } }}
         } @else {
@@ -39,7 +39,7 @@ import { PlayerPseudoResetComponent } from '../player-pseudo-reset/player-pseudo
         }
       </dd>
       <dt style="color:var(--text-muted)">{{ 'admin.players.colGames' | translate }}</dt>
-      <dd class="text-right tabular-nums" style="color:var(--text-hi)">{{ player().gamesPlayed }}</dd>
+      <dd class="text-right tabular-nums text-(--text-hi)">{{ player().gamesPlayed }}</dd>
       <dt style="color:var(--text-muted)">{{ 'admin.players.colStreak' | translate }}</dt>
       <dd class="text-right tabular-nums inline-flex items-center justify-end gap-1" [title]="player().streakProtected ? ('admin.players.streakProtected' | translate) : ''"
         [style.color]="player().streakProtected ? 'var(--color-accent-2)' : (player().currentStreak > 0 ? 'var(--color-accent-3)' : 'var(--text-faint)')">

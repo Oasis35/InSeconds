@@ -61,7 +61,7 @@ public static partial class VideoMatcher
 
         var names = new Names(artistKey, TrackNameKey.Words(target.Artist ?? ""), TrackNameKey.Words(TrackNameKey.SongPart(target.Title ?? "")), (target.Title ?? "").ToLowerInvariant());
         var tooShort = artistKey.Length < MinNameLength || songKey.Length < MinNameLength;
-        var seen = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> seen = [with(StringComparer.Ordinal)];
         var plausible = new List<(VideoDetails Video, Scored Scored, int Index)>();
 
         for (var i = 0; i < results.Count; i++)

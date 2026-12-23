@@ -382,9 +382,9 @@ input::placeholder,
   }
 }
 
-/* Un seul anneau de focus au clavier : ambre (le joueur), pour tout ce qui se touche et n'a pas le sien (le champ `.app-input` a son filet, `appButton` son anneau).
+/* Un seul anneau de focus au clavier : ambre (le joueur), pour tout ce qui se touche et n'a pas le sien (le champ `.app-input` a son filet, `appButton` son anneau ; les champs de l'admin sans `.app-input` prennent l'anneau ici).
    Sans lui, ↺, ▶, les pastilles et les réponses à choix gardaient l'anneau par défaut du navigateur. `:where` : aucune spécificité, un composant garde la main. */
-:where(button, a[href], [role='button'], summary, select):focus-visible {
+:where(button, a[href], [role='button'], summary, select, textarea, input:not([type='checkbox'], [type='radio'], [type='range'])):focus-visible {
   outline: 2px solid var(--color-accent-3);
   outline-offset: 2px;
 }

@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace InSeconds.IntegrationTests.Playlists;
 
-/// <summary>Le premier dépôt d'une playlist : <c>POST /api/playlists/prepare</c> cherche tout de suite, par lots, la version jouable de ses titres muets.</summary>
+/// <summary>Une playlist qui n'a pas assez de titres jouables : <c>POST /api/playlists/prepare</c> cherche tout de suite, par lots, la version jouable de ses titres muets.</summary>
 public class PreparePlaylistTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

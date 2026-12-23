@@ -2,7 +2,6 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, input, output, signal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
-import { CompactPipe } from '../../../../ui/format/compact.pipe';
 import { Candidate, hasIndicatorDetail, isAddable, isVotable, togglesFromTitle } from '../../../domain/candidates';
 import { VideoDetail, VideoFlow } from '../../../domain/videos';
 import { CandidateIndicatorsComponent } from '../candidate-indicators/candidate-indicators.component';
@@ -21,7 +20,7 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
  */
 @Component({
   selector: 'app-candidate-list',
-  imports: [NgTemplateOutlet, TranslatePipe, ButtonComponent, CandidateIndicatorsComponent, CandidateRowMenuComponent, CompactPipe],
+  imports: [NgTemplateOutlet, TranslatePipe, ButtonComponent, CandidateIndicatorsComponent, CandidateRowMenuComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul class="flex flex-col" data-testid="candidates-list">
@@ -97,11 +96,11 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
     </ul>
     <ng-template #titleBlock let-c="c">
             @if (c.status === 'ready') {
-              <span class="text-sm line-clamp-2 lg:line-clamp-1" style="color:var(--text-hi)">{{ c.title }}</span>
-              <span class="truncate text-xs" style="color:var(--text-muted)">{{ c.artist }}@if (c.releaseYear !== null) { · <span data-testid="candidate-year-line">{{ c.releaseYear }}</span>} · <span data-testid="candidate-source">{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span>@if (c.priority) { <span class="xl:hidden"> · {{ c.priority }}</span> }</span>
+              <span class="text-sm line-clamp-2 lg:line-clamp-1 text-(--text-hi)">{{ c.title }}</span>
+              <span class="truncate text-xs text-(--text-muted)">{{ c.artist }}@if (c.releaseYear !== null) { · <span data-testid="candidate-year-line">{{ c.releaseYear }}</span>} · <span data-testid="candidate-source">{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span>@if (c.priority) { <span class="xl:hidden"> · {{ c.priority }}</span> }</span>
             } @else {
-              <span class="truncate text-sm" style="color:var(--text-muted)">{{ c.deezerTrackId }}</span>
-              <span class="truncate text-xs" style="color:var(--text-muted)" data-testid="candidate-source">{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span>
+              <span class="truncate text-sm text-(--text-muted)">{{ c.deezerTrackId }}</span>
+              <span class="truncate text-xs text-(--text-muted)" data-testid="candidate-source">{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span>
             }
             @if (note(c); as key) {
               <span class="text-xs" [style.color]="warning(c) ? 'var(--text-error)' : 'var(--text-muted)'" data-testid="candidate-note">{{ key | translate }}</span>

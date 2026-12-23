@@ -48,7 +48,7 @@ import { ButtonComponent } from '../../../ui/button/button.component';
         } @else {
           <!-- La pastille de la DA : un appButton, avec la forme ronde et le texte courant (pas les capitales espacées du bouton plein). -->
           <button appButton variant="secondary" size="sm" type="button"
-            class="!min-h-9 !px-3.5 !gap-2 !rounded-full !text-[15px] !font-normal !normal-case !tracking-normal min-w-0 !justify-start"
+            class="!min-h-11 lg:!min-h-9 !px-3.5 !gap-2 !rounded-full !text-[15px] !font-normal !normal-case !tracking-normal min-w-0 !justify-start"
             style="font-family:var(--font-body)" data-testid="hint-button" [disabled]="loading()" [attr.aria-busy]="loading()"
             [attr.aria-label]="'gameplay.hint.take' | translate: { level: ('gameplay.hint.level.' + levelOffered() | translate) }" (click)="take.emit()">
             <ng-container *ngTemplateOutlet="bulb" />
@@ -63,7 +63,7 @@ import { ButtonComponent } from '../../../ui/button/button.component';
       </div>
 
       @if (error(); as failure) {
-        <p role="alert" class="text-sm" style="color:var(--text-error)" data-testid="hint-error" [attr.data-error]="failure">
+        <p role="alert" class="text-sm text-(--text-error)" data-testid="hint-error" [attr.data-error]="failure">
           {{ (failure === 'locked' ? 'errors.daily.hint_locked' : 'errors.common.unexpected') | translate }}
         </p>
       }

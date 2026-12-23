@@ -432,20 +432,63 @@ public class SpotifyPlaylistTests
             TimeProvider.System, new ConvertedPlaylistCache(new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions()), store), substitutions);
     }
 
-    private sealed class OneSubstitution(long original, long replacement) : ITrackSubstitutions
+    /// <param name="peekOnly">Refuser la lecture qui touche la date des remplacements (<see cref="ITrackSubstitutions.ApplyAsync"/>).</param>
+    private sealed class OneSubstitution(long original, long replacement, bool peekOnly = false) : ITrackSubstitutions
     {
         public Task<IReadOnlyDictionary<long, SubstitutionInfo>> ApplyAsync(IReadOnlyCollection<long> ids, CancellationToken ct) =>
+            peekOnly ? throw new InvalidOperationException("Regarder n'écrit rien.") : PeekAsync(ids, ct);
+
+        public Task<IReadOnlyDictionary<long, SubstitutionInfo>> PeekAsync(IReadOnlyCollection<long> ids, CancellationToken ct) =>
             Task.FromResult<IReadOnlyDictionary<long, SubstitutionInfo>>(ids.Contains(original)
                 ? new Dictionary<long, SubstitutionInfo> { [original] = new(original, replacement, InSeconds.Api.Modules.Catalogue.Contracts.SubstitutionKind.CloseVersion, "Artiste", "Version jouable", 7, 200) }
                 : new Dictionary<long, SubstitutionInfo>());
 
-        public Task<IReadOnlyDictionary<long, SubstitutionInfo>> PeekAsync(IReadOnlyCollection<long> ids, CancellationToken ct) => ApplyAsync(ids, ct);
+        public Task<IReadOnlyList<RejectedSubstitution>> PeekRejectedAsync(IReadOnlyCollection<long> ids, CancellationToken ct) => Task.FromResult<IReadOnlyList<RejectedSubstitution>>([]);
 
-        public Task QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct) => Task.CompletedTask;
+        public Task<IReadOnlyList<SubstitutionRequest>> QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct, long? deezerPlaylistId = null) =>
+            Task.FromResult<IReadOnlyList<SubstitutionRequest>>([.. requests]);
+
+        public Task<SubstitutionSearch> PeekSearchAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct) => throw new NotSupportedException();
+
+        public SubstitutionsInProgress InProgress() => SubstitutionsInProgress.None;
+
+        public void ForgetFailures(IEnumerable<long> originalDeezerTrackIds) => throw new NotSupportedException();
+
+        public IReadOnlyDictionary<long, bool> PeekFailures(IEnumerable<long> originalDeezerTrackIds) => throw new NotSupportedException();
 
         public Task<SubstitutionProgress> ResolveNowAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct) => Task.FromResult(new SubstitutionProgress(0, false));
 
         public Task<bool> RejectAsync(long originalDeezerTrackId, CancellationToken ct) => Task.FromResult(false);
+    }
+
+    [Fact]
+    public async Task Peek_SansConversionGardee_RendNull_SansLireLaPageNiChercherChezDeezer()
+    {
+        var search = new FakeSearch(AnswerAll);
+        var source = CachedSource(Playlist(4), search, new MemoryCacheStore(), out var spotify);
+
+        Assert.Null(await source.PeekAsync(-1, "https://open.spotify.com/playlist/" + Id, 100, CancellationToken.None));
+        Assert.Null(await source.PeekAsync(-1, null, 100, CancellationToken.None));
+        Assert.Null(spotify.AskedId);
+        Assert.Equal(0, search.Calls);
+    }
+
+    [Fact]
+    public async Task Peek_RendLaDerniereConversionMemePerimee_AvecSesRemplacements_SansRienAppeler()
+    {
+        var store = new MemoryCacheStore();
+        var search = new FakeSearch(AnswerAll);
+        var raw = Assert.IsType<PlaylistReading.Found>(await CachedSource(Playlist(4), search, store, out _).ReadAsync(Id, 100, CancellationToken.None)).Playlist;
+        var calls = search.Calls;
+        store.Expired = true;
+        var source = CachedSource(new SpotifyLookup.Unavailable(), search, store, out var spotify, new OneSubstitution(raw.Tracks[1].DeezerTrackId, 987654, peekOnly: true));
+
+        var peeked = await source.PeekAsync(raw.PlaylistId, "https://open.spotify.com/playlist/" + Id, 1200, CancellationToken.None);
+
+        Assert.Equal(raw.Tracks.Count, peeked!.Tracks.Count);
+        Assert.Equal(987654, peeked.Tracks[1].DeezerTrackId);
+        Assert.Null(spotify.AskedId);
+        Assert.Equal(calls, search.Calls);
     }
 
     [Fact]
@@ -569,7 +612,7 @@ public class SpotifyPlaylistTests
         // Une recherche sur dix ne répond pas (sous les 20 % : la lecture est rendue, mais incomplète).
         var search = new FakeSearch(q => q.EndsWith("Titre 3", StringComparison.Ordinal) ? new SearchLookup.Unavailable() : AnswerAll(q));
         var first = await CachedSource(Playlist(10), search, store, out _).ReadAsync(Id, 100, CancellationToken.None);
-        Assert.IsType<PlaylistReading.Found>(first);
+        Assert.True(Assert.IsType<PlaylistReading.Found>(first).Playlist.Partial);
         Assert.Empty(store.Rows);
 
         // La lecture suivante refait les recherches, au lieu de garder pour longtemps une liste amputée.

@@ -22,6 +22,8 @@ public static class PurgeUnplayedChallengesHandler
         await additions.DeleteOrphansAsync(ct);
         // Et la taille connue d'une playlist Deezer dont plus aucun défi ne se sert.
         await sources.DeleteOrphansAsync(ct);
+        // Les playlists supprimées par leur dernier créateur, que l'admin n'a pas effacées avant : ligne et journal partent au bout de la durée de conservation.
+        await sources.PurgeDeletedBeforeAsync(time.GetUtcNow().AddDays(-PlaylistsRules.DeletedRetentionDays), ct);
         // Le journal des vérifications : au-delà de la durée de conservation, ou d'une playlist dont plus aucun défi ne se sert.
         await journal.PurgeAsync(time.GetUtcNow().AddDays(-PlaylistsRules.JournalRetentionDays), ct);
         PlaylistsLog.ChallengesPurged(logger, count, rules.PurgeAfterDays);

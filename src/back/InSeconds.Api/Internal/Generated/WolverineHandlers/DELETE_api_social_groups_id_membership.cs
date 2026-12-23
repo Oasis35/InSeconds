@@ -72,13 +72,13 @@ namespace Internal.Generated.WolverineHandlers
                     return;
                 }
 
-                var successor = httpContext.Request.Query["successor"];
+                string? successor = httpContext.Request.Query["successor"];
                 var groupLeave = await InSeconds.Api.Modules.Social.Application.LeaveGroupEndpoint.LoadAsync(id, successor, claimsCurrentPlayer, efGroupStore, efPlayerDirectory, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails1 = InSeconds.Api.Modules.Social.Application.LeaveGroupEndpoint.Validate(groupLeave, successor);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
                 {
-                    await WriteProblems(problemDetails1, httpContext).ConfigureAwait(false);
+                    await WriteProblems(problemDetails1, httpContext, 400).ConfigureAwait(false);
                     return;
                 }
 

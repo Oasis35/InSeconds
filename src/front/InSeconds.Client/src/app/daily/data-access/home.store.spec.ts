@@ -129,6 +129,21 @@ describe('HomeStore', () => {
       expect(store.screen()).toBe('resume_prompt');
     });
 
+    it("« pas de défi » se relit : le défi prêt ouvre l'accueil, une coupure garde l'écran d'attente", async () => {
+      api.today = TODAY({ state: 'no_challenge', tracksCount: 0 });
+      await store.init();
+
+      api.today = new Error('réseau');
+      store.refresh();
+      await flush();
+      expect(store.screen()).toBe('no_challenge');
+
+      api.today = TODAY({ state: 'can_start' });
+      store.refresh();
+      await flush();
+      expect(store.screen()).toBe('welcome');
+    });
+
     it('sans effet sur un écran de fin (le récap ne change pas)', async () => {
       api.today = TODAY({ state: 'already_played' });
       await store.init();

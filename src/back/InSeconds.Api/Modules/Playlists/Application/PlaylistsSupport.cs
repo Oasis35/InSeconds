@@ -1,3 +1,4 @@
+using System.Net.Mail;
 using InSeconds.Api.Infrastructure.Errors;
 using InSeconds.Api.Modules.Gameplay.Contracts;
 using InSeconds.Api.Modules.Playlists.Domain;
@@ -28,6 +29,7 @@ public sealed class PlaylistsOptions
     public const int DefaultGroupChallengeDays = 2;
     public const int DefaultRefreshMaxIntervalSeconds = 3600;
     public const int DefaultSpotifyRefreshMinIntervalSeconds = 900;
+    public const string DefaultReportEmail = "contact@inseconds.cc";
 
     /// <summary>Morceaux tirés par défi (de 1 à 10) ; une playlist doit en offrir au moins autant de jouables.</summary>
     [HotSetting(Group = "playlists", Min = 1, Max = 10, Effective = nameof(EffectiveTracksPerChallenge))]
@@ -93,6 +95,13 @@ public sealed class PlaylistsOptions
     [NotHotSetting("budget des lectures de page chez Spotify, réglé en SQL")]
     public int SpotifyRefreshMinIntervalSeconds { get; set; } = DefaultSpotifyRefreshMinIntervalSeconds;
 
+    /// <summary>
+    /// L'adresse qui reçoit les signalements de problème des créateurs (« Signaler un problème ») : l'adresse et le message du joueur y partent. Une valeur qui n'est pas une
+    /// adresse retombe sur le défaut.
+    /// </summary>
+    [NotHotSetting("adresse qui reçoit l'e-mail et le message d'un joueur, réglée en SQL")]
+    public string ReportEmail { get; set; } = DefaultReportEmail;
+
     // Ce qui s'applique : une valeur hors bornes (écrite à la main en base) retombe sur le défaut, sans empêcher le jeu.
     public int EffectiveTracksPerChallenge => InRange(TracksPerChallenge, 1, 10, DefaultTracksPerChallenge);
     public int EffectiveMaxChallengesPerPlayer => InRange(MaxChallengesPerPlayer, 1, 500, DefaultMaxChallengesPerPlayer);
@@ -107,6 +116,8 @@ public sealed class PlaylistsOptions
     public int EffectiveGroupChallengeDays => InRange(GroupChallengeDays, 1, 14, DefaultGroupChallengeDays);
     public int EffectiveRefreshMaxIntervalSeconds => InRange(RefreshMaxIntervalSeconds, 60, 86400, DefaultRefreshMaxIntervalSeconds);
     public int EffectiveSpotifyRefreshMinIntervalSeconds => InRange(SpotifyRefreshMinIntervalSeconds, 60, 86400, DefaultSpotifyRefreshMinIntervalSeconds);
+
+    public string EffectiveReportEmail => MailAddress.TryCreate(ReportEmail, out var address) && address.Address == ReportEmail ? ReportEmail : DefaultReportEmail;
 
     private static int InRange(int value, int min, int max, int fallback) => value >= min && value <= max ? value : fallback;
 }
@@ -130,6 +141,9 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IR
     /// <summary>Combien de jours le journal des vérifications d'une playlist est gardé (valeur fixe : un journal d'audit, pas un réglage du jeu).</summary>
     public const int JournalRetentionDays = 180;
 
+    /// <summary>Combien de jours une playlist supprimée par son dernier créateur reste visible de l'admin (ligne et journal), puis part avec la purge de nuit (valeur fixe, comme le journal).</summary>
+    public const int DeletedRetentionDays = 180;
+
     public int MaxPlaylistTracksRead => options.CurrentValue.EffectiveMaxPlaylistTracksRead;
 
     /// <summary>Le délai après lequel une playlist est « à revérifier ».</summary>
@@ -140,6 +154,9 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IR
     public int WarmOnOpenMax => options.CurrentValue.EffectiveWarmOnOpenMax;
 
     public int RefreshQueueMax => options.CurrentValue.EffectiveRefreshQueueMax;
+
+    /// <summary>Où partent les signalements de problème.</summary>
+    public string ReportEmail => options.CurrentValue.EffectiveReportEmail;
 
     public int GroupChallengeDays => options.CurrentValue.EffectiveGroupChallengeDays;
 
@@ -277,6 +294,12 @@ public static class PlaylistsErrorCodes
 
     /// <summary>Le créateur a ajouté autant de morceaux que Spotify en rend au plus.</summary>
     public const string AdditionsLimitReached = "playlists.additions_limit_reached";
+
+    /// <summary>Le mail d'un signalement n'est pas parti (Brevo en panne ou trop lent) : rien n'est gardé, le joueur peut réessayer.</summary>
+    public const string ReportFailed = "playlists.report_failed";
+
+    /// <summary>L'admin veut effacer une playlist supprimée qui n'existe plus (déjà effacée) ou qui sert de nouveau à un défi.</summary>
+    public const string DeletedPlaylistNotFound = "playlists.deleted_playlist_not_found";
 }
 
 internal static class PlaylistsProblems
@@ -362,13 +385,19 @@ internal static class PlaylistsProblems
     public static ProblemDetails AdditionsLimitReached() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.AdditionsLimitReached, "Tu as déjà ajouté le maximum de morceaux à cette playlist.");
 
+    public static ProblemDetails DeletedPlaylistNotFound() =>
+        ApiProblem.Of(StatusCodes.Status404NotFound, PlaylistsErrorCodes.DeletedPlaylistNotFound, "Cette playlist supprimée n'existe plus ou sert de nouveau à un défi.");
+
+    public static ProblemDetails ReportFailed() =>
+        ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, PlaylistsErrorCodes.ReportFailed, "Ton message n'est pas parti. Réessaie dans un instant.");
+
     public static ProblemDetails SpotifyUnavailable() =>
         ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, PlaylistsErrorCodes.SpotifyUnavailable, "Spotify ne répond pas pour le moment. Réessaie dans un instant.");
 }
 
 /// <summary>
-/// Journaux du module : des identifiants seulement. Jamais le texte collé, le titre de la playlist ni le code du défi (c'est un secret qui donne l'accès,
-/// piège 36).
+/// Journaux du module : des identifiants seulement. Jamais le texte collé, le titre de la playlist, le message d'un signalement ni le code du défi (c'est un secret qui
+/// donne l'accès, piège 36).
 /// </summary>
 internal static partial class PlaylistsLog
 {
@@ -389,4 +418,10 @@ internal static partial class PlaylistsLog
 
     [LoggerMessage(EventId = 1905, Level = LogLevel.Information, Message = "{Count} défis de groupe marqués clos (date de fin passée)")]
     public static partial void GroupChallengesClosed(ILogger logger, int count);
+
+    [LoggerMessage(EventId = 1906, Level = LogLevel.Information, Message = "Signalement envoyé par mail pour le défi playlist {ChallengeId}")]
+    public static partial void ReportSent(ILogger logger, int challengeId);
+
+    [LoggerMessage(EventId = 1907, Level = LogLevel.Warning, Message = "Signalement non envoyé pour le défi playlist {ChallengeId} ({ErrorType})")]
+    public static partial void ReportFailed(ILogger logger, int challengeId, string errorType);
 }

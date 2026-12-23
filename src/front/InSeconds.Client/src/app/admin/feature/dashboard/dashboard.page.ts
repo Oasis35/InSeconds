@@ -38,7 +38,7 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
  * - Le détail du défi du jour : sur PC, une colonne à droite (la répartition des scores, les joueurs du jour, puis les morceaux du plus dur
  *   au plus facile) ; sur téléphone, dans la carte (les joueurs, puis les morceaux, repliés ; pas de répartition).
  * - L'activité des 30 derniers jours (graphique de `ui/charts` ; un clic sur une barre change de jour). « Demain » est dans le rail de Système.
- *   Les totaux des joueurs sont dans Audience, le tableau des défis du mois dans Jeu (un toucher sur une ligne y ouvre ce jour).
+ *   Les totaux des joueurs sont dans Audience, le tableau des défis du mois dans Historique (un toucher sur une ligne y ouvre ce jour).
  * Le jour affiché vit dans l'adresse (`?jour=2026-11-03`, absent pour aujourd'hui) : en changer empile l'adresse, Retour revient au jour d'avant.
  */
 @Component({
@@ -51,10 +51,11 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex w-full min-w-0 justify-center' },
   template: `
+    <h1 class="sr-only">{{ 'admin.nav.day' | translate }}</h1>
     <ng-template #tracks let-list>
       <!-- Le détail du défi : voir tracksOpen pour l'état d'office. -->
       <button type="button" (click)="tracksOpen.set(!tracksOpen())" [attr.aria-expanded]="tracksOpen()"
-        class="self-start py-2 -my-2 text-xs hover:text-(--text-hi)" style="color:var(--text-muted)" data-testid="day-tracks-toggle">
+        class="self-start py-2 -my-2 text-xs hover:text-(--text-hi) text-(--text-muted)" data-testid="day-tracks-toggle">
         {{ 'admin.dashboard.dayTracks' | translate }} <span aria-hidden="true">{{ tracksOpen() ? '▴' : '▾' }}</span>
       </button>
       @if (tracksOpen()) {
@@ -84,7 +85,7 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
       @if (store.dashboard(); as dashboard) {
         <div class="flex flex-col gap-4 min-w-0">
           <!-- relative z-10 : le menu « ⋯ » déborde de la carte quand elle est courte (jour sans défi) ; la carte d'activité, dessous, ne doit pas le recouvrir. -->
-          <div class="relative z-10 rounded-xl p-4 flex flex-col gap-3" style="background:var(--bg-surface)" data-testid="day-card">
+          <div class="relative z-10 rounded-xl p-4 flex flex-col gap-3 bg-(--bg-surface)" data-testid="day-card">
             <div class="flex items-start gap-2">
               <app-dashboard-day-nav class="flex-1 min-w-0"
                 [day]="store.selectedDay()" [locale]="locale()" [isToday]="store.isSelectedDayToday()"
@@ -97,13 +98,13 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
                 (repairRequested)="requestRepair($event)" (replaceRequested)="requestReplace($event)" />
             </div>
             @if (recomputeErrorKey(); as key) {
-              <p role="alert" class="text-xs" style="color:var(--text-error)" data-testid="recompute-error">{{ key | translate }}</p>
+              <p role="alert" class="text-xs text-(--text-error)" data-testid="recompute-error">{{ key | translate }}</p>
             }
             @if (repairErrorKey(); as key) {
-              <p role="alert" class="text-xs" style="color:var(--text-error)" data-testid="repair-error">{{ key | translate }}</p>
+              <p role="alert" class="text-xs text-(--text-error)" data-testid="repair-error">{{ key | translate }}</p>
             }
             @if (recomputeAllErrorKey(); as key) {
-              <p role="alert" class="text-xs" style="color:var(--text-error)" data-testid="recompute-all-error">{{ key | translate }}</p>
+              <p role="alert" class="text-xs text-(--text-error)" data-testid="recompute-all-error">{{ key | translate }}</p>
             }
             @if (challenges.recomputeAllResult(); as result) {
               <p role="status" class="text-xs" data-testid="recompute-all-result" [style.color]="result.failed.length > 0 ? 'var(--text-error)' : 'var(--text-muted)'">
@@ -114,7 +115,7 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
               </p>
             }
             @if (photoPending()) {
-              <p class="text-sm text-center" style="color:var(--text-muted)" data-testid="day-photo-loading">{{ 'admin.dashboard.loading' | translate }}</p>
+              <p class="text-sm text-center text-(--text-muted)" data-testid="day-photo-loading">{{ 'admin.dashboard.loading' | translate }}</p>
             } @else {
               <app-dashboard-kpis class="flex flex-col gap-3" [kpis]="kpisView()" [openByDefault]="wide()"
                 [frozen]="dayChallenge()?.computedAt != null" [computedAt]="dayChallenge()?.computedAt ?? null" />
@@ -139,7 +140,7 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
         @if (wide()) {
           @if (dayChallenge(); as c) {
             <!-- PC : la répartition des scores, les joueurs, puis les morceaux. -->
-            <div class="rounded-xl p-4 flex flex-col gap-3 min-w-0" style="background:var(--bg-surface)" data-testid="day-detail">
+            <div class="rounded-xl p-4 flex flex-col gap-3 min-w-0 bg-(--bg-surface)" data-testid="day-detail">
               <app-challenge-score-chart [challenge]="c" [ruled]="false" />
               <ng-container *ngTemplateOutlet="players; context: { $implicit: c }" />
               <div class="pt-3 flex flex-col gap-3" style="border-top:1px solid var(--border-medium)">
@@ -149,8 +150,8 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
           }
         }
       } @else if (store.isPending()) {
-        <div class="rounded-xl p-5 flex items-center justify-center h-24" style="background:var(--bg-surface)">
-          <p class="text-sm" style="color:var(--text-muted)">{{ 'admin.dashboard.loading' | translate }}</p>
+        <div class="rounded-xl p-5 flex items-center justify-center h-24 bg-(--bg-surface)">
+          <p class="text-sm text-(--text-muted)">{{ 'admin.dashboard.loading' | translate }}</p>
         </div>
       }
     </section>

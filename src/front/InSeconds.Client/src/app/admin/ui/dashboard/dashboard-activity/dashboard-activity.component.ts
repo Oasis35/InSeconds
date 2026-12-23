@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BarChartComponent, BarChartSeries } from '../../../../ui/charts/bar-chart/bar-chart.component';
-import { DayActivity, fillActivity, todayUtc } from '../../../domain/dashboard';
-import { GAME_LAUNCH_DAY } from '../../../domain/stats';
+import { GAME_LAUNCH_DAY, DayActivity, fillActivity, todayUtc } from '../../../domain/dashboard';
 
 /** Les jours montrés : les 30 derniers. */
 const ACTIVITY_DAYS = 30;
@@ -17,16 +16,16 @@ const ACTIVITY_DAYS = 30;
   imports: [TranslatePipe, BarChartComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="rounded-(--radius-card) p-4 flex flex-col gap-3" style="background:var(--bg-surface)" data-testid="dashboard-activity">
+    <div class="rounded-(--radius-card) p-4 flex flex-col gap-3 bg-(--bg-surface)" data-testid="dashboard-activity">
       <div class="flex items-center justify-between gap-2">
-        <h2 class="text-sm font-semibold" style="color:var(--text-muted)">{{ 'admin.dashboard.activity30d' | translate }}</h2>
-        <p class="text-xs" style="color:var(--text-faint)">
-          {{ 'admin.dashboard.total' | translate }} <span class="font-medium" style="color:var(--text-hi)">{{ total() }}</span> -
-          {{ 'admin.dashboard.peak' | translate }} <span class="font-medium" style="color:var(--text-hi)">{{ peak() }}</span>{{ 'admin.dashboard.perDay' | translate }}
+        <h2 class="text-sm font-semibold text-(--text-muted)">{{ 'admin.dashboard.activity30d' | translate }}</h2>
+        <p class="text-xs text-(--text-faint)">
+          {{ 'admin.dashboard.total' | translate }} <span class="font-medium text-(--text-hi)">{{ total() }}</span> -
+          {{ 'admin.dashboard.peak' | translate }} <span class="font-medium text-(--text-hi)">{{ peak() }}</span>{{ 'admin.dashboard.perDay' | translate }}
         </p>
       </div>
       @if (peak() === 0) {
-        <p class="text-sm" style="color:var(--text-muted)">{{ 'admin.dashboard.noCompletedInPeriod' | translate }}</p>
+        <p class="text-sm text-(--text-muted)">{{ 'admin.dashboard.noCompletedInPeriod' | translate }}</p>
       } @else {
         <app-bar-chart [labels]="labels()" [series]="series()" [ariaLabel]="'admin.dashboard.activityChartLabel'"
           [highlightIndex]="selectedIndex()" (indexSelected)="pick($event)" />

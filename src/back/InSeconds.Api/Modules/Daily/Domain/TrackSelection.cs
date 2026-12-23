@@ -91,7 +91,7 @@ public sealed class CooldownSeededSelector(ISeededShuffle shuffle) : ITrackSelec
             if (traits.TryGetValue(id, out var t))
                 taken.Add(t);
 
-        var picked = new List<int>(count);
+        List<int> picked = [with(capacity: count)];
         foreach (var id in order)
         {
             var fits = !traits.TryGetValue(id, out var t) || taken.Accepts(t, rules);

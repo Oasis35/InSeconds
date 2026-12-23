@@ -28,12 +28,12 @@ import { pluralKey } from '../../domain/streak';
             {{ (compact() ? 'daily.weekReview.title' : 'daily.weekReview.cardTitle') | translate }}
           </h2>
           @if (!compact()) {
-            <p class="text-[13px]" style="color:var(--text-muted)" data-testid="week-review-range">{{ 'daily.weekReview.range' | translate: { from: rangeFrom(), to: rangeTo() } }}</p>
+            <p class="text-[13px] text-(--text-muted)" data-testid="week-review-range">{{ 'daily.weekReview.range' | translate: { from: rangeFrom(), to: rangeTo() } }}</p>
           }
         </div>
         @if (compact()) {
-          <button type="button" (click)="closed.emit()" class="-mt-2 -mr-2 w-11 h-11 flex items-center justify-center touch-manipulation cursor-pointer"
-            style="color:var(--text-muted)" [attr.aria-label]="'daily.weekReview.close' | translate" data-testid="week-review-close">
+          <button type="button" (click)="closed.emit()" class="-mt-2 -mr-2 w-11 h-11 flex items-center justify-center touch-manipulation cursor-pointer text-(--text-muted)"
+            [attr.aria-label]="'daily.weekReview.close' | translate" data-testid="week-review-close">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
         }
@@ -44,38 +44,38 @@ import { pluralKey } from '../../domain/streak';
           <ng-container [ngTemplateOutlet]="barsTpl" />
           <p class="flex flex-col items-end shrink-0">
             <span class="text-[32px] font-extrabold leading-none tabular-nums" style="font-family:var(--font-score);color:var(--color-accent-3)" data-testid="week-review-average">{{ review().averageScore | appPoints }}</span>
-            <span class="text-[13px]" style="color:var(--text-muted)">{{ 'daily.weekReview.average' | translate }}</span>
+            <span class="text-[13px] text-(--text-muted)">{{ 'daily.weekReview.average' | translate }}</span>
           </p>
         </div>
         <div class="flex items-center justify-between gap-3 pt-3 text-sm" style="border-top:1px solid var(--border-medium)">
-          <p class="min-w-0" style="color:var(--text-muted)">
+          <p class="min-w-0 text-(--text-muted)">
             <b style="color:var(--text-hi)" data-testid="week-review-days">{{ ('daily.weekReview.daysOfSeven.' + plural()) | translate: { n: review().playedCount } }}</b>
             @if (bestDayName(); as name) {
-              <span> · {{ name }} : <b class="tabular-nums" style="color:var(--color-accent-3)">{{ review().bestScore | appPoints }}</b></span>
+              <span> · {{ name }} : <b class="tabular-nums text-(--color-accent-3)">{{ review().bestScore | appPoints }}</b></span>
             }
           </p>
-          <a routerLink="/history/daily" class="shrink-0 min-h-11 inline-flex items-center underline underline-offset-4 touch-manipulation" style="color:var(--text-light)" data-testid="week-review-link">{{ 'daily.weekReview.seeDetail' | translate }} <span aria-hidden="true">&nbsp;›</span></a>
+          <a routerLink="/history/daily" class="shrink-0 min-h-11 inline-flex items-center underline underline-offset-4 touch-manipulation text-(--text-light)" data-testid="week-review-link">{{ 'daily.weekReview.seeDetail' | translate }} <span aria-hidden="true">&nbsp;›</span></a>
         </div>
       } @else {
         <div class="grid grid-cols-3 gap-2">
           <p class="flex flex-col gap-0.5">
-            <b class="text-[26px] leading-none tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)">{{ review().playedCount }}<span class="font-normal" style="color:var(--text-muted)"> / 7</span></b>
-            <span class="text-[13px]" style="color:var(--text-muted)">{{ 'daily.weekReview.daysPlayed' | translate }}</span>
+            <b class="text-[26px] leading-none tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)">{{ review().playedCount }}<span class="font-normal text-(--text-muted)"> / 7</span></b>
+            <span class="text-[13px] text-(--text-muted)">{{ 'daily.weekReview.daysPlayed' | translate }}</span>
           </p>
           <p class="flex flex-col gap-0.5">
             <b class="text-[26px] leading-none tabular-nums" style="font-family:var(--font-score);color:var(--color-accent-3)" data-testid="week-review-average">{{ review().averageScore | appPoints }}</b>
-            <span class="text-[13px]" style="color:var(--text-muted)">{{ 'daily.weekReview.averageShort' | translate }}</span>
+            <span class="text-[13px] text-(--text-muted)">{{ 'daily.weekReview.averageShort' | translate }}</span>
           </p>
           <p class="flex flex-col gap-0.5">
             <b class="text-[26px] leading-none tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)">{{ review().bestScore | appPoints }}</b>
-            <span class="text-[13px]" style="color:var(--text-muted)">{{ 'daily.weekReview.bestDayLabel' | translate: { day: bestDayName() } }}</span>
+            <span class="text-[13px] text-(--text-muted)">{{ 'daily.weekReview.bestDayLabel' | translate: { day: bestDayName() } }}</span>
           </p>
         </div>
         <ng-container [ngTemplateOutlet]="barsTpl" />
         @if (review().bestTrack; as track) {
           <p class="pt-3 text-sm" style="border-top:1px solid var(--border-medium);color:var(--text-muted)" data-testid="week-review-best-track">
             {{ 'daily.weekReview.bestTrack' | translate }} <b style="color:var(--text-hi)">{{ track.title }}</b>,
-            <b class="tabular-nums" style="color:var(--color-accent-3)">{{ 'daily.weekReview.points' | translate: { points: (track.score | appPoints) } }}</b>
+            <b class="tabular-nums text-(--color-accent-3)">{{ 'daily.weekReview.points' | translate: { points: (track.score | appPoints) } }}</b>
           </p>
         }
       }
@@ -90,10 +90,10 @@ import { pluralKey } from '../../domain/streak';
                 <span class="w-full rounded-[5px]" data-testid="week-review-bar" [style.height.%]="bar.ratio * 100"
                   [style.background]="bar.best ? 'var(--color-accent-3)' : 'rgb(var(--rgb-accent-3) / 0.45)'"></span>
               } @else {
-                <span class="w-full h-[3px] rounded-full" data-testid="week-review-bar-empty" style="background:var(--border-medium)"></span>
+                <span class="w-full h-[3px] rounded-full bg-(--border-medium)" data-testid="week-review-bar-empty"></span>
               }
             </span>
-            <span class="text-[11px]" style="color:var(--text-muted)" aria-hidden="true">{{ bar.initial }}</span>
+            <span class="text-xs text-(--text-muted)" aria-hidden="true">{{ bar.initial }}</span>
           </li>
         }
       </ol>

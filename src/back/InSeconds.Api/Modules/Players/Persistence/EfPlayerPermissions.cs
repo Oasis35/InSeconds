@@ -16,7 +16,7 @@ public sealed class EfPlayerPermissionStore(InSecondsDbContext db) : IPlayerPerm
 
     public async Task<int> LockAndCountAdminsAsync(CancellationToken ct)
     {
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({AdminLockNamespace}, 0)", ct);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({AdminLockNamespace}, 0)", ct);
         return await db.Set<AccountPermission>().CountAsync(p => p.Key == PlayerPermissionKeys.Admin, ct);
     }
 

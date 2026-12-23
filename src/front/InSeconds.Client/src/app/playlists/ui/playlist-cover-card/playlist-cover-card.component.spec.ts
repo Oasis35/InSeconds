@@ -1,0 +1,61 @@
+import { TestBed } from '@angular/core/testing';
+import { provideTranslateService } from '@ngx-translate/core';
+import { PlaylistCoverCardComponent } from './playlist-cover-card.component';
+
+describe('PlaylistCoverCardComponent', () => {
+  function render(inputs: Record<string, unknown>) {
+    TestBed.configureTestingModule({ providers: [provideTranslateService()] });
+    const fixture = TestBed.createComponent(PlaylistCoverCardComponent);
+    fixture.componentRef.setInput('title', 'Été 2019');
+    for (const [key, value] of Object.entries(inputs)) fixture.componentRef.setInput(key, value);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    return { fixture, el, button: el.querySelector<HTMLButtonElement>('[data-testid="cover-play"]')! };
+  }
+
+  it('montre l\'initiale sans image, le titre et l\'origine tant que le nombre de titres est inconnu', () => {
+    const { el } = render({ kind: 'spotify' });
+
+    expect(el.querySelector('[data-testid="playlist-cover"]')).toBeNull();
+    expect(el.textContent).toContain('É');
+    expect(el.querySelector('[data-testid="cover-title"]')?.textContent?.trim()).toBe('Été 2019');
+    expect(el.querySelector('[data-testid="cover-meta"]')?.textContent?.trim()).toBe('playlists.mine.kind.spotify');
+  });
+
+  it('dit le nombre de titres et la pastille des nouveaux', () => {
+    const { el } = render({ announced: 214, fresh: 3 });
+
+    expect(el.querySelector('[data-testid="cover-meta"]')?.textContent?.trim()).toBe('playlists.mine.count');
+    expect(el.querySelector('[data-testid="cover-fresh"]')).not.toBeNull();
+  });
+
+  it('un toucher sur la carte entière lance la lecture', () => {
+    const { fixture, button } = render({});
+    const played = vi.fn();
+    fixture.componentInstance.played.subscribe(played);
+
+    button.click();
+
+    expect(played).toHaveBeenCalledOnce();
+  });
+
+  it('une playlist en lecture ou introuvable ne se lance pas, et l\'introuvable perd son ▶ et sa pastille', () => {
+    const loading = render({ state: 'loading' });
+    expect(loading.button.disabled).toBe(true);
+    expect(loading.el.querySelector('[data-testid="cover-meta"]')?.textContent?.trim()).toBe('playlists.mine.loading');
+
+    TestBed.resetTestingModule();
+    const gone = render({ state: 'gone', fresh: 3 });
+    expect(gone.button.disabled).toBe(true);
+    expect(gone.el.querySelector('[data-testid="cover-fresh"]')).toBeNull();
+    expect(gone.el.querySelector('svg')).toBeNull();
+  });
+
+  it('une source qui ne répond pas reste lancée (↻), sans la pastille des nouveaux', () => {
+    const { el, button } = render({ state: 'down', fresh: 3 });
+
+    expect(button.disabled).toBe(false);
+    expect(el.querySelector('[data-testid="cover-fresh"]')).toBeNull();
+    expect(el.querySelector('[data-testid="cover-meta"]')?.textContent?.trim()).toBe('playlists.mine.down');
+  });
+});

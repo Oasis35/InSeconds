@@ -1,9 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { MyPlaylistResponse, PlaylistChallengeResponse, PlaylistsClient } from '../../api/playlists/api.generated';
-import { toAppError } from '../../core/errors/app-error';
+import { ClientInfo } from '../../core/diagnostics/client-description';
+import { AppError, toAppError } from '../../core/errors/app-error';
 import { CreatedChallenge, HandMadePool, LostTrack, SearchHit } from '../domain/challenge';
-import { MyPlaylist, MyPlaylistsView, PlaylistKind } from '../domain/my-playlists';
+import { DeletionImpact, MyPlaylist, MyPlaylistsView, PlaylistKind } from '../domain/my-playlists';
+import { UnavailableTracks } from '../domain/unavailable';
 import { GroupAlert, GroupChallengeDetail } from '../domain/group-alert';
 import { CreatorGroup } from '../domain/play';
 
@@ -17,7 +19,7 @@ export type CreateOutcome =
   | { readonly kind: PlaylistsRefusal }
   | { readonly kind: 'error' };
 
-/** Où en est la recherche des versions jouables d'un premier dépôt : combien de titres restent, et si Deezer a coupé la recherche ; ou un refus, ou une erreur. */
+/** Où en est la recherche des versions jouables d'une playlist : combien de titres restent, et si Deezer a coupé la recherche ; ou un refus, ou une erreur. */
 export type PrepareOutcome =
   | { readonly kind: 'ok'; readonly left: number; readonly unavailable: boolean }
   | { readonly kind: PlaylistsRefusal }
@@ -31,8 +33,14 @@ export type SearchOutcome =
 /** L'enregistrement de la liste d'une playlist faite à la main : réussi, refusé pour une raison connue, ou en erreur. */
 export type EditOutcome = { readonly kind: 'ok' | PlaylistsRefusal | 'error' };
 
+/** La suppression d'une playlist : faite, refusée pour une raison connue (déjà supprimée : `challenge_not_found`), ou en erreur. */
+export type DeleteOutcome = { readonly kind: 'ok' | PlaylistsRefusal | 'error' };
+
 /** L'ajout d'un morceau retrouvé au pool : réussi, ou refusé pour une raison que l'écran dit. */
 export type AddOutcome = { readonly kind: 'ok' | 'track_not_playable' | 'additions_limit_reached' | 'deezer_unavailable' | 'too_many_requests' | 'error' };
+
+/** Un signalement de problème : parti, ou en échec avec l'erreur à dire (le joueur garde son texte). */
+export type ReportOutcome = { readonly kind: 'ok' } | { readonly kind: 'failed'; readonly error: AppError };
 
 const ADD_REFUSALS = ['track_not_playable', 'additions_limit_reached', 'deezer_unavailable'] as const;
 
@@ -49,7 +57,7 @@ export class PlaylistsApi {
     return this.write(() => firstValueFrom(this.client.createPlaylistChallenge({ playlist: playlist.trim() })));
   }
 
-  /** Premier dépôt : lit la playlist et cherche, par lots, la version jouable de ses titres sans extrait ; à rappeler tant qu'il en reste (`left` > 0). Ne crée rien. */
+  /** Pas assez de titres jouables : lit la playlist et cherche, par lots, la version jouable de ses titres sans extrait ; à rappeler tant qu'il en reste (`left` > 0). Ne crée rien. */
   async prepare(playlist: string): Promise<PrepareOutcome> {
     try {
       const response = await firstValueFrom(this.client.preparePlaylist({ playlist: playlist.trim() }));
@@ -80,6 +88,26 @@ export class PlaylistsApi {
     const name = title.trim();
     try {
       await firstValueFrom(this.client.editHandMadePool(code, { title: name === '' ? undefined : name, deezerTrackIds: [...deezerTrackIds] }));
+      return { kind: 'ok' };
+    } catch (error) {
+      return { kind: (await refusalOf(error)) ?? 'error' };
+    }
+  }
+
+  /** Ce qui s'arrêterait si le joueur supprimait cette playlist (liens déjà joués par des amis, défis de groupe en cours, parties d'amis) ; `null` si la lecture échoue. */
+  async deletionImpact(code: string): Promise<DeletionImpact | null> {
+    try {
+      const response = await firstValueFrom(this.client.getPlaylistDeletionImpact(code));
+      return { linksPlayed: response.linksPlayed, groupChallenges: response.groupChallenges, friendSessions: response.friendSessions };
+    } catch {
+      return null;
+    }
+  }
+
+  /** Supprime la playlist du joueur (ses défis, ses parties, ses ajouts) ; ce que la source garde sans joueur reste pour l'admin. */
+  async deletePlaylist(code: string): Promise<DeleteOutcome> {
+    try {
+      await firstValueFrom(this.client.deletePlaylist(code));
       return { kind: 'ok' };
     } catch (error) {
       return { kind: (await refusalOf(error)) ?? 'error' };
@@ -157,6 +185,19 @@ export class PlaylistsApi {
     }
   }
 
+  /** Les titres d'une playlist du joueur qui ne sortiront pas dans le jeu ; `null` si la lecture échoue : le « i » garde le reste. */
+  async unavailable(code: string): Promise<UnavailableTracks | null> {
+    try {
+      const response = await firstValueFrom(this.client.getUnavailablePlaylistTracks(code));
+      return {
+        tracks: response.tracks?.map(t => ({ artist: t.artist, title: t.title, canFind: t.canFind })) ?? null,
+        announcedTracks: response.announcedTracks ?? null, sourceCapped: response.sourceCapped,
+      };
+    } catch {
+      return null;
+    }
+  }
+
   /** Cherche chez Deezer un morceau à ajouter à la place d'un perdu. Le texte cherché n'est ni gardé ni journalisé. */
   async search(code: string, query: string): Promise<SearchOutcome> {
     try {
@@ -193,6 +234,16 @@ export class PlaylistsApi {
     }
   }
 
+  /** Signale un problème sur la playlist de ce défi (créateur seulement) : un mail part tout de suite à l'éditeur, rien n'est gardé. */
+  async report(code: string, message: string, client: ClientInfo): Promise<ReportOutcome> {
+    try {
+      await firstValueFrom(this.client.reportPlaylistProblem(code, { message: message.trim(), client: { ...client } }));
+      return { kind: 'ok' };
+    } catch (error) {
+      return { kind: 'failed', error: await toAppError(error) };
+    }
+  }
+
   private async write(call: () => Promise<PlaylistChallengeResponse>): Promise<CreateOutcome> {
     try {
       return { kind: 'ok', challenge: toChallenge(await call()) };
@@ -213,8 +264,6 @@ function toChallenge(response: PlaylistChallengeResponse): CreatedChallenge {
     code: response.code, title: response.playlistTitle, coverUrl: response.playlistCoverUrl ?? null,
     playableTracks: response.playableTracks, seenTracks: response.seenTracks, smallPlaylist: response.smallPlaylist,
     truncatedFrom: response.truncatedFrom ?? null, truncatedAt: response.truncatedAt ?? null,
-    sourceTracks: response.sourceTracks ?? null, sourceCapped: response.sourceCapped ?? false,
-    lostTracks: (response.lostTracks ?? []).map(l => ({ artist: l.artist, title: l.title })),
   };
 }
 
@@ -222,8 +271,8 @@ function toMyPlaylist(row: MyPlaylistResponse): MyPlaylist {
   const kind: PlaylistKind = row.kind === 'spotify' || row.kind === 'hand' ? row.kind : 'deezer';
   return {
     code: row.code, title: row.title, coverUrl: row.coverUrl ?? null, kind, lastActivityAt: new Date(row.lastActivityAt),
-    announcedTracks: row.announcedTracks ?? null, truncatedAt: row.truncatedAt ?? null, gone: row.gone ?? false,
+    announcedTracks: row.announcedTracks ?? null, gone: row.gone ?? false,
     seenTracks: row.seenTracks ?? 0, playableTracks: row.playableTracks ?? null, newTracks: row.newTracks ?? null,
-    currentPlayableTracks: row.currentPlayableTracks ?? null, silentTracks: row.silentTracks ?? null, sentSilentTracks: row.sentSilentTracks ?? 0,
+    currentPlayableTracks: row.currentPlayableTracks ?? null,
   };
 }

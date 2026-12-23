@@ -51,8 +51,8 @@ import { RetryVerdict } from '../../domain/track-round';
 
       @if (query()) {
         <button type="button" (mousedown)="onClear($event)" [style.top]="verdict() ? '1.5rem' : '50%'" [title]="'gameplay.answer.clear' | translate"
-          class="absolute right-3 -translate-y-1/2 w-5 h-5 flex items-center justify-center rounded-full transition touch-manipulation hover:text-slate-400"
-          style="color:var(--text-muted);background:var(--border-subtle)">✕</button>
+          class="absolute right-3 -translate-y-1/2 w-5 h-5 flex items-center justify-center rounded-full transition touch-manipulation before:absolute before:-inset-3.5 hover:text-(--text-hi) text-(--text-muted) bg-(--border-subtle)"
+         >✕</button>
       }
 
       @if (suggestions().length > 0) {
@@ -65,7 +65,7 @@ import { RetryVerdict } from '../../domain/track-round';
               class="px-4 py-3 cursor-pointer text-sm transition hover:bg-white/[0.03]"
               [style.background]="i === highlighted() ? 'rgb(var(--rgb-accent-2) / 0.15)' : null"
               style="border-bottom:1px solid rgba(255,255,255,0.04)">
-              <span class="font-medium" style="color:var(--text-body)">{{ suggestion.artist }}</span>
+              <span class="font-medium text-(--text-body)">{{ suggestion.artist }}</span>
               <span style="color:var(--text-faint)"> - </span>
               <span style="color:var(--text-hover)">{{ suggestion.title }}</span>
             </li>

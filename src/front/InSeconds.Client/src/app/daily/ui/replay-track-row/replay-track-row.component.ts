@@ -15,12 +15,12 @@ import { ReplayTrack, missOf } from '../../domain/replay';
       @if (track().coverUrl) {
         <img [src]="track().coverUrl" alt="" class="w-11 h-11 shrink-0 rounded-full object-cover" loading="lazy" />
       } @else {
-        <span aria-hidden="true" class="w-11 h-11 shrink-0 rounded-full" style="background:var(--bg-surface-2)"></span>
+        <span aria-hidden="true" class="w-11 h-11 shrink-0 rounded-full bg-(--bg-surface-2)"></span>
       }
       <span class="flex-1 min-w-0 flex flex-col gap-0.5">
-        <span class="text-sm font-semibold truncate" style="color:var(--text-hi)">{{ track().title }}</span>
-        <span class="text-xs truncate" style="color:var(--text-muted)">{{ track().artist }}</span>
-        <span class="text-[11px] font-semibold" style="color:var(--color-fail)" data-testid="replay-miss">{{ 'daily.replay.miss.' + miss() | translate }}</span>
+        <span class="text-sm font-semibold truncate text-(--text-hi)">{{ track().title }}</span>
+        <span class="text-xs truncate text-(--text-muted)">{{ track().artist }}</span>
+        <span class="text-xs font-semibold text-(--color-fail)" data-testid="replay-miss">{{ 'daily.replay.miss.' + miss() | translate }}</span>
       </span>
       <button type="button" (click)="listen.emit()" data-testid="replay-listen"
               class="w-11 h-11 shrink-0 rounded-full flex items-center justify-center touch-manipulation" style="border:1.5px solid var(--color-accent-2)"

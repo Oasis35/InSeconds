@@ -6,6 +6,9 @@ public interface ISubstitutionStore
     /// <summary>Les remplacements actifs de ces originaux.</summary>
     Task<IReadOnlyList<DeezerSubstitution>> FindActiveAsync(IReadOnlyCollection<long> originalIds, CancellationToken ct);
 
+    /// <summary>Les lignes refusées de ces originaux (toutes, un original peut en avoir eu plusieurs).</summary>
+    Task<IReadOnlyList<DeezerSubstitution>> FindRejectedAsync(IReadOnlyCollection<long> originalIds, CancellationToken ct);
+
     /// <summary>Les originaux qui ont déjà une ligne, active ou refusée : ils ne sont pas cherchés de nouveau.</summary>
     Task<IReadOnlySet<long>> FindKnownOriginalsAsync(IReadOnlyCollection<long> originalIds, CancellationToken ct);
 
@@ -24,6 +27,6 @@ public interface ISubstitutionStore
     /// <summary>Refuse le remplacement actif de cet original (la ligne reste). Rend faux s'il n'y en avait pas.</summary>
     Task<bool> RejectAsync(long originalId, DateTimeOffset now, CancellationToken ct);
 
-    /// <summary>Supprime les remplacements actifs pas lus depuis <paramref name="cutoff"/> ; un couple refusé est toujours gardé.</summary>
+    /// <summary>Supprime les remplacements actifs pas lus depuis <paramref name="cutoff"/> ; un couple refusé est toujours gardé, et une ligne relue ou choisie par l'admin aussi (piège 61).</summary>
     Task<int> PurgeDormantAsync(DateTimeOffset cutoff, CancellationToken ct);
 }

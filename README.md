@@ -40,7 +40,7 @@
 ### Prerequisites
 
 - Docker (dev PostgreSQL database, and integration tests)
-- .NET 10 SDK
+- .NET 11 SDK
 - Node.js 24 (24.15 or later, required by Angular CLI 22.2) and npm
 
 ### Run the database and the API
@@ -79,7 +79,7 @@ Open `http://localhost:5176`.
 
 | Layer | Tech |
 |-------|------|
-| Backend | .NET 10, modular monolith (Players, Catalogue, Gameplay, Daily, Social), Wolverine (HTTP endpoints, transactions, outbox), FluentValidation, EF Core 10, Hangfire |
+| Backend | .NET 11, modular monolith (Players, Catalogue, Gameplay, Daily, Social), Wolverine (HTTP endpoints, transactions, outbox), FluentValidation, EF Core 11, Hangfire |
 | Database | PostgreSQL 17, one schema per module (Docker in dev, shared Postgres container on the VPS in production) |
 | Frontend | Angular 22 (standalone, zoneless, signals), NgRx SignalStore, Tailwind CSS v4, HTML audio element, PWA |
 | Music | Deezer API (search, 30s previews, covers) |

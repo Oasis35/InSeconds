@@ -23,7 +23,7 @@ import { AdminEmptyStateComponent } from '../../load-state/admin-empty-state.com
       <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="'admin.themes.filters' | translate">
         @for (chip of chips(); track chip.id) {
           <button type="button" (click)="filter.set(chip.id)" [attr.aria-pressed]="filter() === chip.id"
-            class="text-[13px] px-2.5 py-1.5 min-h-9 rounded-full" data-testid="theme-chip"
+            class="text-[13px] px-2.5 py-1.5 min-h-11 lg:min-h-9 rounded-full" data-testid="theme-chip"
             [style.color]="filter() === chip.id ? 'var(--text-hi)' : 'var(--text-muted)'"
             [style.background]="filter() === chip.id ? 'var(--text-sep)' : 'transparent'" style="border:1px solid var(--border-neutral)">
             {{ chip.label | translate }} · {{ chip.count }}
@@ -38,7 +38,7 @@ import { AdminEmptyStateComponent } from '../../load-state/admin-empty-state.com
       </form>
 
       @if (errorKey(); as key) {
-        <p role="alert" class="text-xs" style="color:var(--text-error)" data-testid="themes-error">{{ key | translate }}</p>
+        <p role="alert" class="text-xs text-(--text-error)" data-testid="themes-error">{{ key | translate }}</p>
       }
 
       <ul class="flex flex-col gap-2">
@@ -48,7 +48,7 @@ import { AdminEmptyStateComponent } from '../../load-state/admin-empty-state.com
               style="background:var(--bg-surface-2);border:1px solid var(--border-strong)"
               [style.border-color]="row.id === selectedId() ? 'var(--border-neutral)' : null" [attr.aria-current]="row.id === selectedId() ? 'true' : null">
               <span class="flex items-center justify-between gap-3">
-                <span class="font-semibold truncate inline-flex items-center gap-2 min-w-0" style="color:var(--text-hi)">
+                <span class="font-semibold truncate inline-flex items-center gap-2 min-w-0 text-(--text-hi)">
                   <app-theme-icon [name]="row.icon" [size]="18" />
                   <span class="truncate">{{ row.name }}</span>
                 </span>
@@ -58,9 +58,9 @@ import { AdminEmptyStateComponent } from '../../load-state/admin-empty-state.com
                   {{ 'admin.themes.health.' + row.health | translate }}
                 </span>
               </span>
-              <span class="text-sm" style="color:var(--text-muted)">{{ 'admin.themes.counts' | translate: { total: row.total, playable: row.playable } }}</span>
+              <span class="text-sm text-(--text-muted)">{{ 'admin.themes.counts' | translate: { total: row.total, playable: row.playable } }}</span>
               @if (row.health === 'unplayable') {
-                <span class="text-sm" style="color:var(--text-error)">{{ 'admin.themes.missing' | translate: { count: missing(row) } }}</span>
+                <span class="text-sm text-(--text-error)">{{ 'admin.themes.missing' | translate: { count: missing(row) } }}</span>
               }
             </button>
           </li>
@@ -68,7 +68,7 @@ import { AdminEmptyStateComponent } from '../../load-state/admin-empty-state.com
           <li><app-admin-empty-state testId="themes-empty" messageKey="admin.themes.empty" /></li>
         }
       </ul>
-      <p class="text-xs" style="color:var(--text-muted)">{{ 'admin.themes.legend' | translate: { min: minPlayable, thinMax: thinUpTo, varied: variedFrom } }}</p>
+      <p class="text-xs text-(--text-muted)">{{ 'admin.themes.legend' | translate: { min: minPlayable, thinMax: thinUpTo, varied: variedFrom } }}</p>
     </div>
   `,
 })

@@ -15,18 +15,16 @@ import { startPlaylistsHeartbeat } from '../../data-access/playlists-heartbeat';
 import { GroupAlert } from '../../domain/group-alert';
 import { MyPlaylist } from '../../domain/my-playlists';
 import { MyPlaylistsComponent } from '../my-playlists/my-playlists.component';
-import { CreatedChallenge, LostTrack, PLAYLIST_INPUT_MAX, isLooping, playWarning, withFound } from '../../domain/challenge';
+import { CreatedChallenge, PLAYLIST_INPUT_MAX, isLooping, isTruncated } from '../../domain/challenge';
 import { PlaylistLauncher, launchMessageKey } from '../launch/playlist-launcher';
-import { LostTracksData, LostTracksSheetComponent } from '../lost-tracks/lost-tracks-sheet.component';
 import { ComposePlaylistComponent } from '../compose-playlist/compose-playlist.component';
-import { PlayWarningChoice, PlayWarningComponent, PlayWarningData } from '../../ui/play-warning/play-warning.component';
+import { PlayWarningComponent, PlayWarningData } from '../../ui/play-warning/play-warning.component';
 import { PlaylistCoverComponent } from '../../ui/playlist-cover/playlist-cover.component';
-import { SourceCountComponent } from '../../ui/source-count/source-count.component';
 import { PrepareProgressComponent } from '../../ui/prepare-progress/prepare-progress.component';
 
 /**
  * La création d'un défi sur playlist (`/playlists/new`) : on colle le lien d'une playlist Deezer publique, le serveur en tire 5 morceaux et rend le
- * « défi prêt » (titre, image, morceaux vus, « Envoyer à mes amis », « Tirer 5 autres »). Le serveur décide de tout : le droit testeur, la limite de défis, ce qu'est une
+ * « défi prêt » (titre, image, « Envoyer à mes amis », « Tirer 5 autres »). Le serveur décide de tout : le droit testeur, la limite de défis, ce qu'est une
  * playlist valide. Le texte collé n'est jamais gardé ni remonté.
  */
 /** Le délai avant de relire « Tes playlists » quand le serveur vient de lancer des vérifications silencieuses (une à la fois, 150 ms d'écart). */
@@ -34,14 +32,14 @@ const REFRESH_RELOAD_MS = 4000;
 
 @Component({
   selector: 'app-new-challenge-page',
-  imports: [TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, PasteFieldComponent, PlaylistCoverComponent, SourceCountComponent, PrepareProgressComponent, ComposePlaylistComponent, MyPlaylistsComponent],
+  imports: [TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, PasteFieldComponent, PlaylistCoverComponent, PrepareProgressComponent, ComposePlaylistComponent, MyPlaylistsComponent],
   providers: [ChallengeShare, PlaylistLauncher],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-challenge.page.html',
 })
 export class NewChallengePage {
   protected readonly session = inject(SessionStore);
-  /** La recherche des versions jouables du premier dépôt, tant qu'elle court. */
+  /** La recherche des versions jouables (playlist sans assez de titres jouables), tant qu'elle court. */
   protected readonly preparing = computed(() => this.launcher.preparing());
   protected readonly share = inject(ChallengeShare);
   private readonly api = inject(PlaylistsApi);
@@ -67,7 +65,7 @@ export class NewChallengePage {
   /** Le défi prêt ; `null` tant que le formulaire est affiché. */
   protected readonly challenge = signal<CreatedChallenge | null>(this.router.getCurrentNavigation()?.extras.state?.['challenge'] ?? null);
   /** « Compose-la à la main » : l'écran de composition remplace le champ du lien. */
-  protected readonly composing = signal(false);
+  protected readonly composing = signal(this.router.getCurrentNavigation()?.extras.state?.['compose'] === true);
   /** Les playlists déjà collées : `'loading'` pendant la lecture, vide si le compte n'en a pas (ou si la lecture échoue : le formulaire suffit). */
   protected readonly hub = signal<readonly MyPlaylist[] | 'loading'>('loading');
   /** Les défis de groupe du joueur (ouverts, envoyés, terminés depuis moins de 7 jours) ; vide si la lecture échoue : pas d'onglet. */
@@ -99,7 +97,7 @@ export class NewChallengePage {
       case 'cancelled':
         break;
       case 'ready':
-        // Un défi qui demande un choix (petite playlist, peu de morceaux retrouvés, très longue) passe par « Défi prêt », où l'avertissement a sa place.
+        // Un défi qui mérite un coup d'œil (petite playlist, ou très longue) passe par « Défi prêt », où cela se lit.
         this.share.reset();
         this.challenge.set(result.challenge);
         break;
@@ -131,20 +129,15 @@ export class NewChallengePage {
     this.error.set(null);
   }
 
-  /** « Jouer » : une playlist qui donne peu de morceaux jouables prévient une fois le créateur, qui joue quand même ou en choisit une autre. */
+  /** « Jouer » : une playlist plus longue que ce qu'on en lit prévient une fois le créateur, qui joue quand même ou en choisit une autre. */
   protected async play(current: CreatedChallenge): Promise<void> {
-    const kind = this.warned.has(current.code) ? null : playWarning(current);
-    if (kind !== null) {
+    if (isTruncated(current) && !this.warned.has(current.code)) {
       this.warned.add(current.code);
-      const ref = this.modal.open<PlayWarningChoice, PlayWarningData, PlayWarningComponent>(PlayWarningComponent, {
-        data: { kind, playable: current.playableTracks, read: current.sourceTracks, lost: current.lostTracks.length, announced: current.truncatedFrom, limit: current.truncatedAt },
+      const ref = this.modal.open<boolean, PlayWarningData, PlayWarningComponent>(PlayWarningComponent, {
+        data: { announced: current.truncatedFrom, limit: current.truncatedAt },
         injector: this.injector,
       });
       const play = await firstValueFrom(ref.closed);
-      if (play === 'find') {
-        this.findLost(current);
-        return;
-      }
       if (play === false) {
         this.another();
         return;
@@ -152,14 +145,6 @@ export class NewChallengePage {
       if (play !== true) return;
     }
     await this.launcher.open(current.code);
-  }
-
-  /** « Voir les N introuvables » : la liste des morceaux perdus, d'où l'on cherche chacun chez Deezer ; un morceau retrouvé rejoint les prochains tirages. */
-  protected findLost(current: CreatedChallenge): void {
-    this.modal.openSheet<void, LostTracksData, LostTracksSheetComponent>(LostTracksSheetComponent, {
-      data: { code: current.code, lost: current.lostTracks, onFound: (lost: LostTrack) => this.challenge.update(c => (c === null ? c : withFound(c, lost))) },
-      injector: this.injector,
-    });
   }
 
   protected send(current: CreatedChallenge): void {
@@ -170,6 +155,11 @@ export class NewChallengePage {
 
   /** Un défi envoyé vient d'être annulé : on relit les défis tout de suite. */
   protected reloadGroups(): void {
+    void this.loadHub();
+  }
+
+  /** Une playlist vient d'être supprimée : on relit la liste (et les défis de groupe, que la suppression a pu annuler). */
+  protected reloadPlaylists(): void {
     void this.loadHub();
   }
 

@@ -37,7 +37,7 @@ const DAY_SCORES_MODE = 'daily';
             }
           </div>
         } @else {
-          <p class="text-xs" style="color:var(--text-muted)">{{ day.name }}</p>
+          <p class="text-xs text-(--text-muted)">{{ day.name }}</p>
         }
         @if (day.revealed) {
           <ol class="flex flex-col">
@@ -54,13 +54,13 @@ const DAY_SCORES_MODE = 'daily';
                   <span class="text-[15px] font-bold tabular-nums" style="font-family:var(--font-score)"
                         [style.color]="row.isMe ? 'var(--color-accent-3)' : 'var(--text-hi)'">{{ row.score | appPoints }}</span>
                 } @else {
-                  <span class="text-[13px]" style="color:var(--text-faint)">{{ 'social.dayFriends.notPlayed' | translate }}</span>
+                  <span class="text-[13px] text-(--text-faint)">{{ 'social.dayFriends.notPlayed' | translate }}</span>
                 }
               </li>
             }
           </ol>
         } @else {
-          <p class="text-sm py-2" style="color:var(--text-muted)" data-testid="day-friends-hidden">{{ 'social.dayFriends.hidden' | translate }}</p>
+          <p class="text-sm py-2 text-(--text-muted)" data-testid="day-friends-hidden">{{ 'social.dayFriends.hidden' | translate }}</p>
         }
       </section>
     }

@@ -1,12 +1,12 @@
 <div class="mt-1.5 flex items-center gap-3">
   <div class="shrink-0 flex flex-col items-center justify-center leading-none" style="width:52px;height:52px;border-radius:var(--radius-button);background:var(--bg-surface);border:1px solid var(--border-medium)" data-testid="daily-date">
     <span class="text-[17px] font-extrabold" style="color:var(--text-hi);font-family:var(--font-display)">{{ dayOfMonth() }}</span>
-    <span class="mt-0.5 text-[11px]" style="color:var(--text-muted)">{{ month() }}</span>
+    <span class="mt-0.5 text-xs text-(--text-muted)">{{ month() }}</span>
   </div>
   <div class="min-w-0 flex-1 flex flex-col gap-2.5">
     <div class="flex items-center gap-2 text-[15px] font-semibold">
       <span class="text-base font-bold" style="color:var(--text-hi);font-family:var(--font-display)">{{ 'daily.header.title' | translate }}</span>
-      <span class="ml-auto whitespace-nowrap" style="color:var(--text-muted)" data-testid="daily-progress" [attr.data-current]="currentIndex() + 1" [attr.data-total]="trackCount()">{{ currentIndex() + 1 }} / {{ trackCount() }}<ng-content select="[progressTotal]" /></span>
+      <span class="ml-auto whitespace-nowrap text-(--text-muted)" data-testid="daily-progress" [attr.data-current]="currentIndex() + 1" [attr.data-total]="trackCount()">{{ currentIndex() + 1 }} / {{ trackCount() }}<ng-content select="[progressTotal]" /></span>
     </div>
     <div class="flex gap-1" aria-hidden="true">
       @for (i of segments(); track i) {

@@ -11,22 +11,16 @@ export interface MyPlaylist {
   readonly lastActivityAt: Date;
   /** Les titres que Deezer annonce (relevé au dernier tirage ou à la dernière vérification), `null` : inconnu (Spotify, à la main). */
   readonly announcedTracks: number | null;
-  /** Le plafond de lecture quand la playlist dépasse (seuls les premiers titres sont lus), sinon `null`. */
-  readonly truncatedAt: number | null;
   /** Le serveur a vu la playlist disparaître (supprimée ou privée) à sa dernière vérification. */
   readonly gone: boolean;
   /** Les morceaux distincts que le joueur a déjà tirés sur cette playlist. */
   readonly seenTracks?: number;
-  /** Les morceaux jouables de la playlist à son dernier tirage (le « sur N » de « N / M vus »), `null` : inconnu. */
+  /** Les morceaux jouables de la playlist à son dernier tirage (le « sur N » du panneau « i »), `null` : inconnu. */
   readonly playableTracks?: number | null;
   /** Les titres que Deezer annonce de plus qu'au dernier tirage, `null` : rien de nouveau. */
   readonly newTracks?: number | null;
   /** Les titres jouables (avec extrait) que la playlist a aujourd'hui, d'après la dernière lecture du serveur ; `null` : pas encore lue. */
   readonly currentPlayableTracks?: number | null;
-  /** Les titres muets (sans extrait chez Deezer : jamais tirés) ; `null` : pas encore lue. */
-  readonly silentTracks?: number | null;
-  /** Les titres du dernier défi envoyé qui n'ont plus d'extrait chez Deezer (ils sont sautés pour les amis) ; 0 : rien à dire. */
-  readonly sentSilentTracks?: number;
 }
 
 /** Ce que rend la liste : les playlists, et combien de vérifications silencieuses sont parties (la liste se relit une fois quand il y en a). */
@@ -36,6 +30,18 @@ export interface MyPlaylistsView {
 }
 
 /** Le dernier tirage a échoué : la playlist a disparu (ou devenue privée), ou sa source ne répond pas. */
+/** Ce qui s'arrêterait à la suppression d'une playlist : les liens déjà joués par des amis, les défis de groupe en cours, les parties d'amis effacées. */
+export interface DeletionImpact {
+  readonly linksPlayed: number;
+  readonly groupChallenges: number;
+  readonly friendSessions: number;
+}
+
+/** Rien de ce que les amis ont ne s'arrête : la confirmation simple suffit. */
+export function isHarmless(impact: DeletionImpact): boolean {
+  return impact.linksPlayed === 0 && impact.groupChallenges === 0 && impact.friendSessions === 0;
+}
+
 export type RepairState = 'gone' | 'down';
 
 /** Toutes les playlists, ou seulement celles à réparer. */
@@ -83,16 +89,6 @@ export function relativeDays(at: Date, now: Date, lang: string): string {
   if (days < 30) return format.format(-days, 'day');
   if (days < 365) return format.format(-Math.floor(days / 30), 'month');
   return format.format(-Math.floor(days / 365), 'year');
-}
-
-/** Au-delà de ce nombre de titres sans extrait, ou de cette part de la playlist, la pastille ambre les signale. */
-export const SILENT_CHIP_MIN = 5;
-export const SILENT_CHIP_SHARE = 0.02;
-
-/** Faut-il signaler les titres sans extrait ? Plus de 5, ou 2 % de la playlist : en dessous, ils ne gênent pas le tirage. */
-export function shouldFlagSilent(silent: number | null | undefined, announced: number | null | undefined): boolean {
-  if (!silent || silent <= 0) return false;
-  return silent > SILENT_CHIP_MIN || (announced !== null && announced !== undefined && announced > 0 && silent / announced >= SILENT_CHIP_SHARE);
 }
 
 /** À partir de ce nombre de jours, l'ancienneté d'une playlist se dit : avant, elle ne gêne pas. */

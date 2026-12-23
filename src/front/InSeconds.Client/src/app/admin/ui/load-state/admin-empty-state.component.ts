@@ -12,7 +12,7 @@ import { ButtonComponent } from '../../../ui/button/button.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col items-start gap-2 px-4 pb-4', '[attr.data-testid]': 'testId()' },
   template: `
-    <p class="text-sm" role="status" style="color:var(--text-muted)">{{ messageKey() | translate }}</p>
+    <p class="text-sm text-(--text-muted)" role="status">{{ messageKey() | translate }}</p>
     @if (actionKey(); as key) {
       <button type="button" appButton variant="neutral" size="sm" data-testid="admin-empty-action" (click)="action.emit()">{{ key | translate }}</button>
     }

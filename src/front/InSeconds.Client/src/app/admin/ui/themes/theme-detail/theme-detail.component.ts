@@ -20,7 +20,7 @@ import { ThemeIconComponent } from '../../../../ui/theme-icon/theme-icon.compone
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col gap-2.5">
-      <button type="button" class="text-sm lg:hidden min-h-11 inline-flex items-center self-start" style="color:var(--text-muted)" (click)="back.emit()" data-testid="theme-back">
+      <button type="button" class="text-sm lg:hidden min-h-11 inline-flex items-center self-start text-(--text-muted)" (click)="back.emit()" data-testid="theme-back">
         ‹ {{ 'admin.themes.back' | translate }}
       </button>
 
@@ -34,7 +34,7 @@ import { ThemeIconComponent } from '../../../../ui/theme-icon/theme-icon.compone
           </form>
         } @else {
           <div class="flex items-start gap-3">
-            <h2 class="min-w-0 flex-1 text-xl font-semibold flex items-start gap-2 wrap-anywhere" style="color:var(--text-hi)" data-testid="theme-title">
+            <h2 class="min-w-0 flex-1 text-xl font-semibold flex items-start gap-2 wrap-anywhere text-(--text-hi)" data-testid="theme-title">
               <span class="shrink-0 pt-0.5"><app-theme-icon [name]="theme().icon" [size]="22" /></span>
               <span class="min-w-0">{{ theme().name }}</span>
             </h2>
@@ -52,8 +52,8 @@ import { ThemeIconComponent } from '../../../../ui/theme-icon/theme-icon.compone
           <app-theme-actions-menu class="ml-auto" [total]="theme().total" (clear)="clear.emit()" (remove)="remove.emit()" />
         </div>
       </div>
-      <p class="text-sm" style="color:var(--text-muted)">{{ 'admin.themes.counts' | translate: { total: theme().total, playable: theme().playable } }}</p>
-      <p class="text-xs" style="color:var(--text-muted)" data-testid="theme-clear-hint">{{ 'admin.themes.clearHint' | translate }}</p>
+      <p class="text-sm text-(--text-muted)">{{ 'admin.themes.counts' | translate: { total: theme().total, playable: theme().playable } }}</p>
+      <p class="text-xs text-(--text-muted)" data-testid="theme-clear-hint">{{ 'admin.themes.clearHint' | translate }}</p>
 
       @if (theme().health === 'unplayable') {
         <p class="rounded-(--radius-button) px-3 py-2 text-sm" role="status" data-testid="theme-warning"
@@ -63,7 +63,7 @@ import { ThemeIconComponent } from '../../../../ui/theme-icon/theme-icon.compone
       }
 
       @if (errorKey(); as key) {
-        <p role="alert" class="text-xs" style="color:var(--text-error)" data-testid="theme-error">{{ key | translate }}</p>
+        <p role="alert" class="text-xs text-(--text-error)" data-testid="theme-error">{{ key | translate }}</p>
       }
 
       @if (tracks().length > 0) {
@@ -73,7 +73,7 @@ import { ThemeIconComponent } from '../../../../ui/theme-icon/theme-icon.compone
 
       @if (tracks().length > minSize) {
         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <span class="text-xs" style="color:var(--text-muted)" data-testid="theme-range">{{ 'admin.themes.range' | translate: { from: from(), to: to(), total: shown().length } }}</span>
+          <span class="text-xs text-(--text-muted)" data-testid="theme-range">{{ 'admin.themes.range' | translate: { from: from(), to: to(), total: shown().length } }}</span>
           <app-page-size [sizes]="sizes" [value]="pageSize()" (valueChange)="changeSize($event)" />
         </div>
       }
@@ -86,20 +86,20 @@ import { ThemeIconComponent } from '../../../../ui/theme-icon/theme-icon.compone
               style="color:var(--text-indigo);border:1px solid rgb(var(--rgb-violet) / 0.3)" [title]="'admin.pool.listenTitle' | translate"
               [attr.aria-label]="'admin.pool.listenTitle' | translate">▶</button>
             <span class="flex-1 min-w-0 flex flex-col lg:flex-row lg:items-baseline lg:gap-3">
-              <span class="truncate text-sm" style="color:var(--text-hi)">{{ track.title }}</span>
-              <span class="truncate text-xs" style="color:var(--text-muted)">{{ track.artist }}</span>
+              <span class="truncate text-sm text-(--text-hi)">{{ track.title }}</span>
+              <span class="truncate text-xs text-(--text-muted)">{{ track.artist }}</span>
             </span>
             @if (track.isDisabled) {
-              <span class="text-xs" style="color:var(--color-warn)">{{ 'admin.themes.disabled' | translate }}</span>
+              <span class="text-xs text-(--color-warn)">{{ 'admin.themes.disabled' | translate }}</span>
             } @else if (track.preview !== 'available') {
-              <span class="text-xs" style="color:var(--color-warn)">{{ 'admin.themes.noPreview' | translate }}</span>
+              <span class="text-xs text-(--color-warn)">{{ 'admin.themes.noPreview' | translate }}</span>
             }
             <button type="button" (click)="removeTrack.emit(track)" class="w-11 h-11 lg:w-9 lg:h-9 rounded-full shrink-0 flex items-center justify-center"
               style="color:var(--text-muted);border:1px solid var(--border-neutral)" [title]="'admin.themes.removeTrack' | translate"
               [attr.aria-label]="'admin.themes.removeTrack' | translate" data-testid="theme-track-remove">✕</button>
           </li>
         } @empty {
-          <li class="py-3 text-sm" style="color:var(--text-muted)" data-testid="theme-tracks-empty">{{ 'admin.themes.noTracks' | translate }}</li>
+          <li class="py-3 text-sm text-(--text-muted)" data-testid="theme-tracks-empty">{{ 'admin.themes.noTracks' | translate }}</li>
         }
       </ul>
 

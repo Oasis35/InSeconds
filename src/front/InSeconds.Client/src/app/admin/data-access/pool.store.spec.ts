@@ -1,28 +1,24 @@
 import { TestBed } from '@angular/core/testing';
-import { HARDEST_FIRST, NO_FILTERS } from '../domain/pool-filters';
-import { PoolTrack, usageOf } from '../domain/pool-track';
+import { HARDEST_FIRST } from '../domain/pool-filters';
+import { PoolTrack } from '../domain/pool-track';
 import { PoolStore, RECHECK_RESULT_VISIBLE_MS } from './pool.store';
-import { FakeCooldownApi, fakeCooldownApi, provideCooldownApiFake } from './testing/fake-cooldown-api';
 import { FakeCatalogueApi, fakeCatalogueApi, poolTrack, problem, provideCatalogueApiFake } from './testing/fake-catalogue-api';
 
 describe('PoolStore', () => {
-  const eminem = poolTrack({ id: 1, deezerTrackId: 11, artist: 'Eminem', title: 'Lose Yourself', usageCount: 1, lastUsedDate: '2026-10-07', inCurrentChallenge: true });
-  const coldplay = poolTrack({ id: 2, deezerTrackId: 12, artist: 'Coldplay', title: 'Yellow', usageCount: 1, lastUsedDate: '2026-10-05' });
+  const eminem = poolTrack({ id: 1, deezerTrackId: 11, artist: 'Eminem', title: 'Lose Yourself', usageCount: 1, inCurrentChallenge: true });
+  const coldplay = poolTrack({ id: 2, deezerTrackId: 12, artist: 'Coldplay', title: 'Yellow', usageCount: 1 });
   const sabrina = poolTrack({ id: 3, deezerTrackId: 13, artist: 'Sabrina Carpenter', title: 'Espresso' });
   const beatles = poolTrack({ id: 4, deezerTrackId: 14, artist: 'The Beatles', title: 'Come Together', preview: 'missing' });
 
   let api: FakeCatalogueApi;
-  let settings: FakeCooldownApi;
   let store: InstanceType<typeof PoolStore>;
 
   async function setup(
     tracks: PoolTrack[] = [eminem, coldplay, sabrina, beatles],
     overrides: Partial<FakeCatalogueApi> = {},
-    settingsOverrides: Partial<FakeCooldownApi> = {},
   ) {
     api = fakeCatalogueApi({ listTracks: vi.fn(async () => tracks), ...overrides });
-    settings = fakeCooldownApi(settingsOverrides);
-    TestBed.configureTestingModule({ providers: [PoolStore, provideCatalogueApiFake(api), provideCooldownApiFake(settings)] });
+    TestBed.configureTestingModule({ providers: [PoolStore, provideCatalogueApiFake(api)] });
     store = TestBed.inject(PoolStore);
     await store.load();
   }
@@ -132,14 +128,11 @@ describe('PoolStore', () => {
   });
 
   describe('chargement', () => {
-    it('charge le pool et compte disponibles, utilisés et désactivés', async () => {
+    it('charge le pool et compte les désactivés', async () => {
       await setup([eminem, coldplay, sabrina, poolTrack({ id: 9, isDisabled: true })]);
 
       expect(store.isFulfilled()).toBe(true);
       expect(store.tracks()).toHaveLength(4);
-      // Un désactivé ne compte ni parmi les disponibles ni parmi les utilisés : les trois compteurs font le total, comme la colonne Statut.
-      expect(store.availableCount()).toBe(1);
-      expect(store.usedCount()).toBe(2);
       expect(store.disabledCount()).toBe(1);
     });
 
@@ -163,34 +156,6 @@ describe('PoolStore', () => {
 
       expect(store.error()?.code).toBe('common.unauthorized');
       expect(store.tracks()).toEqual([]);
-    });
-
-    it('lit le cooldown appliqué avec la liste, et le colore', async () => {
-      await setup([eminem], {}, { getCooldown: vi.fn(async () => ({ poolPercent: 75, days: 10, playableCount: 70 })) });
-
-      expect(store.cooldownDays()).toBe(10);
-      expect(store.cooldownTone()).toBe('medium');
-    });
-
-    it('relit le cooldown à chaque chargement : il suit la taille du pool', async () => {
-      await setup([eminem]);
-      expect(store.cooldownDays()).toBe(30);
-      expect(store.cooldownTone()).toBe('high');
-
-      settings.getCooldown.mockResolvedValueOnce({ poolPercent: 75, days: 3, playableCount: 20 });
-      await store.load();
-
-      expect(store.cooldownDays()).toBe(3);
-      expect(store.cooldownTone()).toBe('low');
-      expect(settings.getCooldown).toHaveBeenCalledTimes(2);
-    });
-
-    it('cooldown illisible : le pool s\'affiche quand même, sans cooldown', async () => {
-      await setup([eminem], {}, { getCooldown: vi.fn(async () => Promise.reject(problem(500, 'common.unexpected'))) });
-
-      expect(store.isFulfilled()).toBe(true);
-      expect(store.cooldownDays()).toBeNull();
-      expect(store.cooldownTone()).toBeNull();
     });
   });
 
@@ -223,13 +188,12 @@ describe('PoolStore', () => {
 
     it('trie, et change de sens au second clic sur la même colonne', async () => {
       await setup();
-      store.setView('daily');
 
-      store.sortBy('usageCount');
-      store.sortBy('usageCount');
+      store.sortBy('artist');
+      store.sortBy('artist');
 
-      expect(usageOf(store.pageTracks()[0], 'daily')?.usageCount).toBe(1);
-      expect(store.sort()).toEqual({ column: 'usageCount', direction: 'desc' });
+      expect(store.pageTracks()[0].artist).toBe('The Beatles');
+      expect(store.sort()).toEqual({ column: 'artist', direction: 'desc' });
     });
 
     it('« Les moins trouvés » trie par taux trouvé croissant et revient à la première page', async () => {
@@ -508,64 +472,19 @@ describe('PoolStore', () => {
     });
   });
 
-  describe('vues par mode', () => {
+  describe('genres et usages', () => {
     // Joué seulement par un autre mode : aucune apparition au Daily, mais utilisé quand même.
     const otherModeOnly = poolTrack({
       id: 5, deezerTrackId: 15, artist: 'Autre', title: 'Seulement ailleurs', usedByMode: true,
-      usages: [{ mode: 'autre', usageCount: 0, lastUsedDate: null, unlockDate: null, inCurrentChallenge: false, answerCount: 0, foundCount: 0 }],
+      usages: [{ mode: 'autre', unlockDate: null, answerCount: 0, foundCount: 0 }],
     });
 
-    it('démarre sur le pool général, dont le compte ne dépend d\x27aucun mode', async () => {
+    it('un morceau joué par un autre mode est utilisé, même sans apparition au Daily', async () => {
       await setup([eminem, sabrina, otherModeOnly]);
 
-      expect(store.view()).toBe('pool');
-      expect(store.usedCount()).toBe(2);
-      expect(store.availableCount()).toBe(1);
-    });
+      store.setStatus('used');
 
-    it('un morceau joué par un autre mode est utilisé dans le pool, mais disponible dans la vue Daily', async () => {
-      await setup([eminem, sabrina, otherModeOnly]);
-
-      store.setView('daily');
-
-      expect(store.usedCount()).toBe(1);
-      expect(store.availableCount()).toBe(2);
-    });
-
-    it('« Joué par » filtre sur un mode ou sur aucun', async () => {
-      await setup([eminem, sabrina, otherModeOnly]);
-
-      store.setPlayedBy('daily');
-      expect(store.filtered().map(t => t.id)).toEqual([1]);
-      store.setPlayedBy('none');
-      expect(store.filtered().map(t => t.id)).toEqual([3]);
-      store.setPlayedBy('');
-      expect(store.filtered()).toHaveLength(3);
-    });
-
-    it('changer de vue garde le texte cherché, remet les autres filtres, le tri, la page et la sélection à zéro', async () => {
-      await setup();
-      store.setText('eminem');
-      store.setPreview('ok');
-      store.sortBy('artist');
-      store.toggleSelection(1);
-
-      store.setView('daily');
-
-      expect(store.filters()).toEqual({ ...NO_FILTERS, text: 'eminem' });
-      expect(store.sort()).toBeNull();
-      expect(store.selectedIds()).toEqual([]);
-    });
-
-    it('« ouvrir dans le Pool » revient au pool avec le morceau cherché', async () => {
-      await setup();
-      store.setView('daily');
-
-      store.openInPool(eminem);
-
-      expect(store.view()).toBe('pool');
-      expect(store.filters().text).toBe('Eminem Lose Yourself');
-      expect(store.filtered().map(t => t.id)).toEqual([1]);
+      expect(store.filtered().map(t => t.id)).toEqual([1, 5]);
     });
 
     it('liste les genres du pool, sans doublon, par ordre alphabétique', async () => {

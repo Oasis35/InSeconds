@@ -74,13 +74,13 @@ public sealed class EfGroupStore(InSecondsDbContext db) : IGroupStore
     public async Task LockPlayerAsync(Guid playerId, CancellationToken ct)
     {
         RequireTransaction("Le compte des groupes d'un joueur");
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({PlayerLockNamespace}, hashtext({playerId.ToString()}))", ct);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({PlayerLockNamespace}, hashtext({playerId.ToString()}))", ct);
     }
 
     public async Task LockGroupAsync(int groupId, CancellationToken ct)
     {
         RequireTransaction("La modification d'un groupe");
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({GroupLockNamespace}, {groupId})", ct);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({GroupLockNamespace}, {groupId})", ct);
     }
 
     // Un verrou « de transaction » est relâché dès la fin d'une requête hors transaction : il ne protégerait rien.
@@ -120,7 +120,7 @@ public sealed class EfSocialQueries(InSecondsDbContext db) : ISocialQueries
     public async Task<IReadOnlyList<AdminGroupView>> ListAllGroupsAsync(CancellationToken ct) =>
         await db.Set<Group>().AsNoTracking()
             .OrderByDescending(g => g.CreatedAt).ThenByDescending(g => g.Id)
-            .Select(g => new AdminGroupView(g.Id, g.Name, g.Members.Count, g.OwnerId, g.CreatedAt))
+            .Select(g => new AdminGroupView(g.Id, g.Name, g.Members.Count, g.OwnerId))
             .ToListAsync(ct);
 
     public async Task<AdminGroupMembersView?> FindGroupMembersAsync(int groupId, CancellationToken ct)

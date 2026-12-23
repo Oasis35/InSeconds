@@ -20,6 +20,11 @@ public static class CatalogueErrorCodes
     public const string ThemeNameTaken = "catalogue.theme_name_taken";
     public const string ThemeInUse = "catalogue.theme_in_use";
     public const string CandidateNotFound = "catalogue.candidate_not_found";
+    public const string SubstitutionNotFound = "catalogue.substitution_not_found";
+    public const string SubstitutionNotActive = "catalogue.substitution_not_active";
+    public const string SubstitutionPlaylistNotFound = "catalogue.substitution_playlist_not_found";
+    public const string SubstitutionOriginalTaken = "catalogue.substitution_original_taken";
+    public const string SubstitutionReplacementUnplayable = "catalogue.substitution_replacement_unplayable";
     public const string CandidatePreviewMissing = "catalogue.candidate_preview_missing";
     public const string PlaylistInvalid = "catalogue.playlist_invalid";
     public const string PlaylistNotFound = "catalogue.playlist_not_found";
@@ -45,6 +50,25 @@ internal static class CatalogueProblems
 
     public static ProblemDetails ThemeNotFound() =>
         ApiProblem.Of(StatusCodes.Status404NotFound, CatalogueErrorCodes.ThemeNotFound, "Thème introuvable.");
+
+    public static ProblemDetails SubstitutionNotFound() =>
+        ApiProblem.Of(StatusCodes.Status404NotFound, CatalogueErrorCodes.SubstitutionNotFound, "Remplacement introuvable.");
+
+    /// <summary>Le filtre par playlist de la revue des remplacements vise une playlist qu'aucun mode ne connaît (supprimée, ou lien périmé).</summary>
+    public static ProblemDetails SubstitutionPlaylistNotFound() =>
+        ApiProblem.Of(StatusCodes.Status404NotFound, CatalogueErrorCodes.SubstitutionPlaylistNotFound, "Playlist introuvable.");
+
+    /// <summary>Confirmer ou refuser un remplacement déjà refusé : rien à faire, l'écran se relit.</summary>
+    public static ProblemDetails SubstitutionNotActive() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, CatalogueErrorCodes.SubstitutionNotActive, "Ce remplacement est déjà refusé.");
+
+    /// <summary>Rétablir un refus alors que le titre a déjà un autre remplacement actif.</summary>
+    public static ProblemDetails SubstitutionOriginalTaken() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, CatalogueErrorCodes.SubstitutionOriginalTaken, "Ce titre a déjà un autre remplacement : refuse-le d'abord.");
+
+    /// <summary>Le remplaçant choisi n'a pas d'extrait chez Deezer (ou c'est le titre muet lui-même).</summary>
+    public static ProblemDetails SubstitutionReplacementUnplayable() =>
+        ApiProblem.Of(StatusCodes.Status422UnprocessableEntity, CatalogueErrorCodes.SubstitutionReplacementUnplayable, "Cette version n'a pas d'extrait chez Deezer : choisis-en une autre.");
 
     public static ProblemDetails CandidateNotFound() =>
         ApiProblem.Of(StatusCodes.Status404NotFound, CatalogueErrorCodes.CandidateNotFound, "Candidat introuvable.");
@@ -393,6 +417,9 @@ internal static partial class CatalogueLog
     // Jamais l'exception entière (une erreur SQL peut citer une valeur) ni un texte saisi (piège 36) : le nom de l'opération et le type de l'erreur.
     [LoggerMessage(EventId = 1251, Level = LogLevel.Warning, Message = "Index des suggestions indisponible ({Operation}, {ErrorType}), la recherche continue sans lui")]
     public static partial void SuggestionIndexUnavailable(ILogger logger, string operation, string errorType);
+
+    [LoggerMessage(EventId = 1252, Level = LogLevel.Warning, Message = "Recherche des versions jouables finie, mais les compteurs de la playlist n'ont pas été mis à jour")]
+    public static partial void SearchListenerFailed(ILogger logger, Exception exception);
 
     [LoggerMessage(EventId = 1200, Level = LogLevel.Information,
         Message = "Contrôle des previews : aucun morceau à vérifier.")]

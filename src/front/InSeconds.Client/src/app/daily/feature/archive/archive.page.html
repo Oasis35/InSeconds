@@ -1,4 +1,4 @@
-<div class="da-bg min-h-app flex flex-col relative" style="color:var(--text-body)">
+<div class="da-bg min-h-app flex flex-col relative text-(--text-body)">
   <app-decor-background />
 
   <main class="relative flex-1 flex flex-col gap-4 px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip">
@@ -8,7 +8,7 @@
         <app-account-link brandRight />
       </app-brand>
       <a routerLink="/history/daily" [queryParams]="{ mois: backMonth() }" data-testid="archive-back"
-         class="self-start inline-flex items-center gap-1.5 min-h-11 pr-2 text-sm touch-manipulation" style="color:var(--text-light)">
+         class="self-start inline-flex items-center gap-1.5 min-h-11 pr-2 text-sm touch-manipulation text-(--text-light)">
         <span aria-hidden="true" class="text-xl">‹</span> {{ 'daily.archive.back' | translate }}
       </a>
       @if (store.day(); as day) {
@@ -19,7 +19,7 @@
     @switch (store.status()) {
       @case ('loading') {
         <div class="flex-1 flex items-center justify-center">
-          <p class="text-sm animate-pulse" style="color:var(--text-faint)">{{ 'daily.common.loading' | translate }}</p>
+          <p class="text-sm animate-pulse text-(--text-faint)">{{ 'daily.common.loading' | translate }}</p>
         </div>
       }
 
@@ -30,7 +30,7 @@
       @case ('not_found') {
         <div class="flex-1 flex flex-col items-center justify-center gap-5 text-center px-4" data-testid="archive-not-found">
           <h1 class="text-xl font-bold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'daily.archive.notFoundTitle' | translate }}</h1>
-          <p class="text-sm" style="color:var(--text-muted)">{{ 'daily.archive.notFoundBody' | translate }}</p>
+          <p class="text-sm text-(--text-muted)">{{ 'daily.archive.notFoundBody' | translate }}</p>
           <a appButton routerLink="/history/daily/latest" variant="secondary">{{ 'daily.archive.latest' | translate }}</a>
         </div>
       }
@@ -48,13 +48,13 @@
             } @else {
               <div class="flex items-baseline justify-between gap-3">
                 <span class="text-sm font-semibold" style="font-family:var(--font-display);color:var(--text-muted)">{{ 'daily.archive.playersScores' | translate }}</span>
-                <span class="text-xs" style="color:var(--text-faint)" data-testid="archive-not-played">{{ 'daily.archive.notPlayed' | translate }}</span>
+                <span class="text-xs text-(--text-faint)" data-testid="archive-not-played">{{ 'daily.archive.notPlayed' | translate }}</span>
               </div>
             }
             @if (chart(); as c) {
               <app-score-distribution-chart [stats]="c" />
             } @else {
-              <p class="text-sm" style="color:var(--text-muted)" data-testid="archive-too-few">{{ 'daily.archive.tooFewPlayers' | translate }}</p>
+              <p class="text-sm text-(--text-muted)" data-testid="archive-too-few">{{ 'daily.archive.tooFewPlayers' | translate }}</p>
             }
           </section>
 

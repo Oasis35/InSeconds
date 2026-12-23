@@ -17,21 +17,21 @@ export const SOURCE_ROW_GRID = 'lg:grid lg:grid-cols-[minmax(9rem,1.1fr)_7rem_1.
   template: `
     <div class="px-4 py-3 flex flex-col gap-2" [class]="grid">
       <div class="flex items-center justify-between gap-3 lg:contents">
-        <div class="min-w-0 flex items-center gap-2 font-semibold" style="color:var(--text-hi)"><ng-content select="[sourceName]" /></div>
-        <div class="shrink-0 text-sm flex items-center" style="color:var(--text-hi)"><ng-content select="[sourceState]" /></div>
+        <div class="min-w-0 flex items-center gap-2 font-semibold text-(--text-hi)"><ng-content select="[sourceName]" /></div>
+        <div class="shrink-0 text-sm flex items-center text-(--text-hi)"><ng-content select="[sourceState]" /></div>
       </div>
-      <div class="text-sm min-w-0" style="color:var(--text-hi)">
-        <span class="lg:hidden text-xs block" style="color:var(--text-muted)">{{ 'admin.sasSources.table.last' | translate }}</span>
+      <div class="text-sm min-w-0 text-(--text-hi)">
+        <span class="lg:hidden text-xs block text-(--text-muted)">{{ 'admin.sasSources.table.last' | translate }}</span>
         <ng-content select="[sourceLast]" />
       </div>
-      <div class="text-sm min-w-0" style="color:var(--text-hi)">
-        <span class="lg:hidden text-xs block" style="color:var(--text-muted)">{{ 'admin.sasSources.table.setting' | translate }}</span>
+      <div class="text-sm min-w-0 text-(--text-hi)">
+        <span class="lg:hidden text-xs block text-(--text-muted)">{{ 'admin.sasSources.table.setting' | translate }}</span>
         <ng-content select="[sourceSetting]" />
       </div>
       <div class="flex flex-wrap items-center justify-between lg:justify-end gap-x-3 gap-y-1">
         <ng-content select="[sourceActions]" />
         @if (expandable()) {
-          <button type="button" class="min-h-11 px-1 inline-flex items-center gap-1 text-sm underline" style="color:var(--text-hi)" [attr.aria-expanded]="open()"
+          <button type="button" class="min-h-11 px-1 inline-flex items-center gap-1 text-sm underline text-(--text-hi)" [attr.aria-expanded]="open()"
             [attr.aria-controls]="bodyId()" (click)="open.set(!open())" [attr.data-testid]="testId() + '-toggle'">
             {{ 'admin.sasSources.table.detail' | translate }}<span aria-hidden="true" class="text-xs no-underline">{{ open() ? '▴' : '▾' }}</span>
           </button>

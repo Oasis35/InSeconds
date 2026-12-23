@@ -4,6 +4,7 @@
 //  - un `.spec.ts` pour tout composant (fichier de `@Component` nommé `.component`, `.page`, `.dialog` ou `.sheet`) : ceux qui n'en
 //    avaient pas à l'introduction de ce contrôle sont listés dans `components-without-spec.json` (cliquet : un composant de plus
 //    sans spec échoue, et un composant de la liste qui en a reçu une doit en sortir) ;
+//  - aucun texte sous 12 px (`text-[Npx]` ou `font-size: Npx` avec N < 12), sauf les graduations de `TEXT_BELOW_12PX_ALLOWED` ;
 //  - les modales passent par `ModalService` : seuls `ui/modal/modal.service.ts` et `core/version/version.service.ts` (dialogue
 //    système de mise à jour, hors domaine) importent le `Dialog` du CDK (`DialogRef` et `DIALOG_DATA`, eux, se lisent partout).
 // Limites : l'hexadécimal n'est lu que dans les attributs `style`, `fill`, `stroke`, `stop-color`, `[style.x]` et `[attr.fill|stroke|stop-color]`
@@ -21,6 +22,9 @@ const HEX_COLOR = String.raw`(?<!url\()#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-f
 const HEX_IN_TEMPLATE = new RegExp(
   String.raw`(?:\bstyle|\bfill|\bstroke|\bstop-color|\[style\.[\w.-]+\]|\[attr\.(?:fill|stroke|stop-color)\])\s*=\s*(?:"[^"]*${HEX_COLOR}[^"]*"|'[^']*${HEX_COLOR}[^']*')`,
 );
+/** Les seuls fichiers qui gardent du texte sous 12 px : 8 colonnes dans 216 px (graphique des temps, 10 px). */
+export const TEXT_BELOW_12PX_ALLOWED = ['gameplay/ui/guess-time-chart/guess-time-chart.component.ts'];
+const SMALL_TEXT = /\b(?:text-\[|font-size\s*:\s*)(?:\d|1[01])(?:\.\d+)?px/;
 const CDK_DIALOG_IMPORT = /import\s*\{[^}]*\bDialog\b[^}]*\}\s*from\s*['"]@angular\/cdk\/dialog['"]/;
 const COMPONENT_FILE = /\.(component|page|dialog|sheet)\.ts$/;
 
@@ -45,6 +49,9 @@ function fileViolations({ path, text }, paths, baseline) {
   }
   if ((path.endsWith('.html') || path.endsWith('.ts')) && HEX_IN_TEMPLATE.test(text)) {
     violations.push(`${path} : couleur en hexadécimal dans un template (utiliser var(--…))`);
+  }
+  if ((path.endsWith('.html') || path.endsWith('.ts')) && SMALL_TEXT.test(text) && !TEXT_BELOW_12PX_ALLOWED.includes(path)) {
+    violations.push(`${path} : texte sous 12 px (utiliser text-xs, 12 px au moins)`);
   }
   if (path.endsWith('.ts') && CDK_DIALOG_IMPORT.test(text) && !DIALOG_IMPORTERS.includes(path)) {
     violations.push(`${path} : Dialog du CDK importé hors de ModalService (passer par ModalService)`);
@@ -85,5 +92,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const v of violations) console.error(`  ${v}`);
     process.exit(1);
   }
-  console.log('check-conventions : OnPush, couleurs, specs de composants et modales conformes.');
+  console.log('check-conventions : OnPush, couleurs, specs de composants, texte de 12 px au moins et modales conformes.');
 }

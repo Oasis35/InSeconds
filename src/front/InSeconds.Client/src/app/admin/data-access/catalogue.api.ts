@@ -353,10 +353,7 @@ function toRecheckResult(item: RecheckedTrack): PreviewRecheckResult {
 function toModeUsage(usage: TrackModeUsage): ModeUsage {
   return {
     mode: usage.mode,
-    usageCount: usage.usageCount,
-    lastUsedDate: toDay(usage.lastUsedDate),
     unlockDate: toDay(usage.unlockDate),
-    inCurrentChallenge: usage.inCurrentChallenge,
     answerCount: usage.answerCount,
     foundCount: usage.foundCount,
   };

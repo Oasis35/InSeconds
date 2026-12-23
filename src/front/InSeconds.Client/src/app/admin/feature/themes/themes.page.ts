@@ -42,7 +42,7 @@ type DeezerStatus = 'loading' | 'success' | 'error';
   template: `
     <div class="w-full max-w-2xl lg:max-w-none mx-auto flex flex-col gap-3" [style.padding-right]="wide() && adding() && selected() ? '27rem' : null">
       <div class="flex-wrap items-center justify-between gap-x-3 gap-y-1 lg:flex" [class.flex]="!selected()" [class.hidden]="selected()">
-        <h1 class="text-xl font-semibold lg:sr-only" style="color:var(--text-hi)">{{ 'admin.themes.title' | translate }}</h1>
+        <h1 class="text-xl font-semibold lg:sr-only text-(--text-hi)">{{ 'admin.themes.title' | translate }}</h1>
       </div>
 
       @if (pool.error(); as error) {
@@ -65,14 +65,14 @@ type DeezerStatus = 'loading' | 'success' | 'error';
                 (removeTrack)="removeTrack(theme.id, $event)" />
             }
           } @else {
-            <p class="hidden lg:block text-sm" style="color:var(--text-muted)">{{ 'admin.themes.pick' | translate }}</p>
+            <p class="hidden lg:block text-sm text-(--text-muted)">{{ 'admin.themes.pick' | translate }}</p>
           }
         </section>
       </div>
     </div>
 
     @if (adding() && selected(); as theme) {
-      <app-admin-detail [heading]="'admin.themes.addTracks' | translate" [modal]="!wide()" (closed)="adding.set(false)">
+      <app-admin-detail [heading]="'admin.themes.addTracks' | translate" [mode]="wide() ? 'panel' : 'modal'" (closed)="adding.set(false)">
         <app-theme-add [sheet]="true" [poolTracks]="pool.tracks()" [themeId]="theme.id" [deezerQuery]="search.query()" [deezerResults]="search.results()"
           [searching]="search.searching()" [searchErrorKey]="searchErrorKey()" [statuses]="deezerStatuses()"
           (closed)="adding.set(false)" (listen)="listen($event)" (previewResult)="previewResult($event)"

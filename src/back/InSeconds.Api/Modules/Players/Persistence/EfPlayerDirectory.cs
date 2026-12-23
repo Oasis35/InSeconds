@@ -10,6 +10,9 @@ public sealed class EfPlayerDirectory(InSecondsDbContext db) : IPlayerDirectory
     public Task<bool> HasAccountAsync(Guid playerId, CancellationToken ct) =>
         db.Set<Account>().AnyAsync(a => a.PlayerId == playerId, ct);
 
+    public Task<AccountContact?> FindContactAsync(Guid playerId, CancellationToken ct) =>
+        db.Set<Account>().AsNoTracking().Where(a => a.PlayerId == playerId).Select(a => new AccountContact(a.Pseudo, a.Email)).SingleOrDefaultAsync(ct);
+
     public Task<bool> ExistsAsync(Guid playerId, CancellationToken ct) =>
         db.Set<Player>().AsNoTracking().AnyAsync(p => p.Id == playerId, ct);
 
@@ -89,10 +92,10 @@ public sealed class EfPlayerDirectory(InSecondsDbContext db) : IPlayerDirectory
         var end = new DateTimeOffset(to.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         var rows = await db.Set<Player>().AsNoTracking()
             .Where(p => p.CreatedAt >= start && p.CreatedAt < end)
-            .Select(p => new { p.Id, p.CreatedAt, p.AcquisitionSource, p.DeviceClass })
+            .Select(p => new { p.Id, p.CreatedAt, p.AcquisitionSource })
             .ToListAsync(ct);
         return rows
-            .Select(r => new PlayerArrival(r.Id, DateOnly.FromDateTime(r.CreatedAt.UtcDateTime), r.AcquisitionSource, r.DeviceClass))
+            .Select(r => new PlayerArrival(r.Id, DateOnly.FromDateTime(r.CreatedAt.UtcDateTime), r.AcquisitionSource))
             .ToList();
     }
 }

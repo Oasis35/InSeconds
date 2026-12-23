@@ -23,6 +23,8 @@ namespace Internal.Generated.WolverineHandlers
     {
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
         private readonly FluentValidation.IValidator<InSeconds.Api.Modules.Playlists.Application.PreparePlaylist> _validatorOfPreparePlaylist;
+        private readonly InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity _substitutionActivity1;
+        private readonly InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity _substitutionActivity2;
         private readonly InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts _substitutionAttempts1;
         private readonly InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts _substitutionAttempts2;
         private readonly InSeconds.Api.Modules.Playlists.Application.PlaylistsRules _playlistsRules;
@@ -38,10 +40,12 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Playlists.Application.PreparePlaylist> _problemDetailSourceOfPreparePlaylist;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public POST_api_playlists_prepare(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, FluentValidation.IValidator<InSeconds.Api.Modules.Playlists.Application.PreparePlaylist> validatorOfPreparePlaylist, InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts __substitutionAttempts1, InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts __substitutionAttempts2, InSeconds.Api.Modules.Playlists.Application.PlaylistsRules playlistsRules, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver> loggerOfSubstitutionResolver, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.TrackSubstitutions> loggerOfTrackSubstitutions, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> __optionsMonitorOfSubstitutionOptions1, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> __optionsMonitorOfSubstitutionOptions2, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider __timeProvider1, System.TimeProvider __timeProvider2, Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Playlists.Application.PreparePlaylist> problemDetailSourceOfPreparePlaylist, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public POST_api_playlists_prepare(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, FluentValidation.IValidator<InSeconds.Api.Modules.Playlists.Application.PreparePlaylist> validatorOfPreparePlaylist, InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity __substitutionActivity1, InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity __substitutionActivity2, InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts __substitutionAttempts1, InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts __substitutionAttempts2, InSeconds.Api.Modules.Playlists.Application.PlaylistsRules playlistsRules, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver> loggerOfSubstitutionResolver, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.TrackSubstitutions> loggerOfTrackSubstitutions, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> __optionsMonitorOfSubstitutionOptions1, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> __optionsMonitorOfSubstitutionOptions2, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider __timeProvider1, System.TimeProvider __timeProvider2, Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Playlists.Application.PreparePlaylist> problemDetailSourceOfPreparePlaylist, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _validatorOfPreparePlaylist = validatorOfPreparePlaylist;
+            _substitutionActivity1 = __substitutionActivity1;
+            _substitutionActivity2 = __substitutionActivity2;
             _substitutionAttempts1 = __substitutionAttempts1;
             _substitutionAttempts2 = __substitutionAttempts2;
             _playlistsRules = playlistsRules;
@@ -69,8 +73,8 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efSubstitutionStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfSubstitutionStore(inSecondsDbContext);
-            var substitutionResolver = new InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver(playableVersionFinder, efSubstitutionStore, _optionsMonitorOfSubstitutionOptions1, _timeProvider2, _substitutionAttempts2, _loggerOfSubstitutionResolver);
-            var trackSubstitutions = new InSeconds.Api.Modules.Catalogue.Application.TrackSubstitutions(efSubstitutionStore, _timeProvider1, ((Wolverine.IMessageBus)messageContext), _substitutionAttempts1, substitutionResolver, _optionsMonitorOfSubstitutionOptions2, _loggerOfTrackSubstitutions);
+            var substitutionResolver = new InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver(playableVersionFinder, efSubstitutionStore, _optionsMonitorOfSubstitutionOptions1, _timeProvider2, _substitutionAttempts2, _substitutionActivity2, _loggerOfSubstitutionResolver);
+            var trackSubstitutions = new InSeconds.Api.Modules.Catalogue.Application.TrackSubstitutions(efSubstitutionStore, _timeProvider1, ((Wolverine.IMessageBus)messageContext), _substitutionAttempts1, _substitutionActivity1, substitutionResolver, _optionsMonitorOfSubstitutionOptions2, _loggerOfTrackSubstitutions);
             var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
@@ -90,7 +94,6 @@ namespace Internal.Generated.WolverineHandlers
                 return;
             }
 
-            Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             
             // Enroll the DbContext & IMessagingContext in the outgoing Wolverine outbox transaction
             var efCoreEnvelopeTransaction = new Wolverine.EntityFrameworkCore.Internals.EfCoreEnvelopeTransaction(inSecondsDbContext, messageContext, _domainEventScraperIEnumerable);
@@ -108,7 +111,7 @@ namespace Internal.Generated.WolverineHandlers
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails2, Wolverine.Http.WolverineContinue.NoProblems)))
                 {
-                    await WriteProblems(problemDetails2, httpContext).ConfigureAwait(false);
+                    await WriteProblems(problemDetails2, httpContext, 400).ConfigureAwait(false);
                     return;
                 }
 

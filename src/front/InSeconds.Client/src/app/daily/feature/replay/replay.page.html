@@ -1,4 +1,4 @@
-<div class="da-bg min-h-app flex flex-col relative" style="color:var(--text-body)">
+<div class="da-bg min-h-app flex flex-col relative text-(--text-body)">
   <app-decor-background />
 
   <main class="relative flex-1 flex flex-col gap-4 px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip">
@@ -7,11 +7,11 @@
         <app-account-link brandRight />
       </app-brand>
       <a routerLink="/history/daily" data-testid="replay-back"
-         class="self-start inline-flex items-center gap-1.5 min-h-11 pr-2 text-sm touch-manipulation" style="color:var(--text-light)">
+         class="self-start inline-flex items-center gap-1.5 min-h-11 pr-2 text-sm touch-manipulation text-(--text-light)">
         <span aria-hidden="true" class="text-xl">‹</span> {{ 'daily.archive.back' | translate }}
       </a>
       <h1 class="text-2xl font-bold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'daily.replay.title' | translate }}</h1>
-      <p class="text-sm" style="color:var(--text-muted)">{{ 'daily.replay.intro' | translate }}</p>
+      <p class="text-sm text-(--text-muted)">{{ 'daily.replay.intro' | translate }}</p>
     </header>
 
     <fieldset class="flex gap-1.5 border-0 p-0 m-0 min-w-0" [attr.aria-label]="'daily.replay.filters' | translate">
@@ -26,7 +26,7 @@
 
     @switch (store.status()) {
       @case ('loading') {
-        <p class="text-sm text-center animate-pulse" style="color:var(--text-faint)">{{ 'ui.history.loading' | translate }}</p>
+        <p class="text-sm text-center animate-pulse text-(--text-faint)">{{ 'ui.history.loading' | translate }}</p>
       }
       @case ('error') {
         <app-status-screen titleKey="daily.error.title" bodyKey="daily.error.body" [errorCode]="errorReporting.lastErrorCode()" (retry)="retry()" />
@@ -34,7 +34,7 @@
       @case ('ready') {
         @for (day of days(); track day.date) {
           <section class="flex flex-col gap-2" data-testid="replay-day">
-            <h2 class="text-xs font-medium" style="color:var(--text-muted)">{{ day.label }}</h2>
+            <h2 class="text-xs font-medium text-(--text-muted)">{{ day.label }}</h2>
             <ul class="px-3.5" style="background:var(--bg-surface);border:1px solid var(--border-medium);border-radius:var(--radius-card)">
               @for (track of day.tracks; track track.position; let first = $first) {
                 <li [style.border-top]="first ? null : '1px solid var(--border-medium)'">
@@ -44,7 +44,7 @@
             </ul>
           </section>
         } @empty {
-          <p class="text-sm text-center py-6" style="color:var(--text-muted)" data-testid="replay-empty">{{ 'daily.replay.empty' | translate }}</p>
+          <p class="text-sm text-center py-6 text-(--text-muted)" data-testid="replay-empty">{{ 'daily.replay.empty' | translate }}</p>
         }
         @if (store.nextBefore() !== null) {
           <button appButton variant="neutral" type="button" (click)="store.loadMore()" [disabled]="store.moreStatus() === 'loading'" data-testid="replay-more">
@@ -61,14 +61,14 @@
          style="background:var(--bg-surface);border:1px solid var(--core-cyan);box-shadow:var(--tube-frame);border-radius:var(--radius-card)">
       <div class="flex items-center gap-3">
         <span class="flex-1 min-w-0 flex flex-col">
-          <span class="text-[13px] font-semibold truncate" style="color:var(--text-hi)">{{ playing.track.title }}</span>
-          <span class="text-xs truncate" style="color:var(--text-muted)">{{ playing.track.artist }}</span>
+          <span class="text-[13px] font-semibold truncate text-(--text-hi)">{{ playing.track.title }}</span>
+          <span class="text-xs truncate text-(--text-muted)">{{ playing.track.artist }}</span>
         </span>
         <app-deezer-badge class="shrink-0" [deezerTrackId]="playing.track.deezerTrackId" [lang]="language.current()" width="98" height="14" />
       </div>
       <!-- Décoratif : le rond d'écoute dit déjà si l'extrait joue. -->
       <div class="h-[3px] rounded-full" style="background:rgb(var(--rgb-accent-2) / 0.18)" aria-hidden="true">
-        <div class="h-full rounded-full" style="background:var(--color-accent-2)" [style.width.%]="player.progress()"></div>
+        <div class="h-full rounded-full bg-(--color-accent-2)" [style.width.%]="player.progress()"></div>
       </div>
     </div>
   }

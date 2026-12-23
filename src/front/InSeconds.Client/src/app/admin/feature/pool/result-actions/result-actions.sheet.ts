@@ -22,8 +22,8 @@ export type ResultAction = 'pool' | 'vote';
         @for (choice of choices; track choice.action) {
           <li style="border-top:1px solid var(--border-subtle)">
             <button type="button" class="w-full min-h-14 py-2 text-left flex flex-col justify-center" (click)="pick(choice.action)" [attr.data-testid]="'result-action-' + choice.action">
-              <span class="text-base" style="color:var(--text-hi)">{{ choice.label | translate }}</span>
-              <span class="text-sm" style="color:var(--text-muted)">{{ choice.hint | translate }}</span>
+              <span class="text-base text-(--text-hi)">{{ choice.label | translate }}</span>
+              <span class="text-sm text-(--text-muted)">{{ choice.hint | translate }}</span>
             </button>
           </li>
         }

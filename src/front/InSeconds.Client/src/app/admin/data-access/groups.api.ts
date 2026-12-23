@@ -65,6 +65,5 @@ function toGroup(g: AdminGroupResponse): AdminGroup {
     memberCount: g.memberCount,
     ownerId: g.ownerId,
     ownerPseudo: g.ownerPseudo ?? null,
-    createdAt: typeof g.createdAt === 'string' ? g.createdAt : g.createdAt.toISOString(),
   };
 }

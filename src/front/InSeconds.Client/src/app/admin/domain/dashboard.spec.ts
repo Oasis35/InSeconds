@@ -1,5 +1,5 @@
 import {
-  addDays, arrivalShares, calendarCells, canGoToNextDay, canGoToPreviousDay, completionRateColor, fillActivity, formatDayLong, formatDayShort,
+  addDays, calendarCells, canGoToNextDay, canGoToPreviousDay, completionRateColor, fillActivity, formatDayLong, formatDayShort,
   maxDailyPlayers, monthsBetween, parseDay, shiftCalendarMonth, shiftDay, sourceLabelKey, todayUtc, totalPlayers,
 } from './dashboard';
 
@@ -81,22 +81,6 @@ describe('sources d\'arrivée', () => {
     expect(sourceLabelKey('google.com')).toBeNull();
   });
 
-  it('les trois sources les plus fréquentes, puis le reste réuni avec `other`, en pourcentages', () => {
-    expect(arrivalShares([
-      { source: 'instagram', count: 6 }, { source: 'other', count: 2 }, { source: 'share', count: 1 },
-      { source: 'direct', count: 1 }, { source: 'google.com', count: 1 },
-    ])).toEqual([
-      { source: 'instagram', count: 6, percent: 55 },
-      { source: 'share', count: 1, percent: 9 },
-      { source: 'direct', count: 1, percent: 9 },
-      { source: null, count: 3, percent: 27 },
-    ]);
-  });
-
-  it('pas de reste quand tout tient dans les trois premières ; rien sans arrivée', () => {
-    expect(arrivalShares([{ source: 'direct', count: 2 }])).toEqual([{ source: 'direct', count: 2, percent: 100 }]);
-    expect(arrivalShares([])).toEqual([]);
-  });
 });
 
 describe('calendrier (domaine)', () => {

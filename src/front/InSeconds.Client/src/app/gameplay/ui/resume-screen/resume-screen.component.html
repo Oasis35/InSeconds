@@ -3,10 +3,10 @@
     <!-- Même mise en page que l'accueil du jeu du jour : la date, le titre, où en est la partie, puis les boutons. -->
     <div class="flex flex-col items-center">
       @if (dateLabel()) {
-        <p class="text-sm first-letter:uppercase" style="color:var(--text-muted)">{{ dateLabel() }}</p>
+        <p class="text-sm first-letter:uppercase text-(--text-muted)">{{ dateLabel() }}</p>
       }
       <h2 class="mt-1.5 text-3xl font-extrabold leading-tight" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'gameplay.resume.title' | translate }}</h2>
-      <p class="mt-2.5 text-[15px]" style="color:var(--text-light)">
+      <p class="mt-2.5 text-[15px] text-(--text-light)">
         {{ progressKey() | translate: { done: completedCount(), total: trackCount() } }}
       </p>
     </div>

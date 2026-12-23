@@ -50,7 +50,9 @@ public static class CatalogueModule
         services.AddScoped<ICandidateStore, EfCandidateStore>();
         services.AddScoped<IFollowedPlaylistStore, EfFollowedPlaylistStore>();
         services.AddScoped<ISubstitutionStore, EfSubstitutionStore>();
+        services.AddScoped<ISubstitutionReview, EfSubstitutionReview>();
         services.AddSingleton<SubstitutionAttempts>();
+        services.AddSingleton<SubstitutionActivity>();
         services.AddScoped<SubstitutionResolver>();
         services.AddScoped<ITrackSubstitutions, TrackSubstitutions>();
         // L'index local des suggestions prend sa propre portée à chaque appel : singleton, jamais dans la transaction d'une route.
@@ -83,6 +85,8 @@ public static class CatalogueModule
         services.AddScoped<IWaveformLock, PostgresWaveformLock>();
         // L'usage des morceaux est fourni par chaque mode (ITrackUsage, ajouté, jamais remplacé) ; Catalogue les réunit.
         services.AddScoped<ITrackPoolUsage, TrackPoolUsage>();
+        // Ce que chaque mode qui garde des playlists dit à la revue des remplacements (ISubstitutionUsage, ajouté, jamais remplacé) ; Catalogue les réunit.
+        services.AddScoped<SubstitutionPlaylistLinks>();
         services.AddScheduledJob<RefreshPreviewsJob>(RefreshPreviewsJob.Id, RefreshPreviewsJob.DefaultCron);
         services.AddScoped<FindClipsRunner>();
         services.AddScoped<CheckClipsRunner>();

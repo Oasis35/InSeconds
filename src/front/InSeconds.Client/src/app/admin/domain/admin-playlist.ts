@@ -1,3 +1,5 @@
+import { AdminSilentSearch } from './silent-search';
+
 /** L'origine d'une playlist déposée : un lien Deezer, un lien Spotify converti, ou une playlist composée à la main. */
 export type AdminPlaylistKind = 'deezer' | 'spotify' | 'hand';
 
@@ -22,6 +24,7 @@ export interface AdminPlaylist {
   playable: number | null;
   /** Les muets **sans solution** (ceux qui ont une version jouable n'en font plus partie). */
   silent: number | null;
+  /** Les remplacés du **dernier tirage** seulement ; ceux de toute la playlist sont dans la fiche (`composition`). */
   replaced: number;
   sentSilent: number;
   /** La dernière vérification (de la source, ou des extraits du pool) ; `null` si jamais faite. */
@@ -30,7 +33,9 @@ export interface AdminPlaylist {
   gone: boolean;
   /** La dernière vérification de la source date de plus de 24 h : une information, jamais un problème. */
   stale: boolean;
-  /** Au moins un muet sans solution, ou une playlist disparue. */
+  /** Une version jouable de ses muets est en train d'être cherchée : leur nombre va encore baisser. */
+  searching: boolean;
+  /** Au moins un muet sans solution une fois la recherche finie, ou une playlist disparue. */
   problem: boolean;
 }
 
@@ -61,18 +66,60 @@ export interface AdminPoolTrack {
   replacementKind: string | null;
 }
 
+/** Un titre que la playlist ne peut pas jouer (ni extrait, ni version de remplacement) : artiste et titre, rien d'autre. */
+export interface AdminMutedTrack {
+  artist: string;
+  title: string;
+  /** `not_found` : rien chez Deezer ; `refused` : des versions refusées ; absent : pas cherché. */
+  reason?: 'not_found' | 'refused';
+}
+
+/** Ce qui explique les compteurs de la fiche : annoncés = jouables + muets + doublons + titres non donnés par Deezer + titres au-delà de la limite de lecture. */
+export interface AdminPlaylistComposition {
+  /** Les titres sans extrait de toute la playlist qui ont une version jouable. */
+  replaced: number;
+  /** Leur version jouable est déjà dans la liste, ou sert à un autre titre : comptés une seule fois. */
+  duplicates: number;
+  /** Comptés par Deezer, mais absents de la liste qu'il donne. */
+  missing: number;
+  overLimit: number;
+}
+
+/** Les titres annoncés qui ne sont ni jouables, ni muets, ni absents (ces trois-là ont leur tuile) : les raisons qui comptent au moins un titre. */
+export function gapReasons(c: AdminPlaylistComposition): readonly { key: 'duplicates' | 'overLimit'; count: number }[] {
+  return (['duplicates', 'overLimit'] as const).map(key => ({ key, count: c[key] })).filter(r => r.count > 0);
+}
+
 /** La fiche d'une playlist : ses compteurs, les morceaux de son défi le plus récent et son pool stocké. */
 export interface AdminPlaylistDetail {
   playlist: AdminPlaylist;
   tracks: readonly AdminChallengeTrack[];
   pool: readonly AdminPoolTrack[];
-  /** Tous les muets sans solution d'une playlist Deezer (lus dans son cache) ; `null` pour les autres origines ou si la lecture a échoué. */
-  silent: readonly { artist: string; title: string }[] | null;
+  /** Tous les muets sans solution, quelle que soit l'origine ; `null` quand la liste d'une playlist Deezer ou Spotify n'est pas en mémoire côté serveur (« Actualiser » la relit). */
+  silent: readonly AdminMutedTrack[] | null;
   /** Le lien public de la playlist d'origine ; `null` pour une playlist faite à la main. */
   originUrl: string | null;
+  /** La recherche des versions jouables de ses muets ; `null` sans muet, pour une playlist Spotify, ou quand la liste n'est pas en mémoire côté serveur. */
+  search: AdminSilentSearch | null;
+  /** `null` quand la liste n'est pas en mémoire côté serveur. */
+  composition: AdminPlaylistComposition | null;
 }
 
 /** Ce que la liste montre : tout, les playlists en problème, celles que personne n'a jouées, ou celles pas vérifiées depuis plus de 24 h. */
+/** Une playlist que son dernier créateur a supprimée et que l'on garde pour l'admin : aucun joueur, aucun code de lien. */
+export interface AdminDeletedPlaylist {
+  /** L'identifiant de la playlist chez sa source (négatif pour Spotify). */
+  playlistId: number;
+  title: string | null;
+  kind: 'deezer' | 'spotify';
+  deletedAt: string;
+  /** Quand la purge de nuit l'effacera si l'admin ne l'a pas fait avant. */
+  purgeAt: string;
+  announced: number | null;
+  playable: number | null;
+  silent: number | null;
+}
+
 export type AdminPlaylistView = 'all' | 'problems' | 'neverPlayed' | 'stale';
 
 export interface AdminPlaylistFilters {
@@ -145,12 +192,14 @@ export interface AdminRefreshRun {
   changedTracks: number;
 }
 
-export type AdminChangeKind = 'added' | 'removed' | 'turned_silent' | 'playable_again';
+export type AdminChangeKind = 'added' | 'removed' | 'turned_silent' | 'playable_again' | 'replaced' | 'no_version';
 
 export interface AdminRefreshChange {
   artist: string;
   title: string;
   kind: AdminChangeKind;
+  /** La version jouable trouvée, pour un titre remplacé : « Artiste · Titre ». */
+  replacement?: string;
 }
 
 export interface AdminRefreshRunDetail {

@@ -15,8 +15,6 @@ export interface AdminGroup {
   ownerId: string;
   /** Le pseudo du créateur (un compte) ; `null` s'il est introuvable. */
   ownerPseudo: string | null;
-  /** Instant ISO avec fuseau. */
-  createdAt: string;
 }
 
 /** Filtre texte sur le nom du groupe ou le pseudo de son créateur, sans tenir compte de la casse ni des espaces autour. */

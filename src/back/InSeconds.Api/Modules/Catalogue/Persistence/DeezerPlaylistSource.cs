@@ -62,6 +62,18 @@ public sealed class DeezerPlaylistSource(
             : await ReadResolvedAsync(resolution.PlaylistId, maxTracks, ct);
     }
 
+    public async Task<PlaylistContent?> PeekAsync(long playlistId, string? originReference, int maxTracks, CancellationToken ct)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxTracks, 0);
+        if (await lists.PeekPlaylistAsync(playlistId, Math.Min(maxTracks, MaxTracksCap), ct) is not { } cached)
+            return null;
+
+        var content = ToContent(cached.Info, cached.Tracks);
+        return substitutions is null || content.Silent is not { Count: > 0 } silent
+            ? content
+            : WithReplacements(content, silent, await substitutions.PeekAsync([.. silent.Select(t => t.DeezerTrackId)], ct));
+    }
+
     public Task<bool> RefreshAsync(long deezerPlaylistId, int maxTracks, bool force, CancellationToken ct)
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxTracks, 0);
@@ -163,14 +175,18 @@ public sealed class DeezerPlaylistSource(
 
         var applied = await substitutions.ApplyAsync([.. silent.Select(t => t.DeezerTrackId)], ct);
         var silentIds = silent.Select(t => t.DeezerTrackId).ToHashSet();
-        var pending = tracks
+        var unsolved = tracks
             .Where(t => silentIds.Contains(t.DeezerTrackId) && !applied.ContainsKey(t.DeezerTrackId))
             .DistinctBy(t => t.DeezerTrackId)
             .Select(t => new SubstitutionRequest(t.DeezerTrackId, t.Artist, t.Title, t.DurationSeconds, t.Isrc))
             .ToList();
-        if (pending.Count > 0)
-            await substitutions.QueueAsync(pending, SubstitutionOrigin.DeezerPlaylist, ct);
-        content = content with { Pending = pending.Count > 0 ? pending : null };
+        var pending = unsolved.Count > 0 ? await substitutions.QueueAsync(unsolved, SubstitutionOrigin.DeezerPlaylist, ct, info.PlaylistId) : [];
+        return WithReplacements(content with { Pending = pending.Count > 0 ? pending : null }, silent, applied);
+    }
+
+    /// <summary>Chaque muet qui a une version jouable quitte les muets ; sa version rejoint les jouables, sauf si elle y est déjà.</summary>
+    private static PlaylistContent WithReplacements(PlaylistContent content, IReadOnlyList<PlaylistTrack> silent, IReadOnlyDictionary<long, SubstitutionInfo> applied)
+    {
         if (applied.Count == 0)
             return content;
 
@@ -199,6 +215,7 @@ public sealed class DeezerPlaylistSource(
             .DistinctBy(t => t.DeezerTrackId)
             .Select(toTrack)
             .ToList();
-        return new PlaylistContent(info.PlaylistId, info.Title, info.TrackCount, playable, info.PictureUrl, Checksum: info.Checksum, Silent: silent);
+        return new PlaylistContent(info.PlaylistId, info.Title, info.TrackCount, playable, info.PictureUrl, Checksum: info.Checksum, Silent: silent,
+            SilentOriginals: [.. silent.Select(t => t.DeezerTrackId)]);
     }
 }

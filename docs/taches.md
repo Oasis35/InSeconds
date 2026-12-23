@@ -7,7 +7,7 @@
 - [ ] **Recette iPhone : page zoomée et son qui coupe** - lire les messages `Viewport:` et `AudioStall:` dans Grafana (`/api/client-errors`), corriger si besoin, puis retirer ces deux diagnostics ([`.claude/rules/front/core-pwa.md`](../.claude/rules/front/core-pwa.md) § Remontée des erreurs)
 - [ ] **Nettoyage hors du dépôt** - retirer l'exclusion `**/v1-schema.sql` de l'UI SonarCloud (Source File Exclusions : ce fichier n'existe plus) ; sur le checkout de prod, supprimer `docker-compose.prod-v2.yml` (non suivi) s'il traîne
 - [ ] **Fin de la reprise des anciens cookies** (#237, vers le 14/01/2027) - `legacy_tokens`, `LegacyCookieTransitionMiddleware`, anciennes clés Data Protection non chiffrées
-- [ ] **Petites dettes du front** - clés i18n de l'admin qui ne servent plus ; formats de date numériques qui ne suivent pas la langue
+- [ ] **Supprimer la classe d'appareil des joueurs** (à décider, irréversible) - `players.players.device_class` n'est plus notée ni utilisée, et un invité n'est jamais effacé : migration qui retire la colonne, puis le champ `deviceClass` de l'export et la phrase de `/privacy`
 
 ## Rétention & engagement
 
@@ -44,7 +44,7 @@
 
 Les décisions déjà prises vivent dans [`architecture/decisions.md`](architecture/decisions.md).
 
-- Playlists : l'écran Système de l'admin (`NIGHTLY_JOBS`) ne surveille pas `playlists-purge-challenges` (seul healthchecks.io la suit). Le test de création simultanée ne prouve pas le verrou d'attribution des codes (le tirage est aléatoire) : un générateur de code injectable le permettrait.
+- Playlists : le test de création simultanée ne prouve pas le verrou d'attribution des codes (le tirage est aléatoire) : un générateur de code injectable le permettrait.
 - Playlists : « Tes playlists » liste déjà les playlists (une ligne par playlist), mais aucun moyen de supprimer un défi ou de retirer une playlist de la liste, et l'état « à réparer » ne vit que sur l'appareil : seule la purge à 90 jours libère la limite de 100. `LastDrawnByCreatorAsync` relit tous les défis du créateur sur la playlist (pas de table des morceaux vus).
 - Playlists : `ForTurn` (le refus d'un tour en `ProblemDetails`) est écrit dans `DailyErrors` et dans `PlaylistsSupport`, avec chacun ses codes. Pas de test de concurrence sur les routes de partie (deux démarrages, deux réponses). `MarkPlayed` écrit sur le défi à chaque réponse.
 - Playlists Spotify (risque et décision : `architecture/decisions.md`). Suites : un identifiant de source explicite à la place de l'id négatif (laissé : l'id négatif sert de clé stable du tirage, le lien relisible est déjà dans `origin_reference`), un test d'intégration du 503 de bout en bout.

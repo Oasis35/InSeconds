@@ -41,7 +41,7 @@ import { ScoreRow } from '../../domain/group-scores';
           @if (row.value !== null) {
             <span class="shrink-0 text-lg font-bold tabular-nums" style="font-family:var(--font-score)" [style.color]="row.isMe ? 'var(--color-accent-3)' : 'var(--color-violet)'" data-testid="score-value">{{ row.value }}</span>
           } @else {
-            <span class="shrink-0 text-xs" style="color:var(--text-muted)" data-testid="score-unplayed">{{ unplayedKey() | translate }}</span>
+            <span class="shrink-0 text-xs text-(--text-muted)" data-testid="score-unplayed">{{ unplayedKey() | translate }}</span>
           }
         </li>
       }

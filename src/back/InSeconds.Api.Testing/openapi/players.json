@@ -1,5 +1,5 @@
 {
-  "openapi": "3.1.1",
+  "openapi": "3.2.0",
   "info": {
     "title": "InSeconds · Players",
     "version": "v2"
@@ -147,6 +147,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GuestResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -1507,22 +1517,46 @@
   },
   "tags": [
     {
-      "name": "ListRegisteredPlayersEndpoint"
-    },
-    {
-      "name": "GetAudienceEndpoint"
-    },
-    {
-      "name": "ResetPseudoEndpoint"
+      "name": "ConfirmEmailChangeEndpoint"
     },
     {
       "name": "CreateGuestEndpoint"
     },
     {
-      "name": "LogoutEndpoint"
+      "name": "DeleteMyAccountEndpoint"
+    },
+    {
+      "name": "ExportMyDataEndpoint"
+    },
+    {
+      "name": "GetAudienceEndpoint"
+    },
+    {
+      "name": "GetMeEndpoint"
+    },
+    {
+      "name": "GrantPermissionEndpoint"
     },
     {
       "name": "ListDevicesEndpoint"
+    },
+    {
+      "name": "ListPermissionDefinitionsEndpoint"
+    },
+    {
+      "name": "ListRegisteredPlayersEndpoint"
+    },
+    {
+      "name": "LogoutEndpoint"
+    },
+    {
+      "name": "RequestEmailChangeEndpoint"
+    },
+    {
+      "name": "RequestMagicLinkEndpoint"
+    },
+    {
+      "name": "ResetPseudoEndpoint"
     },
     {
       "name": "RevokeDeviceEndpoint"
@@ -1531,34 +1565,10 @@
       "name": "RevokeOtherDevicesEndpoint"
     },
     {
-      "name": "GetMeEndpoint"
-    },
-    {
-      "name": "ListPermissionDefinitionsEndpoint"
-    },
-    {
-      "name": "GrantPermissionEndpoint"
-    },
-    {
       "name": "RevokePermissionEndpoint"
     },
     {
-      "name": "ExportMyDataEndpoint"
-    },
-    {
-      "name": "DeleteMyAccountEndpoint"
-    },
-    {
       "name": "UpdatePseudoEndpoint"
-    },
-    {
-      "name": "RequestEmailChangeEndpoint"
-    },
-    {
-      "name": "ConfirmEmailChangeEndpoint"
-    },
-    {
-      "name": "RequestMagicLinkEndpoint"
     },
     {
       "name": "VerifyMagicLinkEndpoint"

@@ -252,20 +252,128 @@ public class AdminPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Fiche_PlaylistDeezerIllisible_OuPlaylistFaiteALaMain_NAPasDeListeDeMuets_SiPiege16()
+    public async Task Fiche_LeCompteTombeJuste_RemplacesDeToutePlaylist_Doublons_EtTitresQueDeezerNeDonnePas()
     {
         var alice = await NewTesterAsync("Alice");
-        await CreateDeezerAsync(alice);
-        _source.Reading = new PlaylistReading.Unavailable();
+        await CreateDeezerAsync(alice, 12);
+        // 20 annoncés : 12 jouables tels quels, 4 sans extrait remplacés (dont 2 par une version déjà comptée), 1 muet, 3 que Deezer ne donne pas.
+        var tracks = Enumerable.Range(1, 12).Select(i => new PlaylistTrack(i, $"Artiste {i}", $"Titre {i}", $"Titre {i}", null))
+            .Concat([new PlaylistTrack(801, "R", "A", "A", null, new TrackSubstitution(901, SubstitutionKind.SameIsrc)), new PlaylistTrack(802, "R", "B", "B", null, new TrackSubstitution(902, SubstitutionKind.SameIsrc))]);
+        _source.Reading = new PlaylistReading.Found(new PlaylistContent(
+            9876543210, "Road trip", 20, [.. tracks], Silent: [new PlaylistTrack(905, "Muet", "Titre", "Titre", null)], SilentOriginals: [901, 902, 903, 904, 905]));
         var id = (await ListAsync()).Single().Id;
-        Assert.Null((await _game.App.Admin().GetFromJsonAsync<AdminPlaylistDetailResponse>($"/api/admin/playlists/{id}", Ct))!.Silent);
 
-        var bob = await NewTesterAsync("Bob");
-        await CreateHandMadeAsync(bob, 7);
-        var handMadeId = (await ListAsync()).Single(p => p.Kind == "hand").Id;
-        var handMade = (await _game.App.Admin().GetFromJsonAsync<AdminPlaylistDetailResponse>($"/api/admin/playlists/{handMadeId}", Ct))!;
-        Assert.Null(handMade.Silent);
-        Assert.Null(handMade.OriginUrl);
+        var detail = (await _game.App.Admin().GetFromJsonAsync<AdminPlaylistDetailResponse>($"/api/admin/playlists/{id}", Ct))!;
+
+        Assert.Equal((20, 14, 1), (detail.Playlist.Announced, detail.Playlist.Playable, detail.Playlist.Silent));
+        Assert.Equal(new PlaylistComposition(Replaced: 2, Duplicates: 2, Missing: 3, OverLimit: 0), detail.Composition);
+    }
+
+    [Fact]
+    public async Task Fiche_PlaylistFaiteALaMain_DeuxMuetsRemplacesParLaMemeVersion_LeCompteTombeJuste()
+    {
+        var alice = await NewTesterAsync("Alice");
+        await CreateHandMadeAsync(alice, 7);
+        await _game.Api.ExecuteAsync("UPDATE playlists.playlist_pool_additions SET preview_state = 2 WHERE deezer_track_id IN (1, 2)");
+        await AddSubstitutionAsync(1, 101);
+        await AddSubstitutionAsync(2, 101);
+        var id = (await ListAsync()).Single().Id;
+
+        var detail = (await _game.App.Admin().GetFromJsonAsync<AdminPlaylistDetailResponse>($"/api/admin/playlists/{id}", Ct))!;
+
+        Assert.Equal((7, 6, 0), (detail.Playlist.Announced, detail.Playlist.Playable, detail.Playlist.Silent));
+        Assert.Equal(new PlaylistComposition(Replaced: 1, Duplicates: 1, Missing: 0, OverLimit: 0), detail.Composition);
+    }
+
+    private const string SpotifyLink = "https://open.spotify.com/playlist/37i9dQZF1DX8a1tdzq5tbM";
+
+    private async Task CreateFromAsync(Gamer gamer, string kind)
+    {
+        if (kind == "deezer")
+        {
+            await CreateDeezerAsync(gamer);
+            return;
+        }
+
+        _source.Reading = ScriptedPlaylistSource.FoundFromSpotify("Soirée", found: 8, read: 10);
+        (await gamer.Client.PostAsJsonAsync("/api/playlists", new CreatePlaylistChallenge(SpotifyLink), Ct)).EnsureSuccessStatusCode();
+    }
+
+    [Theory]
+    [InlineData("deezer")]
+    [InlineData("spotify")]
+    public async Task Fiche_ListePasEnCache_NAppelleNiDeezerNiSpotify_EtNAPasDeListeDeMuets_SiPiege16(string kind)
+    {
+        var alice = await NewTesterAsync("Alice");
+        await CreateFromAsync(alice, kind);
+        _source.CacheEmpty = true;
+        var row = (await ListAsync()).Single();
+        var calls = (_source.Reads, _source.CachedReads, _source.Checked.Count, _source.Refreshed.Count);
+
+        var detail = (await _game.App.Admin().GetFromJsonAsync<AdminPlaylistDetailResponse>($"/api/admin/playlists/{row.Id}", Ct))!;
+
+        Assert.Null(detail.Silent);
+        Assert.Null(detail.Composition);
+        // Les compteurs restent ceux de la dernière vérification.
+        Assert.Equal(row, detail.Playlist);
+        Assert.Equal(calls, (_source.Reads, _source.CachedReads, _source.Checked.Count, _source.Refreshed.Count));
+    }
+
+    [Fact]
+    public async Task Fiche_LesCompteursEtLEtatEnProbleme_SuiventLaListeMontree()
+    {
+        var alice = await NewTesterAsync("Alice");
+        await CreateDeezerAsync(alice, 12);
+        // La liste en cache a changé depuis le dernier comptage : deux titres sont devenus muets.
+        _source.Reading = new PlaylistReading.Found(new PlaylistContent(
+            9876543210, "Road trip", 12, [.. Enumerable.Range(1, 10).Select(i => new PlaylistTrack(i, $"Artiste {i}", $"Titre {i}", $"Titre {i}", null))],
+            Silent: [new PlaylistTrack(11, "Muet A", "Titre A", "Titre A", null), new PlaylistTrack(12, "Muet B", "Titre B", "Titre B", null)]));
+        var row = (await ListAsync()).Single();
+        Assert.False(row.Problem);
+
+        var detail = (await _game.App.Admin().GetFromJsonAsync<AdminPlaylistDetailResponse>($"/api/admin/playlists/{row.Id}", Ct))!;
+
+        Assert.Equal((12, 10, 2, true), (detail.Playlist.Announced, detail.Playlist.Playable, detail.Playlist.Silent, detail.Playlist.Problem));
+        Assert.Equal(detail.Playlist.Silent, detail.Silent!.Count);
+    }
+
+    [Fact]
+    public async Task Fiche_PlaylistFaiteALaMain_ListeLesMuetsDeSonPool_SansLesRemplacables()
+    {
+        var alice = await NewTesterAsync("Alice");
+        await CreateHandMadeAsync(alice, 7);
+        await _game.Api.ExecuteAsync("UPDATE playlists.playlist_pool_additions SET preview_state = 2 WHERE deezer_track_id IN (1, 2)");
+        await AddSubstitutionAsync(1, 101);
+        var id = (await ListAsync()).Single().Id;
+
+        var detail = (await _game.App.Admin().GetFromJsonAsync<AdminPlaylistDetailResponse>($"/api/admin/playlists/{id}", Ct))!;
+
+        Assert.Equal("Morceau 2", Assert.Single(detail.Silent!).Title);
+        Assert.Null(detail.OriginUrl);
+        // Deux muets : l'un remplacé, l'autre jamais cherché (aucune recherche en cours).
+        Assert.Equal(new AdminSilentSearchResponse(1, 0, 1, "idle", null), detail.Search);
+        Assert.Equal(new PlaylistComposition(1, 0, 0, 0), detail.Composition);
+    }
+
+    [Fact]
+    public async Task Fiche_PlaylistSpotify_ListeLesPerdusNonRetrouvesEtLesMuetsDuPool_CommeLeCompteur()
+    {
+        var alice = await NewTesterAsync("Alice");
+        _source.Reading = ScriptedPlaylistSource.FoundFromSpotify("Soirée", found: 8, read: 11);
+        var created = (await (await alice.Client.PostAsJsonAsync("/api/playlists", new CreatePlaylistChallenge("https://open.spotify.com/playlist/37i9dQZF1DX8a1tdzq5tbM"), Ct))
+            .Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+        // Deux perdus retrouvés à la main ; l'un des deux morceaux ajoutés perd ensuite son extrait.
+        foreach (var (track, lost) in new[] { (501L, 9), (502L, 10) })
+            (await alice.Client.PostAsJsonAsync($"/api/playlists/{created.Code}/additions", new AddPoolTrack(track, $"Perdu {lost}", $"Chanson {lost}"), Ct)).EnsureSuccessStatusCode();
+        await _game.Api.ExecuteAsync("UPDATE playlists.playlist_pool_additions SET preview_state = 2 WHERE deezer_track_id = 502");
+        var row = Assert.Single(await ListAsync());
+
+        var detail = (await _game.App.Admin().GetFromJsonAsync<AdminPlaylistDetailResponse>($"/api/admin/playlists/{row.Id}", Ct))!;
+
+        Assert.Equal(["Chanson 11", "Morceau 502"], detail.Silent!.Select(t => t.Title));
+        // Les morceaux jamais retrouvés n'ont pas d'identifiant Deezer : pas de suivi de recherche pour une playlist Spotify.
+        Assert.Null(detail.Search);
+        Assert.Equal(row.Silent, detail.Silent!.Count);
     }
 
     [Fact]
@@ -342,6 +450,46 @@ public class AdminPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
         await WaitForAsync(async () => await _game.Api.ScalarAsync<long>("SELECT (extract(epoch from checked_at) * 1000)::bigint FROM playlists.playlist_sources") > before);
         Assert.Equal(checksBefore + 1, _source.Checked.Count);
         Assert.Equal(14, (await ListAsync()).Single().Announced);
+    }
+
+    [Theory]
+    [InlineData("deezer")]
+    [InlineData("spotify")]
+    public async Task Actualiser_UnePlaylistInchangeeDontLeCacheEstVide_LeRemplit_EtLaFicheRetrouveSaListe(string kind)
+    {
+        var alice = await NewTesterAsync("Alice");
+        await CreateFromAsync(alice, kind);
+        var row = (await ListAsync()).Single();
+        _source.Check = new PlaylistCheck.Found(row.Announced!.Value);
+        _source.CacheEmpty = true;
+        _game.Time.Advance(TimeSpan.FromMinutes(6));
+
+        (await _game.App.Admin().PostAsync($"/api/admin/playlists/{row.Id}/refresh", null, Ct)).EnsureSuccessStatusCode();
+        await WaitForAsync(() => Task.FromResult(!_source.CacheEmpty));
+
+        if (kind == "spotify")
+            Assert.Equal(2, (await _game.App.Admin().GetFromJsonAsync<AdminPlaylistDetailResponse>($"/api/admin/playlists/{row.Id}", Ct))!.Silent!.Count);
+        else
+            Assert.Contains((9876543210L, false), _source.Refreshed);
+    }
+
+    [Fact]
+    public async Task Actualiser_CacheVideEtSpotifyMuet_NEstPasUneVerificationAboutie_SiPiege16()
+    {
+        var alice = await NewTesterAsync("Alice");
+        await CreateFromAsync(alice, "spotify");
+        var row = (await ListAsync()).Single();
+        _source.Check = new PlaylistCheck.Found(row.Announced!.Value);
+        _source.CacheEmpty = true;
+        _source.Reading = new PlaylistReading.SpotifyUnavailable();
+        _game.Time.Advance(TimeSpan.FromMinutes(6));
+
+        (await _game.App.Admin().PostAsync($"/api/admin/playlists/{row.Id}/refresh", null, Ct)).EnsureSuccessStatusCode();
+        await WaitForAsync(async () => await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_sources WHERE refresh_claimed_at IS NULL") == 1);
+
+        var after = (await ListAsync()).Single();
+        Assert.Equal(2, _source.Reads);
+        Assert.Equal((row.CheckedAt, row.Playable, row.Silent), (after.CheckedAt, after.Playable, after.Silent));
     }
 
     [Fact]

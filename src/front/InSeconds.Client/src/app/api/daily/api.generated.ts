@@ -365,56 +365,6 @@ export class DailyClient {
     }
 
     /**
-     * @return OK
-     */
-    getAdminDailySettings(): Observable<AdminDailySettingsResponse> {
-        let url_ = this.baseUrl + "/api/admin/daily/settings";
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_ : any = {
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Accept": "application/json"
-            })
-        };
-
-        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processGetAdminDailySettings(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processGetAdminDailySettings(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<AdminDailySettingsResponse>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<AdminDailySettingsResponse>;
-        }));
-    }
-
-    protected processGetAdminDailySettings(response: HttpResponseBase): Observable<AdminDailySettingsResponse> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 200) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result200: any = null;
-            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as AdminDailySettingsResponse;
-            return _observableOf(result200);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
      * @param days (optional) 
      * @return OK
      */
@@ -2094,14 +2044,6 @@ export interface AdminChallengeTrackStats {
     [key: string]: any;
 }
 
-export interface AdminDailySettingsResponse {
-    trackCooldownPoolPercent: number;
-    trackCooldownDays: number;
-    playableTrackCount: number;
-
-    [key: string]: any;
-}
-
 export interface AdminPlayerDailyStats {
     playerId: string;
     gamesPlayed: number;
@@ -2493,15 +2435,6 @@ export interface StartSessionResponse {
     [key: string]: any;
 }
 
-export interface StatsAnswersResponse {
-    total: number;
-    artistFound: number;
-    titleFound: number;
-    byListened: StatsListenedResponse[];
-
-    [key: string]: any;
-}
-
 export interface StatsCohortResponse {
     key: string;
     new: number;
@@ -2513,35 +2446,30 @@ export interface StatsCohortResponse {
     [key: string]: any;
 }
 
-export interface StatsDayResponse {
-    date: Date;
-    completed: number;
-    abandoned: number;
-    expired: number;
-    players: number;
-    firstTimePlayers: number;
-    medianScore: number | undefined;
-
-    [key: string]: any;
-}
-
-export interface StatsListenedResponse {
-    seconds: number;
-    count: number;
+export interface StatsFiguresResponse {
+    playersPerDay: number;
+    regulars: number;
+    stayed: number;
+    stayedEligible: number;
 
     [key: string]: any;
 }
 
 export interface StatsResponse {
     days: number;
-    daily: StatsDayResponse[];
-    medianScore: number | undefined;
-    activePlayers: number;
-    arrivedWhoPlayed: number;
-    overall: StatsCohortResponse;
+    current: StatsFiguresResponse;
+    previous: StatsFiguresResponse | undefined;
+    weeks: StatsWeekResponse[];
     sources: StatsCohortResponse[];
-    devices: StatsCohortResponse[];
-    answers: StatsAnswersResponse;
+
+    [key: string]: any;
+}
+
+export interface StatsWeekResponse {
+    start: Date;
+    regulars: number;
+    others: number;
+    newcomers: number;
 
     [key: string]: any;
 }

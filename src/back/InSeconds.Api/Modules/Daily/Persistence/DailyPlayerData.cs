@@ -71,7 +71,7 @@ public sealed class DailyPlayerData(InSecondsDbContext db, ITrackDirectory track
     private async Task AnonymizeDayStatsAsync(Guid playerId, CancellationToken ct)
     {
         var id = playerId.ToString();
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $$"""
              UPDATE daily.challenge_day_stats
              SET payload = jsonb_set(

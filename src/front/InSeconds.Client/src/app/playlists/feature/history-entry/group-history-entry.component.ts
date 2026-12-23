@@ -24,8 +24,8 @@ import { PLAYLISTS_TESTER_PERMISSION } from '../../domain/tester';
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M21 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
         </span>
         <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span class="text-[15px] font-semibold" style="color:var(--text-hi)">{{ 'playlists.history.title' | translate }}</span>
-          <span class="text-xs" style="color:var(--text-muted)" data-testid="history-groups-meta">{{ 'playlists.history.entryMeta' | translate: { ended: ended(), toPlay: toPlay() } }}</span>
+          <span class="text-[15px] font-semibold text-(--text-hi)">{{ 'playlists.history.title' | translate }}</span>
+          <span class="text-xs text-(--text-muted)" data-testid="history-groups-meta">{{ 'playlists.history.entryMeta' | translate: { ended: ended(), toPlay: toPlay() } }}</span>
         </span>
         <span aria-hidden="true" style="color:var(--text-muted)">›</span>
       </a>

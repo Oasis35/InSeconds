@@ -32,6 +32,7 @@ public class PlayableVersionFinderTests
         var found = Assert.IsType<PlayableVersionLookup.Found>(lookup);
         Assert.Equal(2, found.Track.DeezerTrackId);
         Assert.Equal(SubstitutionKind.SameIsrc, found.Kind);
+        Assert.Equal(SearchStep.Isrc, found.Step);
         Assert.Equal("FRZ039800212", isrc.LastIsrc);
         Assert.Equal(0, search.Calls);
     }
@@ -97,7 +98,7 @@ public class PlayableVersionFinderTests
 
         await Finder(search: search).FindAsync(new PlayableVersionQuery(1, "Guns \"N\" Roses", "Don't Cry"), Ct);
 
-        Assert.Equal("artist:\"Guns  N  Roses\" track:\"Don't Cry\"", search.LastQuery);
+        Assert.Equal(["artist:\"Guns  N  Roses\" track:\"Don't Cry\"", "Guns  N  Roses Don't Cry"], search.Queries);
         Assert.Equal(25, search.LastLimit);
     }
 
@@ -114,18 +115,94 @@ public class PlayableVersionFinderTests
 
         await Finder(search: search).FindAsync(new PlayableVersionQuery(1, "Queen", title), Ct);
 
-        Assert.Equal($"artist:\"Queen\" track:\"{searched}\"", search.LastQuery);
+        Assert.Equal([$"artist:\"Queen\" track:\"{searched}\"", $"Queen {searched}"], search.Queries);
     }
+
+    [Fact]
+    public async Task RechercheParChampsSansCandidat_LaRechercheLibreLeTrouve_SousLesMemesGardeFous()
+    {
+        var search = new FakeSearch(new SearchLookup.Found([Track(2, title: "One More Time (Live)")]), new SearchLookup.Found([Track(4, artist: "Un autre"), Track(3)]));
+
+        var found = Assert.IsType<PlayableVersionLookup.Found>(await Finder(search: search).FindAsync(Original(), Ct));
+
+        Assert.Equal((3, SubstitutionKind.CloseVersion), (found.Track.DeezerTrackId, found.Kind));
+        Assert.Equal(SearchStep.FreeText, found.Step);
+        Assert.Equal(["artist:\"Daft Punk\" track:\"One More Time\"", "Daft Punk One More Time"], search.Queries);
+    }
+
+    [Fact]
+    public async Task RechercheParChampsQuiTrouve_PasDeRechercheLibre()
+    {
+        var search = new FakeSearch(new SearchLookup.Found([Track(3)]));
+
+        var lookup = await Finder(search: search).FindAsync(Original(), Ct);
+
+        Assert.Equal(SearchStep.Fields, Assert.IsType<PlayableVersionLookup.Found>(lookup).Step);
+        Assert.Equal(1, search.Calls);
+    }
+
+    [Fact]
+    public async Task Piege16_RechercheLibreIndisponible_Indisponible_PasSansVersion() =>
+        Assert.IsType<PlayableVersionLookup.Unavailable>(
+            await Finder(search: new FakeSearch(new SearchLookup.Found([]), new SearchLookup.Unavailable())).FindAsync(Original(), Ct));
+
+    [Fact]
+    public void TitreFaitDUneSeuleParenthese_CompareEnEntier()
+    {
+        Assert.False(PlayableVersionFinder.IsCloseVersion(Original(title: "(Intro)"), Track(2, title: "(Outro)")));
+        Assert.True(PlayableVersionFinder.IsCloseVersion(Original(title: "(Intro)"), Track(2, title: "(intro)")));
+    }
+
+    [Theory]
+    [InlineData("Milk Coffee and Sugar", "Milk Coffee & Sugar", true)]
+    [InlineData("Simon et Garfunkel", "Simon & Garfunkel", true)]
+    [InlineData("Milk Coffee and Sugar", "Coffee", false)]
+    [InlineData("And One", "One", false)]
+    public void LesMotsDeLiaisonDUnArtiste_NeComptentPas(string original, string candidate, bool same) =>
+        Assert.Equal(same, PlayableVersionFinder.IsCloseVersion(new PlayableVersionQuery(1, original, "T"), Track(2, candidate, "T")));
+
+    [Theory]
+    [InlineData("One More Time (Live)", true)]
+    [InlineData("Autre chose", false)]
+    public async Task SansVersion_DitSiDeezerEnAUneRefusee(string title, bool refused)
+    {
+        var search = new FakeSearch(new SearchLookup.Found([Track(3, title: title)]), new SearchLookup.Found([]));
+
+        Assert.Equal(new PlayableVersionLookup.NoneFound(refused), await Finder(search: search).FindAsync(Original(), Ct));
+    }
+
+    [Theory]
+    [InlineData("One More Time (Reprise)", 250, false)]
+    [InlineData("One More Time (Slowed + Reverb)", 360, false)]
+    [InlineData("One More Time (Extended Mix)", 325, true)]
+    [InlineData("One More Time", 360, true)]
+    [InlineData("One More Time (Remastered 2011)", 360, true)]
+    public void UnePrecisionEnPlus_NAPasLaToleranceLarge(string title, int duration, bool accepted) =>
+        Assert.Equal(accepted, PlayableVersionFinder.IsCloseVersion(Original(), Track(3, title: title, duration: duration)));
+
+    [Theory]
+    [InlineData("Asaf Avidan & the Mojos", "One Day", "Asaf Avidan", "One Day", 213, true)]
+    [InlineData("Tomoyasu Hotei", "Battle", "Hotei", "Battle", 213, true)]
+    [InlineData("Hotei", "Battle", "Tomoyasu Hotei", "Battle", 213, true)]
+    [InlineData("Sia", "Genius", "LSD", "Genius (feat. Sia, Diplo & Labrinth)", 213, true)]
+    [InlineData("Pink Floyd", "Another Brick In The Wall (2001 Remastered Version)", "Pink Floyd", "Another Brick in the Wall, Pt. 2", 213, true)]
+    [InlineData("Tomoyasu Hotei", "Battle", "Hotei", "Battle", 230, false)] // partiel : durée stricte
+    [InlineData("Pink Floyd", "Another Brick", "Pink Floyd", "Another Brick, Pt. 1", 160, false)]
+    [InlineData("The Who", "Song", "Who", "Song", 213, false)]
+    [InlineData("Sia", "Genius", "LSD", "Genius (feat. Diplo)", 213, false)]
+    [InlineData("Daft Punk", "Song", "Daft Punk", "Song Again", 213, false)]
+    public void ConcordancePartielle_SeulementAvecUneDureePresqueIdentique(string artist, string title, string candidateArtist, string candidateTitle, int duration, bool accepted) =>
+        Assert.Equal(accepted, PlayableVersionFinder.IsCloseVersion(new PlayableVersionQuery(1, artist, title, 213), Track(2, candidateArtist, candidateTitle, duration: duration)));
 
     // ---------- Garde-fous de la version proche ----------
 
     [Theory]
     [InlineData("Daft Punk", "One More Time", 320, true)]
     [InlineData("daft punk", "ONE MORE TIME", 315, true)]
-    [InlineData("Daft Punk", "One More Time", 331, false)] // durée hors des 10 s
-    [InlineData("Daft Punk", "One More Time", 330, true)] // pile à la tolérance
-    [InlineData("Daft Punk", "One More Time (Remastered 2011)", 320, false)] // remaster
-    [InlineData("Daft Punk", "One More Time - Remastered", 320, false)]
+    [InlineData("Daft Punk", "One More Time", 381, false)] // durée hors des 60 s
+    [InlineData("Daft Punk", "One More Time", 380, true)] // pile à la tolérance
+    [InlineData("Daft Punk", "One More Time (Remastered 2011)", 320, true)] // remaster accepté
+    [InlineData("Daft Punk", "One More Time - Remastered", 320, true)]
     [InlineData("Daft Punk", "One More Time (Live)", 320, false)]
     [InlineData("Daft Punk", "One More Time (Sped Up)", 320, false)]
     [InlineData("Daft Punk", "One More Time (Karaoke Version)", 320, false)]
@@ -277,20 +354,29 @@ public class PlayableVersionFinderTests
         }
     }
 
-    private sealed class FakeSearch(SearchLookup answer) : ITrackSearch
+    private sealed class FakeSearch(params SearchLookup[] answers) : ITrackSearch
     {
-        public int Calls { get; private set; }
+        public int Calls => Queries.Count;
 
-        public string? LastQuery { get; private set; }
+        public List<string> Queries { get; } = [];
 
         public int LastLimit { get; private set; }
 
         public Task<SearchLookup> SearchAsync(string query, int limit, CancellationToken ct = default)
         {
-            Calls++;
-            LastQuery = query;
+            Queries.Add(query);
             LastLimit = limit;
-            return Task.FromResult(answer);
+            return Task.FromResult(answers[Math.Min(Queries.Count, answers.Length) - 1]);
         }
     }
+
+    [Theory]
+    [InlineData("Daft Punk", "One More Time", 320, "Daft Punk", "One More Time", 320, "")]
+    [InlineData("Daft Punk", "One More Time", 320, "Daft Punk", "One More Time", 321, "")]
+    [InlineData("Queen", "We Will Rock You", 122, "Queen", "We Will Rock You (Remastered 2011)", 122, "remaster")]
+    [InlineData("Pink Floyd", "Another Brick in the Wall", 238, "Pink Floyd", "Another Brick in the Wall, Pt. 2", 239, "numbered_part")]
+    [InlineData("Asaf Avidan & the Mojos", "One Day", 220, "Asaf Avidan", "One Day", 221, "partial_artist")]
+    [InlineData("Daft Punk", "One More Time", 320, "Daft Punk", "One More Time", 390, "large_gap")]
+    public void Reasons_DisentPourquoiCeNEstPasUnTitreIdentique(string oArtist, string oTitle, int oSeconds, string rArtist, string rTitle, int rSeconds, string expected) =>
+        Assert.Equal(expected, string.Join(',', PlayableVersionFinder.Reasons(oArtist, oTitle, oSeconds, rArtist, rTitle, rSeconds)));
 }

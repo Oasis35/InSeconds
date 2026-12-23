@@ -27,7 +27,7 @@ const DROP_LABEL_MS = 900;
         style="font-family:var(--font-score);font-size:1.9rem;font-weight:900;line-height:0.95;letter-spacing:-0.02em"
         [style.color]="retry() ? 'var(--color-accent-3)' : 'var(--text-hi)'">{{ shown() }}</span>
     }
-    <span class="text-xs mt-1" style="color:var(--text-muted)">{{ 'gameplay.round.stake' | translate }}</span>
+    <span class="text-xs mt-1 text-(--text-muted)">{{ 'gameplay.round.stake' | translate }}</span>
   `,
   styles: `
     .stake-drop { animation: stake-drop 900ms ease-out forwards; }

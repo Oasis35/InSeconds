@@ -33,11 +33,10 @@ async function playTracks(round: BlindRoundPage, count: number): Promise<void> {
   await times(count, () => round.playRound(0.5));
 }
 
-/** « Jouer » sur le défi prêt : la playlist du faux Deezer est petite (12 morceaux), l'avertissement s'ouvre et on joue quand même. */
+/** « Jouer » sur le défi prêt : la playlist du faux Deezer est petite (12 morceaux), la carte le dit sans bloquer. */
 async function playAnyway(page: Page): Promise<void> {
+  await expect(page.getByTestId('challenge-small')).toBeVisible();
   await page.getByTestId('challenge-play').click();
-  await expect(page.getByTestId('warning-body')).toBeVisible();
-  await page.getByTestId('warning-play').click();
 }
 
 test.describe('Blind test maison', () => {
@@ -70,8 +69,7 @@ test.describe('Blind test maison', () => {
     await expect(end.getByTestId('play-bar')).toHaveCount(5);
     await expect(end.getByTestId('play-detail')).toBeVisible();
     await expect(end.getByTestId('play-home')).toBeVisible();
-    // Le créateur lit où il en est sur la playlist (morceaux vus) ; le record n'apparaît qu'une fois des points marqués (couvert par play-end.component.spec) ; un ami n'en voit rien (testé plus bas).
-    await expect(end.getByTestId('play-progress')).toBeVisible();
+    // Le record du créateur n'apparaît qu'une fois des points marqués (couvert par play-end.component.spec) ; un ami n'en voit rien (testé plus bas).
     await expect(end).not.toContainText(/[✅❌]/u);
 
     // « Tirer 5 autres » : un nouveau lien, et la partie suivante démarre tout de suite sur le premier morceau.
@@ -90,8 +88,18 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('new-challenge')).toBeVisible();
     await expect(page.getByTestId('mine-row')).toHaveCount(1);
     await expect(page.getByTestId('row-title')).toHaveText('Road trip E2E');
-    // Cinq morceaux déjà tirés sur la playlist : « N / M vus » et sa barre.
-    await expect(page.getByTestId('row-bar')).toBeVisible();
+    // La ligne dit le total seul ; le « i » apparaît puisque cinq titres ont déjà été tirés.
+    await page.getByTestId('row-menu').click();
+    await expect(page.getByTestId('info-body')).toContainText('5');
+    // Un problème se signale de là : le mail part (faux expéditeur de l'hôte de test), le merci remplace le champ, et « Fermer » ramène au « i ».
+    await page.getByTestId('info-report').click();
+    await page.getByTestId('report-text').fill('Il manque des titres');
+    await page.getByTestId('report-send').click();
+    await expect(page.getByTestId('report-sent')).toBeVisible();
+    await page.getByTestId('report-close').click();
+    await expect(page.getByTestId('report-close')).toHaveCount(0);
+    await page.getByTestId('info-close').click();
+    await expect(page.getByTestId('info-body')).toHaveCount(0);
 
     await page.getByTestId('row-play').click();
     await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
@@ -105,8 +113,8 @@ test.describe('Blind test maison', () => {
 
     const recent = page.getByTestId('playlists-tile-recent');
     await expect(recent).toBeVisible();
-    await expect(recent.getByTestId('row-title')).toHaveText('Road trip E2E');
-    await recent.getByTestId('row-play').click();
+    await expect(recent.getByTestId('cover-title')).toHaveText('Road trip E2E');
+    await recent.getByTestId('cover-play').click();
 
     await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
     await expect(page.getByTestId('play-header-count')).toHaveAttribute('data-current', '1');
@@ -118,6 +126,7 @@ test.describe('Blind test maison', () => {
     await api.grantPermission(playerId, 'players.tester');
     await page.goto('/');
 
+    await page.getByTestId('playlists-tile-paste').click();
     await page.getByTestId('playlists-tile-input').fill(PLAYLIST_LINK);
     await page.getByTestId('playlists-tile-submit').click();
 
@@ -126,7 +135,7 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('challenge-title')).toHaveText('Road trip E2E');
   });
 
-  test('avec une playlist, la tuile de l\'accueil ajoute un lien par la ligne « Ajouter une playlist », qui ouvre le champ sur place', async ({ page, api }) => {
+  test('avec une playlist, la tuile de l\'accueil ajoute un lien par la case « Ajouter » au bout de la bande, qui ouvre le champ sur place', async ({ page, api }) => {
     await createChallenge(page, api);
     await page.goto('/');
 
@@ -226,7 +235,6 @@ test.describe('Blind test maison', () => {
 
     await expect(page.getByTestId('challenge-ready')).toBeVisible();
     await expect(page.getByTestId('challenge-title')).toHaveText('Mes tubes E2E');
-    await expect(page.getByTestId('challenge-seen')).toContainText('6');
     await page.getByTestId('challenge-redraw').click();
     await expect(page.getByTestId('challenge-title')).toHaveText('Mes tubes E2E');
   });
@@ -245,7 +253,8 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('challenge-ready')).toBeVisible();
 
     await page.goto('/playlists/new');
-    await page.getByTestId('row-edit').first().click();
+    await page.getByTestId('row-menu').first().click();
+    await page.getByTestId('info-edit').click();
     await expect(page.getByTestId('edit-track')).toHaveCount(6);
     await expect(page.getByTestId('edit-save')).toBeDisabled();
     await page.getByTestId('edit-remove').first().click();
@@ -254,12 +263,13 @@ test.describe('Blind test maison', () => {
     await page.getByTestId('edit-save').click();
 
     await expect(page).toHaveURL(/\/playlists\/new$/);
-    await page.getByTestId('row-edit').first().click();
+    await page.getByTestId('row-menu').first().click();
+    await page.getByTestId('info-edit').click();
     await expect(page.getByTestId('edit-track')).toHaveCount(5);
     await expect(page.getByTestId('edit-title')).toHaveValue('Modifiée E2E');
   });
 
-  test('un testeur colle un lien Spotify, retrouve un morceau perdu à la main et le compte monte', async ({ page, api }) => {
+  test('un testeur colle un lien Spotify et joue tout de suite, puis retrouve un morceau perdu par le « i » de « Tes playlists »', async ({ page, api }) => {
     const playerId = await loginAsPlayer(page, 'testeur-spotify@e2e.test', 'TesteurSpotify');
     await api.grantPermission(playerId, 'players.tester');
     // L'image de la playlist vient du serveur d'images de Spotify : le test la remplace par un pixel, rien ne sort du poste.
@@ -268,19 +278,27 @@ test.describe('Blind test maison', () => {
     await page.getByTestId('new-challenge-input').fill('https://open.spotify.com/playlist/E2ESPOTIFYPLAYLIST0001');
     await page.getByTestId('new-challenge-submit').click();
 
-    // Dix morceaux sur seize existent chez Deezer, les six autres sont à retrouver.
-    await expect(page.getByTestId('challenge-ready')).toBeVisible();
-    await expect(page.getByTestId('challenge-title')).toHaveText('Sons du week-end');
+    // Comme une playlist Deezer : le jeu s'ouvre sur le premier morceau, sans écran « Défi prêt ».
+    await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
+    await expect(page.getByTestId('play-header-count')).toHaveAttribute('data-current', '1');
+
+    // Vingt morceaux sur vingt-six existent chez Deezer : le « i » liste les six autres, à chercher.
+    await page.goto('/playlists/new');
     await expect(page.getByTestId('playlist-cover')).toHaveAttribute('src', 'https://i.scdn.co/image/e2e-cover');
-    await expect(page.getByTestId('source-count')).toHaveText(/10\s*\/\s*16/);
-    await page.getByTestId('lost-open').click();
-    await expect(page.getByTestId('lost-row')).toHaveCount(5);
+    await page.getByTestId('row-menu').click();
+    await expect(page.getByTestId('info-body')).toBeVisible();
+    await expect(page.getByTestId('unavailable-count')).toContainText('6 titres');
+    await expect(page.getByTestId('unavailable-row')).toHaveCount(6);
     await page.getByTestId('lost-find').first().click();
     await expect(page.getByTestId('lost-hit')).toHaveCount(1);
     await page.getByTestId('lost-add').click();
 
     await expect(page.getByTestId('lost-hit')).toHaveCount(0);
-    await expect(page.getByTestId('source-count')).toHaveText(/11\s*\/\s*16/);
+    await expect(page.getByTestId('unavailable-row')).toHaveCount(5);
+    await page.getByTestId('info-close').click();
+    // Le serveur s'en souvient : rouvert, le « i » ne liste plus que les cinq autres.
+    await page.getByTestId('row-menu').click();
+    await expect(page.getByTestId('unavailable-row')).toHaveCount(5);
   });
 
   test('Spotify qui ne répond pas : le refus se dit, rien n\'est créé', async ({ page, api }) => {

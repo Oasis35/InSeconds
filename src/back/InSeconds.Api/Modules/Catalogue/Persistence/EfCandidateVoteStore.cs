@@ -10,7 +10,7 @@ public sealed class EfCandidateVoteStore(InSecondsDbContext db) : ICandidateVote
     private const int VoteLockNamespace = 0x43_56_4F_54; // « CVOT »
 
     public async Task LockPlayerAsync(Guid playerId, CancellationToken ct) =>
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({VoteLockNamespace}, hashtext({playerId.ToString()}))", ct);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({VoteLockNamespace}, hashtext({playerId.ToString()}))", ct);
 
     public Task<CandidateVote?> FindVoteAsync(int candidateId, Guid playerId, CancellationToken ct) =>
         db.Set<CandidateVote>().FirstOrDefaultAsync(v => v.CandidateId == candidateId && v.PlayerId == playerId, ct);

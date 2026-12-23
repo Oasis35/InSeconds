@@ -30,16 +30,16 @@ import { formatClipDuration, formatReadTime, youtubeSearchUrl, youtubeWatchUrl }
           <ng-container [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ video: current, prefix: 'candidate-youtube-current' }" />
         }
         <label class="flex flex-col gap-1">
-          <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.candidates.youtube.fieldLabel' | translate }}</span>
+          <span class="text-xs text-(--text-muted)">{{ 'admin.candidates.youtube.fieldLabel' | translate }}</span>
           <input type="text" class="app-input" autocomplete="off" autocapitalize="off" spellcheck="false" [value]="value()" [disabled]="working() !== null"
             [attr.aria-invalid]="flow()?.errorKey ? 'true' : null" [attr.aria-describedby]="flow()?.errorKey ? errorId : null" [placeholder]="'admin.candidates.youtube.fieldPlaceholder' | translate" (input)="onInput($event)" (keydown.enter)="verify()" (paste)="onPaste($event)" data-testid="candidate-youtube-field" />
         </label>
         @if (flow()?.errorKey; as key) {
-          <p role="alert" class="text-xs" style="color:var(--text-error)" [id]="errorId" data-testid="candidate-youtube-error">{{ key | translate }}</p>
+          <p role="alert" class="text-xs text-(--text-error)" [id]="errorId" data-testid="candidate-youtube-error">{{ key | translate }}</p>
         }
         @if (verified(); as pasted) {
           <div class="flex flex-col gap-0.5 p-2 rounded-lg" style="background:var(--bg-surface);border:1px solid var(--border-subtle)" data-testid="candidate-youtube-preview">
-            <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.candidates.youtube.pastedVideo' | translate }}</span>
+            <span class="text-xs text-(--text-muted)">{{ 'admin.candidates.youtube.pastedVideo' | translate }}</span>
             <ng-container [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ video: pasted, prefix: 'candidate-youtube-preview' }" />
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -59,29 +59,29 @@ import { formatClipDuration, formatReadTime, youtubeSearchUrl, youtubeWatchUrl }
         <div class="flex flex-col gap-1 min-w-0 lg:flex-1">
         @switch (presentation()) {
           @case ('loading') {
-            <p class="text-xs" style="color:var(--text-muted)" data-testid="candidate-youtube-loading">{{ 'admin.candidates.youtube.loading' | translate }}</p>
+            <p class="text-xs text-(--text-muted)" data-testid="candidate-youtube-loading">{{ 'admin.candidates.youtube.loading' | translate }}</p>
           }
           @case ('unavailable') {
-            <p class="text-xs" style="color:var(--text-muted)" data-testid="candidate-youtube-sentence">{{ 'admin.candidates.youtube.unavailable' | translate }}</p>
+            <p class="text-xs text-(--text-muted)" data-testid="candidate-youtube-sentence">{{ 'admin.candidates.youtube.unavailable' | translate }}</p>
           }
           @case ('none') {
-            <p class="text-xs" style="color:var(--text-muted)" data-testid="candidate-youtube-sentence">{{ 'admin.candidates.youtube.none' | translate }}</p>
+            <p class="text-xs text-(--text-muted)" data-testid="candidate-youtube-sentence">{{ 'admin.candidates.youtube.none' | translate }}</p>
           }
           @case ('missing') {
-            <p class="text-xs" style="color:var(--text-muted)" data-testid="candidate-youtube-sentence">{{ 'admin.candidates.youtube.missing' | translate }}</p>
+            <p class="text-xs text-(--text-muted)" data-testid="candidate-youtube-sentence">{{ 'admin.candidates.youtube.missing' | translate }}</p>
           }
           @case ('gone') {
-            <p class="text-xs" style="color:var(--text-muted)" data-testid="candidate-youtube-sentence">{{ 'admin.candidates.youtube.gone' | translate }}</p>
+            <p class="text-xs text-(--text-muted)" data-testid="candidate-youtube-sentence">{{ 'admin.candidates.youtube.gone' | translate }}</p>
           }
           @case ('ambiguous') {
-            <p class="flex items-center gap-1.5 text-xs" style="color:var(--color-warn)" data-testid="candidate-youtube-sentence">
-              <span class="block w-2 h-2 rounded-full shrink-0" style="background:var(--color-warn)" aria-hidden="true"></span>{{ 'admin.candidates.youtube.ambiguous' | translate }}
+            <p class="flex items-center gap-1.5 text-xs text-(--color-warn)" data-testid="candidate-youtube-sentence">
+              <span class="block w-2 h-2 rounded-full shrink-0 bg-(--color-warn)" aria-hidden="true"></span>{{ 'admin.candidates.youtube.ambiguous' | translate }}
             </p>
           }
         }
         @if (video(); as current) {
           <ng-container [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ video: current, prefix: 'candidate-youtube' }" />
-          <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" style="color:var(--text-muted)">
+          <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-(--text-muted)">
             <span data-testid="candidate-youtube-read-at">{{ 'admin.candidates.youtube.readAt' | translate: { time: readTime(current) } }}</span>
             @if (current.stale) {
               <span class="px-2 py-0.5 rounded-full" style="color:var(--color-warn);border:1px solid var(--color-warn)" data-testid="candidate-youtube-stale">{{ 'admin.candidates.youtube.staleLabel' | translate }}</span>
@@ -98,7 +98,7 @@ import { formatClipDuration, formatReadTime, youtubeSearchUrl, youtubeWatchUrl }
           </div>
           @if (video(); as current) {
             @if (!current.embeddable) {
-              <p class="text-xs" style="color:var(--text-muted)" data-testid="candidate-youtube-watch-reason">{{ 'admin.candidates.youtube.notEmbeddable' | translate }}</p>
+              <p class="text-xs text-(--text-muted)" data-testid="candidate-youtube-watch-reason">{{ 'admin.candidates.youtube.notEmbeddable' | translate }}</p>
             }
           }
           <div class="flex flex-wrap items-center gap-2">
@@ -114,14 +114,14 @@ import { formatClipDuration, formatReadTime, youtubeSearchUrl, youtubeWatchUrl }
         </div>
       </div>
         @if (flow()?.errorKey; as key) {
-          <p role="alert" class="text-xs" style="color:var(--text-error)" [id]="errorId" data-testid="candidate-youtube-error">{{ key | translate }}</p>
+          <p role="alert" class="text-xs text-(--text-error)" [id]="errorId" data-testid="candidate-youtube-error">{{ key | translate }}</p>
         }
       }
     </div>
     <ng-template #card let-video="video" let-prefix="prefix">
       <div class="flex flex-col gap-0.5">
-        <span class="text-sm line-clamp-2" style="color:var(--text-hi)" [attr.data-testid]="prefix + '-title'">{{ video.title }}</span>
-        <span class="text-xs tabular-nums" style="color:var(--text-muted)" [attr.data-testid]="prefix + '-meta'">
+        <span class="text-sm line-clamp-2 text-(--text-hi)" [attr.data-testid]="prefix + '-title'">{{ video.title }}</span>
+        <span class="text-xs tabular-nums text-(--text-muted)" [attr.data-testid]="prefix + '-meta'">
           {{ video.channel }}@if (video.durationSeconds !== null) { · <span>{{ duration(video) }}</span>}@if (video.views !== null) { · <span [attr.data-testid]="prefix + '-views'">{{ video.views | appFullNumber }}</span> {{ 'admin.candidates.youtube.views' | translate }}}
         </span>
       </div>

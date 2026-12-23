@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { TranslatePipe } from '@ngx-translate/core';
 
 /**
- * Le premier dépôt d'une playlist : on lit tout, et on cherche une version jouable pour chaque titre sans extrait. Le bouton « Jouer » devient la barre : « 114 / 314 » sur
+ * Une playlist qui n'a pas assez de titres jouables : on cherche une version jouable pour chaque titre sans extrait. Le bouton « Jouer » devient la barre : « 114 / 314 » sur
  * un fond qui se remplit d'ambre, à la place du bouton, sans autre texte. Montré seulement tant que la recherche court.
  */
 @Component({

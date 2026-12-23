@@ -5,7 +5,6 @@ import { DAILY_API_BASE_URL, DailyClient } from '../../api/daily/api.generated';
 import { PLAYLISTS_API_BASE_URL, PlaylistsClient } from '../../api/playlists/api.generated';
 import { SOCIAL_API_BASE_URL, SocialClient } from '../../api/social/api.generated';
 import { environment } from '../../../environments/environment';
-import { CooldownApi } from './cooldown.api';
 import { ForcedTracksApi } from './forced-tracks.api';
 import { TodayRepairApi } from './today-repair.api';
 import { HotSettingsApi } from './hot-settings.api';
@@ -17,6 +16,7 @@ import { DashboardApi } from './dashboard.api';
 import { StatsApi } from './stats.api';
 import { AdminGroupsApi } from './groups.api';
 import { AdminPlaylistsApi } from './playlists.api';
+import { AdminSubstitutionsApi } from './substitutions.api';
 import { GithubCiApi } from './github-ci.api';
 import { JobsApi } from './jobs.api';
 import { AdminPlayersApi } from './players.api';
@@ -44,6 +44,6 @@ export function provideAdminApi(): Provider[] {
     { provide: PLAYLISTS_API_BASE_URL, useValue: environment.apiUrl },
     { provide: JOBS_DASHBOARD_URL, useValue: `${environment.apiUrl}/jobs` },
     AdminClient, CatalogueClient, DailyClient, SocialClient, PlaylistsClient,
-    CooldownApi, ForcedTracksApi, TodayRepairApi, HotSettingsApi, CatalogueApi, CandidateCount, SourcesAttention, ChallengesApi, DashboardApi, StatsApi, JobsApi, AdminPlayersApi, AdminGroupsApi, AdminPlaylistsApi, AdminSearchApi, SystemApi, GithubCiApi,
+    ForcedTracksApi, TodayRepairApi, HotSettingsApi, CatalogueApi, CandidateCount, SourcesAttention, ChallengesApi, DashboardApi, StatsApi, JobsApi, AdminPlayersApi, AdminGroupsApi, AdminPlaylistsApi, AdminSubstitutionsApi, AdminSearchApi, SystemApi, GithubCiApi,
   ];
 }

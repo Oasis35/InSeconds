@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { StoragePort } from '../storage/storage.port';
-import { InstallContext, InstallMode, installMode } from './install-environment';
+import { InstallContext, InstallMode, installMode, runsInstalled } from './install-environment';
 
 /** L'événement `beforeinstallprompt` de Chromium (Android) : pas dans les types du DOM. */
 interface BeforeInstallPromptEvent extends Event {
@@ -73,11 +73,9 @@ export class InstallPromptService {
   private context(nativePromptReady: boolean): InstallContext {
     const view = this.document.defaultView;
     const navigator = view?.navigator;
-    const standalone = view?.matchMedia?.('(display-mode: standalone)').matches === true
-      || (navigator as (Navigator & { standalone?: boolean }) | undefined)?.standalone === true;
     return {
       environment: { userAgent: navigator?.userAgent ?? '', platform: navigator?.platform ?? '', maxTouchPoints: navigator?.maxTouchPoints ?? 0 },
-      standalone,
+      standalone: runsInstalled(view),
       touch: view?.matchMedia?.('(pointer: coarse)').matches === true,
       nativePromptReady,
     };

@@ -30,7 +30,7 @@ import { GroupChallengeSheetComponent, GroupChallengeSheetData } from '../group-
               <li class="mb-1.5 flex items-center gap-3 rounded-(--radius-card) px-2.5" style="border:1.5px solid var(--color-violet);background:rgb(var(--rgb-violet) / 0.14)" data-testid="group-row">
                 <a [routerLink]="['/p', alert.code]" class="flex min-h-[64px] min-w-0 flex-1 items-center gap-3" data-testid="group-row-open">
                   <ng-container *ngTemplateOutlet="rowBody; context: { $implicit: alert }" />
-                  <span class="flex size-11 shrink-0 items-center justify-center rounded-full" style="color:var(--text-on-orange);background:var(--fill-primary)" aria-hidden="true">
+                  <span class="flex size-11 shrink-0 items-center justify-center rounded-full text-(--text-on-orange) bg-(--fill-primary)" aria-hidden="true">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
                   </span>
                 </a>
@@ -40,7 +40,7 @@ import { GroupChallengeSheetComponent, GroupChallengeSheetData } from '../group-
                 <button type="button" class="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 text-left" data-testid="group-row-open" (click)="open(alert)">
                   <ng-container *ngTemplateOutlet="rowBody; context: { $implicit: alert }" />
                   @if (alert.myScore !== null) {
-                    <b class="shrink-0 font-(--font-score) text-base tabular-nums" style="color:var(--color-accent-3)">{{ alert.myScore | appPoints }}</b>
+                    <b class="shrink-0 font-(--font-score) text-base tabular-nums text-(--color-accent-3)">{{ alert.myScore | appPoints }}</b>
                   }
                   <span class="text-xl text-(--text-muted)" aria-hidden="true">›</span>
                 </button>
@@ -62,7 +62,7 @@ import { GroupChallengeSheetComponent, GroupChallengeSheetData } from '../group-
       <span class="min-w-0 flex-1">
         <span class="flex items-center gap-1.5 text-[15px] font-semibold leading-tight text-(--text-hi)">
           @if (news(alert)) {
-            <span class="size-2 shrink-0 rounded-full" style="background:var(--color-accent-2)" data-testid="group-row-new" [attr.aria-label]="'playlists.follow.new' | translate"></span>
+            <span class="size-2 shrink-0 rounded-full bg-(--color-accent-2)" data-testid="group-row-new" [attr.aria-label]="'playlists.follow.new' | translate"></span>
           }
           <span class="line-clamp-2 break-words">{{ alert.title }}</span>
         </span>

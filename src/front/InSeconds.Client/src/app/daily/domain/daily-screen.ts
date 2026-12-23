@@ -6,7 +6,7 @@ export type DailyScreen = 'loading' | 'welcome' | 'resume_prompt' | 'done' | 'al
 /**
  * Pourquoi on relit l'état du jour (`GET /api/daily/today`) :
  * - `initial` : premier chargement, ou « Réessayer » ;
- * - `refocus` : retour de l'onglet au premier plan depuis l'accueil ou la reprise.
+ * - `refocus` : retour de l'onglet au premier plan depuis l'accueil, la reprise ou « pas de défi » (qui se relit aussi toutes les minutes).
  */
 export type PeekContext = 'initial' | 'refocus';
 
@@ -35,7 +35,7 @@ export function screenAfterToday(state: TodayState): ScreenChange {
 
 /** Le contexte de relecture quand l'onglet revient au premier plan sur l'accueil ; vide si rien ne doit être relu. */
 export function refocusContext(screen: DailyScreen): PeekContext | null {
-  return screen === 'welcome' || screen === 'resume_prompt' ? 'refocus' : null;
+  return screen === 'welcome' || screen === 'resume_prompt' || screen === 'no_challenge' ? 'refocus' : null;
 }
 
 /** Un écran de fin (récap de la partie, ou « déjà joué ») : c'est là que les toasts de série et de gels s'affichent. */

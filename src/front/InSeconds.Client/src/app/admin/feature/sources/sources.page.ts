@@ -29,8 +29,8 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
   template: `
     <div class="flex flex-col gap-4 w-full max-w-2xl lg:max-w-none">
       <div>
-        <h1 class="text-2xl font-semibold m-0" style="color:var(--text-hi)">{{ 'admin.sasSources.title' | translate }}</h1>
-        <p class="text-sm mt-1" style="color:var(--text-muted)">{{ 'admin.sasSources.help' | translate }}</p>
+        <h1 class="text-2xl font-semibold m-0 text-(--text-hi)">{{ 'admin.sasSources.title' | translate }}</h1>
+        <p class="text-sm mt-1 text-(--text-muted)">{{ 'admin.sasSources.help' | translate }}</p>
       </div>
 
       @if (store.error(); as error) {
@@ -43,7 +43,7 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
             [poolTotal]="sources.pool.total" [worst]="shortfalls()[0] ?? null" />
 
           <section class="rounded-(--radius-card) overflow-hidden" style="background:var(--bg-surface);border:1px solid var(--border-subtle)" data-testid="sources-table">
-            <h2 class="m-0 px-4 pt-4 pb-2 text-base font-semibold" style="color:var(--text-hi)">{{ 'admin.sasSources.table.title' | translate }}</h2>
+            <h2 class="m-0 px-4 pt-4 pb-2 text-base font-semibold text-(--text-hi)">{{ 'admin.sasSources.table.title' | translate }}</h2>
             <div class="hidden px-4 pb-2 text-xs" [class]="rowGrid" style="color:var(--text-faint)" aria-hidden="true">
               <span>{{ 'admin.sasSources.table.source' | translate }}</span>
               <span>{{ 'admin.sasSources.table.state' | translate }}</span>
@@ -55,7 +55,7 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
             <app-source-row testId="sources-deezer" data-testid="sources-group-deezer">
               <span sourceName class="flex items-center gap-2" data-testid="sources-group-deezer-title">
                 <img src="logos/deezer.svg" alt="Deezer" class="block h-5 w-auto" data-testid="source-logo-deezer" />
-                <span class="text-xs font-normal" style="color:var(--text-muted)">{{ 'admin.sasSources.table.playlists' | translate }}</span>
+                <span class="text-xs font-normal text-(--text-muted)">{{ 'admin.sasSources.table.playlists' | translate }}</span>
               </span>
               <span sourceState data-testid="deezer-state"><span class="mr-1.5 inline-block size-2 rounded-full" [style.background]="sources.enabled ? 'var(--color-success)' : 'var(--text-faint)'" aria-hidden="true"></span>{{ (sources.enabled ? 'admin.sasSources.state.open' : 'admin.sasSources.state.closed') | translate }}</span>
               <span sourceLast data-testid="deezer-last">
@@ -67,31 +67,31 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
               </span>
               <span sourceSetting class="flex flex-col">
                 <span data-testid="rhythm-setting">{{ 'admin.sasSources.table.perRun' | translate: { count: sources.perRun } }}</span>
-                <span class="text-xs" style="color:var(--text-muted)" data-testid="deezer-playlists-count">{{ 'admin.sasSources.playlists.count' | translate: { count: sources.playlists.length } }}</span>
+                <span class="text-xs text-(--text-muted)" data-testid="deezer-playlists-count">{{ 'admin.sasSources.playlists.count' | translate: { count: sources.playlists.length } }}</span>
                 @if (neverRead() > 0) {
-                  <span class="text-xs" style="color:var(--text-accent)" data-testid="deezer-never-read">{{ 'admin.sasSources.table.neverRead' | translate: { count: neverRead() } }}</span>
+                  <span class="text-xs text-(--text-accent)" data-testid="deezer-never-read">{{ 'admin.sasSources.table.neverRead' | translate: { count: neverRead() } }}</span>
                 }
                 @if (sources.candidatesWithoutFans > 0 && store.fansQueued() === null) {
-                  <span class="text-xs" style="color:var(--text-accent)" data-testid="deezer-fans-hint">{{ 'admin.sasSources.fans.summaryTodo' | translate: { count: sources.candidatesWithoutFans } }}</span>
+                  <span class="text-xs text-(--text-accent)" data-testid="deezer-fans-hint">{{ 'admin.sasSources.fans.summaryTodo' | translate: { count: sources.candidatesWithoutFans } }}</span>
                 }
               </span>
-              <button sourceActions type="button" appButton variant="neutral" size="sm" class="min-h-11" [disabled]="store.busy() || !sources.enabled" (click)="run()"
+              <button sourceActions type="button" appButton variant="neutral" size="sm" class="min-h-11!" [disabled]="store.busy() || !sources.enabled" (click)="run()"
                 [attr.aria-label]="'admin.sasSources.rhythm.run' | translate" data-testid="rhythm-run">{{ 'admin.sasSources.rhythm.runShort' | translate }}</button>
               <ng-container ngProjectAs="[sourceStatus]">
                 @if (!sources.enabled) {
-                  <p class="m-0 text-xs" style="color:var(--text-muted)" data-testid="rhythm-off-help">{{ 'admin.sasSources.rhythm.offHelp' | translate }}</p>
+                  <p class="m-0 text-xs text-(--text-muted)" data-testid="rhythm-off-help">{{ 'admin.sasSources.rhythm.offHelp' | translate }}</p>
                 }
                 @if (store.lastRun() === true) {
-                  <p class="m-0 text-sm" style="color:var(--text-hi)" role="status" data-testid="rhythm-started">{{ 'admin.sasSources.rhythm.started' | translate }}</p>
+                  <p class="m-0 text-sm text-(--text-hi)" role="status" data-testid="rhythm-started">{{ 'admin.sasSources.rhythm.started' | translate }}</p>
                 }
                 @if (rhythmErrorKey(); as key) {
-                  <p role="alert" class="m-0 text-xs" style="color:var(--text-error)" data-testid="rhythm-error">{{ key | translate }}</p>
+                  <p role="alert" class="m-0 text-xs text-(--text-error)" data-testid="rhythm-error">{{ key | translate }}</p>
                 }
               </ng-container>
 
               <div class="grid gap-6 lg:grid-cols-2">
                 <div>
-                  <h3 class="m-0 text-sm font-semibold" style="color:var(--text-hi)">{{ 'admin.sasSources.playlists.title' | translate }}</h3>
+                  <h3 class="m-0 text-sm font-semibold text-(--text-hi)">{{ 'admin.sasSources.playlists.title' | translate }}</h3>
                   @if (sources.playlists.length === 0) {
                     <app-admin-empty-state testId="playlists-empty" messageKey="admin.sasSources.playlists.none" />
                   }
@@ -99,9 +99,9 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
                     @for (p of sources.playlists; track p.playlistId) {
                       <li class="flex items-center justify-between gap-3 py-2" style="border-top:1px solid var(--border-subtle)" data-testid="playlist">
                         <span class="min-w-0 flex flex-col">
-                          <a [href]="deezerPlaylistUrl(p.playlistId)" target="_blank" rel="noopener noreferrer" class="text-sm truncate underline-offset-2 hover:underline" style="color:var(--text-hi)"
+                          <a [href]="deezerPlaylistUrl(p.playlistId)" target="_blank" rel="noopener noreferrer" class="text-sm truncate underline-offset-2 hover:underline text-(--text-hi)"
                             data-testid="playlist-link">{{ p.title }} ↗</a>
-                          <span class="text-xs" style="color:var(--text-muted)">
+                          <span class="text-xs text-(--text-muted)">
                             @if (p.lastReadAt) {
                               {{ 'admin.sasSources.playlists.lastRun' | translate: { count: p.trackCount, date: (p.lastReadAt | date: 'dd/MM'), added: p.lastAdded ?? 0, id: p.playlistId } }}
                             } @else {
@@ -109,7 +109,7 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
                             }
                           </span>
                         </span>
-                        <button type="button" appButton variant="ghost" size="sm" class="shrink-0 min-h-11 underline" [disabled]="store.busy()" (click)="unfollow(p.playlistId)"
+                        <button type="button" appButton variant="ghost" size="sm" class="shrink-0 min-h-11! underline" [disabled]="store.busy()" (click)="unfollow(p.playlistId)"
                           [attr.aria-label]="'admin.sasSources.playlists.unfollow' | translate: { title: p.title }" data-testid="playlist-unfollow">{{ 'admin.sasSources.playlists.unfollowShort' | translate }}</button>
                       </li>
                     }
@@ -119,52 +119,52 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
                 <div class="flex flex-col gap-5">
                   <div>
                     @if (sources.playlists.length >= sources.maxPlaylists) {
-                      <p class="m-0 text-xs" style="color:var(--text-muted)" data-testid="playlists-full">{{ 'admin.sasSources.playlists.full' | translate: { max: sources.maxPlaylists } }}</p>
+                      <p class="m-0 text-xs text-(--text-muted)" data-testid="playlists-full">{{ 'admin.sasSources.playlists.full' | translate: { max: sources.maxPlaylists } }}</p>
                     } @else {
                       <label class="flex flex-col gap-1.5">
-                        <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.sasSources.playlists.inputLabel' | translate }}</span>
+                        <span class="text-xs text-(--text-muted)">{{ 'admin.sasSources.playlists.inputLabel' | translate }}</span>
                         <input type="text" class="app-input" inputmode="url" autocomplete="off" [value]="input()" (input)="setInput($event)" (keydown.enter)="follow()"
                           [placeholder]="'admin.sasSources.playlists.placeholder' | translate" data-testid="playlist-input" />
                       </label>
                       @if (store.checked(); as checked) {
-                        <p class="mt-2 text-sm" style="color:var(--color-success)" role="status" data-testid="playlist-checked">
+                        <p class="mt-2 text-sm text-(--color-success)" role="status" data-testid="playlist-checked">
                           ✓ {{ (checked.alreadyFollowed ? 'admin.sasSources.playlists.checkedFollowed' : 'admin.sasSources.playlists.checked') | translate: { title: checked.title, count: checked.trackCount } }}
                         </p>
                       }
                       @if (playlistErrorKey(); as key) {
-                        <p role="alert" class="mt-2 text-xs" style="color:var(--text-error)" data-testid="playlist-error">{{ key | translate }}</p>
+                        <p role="alert" class="mt-2 text-xs text-(--text-error)" data-testid="playlist-error">{{ key | translate }}</p>
                       }
                       <div class="mt-3 flex flex-wrap gap-2">
-                        <button type="button" appButton size="sm" class="min-h-11" [disabled]="store.busy() || input().trim() === ''" (click)="follow()" data-testid="playlist-follow">{{ 'admin.sasSources.playlists.follow' | translate }}</button>
-                        <button type="button" appButton variant="neutral" size="sm" class="min-h-11" [disabled]="store.busy() || input().trim() === ''" (click)="check()" data-testid="playlist-check">{{ 'admin.sasSources.playlists.check' | translate }}</button>
+                        <button type="button" appButton size="sm" class="min-h-11!" [disabled]="store.busy() || input().trim() === ''" (click)="follow()" data-testid="playlist-follow">{{ 'admin.sasSources.playlists.follow' | translate }}</button>
+                        <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" [disabled]="store.busy() || input().trim() === ''" (click)="check()" data-testid="playlist-check">{{ 'admin.sasSources.playlists.check' | translate }}</button>
                       </div>
                     }
                   </div>
 
                   <div data-testid="sources-fans">
-                    <h3 class="m-0 text-sm font-semibold" style="color:var(--text-hi)">{{ 'admin.sasSources.fans.title' | translate }}</h3>
+                    <h3 class="m-0 text-sm font-semibold text-(--text-hi)">{{ 'admin.sasSources.fans.title' | translate }}</h3>
                     <p class="m-0 mt-1 text-xs" [style.color]="sources.candidatesWithoutFans > 0 && store.fansQueued() === null ? 'var(--text-accent)' : 'var(--text-muted)'"
                       data-testid="sources-fans-summary">{{ fansSummaryKey(sources.candidatesWithoutFans) | translate: { count: store.fansQueued() ?? sources.candidatesWithoutFans } }}</p>
-                    <p class="m-0 mt-2 text-sm" style="color:var(--text-muted)" data-testid="fans-help">{{ 'admin.sasSources.fans.help' | translate: { count: sources.candidatesWithoutFans } }}</p>
+                    <p class="m-0 mt-2 text-sm text-(--text-muted)" data-testid="fans-help">{{ 'admin.sasSources.fans.help' | translate: { count: sources.candidatesWithoutFans } }}</p>
                     <div class="mt-3">
-                      <button type="button" appButton variant="neutral" size="sm" class="min-h-11" [disabled]="store.busy() || sources.candidatesWithoutFans === 0" (click)="rereadFans()" data-testid="fans-reread">{{ 'admin.sasSources.fans.reread' | translate }}</button>
+                      <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" [disabled]="store.busy() || sources.candidatesWithoutFans === 0" (click)="rereadFans()" data-testid="fans-reread">{{ 'admin.sasSources.fans.reread' | translate }}</button>
                     </div>
                     @if (store.fansQueued() !== null) {
-                      <p class="mt-2 text-sm" style="color:var(--text-hi)" role="status" data-testid="fans-queued">{{ 'admin.sasSources.fans.queued' | translate: { count: store.fansQueued() } }}</p>
+                      <p class="mt-2 text-sm text-(--text-hi)" role="status" data-testid="fans-queued">{{ 'admin.sasSources.fans.queued' | translate: { count: store.fansQueued() } }}</p>
                     }
                     @if (fansErrorKey(); as key) {
-                      <p role="alert" class="mt-2 text-xs" style="color:var(--text-error)" data-testid="fans-error">{{ key | translate }}</p>
+                      <p role="alert" class="mt-2 text-xs text-(--text-error)" data-testid="fans-error">{{ key | translate }}</p>
                     }
                   </div>
                 </div>
               </div>
-              <a routerLink="/admin/reglages" class="mt-4 inline-flex items-center min-h-11 text-sm underline" style="color:var(--text-hi)" data-testid="rhythm-settings-link">{{ 'admin.sasSources.settingsLink' | translate }}</a>
+              <a routerLink="/admin/reglages" class="mt-4 inline-flex items-center min-h-11 text-sm underline text-(--text-hi)" data-testid="rhythm-settings-link">{{ 'admin.sasSources.settingsLink' | translate }}</a>
             </app-source-row>
 
             <app-source-row testId="sources-youtube" data-testid="sources-group-youtube" [expandable]="sources.youtube.configured">
               <span sourceName class="flex items-center gap-2" data-testid="sources-group-youtube-title">
                 <img src="logos/youtube-logo.png" alt="YouTube" class="block h-6 w-auto" data-testid="source-logo-youtube" />
-                <span class="text-xs font-normal" style="color:var(--text-muted)">{{ 'admin.sasSources.table.clips' | translate }}</span>
+                <span class="text-xs font-normal text-(--text-muted)">{{ 'admin.sasSources.table.clips' | translate }}</span>
               </span>
               <span sourceState data-testid="clips-state">
                 <span class="mr-1.5 inline-block size-2 rounded-full" [style.background]="sources.youtube.configured && sources.youtube.enabled ? 'var(--color-success)' : 'var(--text-faint)'" aria-hidden="true"></span>{{
@@ -178,40 +178,40 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
                 }
               </span>
               @if (sources.youtube.configured) {
-                <button sourceActions type="button" appButton variant="neutral" size="sm" class="min-h-11" [disabled]="store.busy() || !sources.youtube.enabled || clipsQuotaClosed()"
+                <button sourceActions type="button" appButton variant="neutral" size="sm" class="min-h-11!" [disabled]="store.busy() || !sources.youtube.enabled || clipsQuotaClosed()"
                   [attr.aria-describedby]="clipsDisabledReason(sources.youtube)" [attr.aria-label]="'admin.sasSources.clips.find' | translate" (click)="findClips()" data-testid="clips-find">{{ 'admin.sasSources.clips.findShort' | translate }}</button>
               }
               <ng-container ngProjectAs="[sourceStatus]">
                 @if (!sources.youtube.configured) {
-                  <p id="clips-no-key-help" class="m-0 text-xs" style="color:var(--text-muted)" data-testid="clips-no-key-help">{{ 'admin.sasSources.clips.noKeyHelp' | translate }}</p>
+                  <p id="clips-no-key-help" class="m-0 text-xs text-(--text-muted)" data-testid="clips-no-key-help">{{ 'admin.sasSources.clips.noKeyHelp' | translate }}</p>
                 } @else if (!sources.youtube.enabled) {
-                  <p id="clips-off-help" class="m-0 text-xs" style="color:var(--text-muted)" data-testid="clips-off-help">{{ 'admin.sasSources.clips.offHelp' | translate }}</p>
+                  <p id="clips-off-help" class="m-0 text-xs text-(--text-muted)" data-testid="clips-off-help">{{ 'admin.sasSources.clips.offHelp' | translate }}</p>
                 }
                 @if (store.clipsFound() !== null) {
-                  <p class="m-0 text-sm" style="color:var(--text-hi)" role="status" data-testid="clips-found">{{ 'admin.sasSources.clips.found' | translate: { count: store.clipsFound() } }}</p>
+                  <p class="m-0 text-sm text-(--text-hi)" role="status" data-testid="clips-found">{{ 'admin.sasSources.clips.found' | translate: { count: store.clipsFound() } }}</p>
                 }
                 @if (clipsQuotaClosed()) {
-                  <p id="clips-quota" class="m-0 text-xs" style="color:var(--text-accent)" role="status" data-testid="clips-quota">{{ 'admin.sasSources.clips.quotaClosed' | translate }}</p>
+                  <p id="clips-quota" class="m-0 text-xs text-(--text-accent)" role="status" data-testid="clips-quota">{{ 'admin.sasSources.clips.quotaClosed' | translate }}</p>
                 }
                 @if (clipsErrorKey(); as key) {
-                  <p role="alert" class="m-0 text-xs" style="color:var(--text-error)" data-testid="clips-error">{{ key | translate }}</p>
+                  <p role="alert" class="m-0 text-xs text-(--text-error)" data-testid="clips-error">{{ key | translate }}</p>
                 }
               </ng-container>
 
               @if (sources.youtube.configured) {
                 <dl class="m-0 grid max-w-md grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
                   <dt style="color:var(--text-muted)">{{ 'admin.sasSources.clips.enabled' | translate }}</dt>
-                  <dd class="text-right m-0" style="color:var(--text-hi)" data-testid="clips-enabled">{{ (sources.youtube.enabled ? 'admin.sasSources.clips.open' : 'admin.sasSources.clips.closed') | translate }}</dd>
+                  <dd class="text-right m-0 text-(--text-hi)" data-testid="clips-enabled">{{ (sources.youtube.enabled ? 'admin.sasSources.clips.open' : 'admin.sasSources.clips.closed') | translate }}</dd>
                   <dt style="color:var(--text-muted)">{{ 'admin.sasSources.clips.findEnabled' | translate }}</dt>
-                  <dd class="text-right m-0" style="color:var(--text-hi)" data-testid="clips-find-enabled">{{ (sources.youtube.findClipsEnabled ? 'admin.sasSources.clips.openF' : 'admin.sasSources.clips.closedF') | translate }}</dd>
+                  <dd class="text-right m-0 text-(--text-hi)" data-testid="clips-find-enabled">{{ (sources.youtube.findClipsEnabled ? 'admin.sasSources.clips.openF' : 'admin.sasSources.clips.closedF') | translate }}</dd>
                   <dt style="color:var(--text-muted)">{{ 'admin.sasSources.clips.searches' | translate }}</dt>
-                  <dd class="text-right tabular-nums m-0" style="color:var(--text-hi)" data-testid="clips-searches">{{ sources.youtube.searchesToday }}</dd>
+                  <dd class="text-right tabular-nums m-0 text-(--text-hi)" data-testid="clips-searches">{{ sources.youtube.searchesToday }}</dd>
                   @if (sources.youtube.pendingCount > 0) {
                     <dt style="color:var(--text-muted)">{{ 'admin.sasSources.clips.pending' | translate }}</dt>
-                    <dd class="text-right tabular-nums m-0" style="color:var(--text-hi)" data-testid="clips-pending">{{ sources.youtube.pendingCount }}</dd>
+                    <dd class="text-right tabular-nums m-0 text-(--text-hi)" data-testid="clips-pending">{{ sources.youtube.pendingCount }}</dd>
                   }
                 </dl>
-                <a routerLink="/admin/reglages" class="mt-3 inline-flex items-center min-h-11 text-sm underline" style="color:var(--text-hi)" data-testid="clips-settings-link">{{ 'admin.sasSources.settingsLink' | translate }}</a>
+                <a routerLink="/admin/reglages" class="mt-3 inline-flex items-center min-h-11 text-sm underline text-(--text-hi)" data-testid="clips-settings-link">{{ 'admin.sasSources.settingsLink' | translate }}</a>
               }
             </app-source-row>
 
@@ -224,29 +224,29 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
                 <span sourceSetting class="flex flex-col">
                   <span data-testid="contributors-people">{{ 'admin.sasSources.table.people' | translate: { count: contributions.contributors } }}</span>
                   @if (store.votes(); as votes) {
-                    <span class="text-xs" style="color:var(--text-muted)" data-testid="contributors-votes-open">{{ 'admin.sasSources.table.votesOpen' | translate: { count: votes.open } }}</span>
+                    <span class="text-xs text-(--text-muted)" data-testid="contributors-votes-open">{{ 'admin.sasSources.table.votesOpen' | translate: { count: votes.open } }}</span>
                   }
                 </span>
-                <a sourceActions [routerLink]="['/admin/joueurs']" class="min-h-11 inline-flex items-center text-sm underline" style="color:var(--text-hi)" data-testid="contributors-link">{{ 'admin.sasSources.table.players' | translate }}</a>
+                <a sourceActions [routerLink]="['/admin/joueurs']" class="min-h-11 inline-flex items-center text-sm underline text-(--text-hi)" data-testid="contributors-link">{{ 'admin.sasSources.table.players' | translate }}</a>
 
                 <dl class="m-0 grid max-w-md grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
                   <dt style="color:var(--text-muted)">{{ 'admin.sasSources.contributors.people' | translate }}</dt>
-                  <dd class="text-right m-0" style="color:var(--text-hi)" data-testid="contributors-count">{{ contributions.contributors }}</dd>
+                  <dd class="text-right m-0 text-(--text-hi)" data-testid="contributors-count">{{ contributions.contributors }}</dd>
                   <dt style="color:var(--text-muted)">{{ 'admin.sasSources.contributors.week' | translate }}</dt>
-                  <dd class="text-right tabular-nums m-0" style="color:var(--text-hi)">{{ contributions.proposalsThisWeek }}</dd>
+                  <dd class="text-right tabular-nums m-0 text-(--text-hi)">{{ contributions.proposalsThisWeek }}</dd>
                   @if (store.votes(); as votes) {
                     <dt style="color:var(--text-muted)" data-testid="sources-votes">{{ 'admin.sasSources.contributors.votesOpen' | translate }}</dt>
-                    <dd class="text-right tabular-nums m-0" style="color:var(--text-hi)" data-testid="votes-open">{{ votes.open }}</dd>
+                    <dd class="text-right tabular-nums m-0 text-(--text-hi)" data-testid="votes-open">{{ votes.open }}</dd>
                   }
                 </dl>
-                <a routerLink="/admin/reglages" class="mt-3 inline-flex items-center min-h-11 text-sm underline" style="color:var(--text-hi)" data-testid="contributors-settings-link">{{ 'admin.sasSources.settingsLink' | translate }}</a>
+                <a routerLink="/admin/reglages" class="mt-3 inline-flex items-center min-h-11 text-sm underline text-(--text-hi)" data-testid="contributors-settings-link">{{ 'admin.sasSources.settingsLink' | translate }}</a>
               </app-source-row>
             }
           </section>
 
           <section class="rounded-(--radius-card) p-4" style="background:var(--bg-surface);border:1px solid var(--border-subtle)" data-testid="sources-pool">
             <div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h2 class="m-0 text-base font-semibold" style="color:var(--text-hi)">{{ 'admin.sasSources.balance.title' | translate }}</h2>
+              <h2 class="m-0 text-base font-semibold text-(--text-hi)">{{ 'admin.sasSources.balance.title' | translate }}</h2>
               <p class="m-0 text-xs" [style.color]="shortfall() ? 'var(--text-accent)' : 'var(--text-muted)'" data-testid="sources-pool-summary">{{
                 (shortfall() ? 'admin.sasSources.balance.summaryShort' : 'admin.sasSources.balance.summaryOk') | translate: shortfallParams() }}</p>
             </div>

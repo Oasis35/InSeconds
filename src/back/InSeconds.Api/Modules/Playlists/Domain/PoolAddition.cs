@@ -87,6 +87,16 @@ public sealed class PoolAddition
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..SourceKeyLength].ToLowerInvariant();
     }
 
+    /// <summary>
+    /// Un perdu retrouvé n'est plus perdu : parmi les perdus d'une conversion, ceux qu'aucun ajout ne remplace. <paramref name="retrievedKeys"/> : les
+    /// <see cref="SourceKey"/> du pool, **muets compris** (un retrouvé devenu muet est compté avec les muets du pool, jamais une seconde fois parmi les perdus).
+    /// </summary>
+    public static List<LostTrack> StillLost(IEnumerable<LostTrack> lost, IEnumerable<string> retrievedKeys)
+    {
+        var keys = retrievedKeys.ToHashSet();
+        return [.. lost.Where(l => !keys.Contains(KeyOf(l.Artist, l.Title)))];
+    }
+
     private static string Cut(string text) => text.Length > TextLength ? text[..TextLength] : text;
 }
 
@@ -130,6 +140,9 @@ public interface IPoolAdditionStore
 
     /// <summary>Supprime les morceaux de ce créateur sur cette playlist qui ne sont pas dans <paramref name="keep"/> (l'édition d'une playlist à la main). Écriture immédiate.</summary>
     Task DeleteExceptAsync(Guid creatorId, long playlistId, IReadOnlyCollection<long> keep, CancellationToken ct);
+
+    /// <summary>Supprime tous les ajouts de ce créateur sur cette playlist (il la supprime). Écriture immédiate.</summary>
+    Task DeleteOfCreatorAsync(Guid creatorId, long playlistId, CancellationToken ct);
 
     /// <summary>Supprime les ajouts dont plus aucun défi du même créateur ne porte la playlist (purge). Rend leur nombre.</summary>
     Task<int> DeleteOrphansAsync(CancellationToken ct);

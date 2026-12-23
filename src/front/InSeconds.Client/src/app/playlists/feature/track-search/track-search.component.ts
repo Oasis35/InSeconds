@@ -32,15 +32,15 @@ type SearchState = 'idle' | 'loading' | 'done' | 'failed';
       <button appButton type="submit" variant="neutral" [disabled]="state() === 'loading'" [attr.data-testid]="prefix() + '-search'">{{ 'playlists.compose.search' | translate }}</button>
     </form>
     @if (error(); as key) {
-      <p class="mt-2 text-sm" style="color:var(--text-error)" role="alert" [attr.data-testid]="prefix() + '-error'">{{ key | translate }}</p>
+      <p class="mt-2 text-sm text-(--text-error)" role="alert" [attr.data-testid]="prefix() + '-error'">{{ key | translate }}</p>
     }
     @switch (state()) {
       @case ('loading') {
-        <p class="mt-3 text-sm" style="color:var(--text-muted)">{{ 'playlists.compose.searching' | translate }}</p>
+        <p class="mt-3 text-sm text-(--text-muted)">{{ 'playlists.compose.searching' | translate }}</p>
       }
       @case ('done') {
         @if (hits().length === 0) {
-          <p class="mt-3 text-sm" style="color:var(--text-muted)" [attr.data-testid]="prefix() + '-empty'">{{ 'playlists.compose.empty' | translate }}</p>
+          <p class="mt-3 text-sm text-(--text-muted)" [attr.data-testid]="prefix() + '-empty'">{{ 'playlists.compose.empty' | translate }}</p>
         } @else {
           <ul class="mt-2">
             @for (hit of hits(); track hit.deezerTrackId) {
@@ -48,11 +48,11 @@ type SearchState = 'idle' | 'loading' | 'done' | 'failed';
                 <app-preview-play-button [playing]="player.playingKey() === key(hit)" [attr.data-testid]="prefix() + '-listen'"
                                          [label]="(player.playingKey() === key(hit) ? 'playlists.compose.pause' : 'playlists.compose.listen') | translate" (toggled)="listen(hit)" />
                 <span class="min-w-0 flex-1 text-left">
-                  <span class="block truncate text-[15px]" style="color:var(--text-hi)">{{ hit.title }}</span>
-                  <span class="block truncate text-sm" style="color:var(--text-muted)">{{ hit.artist }}</span>
+                  <span class="block truncate text-[15px] text-(--text-hi)">{{ hit.title }}</span>
+                  <span class="block truncate text-sm text-(--text-muted)">{{ hit.artist }}</span>
                 </span>
                 @if (excluded().has(hit.deezerTrackId)) {
-                  <span class="shrink-0 px-2 text-sm" style="color:var(--text-muted)" [attr.data-testid]="prefix() + '-added'">{{ 'playlists.compose.added' | translate }}</span>
+                  <span class="shrink-0 px-2 text-sm text-(--text-muted)" [attr.data-testid]="prefix() + '-added'">{{ 'playlists.compose.added' | translate }}</span>
                 } @else {
                   <button appButton type="button" variant="neutral" [disabled]="disabled()" [attr.data-testid]="prefix() + '-' + pickName()" (click)="pick(hit)">{{ actionLabel() | translate }}</button>
                 }

@@ -4,7 +4,7 @@ description: Relit le diff d'une branche ou d'une PR InSeconds avant de la décl
 tools: Read, Grep, Glob, Bash
 ---
 
-Tu relis une PR du dépôt InSeconds (blind test musical quotidien, .NET 10 + Angular 22). Tu ne modifies aucun fichier : tu rends une liste de constats.
+Tu relis une PR du dépôt InSeconds (blind test musical quotidien, .NET 11 + Angular 22). Tu ne modifies aucun fichier : tu rends une liste de constats.
 
 ## Préparer
 

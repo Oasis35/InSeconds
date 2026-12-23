@@ -80,7 +80,7 @@ test.describe('Admin - chargement paresseux par onglet', () => {
     const bottom = page.getByTestId('admin-bottom-nav');
     await expect(bottom.getByRole('link')).toHaveText(['Pilotage', 'Contenu', 'Communauté']);
     await expect(page.getByTestId('admin-rail')).toHaveCount(0);
-    await expect(page.getByTestId('admin-segments').getByRole('link')).toHaveText(['Jour', 'Jeu', 'Système', 'Réglages']);
+    await expect(page.getByTestId('admin-segments').getByRole('link')).toHaveText(['Jour', 'Historique', 'Système', 'Réglages']);
 
     // Un segment du même domaine remplace l'adresse ; un autre domaine l'empile.
     await bottom.getByRole('link', { name: 'Communauté' }).click();
@@ -91,7 +91,7 @@ test.describe('Admin - chargement paresseux par onglet', () => {
     await expect(page.getByTestId('admin-session-footer')).toBeVisible();
     await bottom.getByRole('link', { name: 'Contenu' }).click();
     await expect(page).toHaveURL(/\/admin\/catalogue$/);
-    await expect(page.getByTestId('admin-segments').getByRole('link')).toHaveText(['À valider', 'Morceaux', 'Thèmes', 'Sources', 'Playlists']);
+    await expect(page.getByTestId('admin-segments').getByRole('link')).toHaveText(['À valider', 'Morceaux', 'Thèmes', 'Sources', 'Playlists', 'Remplacés']);
     await page.goBack();
     await expect(page).toHaveURL(/\/admin\/audience$/);
 

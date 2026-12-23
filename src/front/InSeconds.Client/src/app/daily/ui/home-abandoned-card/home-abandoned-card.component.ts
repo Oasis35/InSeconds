@@ -20,24 +20,24 @@ import { trackBar } from '../../../gameplay/ui/track-results-list/track-bar';
       style="background:var(--bg-surface);border:1px solid var(--border-medium)">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
-          <p class="text-sm" style="color:var(--text-light)">{{ 'daily.home.label' | translate }}</p>
+          <p class="text-sm text-(--text-light)">{{ 'daily.home.label' | translate }}</p>
           @if (score() !== null) {
             <p class="tabular-nums" data-testid="home-abandoned-score"
               style="font-family:var(--font-score);font-size:2.4rem;font-weight:900;line-height:1;letter-spacing:-0.02em;color:var(--text-hi)">{{ score() ?? 0 | appPoints }}</p>
-            <p class="text-sm mt-1" style="color:var(--text-light)">{{ 'daily.home.abandonedScore' | translate }}</p>
+            <p class="text-sm mt-1 text-(--text-light)">{{ 'daily.home.abandonedScore' | translate }}</p>
           } @else {
             <h2 class="text-xl font-bold leading-tight" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'daily.home.abandonedNoPlayTitle' | translate }}</h2>
           }
         </div>
         <div class="text-right shrink-0">
-          <p class="text-sm" style="color:var(--text-light)">{{ 'daily.alreadyPlayed.nextChallengeIn' | translate }}</p>
+          <p class="text-sm text-(--text-light)">{{ 'daily.alreadyPlayed.nextChallengeIn' | translate }}</p>
           <p class="tabular-nums" data-testid="home-abandoned-countdown"
             style="font-family:var(--font-clock);font-size:1.25rem;font-weight:600;line-height:1.2;color:var(--color-accent-2)">{{ countdown() }}</p>
         </div>
       </div>
       @if (score() === null) {
         @if (!pending()) {
-          <p class="text-sm" style="color:var(--text-light)" data-testid="home-abandoned-noplay">{{ 'daily.home.abandonedNoPlay' | translate }}</p>
+          <p class="text-sm text-(--text-light)" data-testid="home-abandoned-noplay">{{ 'daily.home.abandonedNoPlay' | translate }}</p>
         }
       } @else if (rows().length) {
         <!-- La partie en un coup d'œil ; un toucher déplie les morceaux répondus, comme pour une partie finie (sans l'égaliseur du jour). -->
@@ -49,7 +49,7 @@ import { trackBar } from '../../../gameplay/ui/track-results-list/track-bar';
               <span class="w-4 h-1.5 rounded-full" [style.background]="bar(row)" data-testid="track-bar"></span>
             }
           </span>
-          <span class="flex items-center gap-1 text-sm" style="color:var(--text-light)">
+          <span class="flex items-center gap-1 text-sm text-(--text-light)">
             {{ (detailOpen() ? 'daily.result.hideTracks' : 'daily.result.showTracks') | translate }}
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               class="transition-transform" [class.rotate-180]="detailOpen()"><path d="M6 9l6 6 6-6" /></svg>

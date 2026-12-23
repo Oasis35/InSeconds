@@ -30,7 +30,11 @@ const poolToCatalogue: RedirectFunction = ({ queryParams, fragment }) =>
 /** L'ancien onglet Défis n'existe plus : ses défis sont dans l'accueil (le calendrier de la date, le tableau du mois). Un `?mois=aaaa-mm` s'ouvre sur le dernier jour de l'accueil, sans jour précis. */
 const challengesToDashboard: RedirectFunction = () => inject(Router).createUrlTree(['/admin', DEFAULT_TAB]);
 
-/** L'ancien onglet Stats est coupé en Audience (qui vient, s'il revient) et Jeu (ce qu'on fait du défi) : on arrive sur Audience, sa première moitié. */
+/** L'ancien onglet Jeu est devenu Historique (la liste des défis) ; la query string suit. */
+const gameToHistory: RedirectFunction = ({ queryParams, fragment }) =>
+  inject(Router).createUrlTree(['/admin/historique'], { queryParams, fragment: fragment ?? undefined });
+
+/** L'ancien onglet Stats mène à Audience (qui vient, s'il revient). */
 const statsToAudience: RedirectFunction = () => inject(Router).createUrlTree(['/admin/audience']);
 
 /** L'ancien onglet Actions n'existe plus : son réglage (le cooldown) est en tête des Morceaux, ses témoins dans le panneau technique. */
@@ -54,11 +58,13 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'themes', loadComponent: () => import('./themes/themes.page').then(m => m.ThemesPage) },
       { path: 'a-valider', loadComponent: () => import('./candidates/candidates.page').then(m => m.CandidatesPage) },
       { path: 'playlists', loadComponent: () => import('./playlists/playlists.page').then(m => m.PlaylistsPage) },
+      { path: 'remplacements', loadComponent: () => import('./substitutions/substitutions.page').then(m => m.SubstitutionsPage) },
       { path: 'sources', loadComponent: () => import('./sources/sources.page').then(m => m.SourcesPage) },
       { path: 'systeme', loadComponent: () => import('./system/system.page').then(m => m.SystemPage) },
       { path: 'reglages', loadComponent: () => import('./settings/settings.page').then(m => m.SettingsPage) },
       { path: 'audience', loadComponent: () => import('./audience/audience.page').then(m => m.AudiencePage) },
-      { path: 'jeu', loadComponent: () => import('./jeu/jeu.page').then(m => m.JeuPage) },
+      { path: 'historique', loadComponent: () => import('./historique/historique.page').then(m => m.HistoriquePage) },
+      { path: 'jeu', pathMatch: 'full', redirectTo: gameToHistory },
       { path: 'stats', pathMatch: 'full', redirectTo: statsToAudience },
       { path: 'groupes', loadComponent: () => import('./groups/groups.page').then(m => m.GroupsPage) },
       { path: 'joueurs', loadComponent: () => import('./players/players.page').then(m => m.PlayersPage) },

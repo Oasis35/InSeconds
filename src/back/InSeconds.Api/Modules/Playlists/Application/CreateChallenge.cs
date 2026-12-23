@@ -17,19 +17,12 @@ public sealed record CreatePlaylistChallenge(string Playlist);
 
 /// <summary>
 /// Le défi créé, tel que son créateur le voit : son code (le lien à partager), le titre et l'image de la playlist, combien de morceaux jouables elle a, combien
-/// le créateur en a déjà vus (ce défi compris) et si elle est petite (<c>Playlists:SmallPlaylistTracks</c>). Rien qui identifie un morceau (piège 31).
+/// le créateur en a déjà vus (ce défi compris) et si elle est petite (<c>Playlists:SmallPlaylistTracks</c>, en comptant les titres dont on cherche encore une version jouable). Rien qui identifie un morceau (piège 31).
 /// </summary>
-/// <param name="SourceTracks">Pour un défi bâti depuis un lien Spotify : combien de morceaux la lecture de Spotify a rendus (<see cref="PlayableTracks"/> est la part retrouvée chez Deezer avec un extrait) ; <c>null</c> pour une playlist Deezer.</param>
-/// <param name="SourceCapped">Spotify a rendu son maximum (100) : la playlist en a sans doute davantage, que nous ne pouvons pas lire.</param>
 /// <param name="TruncatedFrom">La playlist Deezer annonce plus de morceaux que la lecture n'en prend (<c>Playlists:MaxPlaylistTracksRead</c>) : ce qu'elle annonce ; <c>null</c> sinon. Le créateur est prévenu que seuls les premiers sont lus, et que ce n'est pas un bug.</param>
 /// <param name="TruncatedAt">Avec <paramref name="TruncatedFrom"/> : le nombre de morceaux lus au plus (le plafond) ; <c>null</c> sinon.</param>
-/// <param name="LostTracks">Pour un défi bâti depuis un lien Spotify : les morceaux que Deezer n'a pas retrouvés (ce que Spotify en dit : artiste et titre), moins ceux que le créateur a déjà retrouvés à la main ; <c>null</c> pour une playlist Deezer. Le créateur seul reçoit cette réponse.</param>
 public sealed record PlaylistChallengeResponse(
-    string Code, string PlaylistTitle, string? PlaylistCoverUrl, int PlayableTracks, int SeenTracks, bool SmallPlaylist, int? SourceTracks = null, bool SourceCapped = false,
-    IReadOnlyList<LostTrackResponse>? LostTracks = null, int? TruncatedFrom = null, int? TruncatedAt = null);
-
-/// <summary>Un morceau d'une playlist Spotify que Deezer n'a pas retrouvé, tel que Spotify le nomme.</summary>
-public sealed record LostTrackResponse(string Artist, string Title);
+    string Code, string PlaylistTitle, string? PlaylistCoverUrl, int PlayableTracks, int SeenTracks, bool SmallPlaylist, int? TruncatedFrom = null, int? TruncatedAt = null);
 
 public sealed class CreatePlaylistChallengeValidator : AbstractValidator<CreatePlaylistChallenge>
 {
@@ -103,25 +96,23 @@ public static class ChallengeCreationFlow
     }
 
     /// <summary>
-    /// Une playlist Spotify : le pool compte aussi les morceaux que le créateur a retrouvés à la main (ils s'ajoutent à ceux de la conversion, sans doublon), et ces
-    /// morceaux ne sont plus « perdus ». Une playlist Deezer, ou une lecture qui n'a pas abouti, reste telle quelle.
+    /// Une playlist Spotify : le pool compte aussi les morceaux que le créateur a retrouvés à la main (ils s'ajoutent à ceux de la conversion, sans doublon).
+    /// Une playlist Deezer, ou une lecture qui n'a pas abouti, reste telle quelle.
     /// </summary>
     private static async Task<PlaylistReading> WithAdditionsAsync(
         Guid playerId, PlaylistReading reading, IPoolAdditionStore additions, ITrackSubstitutions substitutions, CancellationToken ct)
     {
         if (reading is not PlaylistReading.Found { Playlist: { Origin: not null } playlist })
             return reading;
-        // Les morceaux retrouvés à la main que Deezer a dit muets ne sont pas tirés (ils restent retrouvés : jamais de retour dans les perdus).
+        // Les morceaux retrouvés à la main que Deezer a dit muets ne sont pas tirés.
         var all = await additions.ListAsync(playerId, playlist.PlaylistId, ct);
         var added = all.Where(a => a.IsDrawable).ToList();
         if (all.Count == 0)
             return reading;
-        var keys = all.Select(a => a.SourceKey).ToHashSet();
         var replacements = await PoolSubstitutions.ReplacementsAsync(all, substitutions, SubstitutionOrigin.SpotifyPlaylist, ct);
         return new PlaylistReading.Found(playlist with
         {
             Tracks = [.. playlist.Tracks.Concat(added.Select(a => a.ToTrack())).Concat(replacements).DistinctBy(t => t.DeezerTrackId)],
-            LostTracks = playlist.LostTracks?.Where(l => !keys.Contains(PoolAddition.KeyOf(l.Artist, l.Title))).ToList(),
         });
     }
 
@@ -161,15 +152,16 @@ public static class ChallengeCreationFlow
             playableTracks: playlist.Tracks.Count, announcedTracks: creation.HandMade ? null : playlist.AnnouncedTrackCount);
         store.Add(challenge);
         // La playlist vient d'être lue chez Deezer : sa taille et la date nourrissent la liste « Tes playlists » (jamais pour une faite à la main).
+        // Une conversion partielle ne donne pas ses compteurs : absents, ils font reconvertir la playlist à la prochaine vérification (piège 16).
         if (sources is not null && !creation.HandMade)
             await sources.RecordReadAsync(
-                playlist.PlaylistId, playlist.AnnouncedTrackCount, playlist.Checksum, playlist.Silent is null && playlist.LostTracks is null ? null : playlist.Tracks.Count,
-                playlist.Silent?.Count ?? playlist.LostTracks?.Count, time.GetUtcNow(), time.GetUtcNow() + (playlist.Origin is null ? rules.RefreshAfter : rules.SpotifyRefreshMinInterval), ct);
+                playlist.PlaylistId, playlist.AnnouncedTrackCount, playlist.Checksum, playlist.Partial || (playlist.Silent is null && playlist.LostTracks is null) ? null : playlist.Tracks.Count,
+                playlist.Partial ? null : playlist.Silent?.Count ?? playlist.LostTracks?.Count, time.GetUtcNow(), time.GetUtcNow() + (playlist.Origin is null ? rules.RefreshAfter : rules.SpotifyRefreshMinInterval), ct);
         PlaylistsLog.ChallengeCreated(logger, challenge.Id, creation.PlayerId);
         return new PlaylistChallengeResponse(
             challenge.Code, challenge.PlaylistTitle, challenge.PlaylistCoverUrl, playlist.Tracks.Count, ChallengeDraw.CountSeen(playlist.Tracks, lastDrawn, tracks),
-            playlist.Tracks.Count < rules.SmallPlaylistTracks && !creation.HandMade, playlist.SourceTracks, playlist.SourceTracks >= PlaylistContent.ConversionTrackLimit,
-            playlist.LostTracks?.Select(l => new LostTrackResponse(l.Artist, l.Title)).ToList(),
+            // Petite : à juger avec les titres sans extrait dont on cherche encore une version jouable, sinon une playlist jamais lue (on n'attend pas la recherche) le serait à tort.
+            playlist.Tracks.Count + (playlist.Pending?.Count ?? 0) < rules.SmallPlaylistTracks && !creation.HandMade,
             truncated ? playlist.AnnouncedTrackCount : null, truncated ? rules.MaxPlaylistTracksRead : null);
     }
 

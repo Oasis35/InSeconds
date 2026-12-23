@@ -33,15 +33,20 @@ describe('PlaylistLauncher', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('une playlist Deezer sans réserve ouvre le jeu tout de suite', async () => {
+  it.each([
+    ['Deezer', 'https://link.deezer.com/s/3xK9'],
+    ['Spotify', 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M'],
+  ])('une playlist %s sans réserve ouvre le jeu tout de suite, sans chercher d\'abord les titres sans extrait', async (_name, link) => {
     const { launcher, navigate } = setup();
 
-    expect(await launcher.create('https://link.deezer.com/s/3xK9')).toEqual({ kind: 'started' });
+    expect(await launcher.create(link)).toEqual({ kind: 'started' });
+    expect(api.calls).toEqual([`create:${link}`]);
     expect(navigate).toHaveBeenCalledWith(['/p', CHALLENGE.code], { state: { autoStart: true } });
   });
 
-  it('premier dépôt : cherche les versions jouables par lots, dit où on en est, puis crée', async () => {
+  it('pas assez de titres jouables : cherche les versions jouables par lots, dit où on en est, puis recrée', async () => {
     const { launcher } = setup();
+    api.outcomes = [{ kind: 'not_enough_tracks' }];
     api.prepareOutcomes = [{ kind: 'ok', left: 300, unavailable: false }, { kind: 'ok', left: 120, unavailable: false }, { kind: 'ok', left: 0, unavailable: false }];
     const seen: unknown[] = [];
     const watch = setInterval(() => seen.push(launcher.preparing()), 0);
@@ -49,31 +54,41 @@ describe('PlaylistLauncher', () => {
     expect(await launcher.create('https://link.deezer.com/s/3xK9')).toEqual({ kind: 'started' });
     clearInterval(watch);
 
-    expect(api.calls.filter(c => c.startsWith('prepare:'))).toHaveLength(3);
-    expect(api.calls.at(-1)).toBe('create:https://link.deezer.com/s/3xK9');
+    expect(api.calls.map(c => c.split(':')[0])).toEqual(['create', 'prepare', 'prepare', 'prepare', 'create']);
     expect(launcher.preparing()).toBeNull();
+  });
+
+  it('toujours pas assez après la recherche : le refus est rendu', async () => {
+    const { launcher } = setup();
+    api.outcomes = [{ kind: 'not_enough_tracks' }, { kind: 'not_enough_tracks' }];
+
+    expect(await launcher.create('https://link.deezer.com/s/3xK9')).toEqual({ kind: 'not_enough_tracks' });
+    expect(api.calls.map(c => c.split(':')[0])).toEqual(['create', 'prepare', 'create']);
   });
 
   it('une recherche qui ne progresse plus ne bloque pas la création', async () => {
     const { launcher } = setup();
     launcher.retryDelayMs = 0;
+    api.outcomes = [{ kind: 'not_enough_tracks' }];
     api.prepareOutcomes = [{ kind: 'ok', left: 50, unavailable: true }];
 
     expect(await launcher.create('https://link.deezer.com/s/3xK9')).toEqual({ kind: 'started' });
     expect(api.calls.filter(c => c.startsWith('prepare:'))).toHaveLength(4);
-    expect(api.calls).toContain('create:https://link.deezer.com/s/3xK9');
+    expect(api.calls.at(-1)).toBe('create:https://link.deezer.com/s/3xK9');
   });
 
-  it('un refus de la préparation (pas de droit, playlist introuvable) est rendu sans créer', async () => {
+  it('un refus de la préparation (pas de droit, playlist introuvable) est rendu sans recréer', async () => {
     const { launcher } = setup();
+    api.outcomes = [{ kind: 'not_enough_tracks' }];
     api.prepareOutcomes = [{ kind: 'playlist_not_found' }];
 
     expect(await launcher.create('https://link.deezer.com/s/3xK9')).toEqual({ kind: 'playlist_not_found' });
-    expect(api.calls.some(c => c.startsWith('create:'))).toBe(false);
+    expect(api.calls.filter(c => c.startsWith('create:'))).toHaveLength(1);
   });
 
-  it('une erreur de la préparation (réseau) laisse créer quand même', async () => {
+  it('une erreur de la préparation (réseau) laisse quand même recréer', async () => {
     const { launcher } = setup();
+    api.outcomes = [{ kind: 'not_enough_tracks' }];
     api.prepareOutcomes = [{ kind: 'error' }];
 
     expect(await launcher.create('https://link.deezer.com/s/3xK9')).toEqual({ kind: 'started' });
@@ -89,7 +104,6 @@ describe('PlaylistLauncher', () => {
 
   it.each([
     ['une petite playlist', { ...CHALLENGE, smallPlaylist: true }],
-    ['une playlist Spotify, dont le bilan se lit sur le défi prêt', { ...CHALLENGE, sourceTracks: 100, playableTracks: 90 }],
     ['une playlist plus longue que le plafond de lecture', { ...CHALLENGE, truncatedFrom: 1500, truncatedAt: 1200 }],
   ])('%s revient en « prêt » sans ouvrir le jeu', async (_name, challenge) => {
     const { launcher, navigate } = setup();
@@ -121,7 +135,7 @@ describe('PlaylistLauncher', () => {
     answer = false;
 
     expect(await launcher.replay('C1')).toEqual({ kind: 'cancelled' });
-    expect(opened).toHaveLength(1);
+    expect(opened).toEqual([{ announced: 1500, limit: 1200 }]);
     expect(navigate).not.toHaveBeenCalled();
   });
 });

@@ -5,7 +5,7 @@ import { poolTrack as track } from '../../../domain/testing/pool-track.fixture';
 import { TrackDetailComponent } from './track-detail.component';
 
 describe('TrackDetailComponent', () => {
-  function render(poolTrack: PoolTrack, inputs: Partial<{ view: string; rechecking: boolean; toggling: boolean; now: Date }> = {}) {
+  function render(poolTrack: PoolTrack, inputs: Partial<{ rechecking: boolean; toggling: boolean; now: Date }> = {}) {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(TrackDetailComponent);
     fixture.componentRef.setInput('track', poolTrack);
@@ -16,7 +16,7 @@ describe('TrackDetailComponent', () => {
     return { fixture, component: fixture.componentInstance, element, button };
   }
 
-  describe('vue générale', () => {
+  describe('état et actions', () => {
     it('un morceau jamais utilisé s\'écoute, se corrige et se supprime, sans bouton de désactivation', () => {
       const { button, element } = render(track());
 
@@ -25,16 +25,15 @@ describe('TrackDetailComponent', () => {
       expect(button('detail-delete')).not.toBeNull();
       expect(button('detail-toggle-disabled')).toBeNull();
       expect(button('detail-recheck')).toBeNull();
-      expect(element.textContent).toContain('admin.pool.neverPlayed');
+      expect(element.textContent).toContain('admin.pool.available');
     });
 
     it('un morceau utilisé se désactive à la place de la suppression', () => {
-      const { button, element } = render(track({ usageCount: 2 }));
+      const { button } = render(track({ usageCount: 2 }));
 
       expect(button('detail-delete')).toBeNull();
       expect(button('detail-toggle-disabled')?.disabled).toBe(false);
       expect(button('detail-toggle-disabled')?.textContent).toContain('admin.pool.disable');
-      expect(element.querySelector('[data-testid="detail-usage-badge"]')?.textContent).toContain('admin.pool.views.daily');
     });
 
     it('un morceau du défi du jour ne se désactive pas : bouton grisé et raison écrite', () => {
@@ -127,34 +126,6 @@ describe('TrackDetailComponent', () => {
       button('detail-toggle-disabled')!.click();
 
       expect(toggle).toHaveBeenCalledWith(poolTrack);
-    });
-  });
-
-  describe('vue d\'un mode', () => {
-    it('lecture seule : écouter et ouvrir dans le pool, aucune action d\'écriture', () => {
-      const { button } = render(track({ usageCount: 1 }), { view: 'daily' });
-
-      expect(button('detail-listen')).not.toBeNull();
-      expect(button('detail-open-in-pool')).not.toBeNull();
-      for (const id of ['detail-edit', 'detail-delete', 'detail-toggle-disabled', 'detail-recheck', 'detail-replace']) expect(button(id)).toBeNull();
-    });
-
-    it('dit ce que le mode en a fait', () => {
-      const { element } = render(track({ lastUsedDate: '2026-10-05', unlockDate: '2026-11-04', usageCount: 3 }), { view: 'daily' });
-
-      expect(element.textContent).toContain('2026-10-05');
-      expect(element.textContent).toContain('2026-11-04');
-    });
-
-    it('« ouvrir dans le pool » émet le morceau', () => {
-      const poolTrack = track({ id: 7 });
-      const { component, button } = render(poolTrack, { view: 'daily' });
-      const open = vi.fn();
-      component.openInPool.subscribe(open);
-
-      button('detail-open-in-pool')!.click();
-
-      expect(open).toHaveBeenCalledWith(poolTrack);
     });
   });
 });

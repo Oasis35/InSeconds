@@ -62,9 +62,11 @@ public class UniversalRefreshTests(PostgresFixture postgres) : IAsyncLifetime
         _source.Reading = ScriptedPlaylistSource.FoundFromSpotify("Sons du week-end", found: 8, read: 10);
         _source.Check = new PlaylistCheck.Found(10, "aaa");
         await CreateAsync(alice, SpotifyLink);
+        _source.CacheEmpty = true;
         _game.Time.Advance(TimeSpan.FromMinutes(20));
 
-        // Première vérification : la ligne n'a pas d'empreinte connue, la taille est la même : rien ne change, aucune relecture de la conversion.
+        // Première vérification : la ligne n'a pas d'empreinte connue, la taille est la même : rien ne change, aucune relecture de la conversion, même si le cache s'est
+        // vidé (seul « Actualiser » de l'admin reconvertit pour le remplir).
         await MineAsync(alice);
         await WaitForAsync(() => _source.Checked.Count == 1);
         await WaitForAsync(() => _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_sources WHERE refresh_claimed_at IS NOT NULL").GetAwaiter().GetResult() == 0);
@@ -91,10 +93,28 @@ public class UniversalRefreshTests(PostgresFixture postgres) : IAsyncLifetime
         _game.Time.Advance(TimeSpan.FromMinutes(20));
         await MineAsync(alice);
         await WaitForAsync(() => _source.Reads == 2);
-        await WaitForAsync(() => _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_sources WHERE playable_tracks = 9").GetAwaiter().GetResult() == 1);
+        // La taille s'enregistre après les compteurs (et libère la ligne) : on attend la fin de la vérification.
+        await WaitForAsync(() => _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_sources WHERE refresh_claimed_at IS NOT NULL").GetAwaiter().GetResult() == 0);
 
         var line = Assert.Single((await MineAsync(alice)).Playlists);
         Assert.Equal((12, 9, 3, 1), (line.AnnouncedTracks, line.CurrentPlayableTracks, line.SilentTracks, line.NewTracks));
+    }
+
+    [Fact]
+    public async Task Piege16_UneConversionPartielle_NeDonnePasSesCompteurs_EtEstRefaiteALaVerification()
+    {
+        var alice = await NewTesterAsync("Alice");
+        var whole = (PlaylistReading.Found)ScriptedPlaylistSource.FoundFromSpotify("Sons du week-end", found: 8, read: 10);
+        _source.Reading = new PlaylistReading.Found(whole.Playlist with { Partial = true });
+        _source.Check = new PlaylistCheck.Found(10, "aaa");
+        Assert.Equal(System.Net.HttpStatusCode.OK, (await CreateAsync(alice, SpotifyLink)).StatusCode);
+        Assert.Equal(1, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_sources WHERE playable_tracks IS NULL AND silent_tracks IS NULL"));
+
+        // Deezer répond de nouveau : la même page est reconvertie, bien qu'inchangée.
+        _source.Reading = whole;
+        _game.Time.Advance(TimeSpan.FromMinutes(20));
+        await MineAsync(alice);
+        await WaitForAsync(() => _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_sources WHERE playable_tracks = 8 AND silent_tracks = 2").GetAwaiter().GetResult() == 1);
     }
 
     [Fact]
@@ -128,6 +148,22 @@ public class UniversalRefreshTests(PostgresFixture postgres) : IAsyncLifetime
 
         // Trente annoncés, dont huit muets : deux titres jouables de plus qu'au tirage (20), pas dix.
         Assert.Equal((30, 22, 8, 2), (line.AnnouncedTracks, line.CurrentPlayableTracks, line.SilentTracks, line.NewTracks));
+    }
+
+    [Fact]
+    public async Task UneVersionJouableTrouveeDepuisLeTirage_NEstPasUnNouveauTitre()
+    {
+        var alice = await NewTesterAsync("Alice");
+        _source.Reading = ScriptedPlaylistSource.FoundAnnouncing("Soirée 90s", 12, 60);
+        await CreateAsync(alice, "https://www.deezer.com/fr/playlist/9876543210");
+
+        // La recherche en arrière-plan a trouvé quarante versions jouables : la playlist n'a pas grandi, rien de nouveau.
+        await _game.Api.ExecuteAsync("UPDATE playlists.playlist_sources SET announced_tracks = 60, playable_tracks = 52, silent_tracks = 8, checked_at = now()");
+        Assert.Null(Assert.Single((await MineAsync(alice)).Playlists).NewTracks);
+
+        // Deux titres ajoutés chez Deezer : deux nouveaux, pas quarante-deux.
+        await _game.Api.ExecuteAsync("UPDATE playlists.playlist_sources SET announced_tracks = 62, playable_tracks = 54, checked_at = now()");
+        Assert.Equal(2, Assert.Single((await MineAsync(alice)).Playlists).NewTracks);
     }
 
     [Fact]

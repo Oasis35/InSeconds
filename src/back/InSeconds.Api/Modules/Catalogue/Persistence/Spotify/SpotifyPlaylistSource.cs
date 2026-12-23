@@ -116,6 +116,16 @@ public sealed class SpotifyPlaylistSource(
         return await ReadAsync(spotifyId, maxTracks, ct);
     }
 
+    /// <summary>La dernière conversion connue, même périmée, avec ses remplacements **lus sans toucher leur date** : aucune page lue, aucune recherche, aucune conversion.</summary>
+    public async Task<PlaylistContent?> PeekAsync(long playlistId, string? originReference, int maxTracks, CancellationToken ct)
+    {
+        if (converted is null || originReference is null || SpotifyPlaylistLink.TryGetId(originReference) is not { } id)
+            return null;
+        if (await converted.GetStaleAsync(id, Math.Min(maxTracks, SpotifyEmbedClient.EmbedLimit), ct) is not { } hit)
+            return null;
+        return substitutions is null ? hit.Content : await PlaylistSubstitutions.PeekAsync(hit.Content, substitutions, ct);
+    }
+
     /// <summary>
     /// Les remplacements d'extraits appliqués **après** le cache de la conversion, qui n'est jamais réécrit : ce qui est gardé reste la conversion brute, un remplacement refusé joue
     /// donc tout de suite.
@@ -161,7 +171,7 @@ public sealed class SpotifyPlaylistSource(
             .ToList();
         // L'image de la playlist : son adresse seulement (serveur d'images de Spotify, jamais l'image), montrée en petit comme celle d'une playlist Deezer.
         return (new PlaylistReading.Found(new PlaylistContent(
-            SpotifyPlaylistLink.StableId(playlist.Id), playlist.Title, wanted.Count, playable, CoverUrl: playlist.CoverUrl, Origin: new PlaylistOrigin(SpotifyPlaylistLink.CanonicalLink(playlist.Id)), SourceTracks: wanted.Count, LostTracks: lost)), unavailable == 0);
+            SpotifyPlaylistLink.StableId(playlist.Id), playlist.Title, wanted.Count, playable, CoverUrl: playlist.CoverUrl, Origin: new PlaylistOrigin(SpotifyPlaylistLink.CanonicalLink(playlist.Id)), SourceTracks: wanted.Count, LostTracks: lost, Partial: unavailable > 0)), unavailable == 0);
     }
 
     private async Task<(DeezerTrack? Track, bool Failed)> SearchOneAsync(SpotifyTrack wanted, CancellationToken ct)

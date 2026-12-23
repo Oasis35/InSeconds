@@ -20,17 +20,17 @@ export interface PermissionChange {
   host: { class: 'block', 'data-testid': 'player-permissions' },
   template: `
     @if (shown().length > 0) {
-      <h3 class="text-sm font-semibold pb-1" style="color:var(--text-muted)">{{ 'admin.players.permissionsTitle' | translate }}</h3>
+      <h3 class="text-sm font-semibold pb-1 text-(--text-muted)">{{ 'admin.players.permissionsTitle' | translate }}</h3>
       <ul class="flex flex-col">
         @for (definition of shown(); track definition.key; let first = $first) {
           @let granted = grantedKeys().includes(definition.key);
           <li class="flex items-center justify-between gap-3 py-1" [style.border-top]="first ? '1px solid var(--border-subtle)' : null"
             style="border-bottom:1px solid var(--border-subtle)">
             <span class="min-w-0">
-              <span class="block text-sm" style="color:var(--text-hi)">{{ 'admin.permissions.' + definition.key + '.label' | translate }}</span>
-              <span class="block text-xs" style="color:var(--text-muted)">{{ 'admin.permissions.' + definition.key + '.description' | translate }}</span>
+              <span class="block text-sm text-(--text-hi)">{{ 'admin.permissions.' + definition.key + '.label' | translate }}</span>
+              <span class="block text-xs text-(--text-muted)">{{ 'admin.permissions.' + definition.key + '.description' | translate }}</span>
               @if (lockedKeys().includes(definition.key)) {
-                <span data-testid="permission-locked" [id]="'permission-locked-' + definition.key" class="block text-xs" style="color:var(--text-muted)">{{ 'admin.players.permissionLocked' | translate }}</span>
+                <span data-testid="permission-locked" [id]="'permission-locked-' + definition.key" class="block text-xs text-(--text-muted)">{{ 'admin.players.permissionLocked' | translate }}</span>
               }
             </span>
             <button type="button" role="switch" data-testid="permission-switch" [attr.data-permission]="definition.key" [attr.aria-checked]="granted"
@@ -39,7 +39,7 @@ export interface PermissionChange {
               (click)="toggled.emit({ key: definition.key, enabled: !granted })"
               class="relative shrink-0 inline-flex min-h-11 min-w-11 items-center justify-center cursor-pointer disabled:cursor-not-allowed disabled:opacity-50">
               <span class="relative inline-flex h-5 w-9 items-center rounded-full transition-colors" [style.background]="granted ? 'var(--color-success)' : 'var(--border-strong)'">
-                <span class="inline-block h-4 w-4 rounded-full transition-transform" style="background:var(--text-hi)" [style.transform]="granted ? 'translateX(18px)' : 'translateX(2px)'"></span>
+                <span class="inline-block h-4 w-4 rounded-full transition-transform bg-(--text-hi)" [style.transform]="granted ? 'translateX(18px)' : 'translateX(2px)'"></span>
               </span>
             </button>
           </li>

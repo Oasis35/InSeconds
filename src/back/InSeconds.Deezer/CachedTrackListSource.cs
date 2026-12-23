@@ -102,6 +102,19 @@ public sealed class CachedTrackListSource(
     }
 
     /// <summary>
+    /// Comme <see cref="GetCachedPlaylistAsync"/>, mais **sans rien écrire** : ni la date de dernière lecture de la ligne en base, ni une remise en mémoire. Pour un écran qui
+    /// regarde la playlist sans la jouer : la consulter ne la garde pas plus longtemps en cache.
+    /// </summary>
+    public async Task<CachedPlaylist?> PeekPlaylistAsync(long playlistId, int limit, CancellationToken ct = default)
+    {
+        var (info, staleInfo) = await PeekAsync<DeezerPlaylistInfo>(InfoKey(playlistId), ct);
+        if (info is null)
+            return null;
+        var (tracks, staleTracks) = await PeekAsync<List<DeezerTrack>>(TracksKey(playlistId, limit), ct);
+        return tracks is null ? null : new CachedPlaylist(info, tracks, staleInfo || staleTracks);
+    }
+
+    /// <summary>
     /// Relit la playlist chez Deezer **et remplace** ce que le cache en garde (sans le vider d'abord : l'ancienne liste reste servie pendant la lecture).
     /// <paramref name="force"/> faux : rien à faire si le cache est valide. Un échec de Deezer ne change rien (piège 16) ; une playlist que Deezer ne connaît plus est
     /// oubliée. Jamais d'adresse d'extrait gardée (piège 14).
@@ -169,6 +182,20 @@ public sealed class CachedTrackListSource(
         }
 
         return null;
+    }
+
+    /// <summary>La valeur du cache, valide ou périmée, lue sans rien écrire (la lecture périmée de la base ne touche pas la ligne et rend aussi une valeur encore valide).</summary>
+    private async Task<(T? Value, bool Stale)> PeekAsync<T>(string key, CancellationToken ct)
+        where T : class
+    {
+        if (cache.TryGetValue(key, out T? cached) && cached is not null)
+            return (cached, false);
+
+        var o = options.CurrentValue;
+        var (_, max) = o.EffectiveCache();
+        return store is not null && await store.GetStaleAsync(key, max, o.EffectiveCacheStale, ct) is { } stored
+            ? (Deserialize<T>(stored.Json), stored.Age > max)
+            : (null, false);
     }
 
     /// <summary>La valeur périmée de la base (jamais mise en mémoire : elle y serait prise pour valide).</summary>

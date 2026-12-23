@@ -19,10 +19,10 @@ import { PoolTrack, trackLabel } from '../../../domain/pool-track';
   template: `
     <app-modal-frame [title]="'admin.deleteModal.title' | translate">
       @if (tracks.length === 1) {
-        <p class="text-sm" style="color:var(--text-light)">{{ 'admin.deleteModal.single' | translate: { track: label(tracks[0]) } }}</p>
+        <p class="text-sm text-(--text-light)">{{ 'admin.deleteModal.single' | translate: { track: label(tracks[0]) } }}</p>
       } @else {
-        <p class="text-sm" style="color:var(--text-light)">{{ 'admin.deleteModal.multiple' | translate: { count: tracks.length } }}</p>
-        <ul class="text-xs flex flex-col gap-0.5 max-h-36 overflow-y-auto rounded-lg p-3 mt-2" style="color:var(--text-muted);background:var(--bg-inactive)">
+        <p class="text-sm text-(--text-light)">{{ 'admin.deleteModal.multiple' | translate: { count: tracks.length } }}</p>
+        <ul class="text-xs flex flex-col gap-0.5 max-h-36 overflow-y-auto rounded-lg p-3 mt-2 text-(--text-muted) bg-(--bg-inactive)">
           @for (t of tracks; track t.id) {
             <li>{{ label(t) }}</li>
           }
@@ -30,7 +30,7 @@ import { PoolTrack, trackLabel } from '../../../domain/pool-track';
       }
 
       @if (errorMessage(); as key) {
-        <p role="alert" class="text-xs mt-2" style="color:var(--text-error)">{{ key | translate }}</p>
+        <p role="alert" class="text-xs mt-2 text-(--text-error)">{{ key | translate }}</p>
       }
 
       <div class="flex gap-2 pt-3">

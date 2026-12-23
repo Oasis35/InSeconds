@@ -3,7 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ChallengeStats, accountPlayerCount, formatDay, guestPlayerCount } from '../../../domain/challenge';
 
 /**
- * Les défis du mois en tableau (page Jeu) : date, joueurs (tous ceux qui ont commencé), dont comptes et invités (PC seulement), parties
+ * Les défis du mois en tableau (page Historique) : date, joueurs (tous ceux qui ont commencé), dont comptes et invités (PC seulement), parties
  * terminées, abandonnées (clic sur « Abandonner ») et inachevées (laissées en cours sur un défi passé), médiane (violet : les autres
  * joueurs). Une ligne se choisit au toucher, au clic ou au clavier : la page ouvre alors Jour sur ce jour.
  */
@@ -44,13 +44,13 @@ import { ChallengeStats, accountPlayerCount, formatDay, guestPlayerCount } from 
               <button type="button" class="min-h-11 font-mono text-left touch-manipulation" [style.color]="selected ? 'var(--text-hi)' : 'var(--text-body)'"
                 (click)="$event.stopPropagation(); selectChallenge.emit(c.id)">{{ day(c.date) }}</button>
             </td>
-            <td class="py-2 px-1.5 text-right tabular-nums" style="color:var(--text-hi)">{{ c.players.length }}</td>
-            <td class="py-2 px-2 text-right tabular-nums hidden lg:table-cell" style="color:var(--text-body)">{{ accounts(c) }}</td>
-            <td class="py-2 px-2 text-right tabular-nums hidden lg:table-cell" style="color:var(--text-body)">{{ guests(c) }}</td>
-            <td class="py-2 px-1.5 text-right tabular-nums" style="color:var(--text-body)">{{ c.playerCount }}</td>
+            <td class="py-2 px-1.5 text-right tabular-nums text-(--text-hi)">{{ c.players.length }}</td>
+            <td class="py-2 px-2 text-right tabular-nums hidden lg:table-cell text-(--text-body)">{{ accounts(c) }}</td>
+            <td class="py-2 px-2 text-right tabular-nums hidden lg:table-cell text-(--text-body)">{{ guests(c) }}</td>
+            <td class="py-2 px-1.5 text-right tabular-nums text-(--text-body)">{{ c.playerCount }}</td>
             <td class="py-2 px-1.5 text-right tabular-nums" [style.color]="c.abandonedCount > 0 ? 'var(--color-warn)' : 'var(--text-faint)'">{{ c.abandonedCount }}</td>
             <td class="py-2 px-1.5 text-right tabular-nums" [style.color]="c.expiredCount > 0 ? 'var(--color-warn)' : 'var(--text-faint)'">{{ c.expiredCount }}</td>
-            <td class="py-2 pl-1.5 text-right tabular-nums" style="color:var(--color-violet)">{{ c.scoreMedian ?? '-' }}</td>
+            <td class="py-2 pl-1.5 text-right tabular-nums text-(--color-violet)">{{ c.scoreMedian ?? '-' }}</td>
           </tr>
         }
       </tbody>

@@ -3,7 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
 import { STATS_PERIODS } from '../../../domain/stats';
 
-/** Le choix de la période (7, 30 ou 90 jours) de Audience et de Jeu : trois boutons de 44 px, celui de la période lue est marqué (ambre : le choix du joueur). */
+/** Le choix de la période (7, 30 ou 90 jours) d'Audience : trois boutons de 44 px, celui de la période lue est marqué (ambre : le choix du joueur). */
 @Component({
   selector: 'app-stats-period',
   imports: [TranslatePipe, ButtonComponent],
@@ -11,7 +11,7 @@ import { STATS_PERIODS } from '../../../domain/stats';
   template: `
     <div class="flex gap-2" role="group" [attr.aria-label]="'admin.stats.period' | translate">
       @for (days of periods(); track days) {
-        <button type="button" appButton size="sm" class="min-h-11 px-4" [variant]="period() === days ? 'accent' : 'neutral'"
+        <button type="button" appButton size="sm" class="min-h-11! px-4" [variant]="period() === days ? 'accent' : 'neutral'"
           [attr.data-testid]="'period-' + days" [attr.aria-pressed]="period() === days" (click)="periodSelected.emit(days)">
           {{ 'admin.stats.periodDays' | translate: { days } }}
         </button>

@@ -3,8 +3,8 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { PlaylistsApi, PlaylistsRefusal } from '../../data-access/playlists.api';
-import { CreatedChallenge, isPlaylistInputValid, playWarning } from '../../domain/challenge';
-import { PlayWarningChoice, PlayWarningComponent, PlayWarningData } from '../../ui/play-warning/play-warning.component';
+import { CreatedChallenge, isPlaylistInputValid, isTruncated } from '../../domain/challenge';
+import { PlayWarningComponent, PlayWarningData } from '../../ui/play-warning/play-warning.component';
 
 /** Ce que donne un lancement : le jeu s'ouvre, le défi est prêt mais demande un choix avant de jouer, le joueur a renoncé, ou une issue qui n'est pas une réussite. */
 export type LaunchResult =
@@ -14,19 +14,16 @@ export type LaunchResult =
   | { readonly kind: PlaylistsRefusal }
   | { readonly kind: 'error' };
 
-/**
- * Un défi qui mérite un coup d'œil avant de jouer : un avertissement (petite playlist, peu de morceaux retrouvés, très longue), ou une playlist Spotify, dont
- * le bilan « N / M retrouvés » et les morceaux perdus (à retrouver à la main) se lisent sur l'écran du défi prêt. Une playlist Deezer sans réserve ouvre le jeu tout de suite.
- */
+/** Un défi qui mérite un coup d'œil avant de jouer : une playlist très longue ou une petite. Toute autre, Deezer comme Spotify, ouvre le jeu tout de suite. */
 function needsReview(challenge: CreatedChallenge): boolean {
-  return playWarning(challenge) !== null || challenge.sourceTracks !== null;
+  return isTruncated(challenge) || challenge.smallPlaylist;
 }
 
-/** Combien de tours de recherche au plus avant de créer quand même (la recherche continue en arrière-plan), et combien de tours sans progrès on tolère. */
+/** Combien de tours de recherche au plus avant de réessayer la création quand même, et combien de tours sans progrès on tolère. */
 const MAX_PREPARE_ROUNDS = 80;
 const MAX_STALLED_ROUNDS = 3;
 
-/** Où en est la recherche des versions jouables d'un premier dépôt : combien de titres sans extrait y étaient au début, et combien restent. */
+/** Où en est la recherche des versions jouables d'une playlist : combien de titres sans extrait y étaient au début, et combien restent. */
 export interface PrepareProgress {
   readonly total: number;
   readonly left: number;
@@ -45,8 +42,7 @@ export type ReplayResult = Exclude<LaunchResult, { readonly kind: 'ready' }>;
 /**
  * Le chemin le plus court vers le premier son, partagé par l'accueil, l'écran de création et « Rejouer » : le lien collé devient un défi, puis le jeu
  * s'ouvre tout de suite sur le premier morceau (`autoStart`, résolu avant le changement d'écran), sans écran « défi prêt » ni d'arrivée entre les deux.
- * Un défi qui mérite un coup d'œil (avertissement, ou playlist Spotify) revient en `ready` : la page montre alors le défi prêt, où
- * l'avertissement garde sa place. Le texte collé n'est jamais gardé ni remonté.
+ * Un défi qui mérite un coup d'œil (`needsReview`) revient en `ready` : la page montre alors le défi prêt, où l'avertissement garde sa place. Le texte collé n'est jamais gardé ni remonté.
  */
 @Injectable()
 export class PlaylistLauncher {
@@ -55,15 +51,14 @@ export class PlaylistLauncher {
   private readonly modal = inject(ModalService);
   private readonly injector = inject(Injector);
 
-  /** La recherche des versions jouables du premier dépôt en cours ; `null` hors de là (et pour une playlist qui n'a aucun titre sans extrait). */
+  /** La recherche des versions jouables en cours (seulement quand la playlist n'a pas assez de titres jouables tout de suite) ; `null` hors de là. */
   readonly preparing = signal<PrepareProgress | null>(null);
   /** L'attente avant de rappeler quand Deezer a coupé la recherche (modifiable par les tests). */
   retryDelayMs = 3000;
 
   /**
-   * Premier dépôt : tant que des titres sans extrait n'ont pas leur version jouable, on les cherche par lots et `preparing` dit où on en est, pour que le joueur voie
-   * dès le début des chiffres définitifs. Un refus (droit, lien) est rendu tout de suite ; une panne ou un arrêt de la recherche n'empêche jamais de créer : le serveur
-   * continue en arrière-plan.
+   * Quand la playlist n'a pas assez de titres jouables : on cherche par lots les versions jouables de ses titres sans extrait et `preparing` dit où on en est. Un refus
+   * (droit, lien) est rendu tout de suite ; une panne ou un arrêt de la recherche laisse quand même réessayer la création.
    */
   private async prepare(text: string): Promise<LaunchResult | null> {
     const state: PrepareState = { total: 0, previousLeft: Number.MAX_SAFE_INTEGER, stalled: 0 };
@@ -96,12 +91,18 @@ export class PlaylistLauncher {
     return new Promise<void>(resolve => setTimeout(resolve, this.retryDelayMs));
   }
 
-  /** Crée le défi sur le texte collé puis lance le jeu, sauf si le défi demande un choix d'abord. */
+  /**
+   * Crée le défi sur le texte collé puis lance le jeu, sauf si le défi demande un choix d'abord. On joue tout de suite sur les titres qui ont déjà un extrait : le
+   * serveur cherche les versions jouables des autres en arrière-plan. La recherche n'est attendue que s'il n'y a pas assez de titres jouables pour créer.
+   */
   async create(text: string): Promise<LaunchResult> {
     if (!isPlaylistInputValid(text)) return { kind: 'invalid_playlist' };
-    const refused = await this.prepare(text);
-    if (refused !== null) return refused;
-    const outcome = await this.api.create(text);
+    let outcome = await this.api.create(text);
+    if (outcome.kind === 'not_enough_tracks') {
+      const refused = await this.prepare(text);
+      if (refused !== null) return refused;
+      outcome = await this.api.create(text);
+    }
     if (outcome.kind !== 'ok') return { kind: outcome.kind };
     if (needsReview(outcome.challenge)) return { kind: 'ready', challenge: outcome.challenge };
     return (await this.open(outcome.challenge.code)) ? { kind: 'started' } : { kind: 'error' };
@@ -111,8 +112,8 @@ export class PlaylistLauncher {
   async replay(code: string): Promise<ReplayResult> {
     const outcome = await this.api.redraw(code);
     if (outcome.kind !== 'ok') return { kind: outcome.kind };
-    // La playlist a été relue pour ce tirage : si elle est devenue plus longue que le plafond de lecture, on le dit avant de lancer le jeu. Les autres
-    // avertissements (petite playlist, peu de morceaux retrouvés) ne se disent qu'à la création, pas à chaque ▶.
+    // La playlist a été relue pour ce tirage : si elle est devenue plus longue que le plafond de lecture, on le dit avant de lancer le jeu. Une petite
+    // playlist ne se dit qu'à la création, pas à chaque ▶.
     if (!(await this.confirmPlay(outcome.challenge))) return { kind: 'cancelled' };
     return (await this.open(outcome.challenge.code)) ? { kind: 'started' } : { kind: 'error' };
   }
@@ -123,9 +124,9 @@ export class PlaylistLauncher {
   }
 
   private async confirmPlay(challenge: CreatedChallenge): Promise<boolean> {
-    if (playWarning(challenge) !== 'capped') return true;
-    const ref = this.modal.open<PlayWarningChoice, PlayWarningData, PlayWarningComponent>(PlayWarningComponent, {
-      data: { kind: 'capped', playable: challenge.playableTracks, read: challenge.sourceTracks, lost: 0, announced: challenge.truncatedFrom, limit: challenge.truncatedAt },
+    if (!isTruncated(challenge)) return true;
+    const ref = this.modal.open<boolean, PlayWarningData, PlayWarningComponent>(PlayWarningComponent, {
+      data: { announced: challenge.truncatedFrom, limit: challenge.truncatedAt },
       injector: this.injector,
     });
     return (await firstValueFrom(ref.closed)) === true;

@@ -13,11 +13,13 @@ public class CatalogueOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
 
         Assert.Equal(
             [
-                "addCandidates", "addTheme", "addTrack", "assignTracksToThemes", "checkPlaylist", "clearTheme", "contribCastVote", "contribCountVotes", "contribListProposals", "contribListVotes",
-                "contribProposalPreview", "contribPropose", "contribSearch", "contribStatus", "contribVotePreview", "contribWithdrawProposal", "deleteTheme", "deleteTrack", "dismissCandidates", "findClips", "followPlaylist", "getCandidatePreview",
-                "getCatalogueHealth", "getContributionsSummary", "getContributor", "getSources", "getVotesSummary", "listCandidateVideos", "listCandidates", "listThemes", "listTracks",
-                "previewVideo", "recheckTrackPreviews", "removeCandidateVideo", "renameTheme", "renameTrack", "rereadCandidateFans", "rereadCandidates", "runSuggestions", "searchDeezer", "searchTracks", "sendTrackToVote", "setCandidateVideo", "setThemeIcon", "setTrackDisabled",
-                "setTrackThemes", "submitCandidatesToVote", "unfollowPlaylist", "updateTrack",
+                "addCandidates", "addTheme", "addTrack", "assignTracksToThemes", "checkPlaylist", "clearTheme", "confirmSubstitution", "contribCastVote", "contribCountVotes",
+                "contribListProposals", "contribListVotes", "contribProposalPreview", "contribPropose", "contribSearch", "contribStatus", "contribVotePreview", "contribWithdrawProposal",
+                "deleteTheme", "deleteTrack", "dismissCandidates", "findClips", "followPlaylist", "getCandidatePreview", "getCatalogueHealth", "getContributionsSummary", "getContributor",
+                "getSources", "getVotesSummary", "listCandidateVideos", "listCandidates", "listSubstitutions", "listThemes", "listTracks", "previewVideo", "recheckTrackPreviews",
+                "rejectSubstitution", "removeCandidateVideo", "renameTheme", "renameTrack", "replaceSubstitution", "rereadCandidateFans", "rereadCandidates", "restoreSubstitution",
+                "runSuggestions", "searchDeezer", "searchTracks", "sendTrackToVote", "setCandidateVideo", "setThemeIcon", "setTrackDisabled", "setTrackThemes", "submitCandidatesToVote",
+                "unfollowPlaylist", "updateTrack",
             ],
             OperationIds(document).Order(StringComparer.Ordinal));
         // Rien d'autre que le module : ni Players, ni /api/e2e, ni les routes de tâches.

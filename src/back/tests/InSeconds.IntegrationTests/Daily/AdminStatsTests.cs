@@ -5,7 +5,7 @@ using static InSeconds.IntegrationTests.Daily.DailyApi;
 
 namespace InSeconds.IntegrationTests.Daily;
 
-/// <summary>Les pages Audience et Jeu de l'admin : parties par jour, réponses, arrivées par source et par appareil, retour à J+1 et J+7.</summary>
+/// <summary>La page Audience de l'admin : les trois chiffres, les semaines et les arrivées par source (le calcul fin : <c>AudienceReportTests</c>).</summary>
 public class AdminStatsTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private const string Route = "/api/admin/daily/stats";
@@ -23,11 +23,11 @@ public class AdminStatsTests(PostgresFixture postgres) : IAsyncLifetime
         return (await response.Content.ReadFromJsonAsync<StatsResponse>(Ct))!;
     }
 
-    private async Task<Gamer> NewArrivalAsync(DateOnly created, string? source, string? device)
+    private async Task<Gamer> NewArrivalAsync(DateOnly created, string? source)
     {
         var player = await _game.NewPlayerAsync();
         await _game.Api.ExecuteAsync(
-            $"UPDATE players.players SET acquisition_source = {(source is null ? "NULL" : $"'{source}'")}, device_class = {(device is null ? "NULL" : $"'{device}'")}, "
+            $"UPDATE players.players SET acquisition_source = {(source is null ? "NULL" : $"'{source}'")}, "
             + $"created_at = '{created:yyyy-MM-dd} 12:00:00+00' WHERE id = '{player.Id}'");
         return player;
     }
@@ -62,129 +62,84 @@ public class AdminStatsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task PartiesParJour_ParStatut_EtNouveauxContreHabitues()
+    public async Task ChiffresEtSemaines_DepuisLesParties_ToutStatut_SansAujourdhui()
     {
-        await _game.App.AddChallengeAsync(Today.AddDays(-1), 1, 2, 3, 4, 5);
-        await _game.App.AddChallengeAsync(Today, 1, 2, 3, 4, 5);
+        for (var back = 4; back >= 0; back--)
+            await _game.App.AddChallengeAsync(Today.AddDays(-back), 1, 2, 3, 4, 5);
         var alice = await _game.NewPlayerAsync("Alice");
         var bob = await _game.NewPlayerAsync("Bob");
-        var carol = await _game.NewPlayerAsync("Carol");
-        await _game.AddSessionAsync(alice.Id, Today.AddDays(-1), 1, (1m, true, true, false, 850));
+        for (var back = 4; back >= 1; back--)
+            await _game.AddSessionAsync(alice.Id, Today.AddDays(-back), 1, (1m, true, true, false, 850));
         await _game.AddSessionAsync(bob.Id, Today.AddDays(-1), 2, (1m, true, false, false, 425));
-        await _game.AddSessionAsync(alice.Id, Today, 1, (1m, true, true, false, 850));
-        await _game.AddSessionAsync(carol.Id, Today, 3, (1m, false, false, false, 0));
+        await _game.AddSessionAsync(bob.Id, Today, 1, (1m, true, true, false, 850));
 
-        var stats = await ReadAsync();
+        var stats = await ReadAsync("?days=7");
 
-        Assert.Equal([Today.AddDays(-1), Today], stats.Daily.Select(d => d.Date));
-        var yesterday = stats.Daily[0];
-        Assert.Equal((1, 1, 0, 2, 2), (yesterday.Completed, yesterday.Abandoned, yesterday.Expired, yesterday.Players, yesterday.FirstTimePlayers));
-        var today = stats.Daily[1];
-        // Alice est une habituée ; Carol, qui n'a jamais joué avant, est nouvelle.
-        Assert.Equal((1, 0, 1, 2, 1), (today.Completed, today.Abandoned, today.Expired, today.Players, today.FirstTimePlayers));
-        Assert.Equal(850, stats.MedianScore);
+        // 5 parties sur les 4 jours terminés depuis le premier défi (aujourd'hui n'y est pas) : 1,25, arrondi à 1,3. Alice a joué 4 jours sur 7.
+        Assert.Equal(new StatsFiguresResponse(1.3, 1, 0, 0), stats.Current);
+        // Le jeu n'existait pas sept jours plus tôt : rien à comparer.
+        Assert.Null(stats.Previous);
+        // Alice est déjà une habituée (le même compte que le chiffre), Bob un nouveau.
+        Assert.Equal([new StatsWeekResponse(Today.AddDays(-7), 1, 0, 1)], stats.Weeks);
     }
 
     [Fact]
-    public async Task Reponses_TrouveEtPalierEcoute()
+    public async Task PremierePartie_JugeeSurToutesLesParties_MemeAvantLaPeriodeLue()
     {
-        await _game.App.AddChallengeAsync(Today, 1, 2, 3, 4, 5);
+        await _game.App.AddChallengeAsync(Today.AddDays(-60), 1, 2, 3, 4, 5);
+        await _game.App.AddChallengeAsync(Today.AddDays(-1), 1, 2, 3, 4, 5);
         var alice = await _game.NewPlayerAsync("Alice");
-        await _game.AddSessionAsync(alice.Id, Today, 1, (0.5m, true, true, false, 1000), (1m, true, false, false, 450), (1m, false, false, false, 0));
+        await _game.AddSessionAsync(alice.Id, Today.AddDays(-60), 1, (1m, true, true, false, 850));
+        await _game.AddSessionAsync(alice.Id, Today.AddDays(-1), 1, (1m, true, true, false, 850));
 
-        var answers = (await ReadAsync()).Answers;
+        var stats = await ReadAsync("?days=7");
 
-        Assert.Equal((3, 2, 1), (answers.Total, answers.ArtistFound, answers.TitleFound));
-        Assert.Equal([(0.5m, 1), (1m, 2)], answers.ByListened.Select(x => (x.Seconds, x.Count)));
+        Assert.Equal(new StatsWeekResponse(Today.AddDays(-7), 0, 1, 0), stats.Weeks[^1]);
+        Assert.NotNull(stats.Previous);
     }
 
     [Fact]
-    public async Task Retour_ParSource_EtParAppareil_DepuisLesParties()
+    public async Task Sources_RegroupeesEtRetours_LesSansSourceAPart()
     {
         var day = Today.AddDays(-3);
         await _game.App.AddChallengeAsync(day, 1, 2, 3, 4, 5);
         await _game.App.AddChallengeAsync(day.AddDays(1), 1, 2, 3, 4, 5);
-        var returned = await NewArrivalAsync(day, "share", "phone");
-        var gone = await NewArrivalAsync(day, "share", "desktop");
-        var noSource = await NewArrivalAsync(day, null, null);
-        foreach (var player in new[] { returned, gone, noSource })
-            await _game.AddSessionAsync(player.Id, day, 1, (1m, true, true, false, 850));
+        var returned = await NewArrivalAsync(day, "instagram");
+        await NewArrivalAsync(day, "l.instagram.com");
+        await NewArrivalAsync(day, null);
+        await _game.AddSessionAsync(returned.Id, day, 1, (1m, true, true, false, 850));
         await _game.AddSessionAsync(returned.Id, day.AddDays(1), 1, (1m, true, true, false, 850));
 
         var stats = await ReadAsync();
 
-        Assert.Equal(new StatsCohortResponse("all", 3, 3, 1, 0, 0), stats.Overall);
-        // Le joueur sans source n'a pas de groupe de source, ni d'appareil.
-        Assert.Equal([new StatsCohortResponse("share", 2, 2, 1, 0, 0)], stats.Sources);
-        Assert.Equal(
-            [new StatsCohortResponse("desktop", 1, 1, 0, 0, 0), new StatsCohortResponse("phone", 1, 1, 1, 0, 0)],
-            stats.Devices.OrderBy(d => d.Key).ToList());
+        Assert.Equal([new StatsCohortResponse("instagram", 2, 2, 1, 0, 0), new StatsCohortResponse("unknown", 1, 1, 0, 0, 0)], stats.Sources);
     }
 
     [Fact]
-    public async Task MedianeParJour_EtMedianeDeLaPeriode()
+    public async Task SansDefi_ToutAZero()
     {
-        await _game.App.AddChallengeAsync(Today.AddDays(-1), 1, 2, 3, 4, 5);
-        await _game.App.AddChallengeAsync(Today, 1, 2, 3, 4, 5);
-        var alice = await _game.NewPlayerAsync("Alice");
-        var bob = await _game.NewPlayerAsync("Bob");
-        var carol = await _game.NewPlayerAsync("Carol");
-        await _game.AddSessionAsync(alice.Id, Today.AddDays(-1), 1, (1m, true, true, false, 800));
-        await _game.AddSessionAsync(bob.Id, Today.AddDays(-1), 1, (1m, true, true, false, 400));
-        await _game.AddSessionAsync(carol.Id, Today, 3, (1m, false, false, false, 0));
-
         var stats = await ReadAsync();
 
-        Assert.Equal(600, stats.Daily[0].MedianScore);
-        // Aucune partie terminée ce jour-là : pas de médiane (jamais un 0 trompeur).
-        Assert.Null(stats.Daily[1].MedianScore);
-        Assert.Equal(600, stats.MedianScore);
-    }
-
-    [Fact]
-    public async Task Actifs_SontLesJoueursQuiOntJoue_UneSeuleFoisChacun()
-    {
-        await _game.App.AddChallengeAsync(Today.AddDays(-1), 1, 2, 3, 4, 5);
-        await _game.App.AddChallengeAsync(Today, 1, 2, 3, 4, 5);
-        var alice = await _game.NewPlayerAsync("Alice");
-        var bob = await _game.NewPlayerAsync("Bob");
-        await _game.NewPlayerAsync("Carol");
-        await _game.AddSessionAsync(alice.Id, Today.AddDays(-1), 1, (1m, true, true, false, 850));
-        await _game.AddSessionAsync(alice.Id, Today, 1, (1m, true, true, false, 850));
-        await _game.AddSessionAsync(bob.Id, Today, 2, (1m, true, false, false, 425));
-
-        var stats = await ReadAsync();
-
-        // Alice a joué deux jours, Bob un : deux joueurs ; Carol est connue mais n'a jamais joué.
-        Assert.Equal(2, stats.ActivePlayers);
-    }
-
-    [Fact]
-    public async Task Arrives_DontCeuxQuiOntJoue()
-    {
-        await _game.App.AddChallengeAsync(Today, 1, 2, 3, 4, 5);
-        var played = await NewArrivalAsync(Today, "share", "phone");
-        await NewArrivalAsync(Today, "share", "phone");
-        await _game.AddSessionAsync(played.Id, Today, 1, (1m, true, true, false, 850));
-
-        var stats = await ReadAsync();
-
-        Assert.Equal(2, stats.Overall.New);
-        Assert.Equal(1, stats.ArrivedWhoPlayed);
+        Assert.Equal(new StatsFiguresResponse(0, 0, 0, 0), stats.Current);
+        Assert.Null(stats.Previous);
+        Assert.Empty(stats.Weeks);
+        Assert.Empty(stats.Sources);
     }
 
     [Fact]
     public async Task JoueurEfface_NeFigurePlusNullePart()
     {
-        await _game.App.AddChallengeAsync(Today, 1, 2, 3, 4, 5);
-        var alice = await NewArrivalAsync(Today, "share", "phone");
-        await _game.AddSessionAsync(alice.Id, Today, 1, (1m, true, true, false, 850));
+        var yesterday = Today.AddDays(-1);
+        await _game.App.AddChallengeAsync(yesterday, 1, 2, 3, 4, 5);
+        var alice = await NewArrivalAsync(yesterday, "share");
+        await _game.AddSessionAsync(alice.Id, yesterday, 1, (1m, true, true, false, 850));
+        Assert.Single((await ReadAsync()).Sources);
 
         await _game.ErasePlayerAsync(alice.Id);
         var stats = await ReadAsync();
 
-        Assert.Empty(stats.Daily);
-        Assert.Equal(0, stats.Overall.New);
+        Assert.Equal(0, stats.Current.PlayersPerDay);
+        Assert.Equal([new StatsWeekResponse(Today.AddDays(-7), 0, 0, 0)], stats.Weeks);
         Assert.Empty(stats.Sources);
     }
 }

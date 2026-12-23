@@ -16,8 +16,9 @@ test.describe('Admin - pool', () => {
     await expect(page.getByRole('columnheader', { name: 'Titre', exact: true })).toBeVisible();
     await expect(page.getByRole('columnheader', { name: 'Extrait' })).toBeVisible();
     await expect(page.getByRole('columnheader', { name: 'Statut' })).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Joué par' })).toBeVisible();
-    // Le pool général est celui de tous les modes : aucune colonne propre au Daily.
+    // Le pool seul : ni onglets de vue, ni colonne « Joué par », ni colonne propre à un mode.
+    await expect(page.getByRole('tablist', { name: 'Vue du pool' })).toHaveCount(0);
+    await expect(page.getByRole('columnheader', { name: 'Joué par' })).toHaveCount(0);
     await expect(page.getByRole('columnheader', { name: /Dernière utilisation/ })).toHaveCount(0);
   });
 
@@ -58,65 +59,18 @@ test.describe('Admin - pool', () => {
     expect(genres.every(genre => genre.includes('Rock'))).toBe(true);
   });
 
-  test('filtres alignés sur les colonnes : « Disponible » du pool général, vue Daily sans Extrait ni Statut', async ({ page }) => {
+  test('filtre par statut : « Disponible » écarte les morceaux utilisés', async ({ page }) => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
     await new AdminPage(page).clickTab('Morceaux');
 
-    // Pool général : « Disponible » écarte les morceaux utilisés (Coldplay est dans un défi du seed), garde les autres.
+    // Coldplay est dans un défi du seed, Michael Jackson n'a jamais été joué.
     await admin.poolFilterStatus().selectOption('available');
     await admin.poolSearchInput().fill('Coldplay');
     await expect(admin.poolRow('Coldplay')).not.toBeVisible();
     await admin.poolSearchInput().fill('Michael Jackson');
     await expect(admin.poolRow('Michael Jackson')).toBeVisible();
-
-    // Vue Daily : ni colonne ni filtre Extrait, Statut ou Genre ; la recherche et les dates de dernière utilisation restent.
-    await admin.poolView('Défi du jour').click();
-    await expect(page.getByRole('columnheader', { name: 'Statut' })).toHaveCount(0);
-    await expect(page.getByRole('columnheader', { name: 'Extrait' })).toHaveCount(0);
-    await expect(admin.poolFilterStatus()).toHaveCount(0);
-    await expect(admin.poolFilterPreview()).toHaveCount(0);
-    await expect(admin.poolFilterGenre()).toHaveCount(0);
-    await expect(page.locator('#pool-filter-lastused-from')).toBeVisible();
-  });
-
-  test('la vue du pool est dans l\'adresse : ?view=daily se rouvre au rechargement', async ({ page }) => {
-    const admin = new AdminPage(page);
-    await admin.goto();
-    await admin.login();
-    await new AdminPage(page).clickTab('Morceaux');
-    await expect(page).not.toHaveURL(/view=/);
-
-    await admin.poolView('Défi du jour').click();
-    await expect(page).toHaveURL(/view=daily/);
-    await page.reload();
-
-    await expect(admin.poolView('Défi du jour')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('columnheader', { name: 'Dernière utilisation' })).toBeVisible();
-    await admin.poolView('Pool').click();
-    await expect(page).not.toHaveURL(/view=/);
-  });
-
-  test('pool général : « Joué par » ne garde que les morceaux d\'un mode, ou aucun', async ({ page }) => {
-    const admin = new AdminPage(page);
-    await admin.goto();
-    await admin.login();
-    await new AdminPage(page).clickTab('Morceaux');
-
-    // Coldplay est dans un défi du seed, Michael Jackson n'a jamais été joué. Le texte cherché restreint la grille
-    // (paginée par 15) au morceau regardé : le filtre « Joué par » s'y combine.
-    await admin.poolFilterPlayedBy().selectOption({ label: 'Joué par Défi du jour' });
-    await admin.poolSearchInput().fill('Coldplay');
-    await expect(admin.poolRow('Coldplay')).toBeVisible();
-    await expect(admin.poolRow('Coldplay').getByTestId('usage-badge')).toHaveText('Défi du jour');
-    await admin.poolSearchInput().fill('Michael Jackson');
-    await expect(admin.poolRow('Michael Jackson')).not.toBeVisible();
-
-    await admin.poolFilterPlayedBy().selectOption({ label: 'Joué par : aucun mode' });
-    await expect(admin.poolRow('Michael Jackson')).toBeVisible();
-    await admin.poolSearchInput().fill('Coldplay');
-    await expect(admin.poolRow('Coldplay')).not.toBeVisible();
   });
 
   test('ajoute un morceau via le panneau de recherche', async ({ page }) => {
@@ -284,66 +238,6 @@ test.describe('Admin - pool', () => {
     await cancel.scrollIntoViewIfNeeded();
     await cancel.click();
     await expect(admin.editModalTitle()).not.toBeVisible();
-  });
-
-  test('vue Daily : affiche les colonnes cooldown avec les bonnes valeurs', async ({ page }) => {
-    const admin = new AdminPage(page);
-    await admin.goto();
-    await admin.login();
-    await new AdminPage(page).clickTab('Morceaux');
-    await admin.poolView('Défi du jour').click();
-
-    await expect(admin.poolColumnHeader('Dernière utilisation')).toBeVisible();
-    await expect(admin.poolColumnHeader('Date de déblocage')).toBeVisible();
-    await expect(admin.poolColumnHeader('Nb. utilisations')).toBeVisible();
-
-    // Colonnes de la vue Daily (en lecture seule, sans case à cocher, sans Extrait ni Statut, avec seulement l'écoute en fin de ligne) :
-    // 0=Artiste, 1=Titre, 2=Dernière utilisation, 3=Date de déblocage, 4=Nb. utilisations.
-    // Le pool des E2E a 50 morceaux jouables : 75 % du pool, 5 par défi, soit 7 jours de cooldown, sous le seuil d'alerte.
-    await expect(page.getByTestId('pool-cooldown')).toHaveText('cooldown 7 j');
-    // Queen (index 16 du seed) a été mise en cooldown récent (-5j, 7 j de cooldown) : dates non vides.
-    await admin.poolSearchInput().fill('Queen');
-    const queenRow = admin.poolRow('Queen');
-    await expect(queenRow.getByRole('cell').nth(2)).not.toHaveText('');
-    await expect(queenRow.getByRole('cell').nth(3)).not.toHaveText('');
-
-    // Michael Jackson (index 15) n'a jamais été utilisé : date de déblocage vide.
-    await admin.poolSearchInput().fill('Michael Jackson');
-    const mjRow = admin.poolRow('Michael Jackson');
-    await expect(mjRow.getByRole('cell').nth(3)).toHaveText('');
-  });
-
-  test('vue Daily : filtre par plage de dates sur la dernière utilisation', async ({ page }) => {
-    const admin = new AdminPage(page);
-    await admin.goto();
-    await admin.login();
-    await new AdminPage(page).clickTab('Morceaux');
-    await admin.poolView('Défi du jour').click();
-
-    // Ed Sheeran (index 20, -15j) tombe dans la plage ; Queen (-5j) et Adele (-90j) en dehors.
-    const today = new Date();
-    const from = new Date(today); from.setUTCDate(from.getUTCDate() - 20);
-    const to = new Date(today); to.setUTCDate(to.getUTCDate() - 10);
-    await admin.poolFilterLastUsedFrom().fill(from.toISOString().slice(0, 10));
-    await admin.poolFilterLastUsedTo().fill(to.toISOString().slice(0, 10));
-
-    await expect(page.getByRole('cell', { name: 'Ed Sheeran', exact: true })).toBeVisible();
-    await expect(page.getByRole('cell', { name: 'Queen', exact: true })).not.toBeVisible();
-    await expect(page.getByRole('cell', { name: 'Adele', exact: true })).not.toBeVisible();
-  });
-
-  test('vue Daily : trie par nombre d\'utilisations', async ({ page }) => {
-    const admin = new AdminPage(page);
-    await admin.goto();
-    await admin.login();
-    await new AdminPage(page).clickTab('Morceaux');
-    await admin.poolView('Défi du jour').click();
-
-    // Adele (index 19) a le UsageCount le plus élevé du seed (7) - tri desc doit la faire remonter.
-    await admin.poolColumnHeader('Nb. utilisations').click();
-    await admin.poolColumnHeader('Nb. utilisations').click(); // 2e clic → desc
-    // Colonne Artiste = cell index 1 de la vue Daily (la colonne d'actions passe en premier).
-    await expect(page.getByRole('row').nth(1).getByRole('cell').nth(1)).toHaveText('Adele');
   });
 
   test('sur téléphone, le bouton ▶ de la feuille de détail ouvre la modale d\'écoute de l\'extrait', async ({ page }) => {
@@ -527,7 +421,7 @@ test.describe('Admin - pool', () => {
     await expect(page.getByTestId('row-more-menu')).toHaveCount(0);
   });
 
-  test('sur PC, le pool général n\'a pas de feuille : un clic sur la ligne n\'ouvre rien', async ({ page }) => {
+  test('sur PC, le pool n\'a pas de feuille : un clic sur la ligne n\'ouvre rien', async ({ page }) => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
@@ -538,24 +432,6 @@ test.describe('Admin - pool', () => {
 
     await expect(admin.trackDetail()).toHaveCount(0);
     await expect(page).not.toHaveURL(/morceau=/);
-  });
-
-  test('sur PC, la vue d\'un mode garde sa feuille : un panneau à côté de la liste', async ({ page }) => {
-    const admin = new AdminPage(page);
-    await admin.goto();
-    await admin.login();
-    await new AdminPage(page).clickTab('Morceaux');
-    await admin.poolView('Défi du jour').click();
-
-    await admin.poolSearchInput().fill('Coldplay');
-    await admin.openTrack('Coldplay');
-
-    const box = await admin.trackDetail().boundingBox();
-    expect(box!.width).toBeLessThan(500);
-    // La liste reste visible et utilisable : on peut ouvrir un autre morceau sans fermer le panneau.
-    await admin.poolSearchInput().fill('Eminem');
-    await admin.openTrack('Eminem');
-    await expect(page.getByTestId('admin-detail-title')).toHaveText('Eminem');
   });
 
   test('les compteurs du haut sont des filtres : « sans extrait » ne garde que les 5 morceaux sans extrait', async ({ page }) => {

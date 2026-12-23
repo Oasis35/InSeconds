@@ -67,12 +67,6 @@ describe('PlaylistPlayStore', () => {
     expect(api.calls.filter(c => c.startsWith('view:') || c.startsWith('start:'))).toEqual([]);
   });
 
-  it('compte les morceaux sans extrait du défi (adresse vide), pour avertir le créateur', () => {
-    store.resume(PLAY_CHALLENGE, { ...PLAY_STARTED, tracks: [{ position: 1, previewUrl: 'https://cdn.example/p1.mp3' }, { position: 2, previewUrl: '' }, { position: 3, previewUrl: '' }] });
-
-    expect(store.silentCount()).toBe(2);
-  });
-
   it('reprendre une partie déjà finie rend la fin', () => {
     store.resume(PLAY_CHALLENGE, { ...PLAY_STARTED, isCompleted: true, nextPosition: 4, answers: [PLAY_ANSWER(1), PLAY_ANSWER(2), PLAY_ANSWER(3)] });
 
@@ -340,7 +334,7 @@ describe('PlaylistPlayStore', () => {
 
     it('tire un nouveau défi puis lance sa partie tout de suite, sans repasser par l\'arrivée', async () => {
       await creator();
-      playlists.outcomes = [{ kind: 'ok', challenge: { code: 'ZZZZ2345', title: 'Road trip été 2019', coverUrl: null, playableTracks: 42, seenTracks: 10, smallPlaylist: false, truncatedFrom: null, truncatedAt: null, sourceTracks: null, sourceCapped: false, lostTracks: [] } }];
+      playlists.outcomes = [{ kind: 'ok', challenge: { code: 'ZZZZ2345', title: 'Road trip été 2019', coverUrl: null, playableTracks: 42, seenTracks: 10, smallPlaylist: false, truncatedFrom: null, truncatedAt: null } }];
       api.view = { kind: 'ok', challenge: { ...PLAY_CHALLENGE, code: 'ZZZZ2345' } };
       api.calls.length = 0;
 

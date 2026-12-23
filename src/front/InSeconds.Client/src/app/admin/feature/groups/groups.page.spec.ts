@@ -193,15 +193,17 @@ describe('GroupsPage', () => {
       expect(router.navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { groupe: null } }));
     });
 
-    it('sur PC la liste reste visible à côté, la page se rétrécit de la largeur du panneau', async () => {
+    it('sur PC la feuille est une colonne à droite de la liste, qui reste visible', async () => {
       const { element, open } = await render();
-      const section = element.querySelector('[data-testid="admin-groups-page"]') as HTMLElement;
-      expect(section.style.paddingRight).toBe('');
+      const columns = (element.querySelector('[data-testid="admin-groups-page"]') as HTMLElement).parentElement!;
+      expect(columns.classList).not.toContain('lg:grid-cols-2');
 
       await open(0);
 
-      expect(section.style.paddingRight).toBe('27rem');
-      expect(element.querySelector('app-admin-detail [role="complementary"]')).not.toBeNull();
+      expect(columns.classList).toContain('lg:grid-cols-2');
+      const sheet = columns.querySelector('app-admin-detail [role="complementary"]') as HTMLElement;
+      expect(sheet).not.toBeNull();
+      expect(sheet.classList).not.toContain('fixed');
       expect(element.querySelectorAll('[data-testid="admin-group"]')).toHaveLength(2);
     });
 

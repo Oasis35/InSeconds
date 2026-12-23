@@ -1,5 +1,5 @@
 {
-  "openapi": "3.1.1",
+  "openapi": "3.2.0",
   "info": {
     "title": "InSeconds · Catalogue",
     "version": "v2"
@@ -1598,6 +1598,371 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RunSuggestionsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/catalogue/substitutions": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "listSubstitutions",
+        "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "minGap",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "text",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "sample",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "playlist",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubstitutionsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/catalogue/substitutions/{id}/confirm": {
+      "put": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "confirmSubstitution",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/catalogue/substitutions/{id}/reject": {
+      "put": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "rejectSubstitution",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/catalogue/substitutions/{id}/restore": {
+      "put": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "restoreSubstitution",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/catalogue/substitutions/{id}/replace": {
+      "put": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "replaceSubstitution",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceSubstitution"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
@@ -3375,6 +3740,18 @@
           }
         }
       },
+      "ReplaceSubstitution": {
+        "required": [
+          "deezerTrackId"
+        ],
+        "type": "object",
+        "properties": {
+          "deezerTrackId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "RereadCandidatesResult": {
         "required": [
           "count"
@@ -3533,6 +3910,227 @@
           "skipped": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "SubstitutionPlaylistFilterResponse": {
+        "required": [
+          "id",
+          "title",
+          "announced"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "announced": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SubstitutionPlaylistResponse": {
+        "required": [
+          "id",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "SubstitutionResponse": {
+        "required": [
+          "id",
+          "originalDeezerTrackId",
+          "originalArtist",
+          "originalTitle",
+          "originalDurationSeconds",
+          "replacementDeezerTrackId",
+          "replacementArtist",
+          "replacementTitle",
+          "replacementDurationSeconds",
+          "isrc",
+          "kind",
+          "origin",
+          "status",
+          "decision",
+          "foundBy",
+          "durationGapSeconds",
+          "reasons",
+          "createdAt",
+          "decidedAt",
+          "rejectedAt",
+          "playlists"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "originalDeezerTrackId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "originalArtist": {
+            "type": "string"
+          },
+          "originalTitle": {
+            "type": "string"
+          },
+          "originalDurationSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "replacementDeezerTrackId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "replacementArtist": {
+            "type": "string"
+          },
+          "replacementTitle": {
+            "type": "string"
+          },
+          "replacementDurationSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "isrc": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "foundBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "durationGapSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "rejectedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "playlists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubstitutionPlaylistResponse"
+            }
+          }
+        }
+      },
+      "SubstitutionsResponse": {
+        "required": [
+          "items",
+          "total",
+          "toReview",
+          "reviewed",
+          "rejected",
+          "chosen",
+          "closeVersions"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubstitutionResponse"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "toReview": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reviewed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rejected": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "chosen": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "closeVersions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "playlist": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SubstitutionPlaylistFilterResponse"
+              }
+            ]
           }
         }
       },
@@ -4064,52 +4662,31 @@
   },
   "tags": [
     {
-      "name": "AddTrackEndpoint"
+      "name": "AddCandidatesEndpoint"
     },
     {
-      "name": "GetTracksEndpoint"
+      "name": "AddThemeEndpoint"
+    },
+    {
+      "name": "AddTrackEndpoint"
     },
     {
       "name": "AdminDeezerSearchEndpoint"
     },
     {
-      "name": "ListCandidatesEndpoint"
+      "name": "AssignTracksToThemesEndpoint"
     },
     {
-      "name": "RereadCandidatesEndpoint"
+      "name": "CastVoteEndpoint"
     },
     {
-      "name": "RereadFansEndpoint"
+      "name": "CheckPlaylistEndpoint"
     },
     {
-      "name": "DismissCandidatesEndpoint"
+      "name": "ClearThemeEndpoint"
     },
     {
-      "name": "AddCandidatesEndpoint"
-    },
-    {
-      "name": "GetCandidatePreviewEndpoint"
-    },
-    {
-      "name": "ListCandidateVideosEndpoint"
-    },
-    {
-      "name": "PreviewVideoEndpoint"
-    },
-    {
-      "name": "SetCandidateVideoEndpoint"
-    },
-    {
-      "name": "RemoveCandidateVideoEndpoint"
-    },
-    {
-      "name": "FindClipsEndpoint"
-    },
-    {
-      "name": "GetContributionsSummaryEndpoint"
-    },
-    {
-      "name": "GetContributorEndpoint"
+      "name": "ConfirmSubstitutionEndpoint"
     },
     {
       "name": "ContribSearchEndpoint"
@@ -4118,97 +4695,133 @@
       "name": "ContribStatusEndpoint"
     },
     {
-      "name": "ProposeTrackEndpoint"
-    },
-    {
-      "name": "ListProposalsEndpoint"
-    },
-    {
-      "name": "WithdrawProposalEndpoint"
-    },
-    {
-      "name": "GetProposalPreviewEndpoint"
-    },
-    {
-      "name": "DeleteTrackEndpoint"
-    },
-    {
-      "name": "RenameTrackEndpoint"
-    },
-    {
-      "name": "UpdateTrackEndpoint"
-    },
-    {
-      "name": "GetCatalogueHealthEndpoint"
-    },
-    {
-      "name": "RecheckTrackPreviewsEndpoint"
-    },
-    {
-      "name": "SearchTracksEndpoint"
-    },
-    {
-      "name": "SetTrackDisabledEndpoint"
-    },
-    {
-      "name": "GetSourcesEndpoint"
-    },
-    {
-      "name": "CheckPlaylistEndpoint"
-    },
-    {
-      "name": "FollowPlaylistEndpoint"
-    },
-    {
-      "name": "UnfollowPlaylistEndpoint"
-    },
-    {
-      "name": "RunSuggestionsEndpoint"
-    },
-    {
-      "name": "ListThemesEndpoint"
-    },
-    {
-      "name": "AddThemeEndpoint"
-    },
-    {
-      "name": "RenameThemeEndpoint"
+      "name": "CountVotesEndpoint"
     },
     {
       "name": "DeleteThemeEndpoint"
     },
     {
-      "name": "ClearThemeEndpoint"
+      "name": "DeleteTrackEndpoint"
     },
     {
-      "name": "SetThemeIconEndpoint"
+      "name": "DismissCandidatesEndpoint"
     },
     {
-      "name": "SetTrackThemesEndpoint"
+      "name": "FindClipsEndpoint"
     },
     {
-      "name": "AssignTracksToThemesEndpoint"
+      "name": "FollowPlaylistEndpoint"
+    },
+    {
+      "name": "GetCandidatePreviewEndpoint"
+    },
+    {
+      "name": "GetCatalogueHealthEndpoint"
+    },
+    {
+      "name": "GetContributionsSummaryEndpoint"
+    },
+    {
+      "name": "GetContributorEndpoint"
+    },
+    {
+      "name": "GetProposalPreviewEndpoint"
+    },
+    {
+      "name": "GetSourcesEndpoint"
+    },
+    {
+      "name": "GetTracksEndpoint"
+    },
+    {
+      "name": "GetVotePreviewEndpoint"
     },
     {
       "name": "GetVotesSummaryEndpoint"
     },
     {
-      "name": "SubmitCandidatesToVoteEndpoint"
+      "name": "ListCandidateVideosEndpoint"
     },
     {
-      "name": "SendTrackToVoteEndpoint"
+      "name": "ListCandidatesEndpoint"
+    },
+    {
+      "name": "ListProposalsEndpoint"
+    },
+    {
+      "name": "ListSubstitutionsEndpoint"
+    },
+    {
+      "name": "ListThemesEndpoint"
     },
     {
       "name": "ListVotesEndpoint"
     },
     {
-      "name": "CountVotesEndpoint"
+      "name": "PreviewVideoEndpoint"
     },
     {
-      "name": "CastVoteEndpoint"
+      "name": "ProposeTrackEndpoint"
     },
     {
-      "name": "GetVotePreviewEndpoint"
+      "name": "RecheckTrackPreviewsEndpoint"
+    },
+    {
+      "name": "RejectSubstitutionEndpoint"
+    },
+    {
+      "name": "RemoveCandidateVideoEndpoint"
+    },
+    {
+      "name": "RenameThemeEndpoint"
+    },
+    {
+      "name": "RenameTrackEndpoint"
+    },
+    {
+      "name": "ReplaceSubstitutionEndpoint"
+    },
+    {
+      "name": "RereadCandidatesEndpoint"
+    },
+    {
+      "name": "RereadFansEndpoint"
+    },
+    {
+      "name": "RestoreSubstitutionEndpoint"
+    },
+    {
+      "name": "RunSuggestionsEndpoint"
+    },
+    {
+      "name": "SearchTracksEndpoint"
+    },
+    {
+      "name": "SendTrackToVoteEndpoint"
+    },
+    {
+      "name": "SetCandidateVideoEndpoint"
+    },
+    {
+      "name": "SetThemeIconEndpoint"
+    },
+    {
+      "name": "SetTrackDisabledEndpoint"
+    },
+    {
+      "name": "SetTrackThemesEndpoint"
+    },
+    {
+      "name": "SubmitCandidatesToVoteEndpoint"
+    },
+    {
+      "name": "UnfollowPlaylistEndpoint"
+    },
+    {
+      "name": "UpdateTrackEndpoint"
+    },
+    {
+      "name": "WithdrawProposalEndpoint"
     }
   ]
 }

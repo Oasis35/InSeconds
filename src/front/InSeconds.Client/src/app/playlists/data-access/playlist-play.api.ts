@@ -169,7 +169,7 @@ function toStarted(response: StartPlaylistSessionResponse): StartedPlay {
     hintsRemaining: response.hintsRemaining,
     canRedraw: response.canRedraw,
     standing: toStanding(response.standing),
-    progress: response.progress ? { seenTracks: response.progress.seenTracks, playableTracks: response.progress.playableTracks ?? null, previousBest: response.progress.previousBest ?? null } : null,
+    progress: response.progress ? { previousBest: response.progress.previousBest ?? null } : null,
   };
 }
 

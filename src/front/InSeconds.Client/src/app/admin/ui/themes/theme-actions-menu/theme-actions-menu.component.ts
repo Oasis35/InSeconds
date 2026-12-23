@@ -25,14 +25,14 @@ import { ButtonComponent } from '../../../../ui/button/button.component';
       <div class="absolute right-0 top-12 z-20 w-[min(16rem,calc(100vw-2rem))] rounded-(--radius-button) p-1 flex flex-col"
         style="background:var(--bg-surface-2);border:1px solid var(--border-medium)" data-testid="theme-more-menu">
         <button type="button" [disabled]="total() === 0" (click)="pick(true)" data-testid="theme-clear"
-          class="min-h-11 px-3 py-2 text-left text-sm rounded-md hover:bg-(--bg-inactive) disabled:opacity-50" style="color:var(--text-hi)">
+          class="min-h-11 px-3 py-2 text-left text-sm rounded-md hover:bg-(--bg-inactive) disabled:opacity-50 text-(--text-hi)">
           {{ 'admin.themes.clear' | translate }}
         </button>
         <button type="button" [disabled]="total() > 0" (click)="pick(false)" data-testid="theme-delete"
           class="min-h-11 px-3 py-2 text-left text-sm rounded-md hover:bg-(--bg-inactive) flex flex-col">
           <span style="color:var(--text-hi)" [class.opacity-50]="total() > 0">{{ 'admin.themes.delete' | translate }}</span>
           @if (total() > 0) {
-            <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.themes.deleteBlocked' | translate }}</span>
+            <span class="text-xs text-(--text-muted)">{{ 'admin.themes.deleteBlocked' | translate }}</span>
           }
         </button>
       </div>

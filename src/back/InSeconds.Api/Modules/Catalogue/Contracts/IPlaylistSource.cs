@@ -22,6 +22,14 @@ public interface IPlaylistSource
     Task<PlaylistReading> ReadCachedAsync(string input, int maxTracks, CancellationToken ct) => ReadAsync(input, maxTracks, ct);
 
     /// <summary>
+    /// Ce que le cache garde de cette playlist, **même périmé, sans jamais appeler Deezer ni Spotify et sans rien écrire** : ni date de lecture touchée, ni recherche de
+    /// remplacement mise en file. Pour un écran qui regarde (la fiche de l'admin) ; un joueur passe par <see cref="ReadCachedAsync"/>. <c>null</c> : rien de gardé, ce qui ne
+    /// dit rien de la playlist (piège 16). <paramref name="originReference"/> est l'origine gardée par le défi (<see cref="PlaylistOrigin"/>), <c>null</c> pour une playlist Deezer.
+    /// </summary>
+    /// <param name="maxTracks">La limite de la lecture qui a rempli le cache (celle que <see cref="ReadAsync"/> a reçue).</param>
+    Task<PlaylistContent?> PeekAsync(long playlistId, string? originReference, int maxTracks, CancellationToken ct);
+
+    /// <summary>
     /// Relit cette playlist chez Deezer et **remplace** ce que le cache en garde, sans le vider d'abord. <paramref name="force"/> faux : seulement si le cache n'a
     /// rien de valide. Un échec de Deezer ne change rien (piège 16). Par défaut, ne fait rien (une source sans cache).
     /// </summary>
@@ -57,12 +65,8 @@ public interface IPlaylistSource
 }
 
 /// <summary>Le résultat de <see cref="IPlaylistSource.CheckAsync"/> : trois cas, jamais un <c>null</c> ambigu (piège 16).</summary>
-public abstract record PlaylistCheck
+public closed record PlaylistCheck
 {
-    private PlaylistCheck()
-    {
-    }
-
     /// <summary>La playlist existe : le nombre de morceaux que Deezer annonce et son empreinte (qui change quand elle est modifiée, même à taille égale ; <c>null</c> si Deezer n'en donne pas).</summary>
     public sealed record Found(int AnnouncedTracks, string? Checksum = null) : PlaylistCheck;
 
@@ -77,24 +81,16 @@ public abstract record PlaylistCheck
 public sealed record PlaylistSearchHit(long DeezerTrackId, string Artist, string Title, string PreviewUrl);
 
 /// <summary>Le résultat d'une recherche : des morceaux jouables (une liste vide est une réponse), ou pas de réponse de Deezer (<see cref="Unavailable"/>, rien ne s'en conclut, piège 16).</summary>
-public abstract record PlaylistSearch
+public closed record PlaylistSearch
 {
-    private PlaylistSearch()
-    {
-    }
-
     public sealed record Found(IReadOnlyList<PlaylistSearchHit> Hits) : PlaylistSearch;
 
     public sealed record Unavailable : PlaylistSearch;
 }
 
 /// <summary>Un morceau lu chez Deezer : jouable, ou réponse déterminée qu'il ne l'est pas (inconnu, sans extrait), ou pas de réponse.</summary>
-public abstract record PlaylistTrackLookup
+public closed record PlaylistTrackLookup
 {
-    private PlaylistTrackLookup()
-    {
-    }
-
     public sealed record Found(PlaylistTrack Track) : PlaylistTrackLookup;
 
     /// <summary>Réponse déterminée : le morceau n'existe pas, ou n'a pas d'extrait.</summary>
@@ -135,10 +131,13 @@ public sealed record TrackSubstitution(long OriginalDeezerTrackId, SubstitutionK
 /// <param name="LostTracks">Les morceaux de Spotify qu'on n'a pas retrouvés chez Deezer (réponse déterminée, pas une panne) ; <c>null</c> pour une playlist Deezer.</param>
 /// <param name="Checksum">L'empreinte que Deezer donne de la playlist (elle change quand la playlist est modifiée) ; <c>null</c> sans empreinte, et pour une playlist convertie.</param>
 /// <param name="Silent">Les morceaux que Deezer annonce sans extrait (muets), sans doublon : jamais tirés, mais comptés (« N jouables sur M »). <c>null</c> quand la source ne les distingue pas (playlist convertie, faite à la main).</param>
-/// <param name="Pending">Les titres muets d'une playlist Deezer qui n'ont pas encore de remplacement et dont on n'a pas encore tout dit (leur recherche est en file) : de quoi les chercher tout de suite au premier dépôt ; <c>null</c> sinon.</param>
+/// <param name="Pending">Les titres muets d'une playlist Deezer dont on cherche encore une version jouable (leur recherche est en file), sans ceux déjà cherchés sans succès ou refusés : de quoi les chercher tout de suite quand il n'y a pas assez de titres jouables ; <c>null</c> sinon.</param>
+/// <param name="Partial">Une conversion où Deezer n'a pas répondu à quelques recherches : elle se joue, mais ses comptes et ses perdus ne concluent rien (piège 16) et elle n'est pas gardée.</param>
+/// <param name="SilentOriginals">Les identifiants de tous les titres que Deezer donne sans extrait, ceux qui ont une version jouable compris (<paramref name="Silent"/> ne les a plus) : de quoi suivre leur recherche (<see cref="ITrackSubstitutions.PeekSearchAsync"/>) ; <c>null</c> quand la source ne les distingue pas.</param>
 public sealed record PlaylistContent(
     long PlaylistId, string Title, int AnnouncedTrackCount, IReadOnlyList<PlaylistTrack> Tracks, string? CoverUrl = null, PlaylistOrigin? Origin = null,
-    int? SourceTracks = null, IReadOnlyList<LostTrack>? LostTracks = null, string? Checksum = null, IReadOnlyList<PlaylistTrack>? Silent = null, IReadOnlyList<SubstitutionRequest>? Pending = null)
+    int? SourceTracks = null, IReadOnlyList<LostTrack>? LostTracks = null, string? Checksum = null, IReadOnlyList<PlaylistTrack>? Silent = null, IReadOnlyList<SubstitutionRequest>? Pending = null,
+    IReadOnlyList<long>? SilentOriginals = null, bool Partial = false)
 {
     /// <summary>Le nombre de morceaux qu'un service converti (Spotify) rend au plus pour une playlist : une playlist qui en rend autant en a sans doute davantage, qu'on ne peut pas lire.</summary>
     public const int ConversionTrackLimit = 100;
@@ -148,12 +147,8 @@ public sealed record PlaylistContent(
 /// Le résultat de la lecture d'une playlist, jamais un <c>null</c> ambigu : « ce n'est pas une playlist » n'est pas « Deezer ne la connaît pas »
 /// (<see cref="NotFound"/>), qui n'est pas « Deezer n'a pas répondu » (<see cref="Unavailable"/>, rien ne s'en conclut, piège 16).
 /// </summary>
-public abstract record PlaylistReading
+public closed record PlaylistReading
 {
-    private PlaylistReading()
-    {
-    }
-
     public sealed record Found(PlaylistContent Playlist) : PlaylistReading;
 
     /// <summary>Le texte collé n'est ni un identifiant de playlist ni un lien de playlist Deezer.</summary>

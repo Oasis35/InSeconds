@@ -6,7 +6,6 @@ import { ShareService } from '../../../core/share/share.service';
 import { flushMicrotasks } from '../../../core/testing/settle';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { signIn } from '../../../social/feature/testing/session';
-import { LostTracksData } from '../lost-tracks/lost-tracks-sheet.component';
 import { CHALLENGE, FakePlaylistsApi, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
 import { NewChallengePage } from './new-challenge.page';
 
@@ -14,8 +13,7 @@ describe('NewChallengePage', () => {
   let api: FakePlaylistsApi;
   let shared: string[];
   let opened: unknown[];
-  let sheets: LostTracksData[];
-  let answer: boolean | 'find' | undefined;
+  let answer: boolean | undefined;
 
   /** Une petite playlist : le défi passe par l'écran « Défi prêt » (l'avertissement s'y trouve), alors qu'un défi sans réserve ouvre le jeu tout de suite. */
   const SMALL = { ...CHALLENGE, smallPlaylist: true };
@@ -25,13 +23,11 @@ describe('NewChallengePage', () => {
     if (!preset) api.outcomes = [{ kind: 'ok', challenge: SMALL }];
     shared = [];
     opened = [];
-    sheets = [];
     answer = true;
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(), provideRouter([]), provideFakePlaylistsApi(api),
-        { provide: ModalService, useValue: { open: (_c: unknown, options: { data: unknown }) => { opened.push(options.data); return { closed: of(answer) }; },
-          openSheet: (_c: unknown, options: { data: LostTracksData }) => { sheets.push(options.data); return { closed: of(undefined) }; } } },
+        { provide: ModalService, useValue: { open: (_c: unknown, options: { data: unknown }) => { opened.push(options.data); return { closed: of(answer) }; } } },
         { provide: ShareService, useValue: { share: (text: string) => { shared.push(text); return Promise.resolve('shared'); } } },
       ],
     });
@@ -60,7 +56,7 @@ describe('NewChallengePage', () => {
 
     await submit('  https://link.deezer.com/s/3xK9  ');
 
-    expect(api.calls).toEqual(['prepare:https://link.deezer.com/s/3xK9', 'create:https://link.deezer.com/s/3xK9']);
+    expect(api.calls).toEqual(['create:https://link.deezer.com/s/3xK9']);
     expect(text(el, 'challenge-title')).toBe('Road trip été 2019');
     expect(el.querySelector('[data-testid="playlist-cover"]')?.getAttribute('src')).toBe(CHALLENGE.coverUrl);
     expect(el.querySelector('[data-testid="new-challenge"]')).toBeNull();
@@ -113,6 +109,27 @@ describe('NewChallengePage', () => {
     expect(el.querySelector('[data-testid="challenge-ready"]')).not.toBeNull();
   });
 
+  it('pas assez de titres jouables : la barre remplace le bouton sans message d\'erreur, puis le défi se crée', async () => {
+    const { fixture, el, submit, settle } = render();
+    await settle();
+    let release!: () => void;
+    api.outcomes = [{ kind: 'not_enough_tracks' }, { kind: 'ok', challenge: SMALL }];
+    api.prepareOutcomes = [{ kind: 'ok', left: 3, unavailable: false }, { kind: 'ok', left: 0, unavailable: false }];
+    api.prepareHolds = [Promise.resolve(), new Promise<void>(resolve => (release = resolve))];
+
+    const pending = submit('https://link.deezer.com/s/3xK9');
+    await vi.waitFor(() => { fixture.detectChanges(); expect(el.querySelector('[data-testid="prepare-progress"]')).not.toBeNull(); });
+
+    expect(el.querySelector('[data-testid="new-challenge-submit"]')).toBeNull();
+    expect(el.querySelector('[data-testid="new-challenge-error"]')).toBeNull();
+    release();
+    await pending;
+    await settle();
+    expect(api.calls.map(call => call.split(':')[0])).toEqual(['create', 'prepare', 'prepare', 'create']);
+    expect(el.querySelector('[data-testid="prepare-progress"]')).toBeNull();
+    expect(el.querySelector('[data-testid="challenge-ready"]')).not.toBeNull();
+  });
+
   it('« Envoyer à mes amis » partage le titre et le lien court /p/<code>', async () => {
     const { submit, click } = render();
     await submit('https://link.deezer.com/s/3xK9');
@@ -131,7 +148,7 @@ describe('NewChallengePage', () => {
 
     await click('challenge-redraw');
 
-    expect(api.calls).toEqual(['prepare:https://link.deezer.com/s/3xK9', 'create:https://link.deezer.com/s/3xK9', 'redraw:ABCD2345']);
+    expect(api.calls).toEqual(['create:https://link.deezer.com/s/3xK9', 'redraw:ABCD2345']);
     expect(el.querySelector('[data-testid="challenge-ready"]')).not.toBeNull();
     // Le défi montré est le nouveau : son lien est celui qu'on envoie.
     await click('challenge-share');
@@ -149,27 +166,6 @@ describe('NewChallengePage', () => {
     expect(text(el, 'challenge-error')).toBe('errors.playlists.limit_reached');
   });
 
-  const SPOTIFY = { ...CHALLENGE, coverUrl: null, playableTracks: 82, sourceTracks: 100, sourceCapped: true };
-
-  it('une playlist Spotify montre le bilan « retrouvés » à la place de la ligne « vus »', async () => {
-    const { el, submit } = render();
-    api.outcomes = [{ kind: 'ok', challenge: SPOTIFY }];
-
-    await submit('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M');
-
-    expect(el.querySelector('app-source-count')).not.toBeNull();
-    expect(el.querySelector('[data-testid="challenge-seen"]')).toBeNull();
-  });
-
-  it('une playlist Deezer garde la ligne « vus » et n\'a pas de bilan', async () => {
-    const { el, submit } = render();
-
-    await submit('https://link.deezer.com/s/3xK9');
-
-    expect(el.querySelector('[data-testid="challenge-seen"]')).not.toBeNull();
-    expect(el.querySelector('app-source-count')).toBeNull();
-  });
-
   it('un défi sans réserve ouvre le jeu tout de suite, en démarrage direct, sans écran « Défi prêt »', async () => {
     const { el, submit, navigate } = render();
     api.outcomes = [{ kind: 'ok', challenge: CHALLENGE }];
@@ -181,39 +177,25 @@ describe('NewChallengePage', () => {
     expect(el.querySelector('[data-testid="challenge-ready"]')).toBeNull();
   });
 
-  it('« Jouer » du défi prêt ouvre le jeu en démarrage direct, après l\'avertissement', async () => {
+  it('« Jouer » du défi prêt ouvre le jeu en démarrage direct', async () => {
     const { submit, click, navigate } = render();
     await submit('https://link.deezer.com/s/3xK9');
 
     await click('challenge-play');
 
-    expect(opened).toHaveLength(1);
     expect(navigate).toHaveBeenCalledWith(['/p', CHALLENGE.code], { state: { autoStart: true } });
   });
 
-  it('« Jouer » prévient une fois quand moins de la moitié est retrouvée, puis joue sur « Jouer quand même »', async () => {
-    const { submit, click, navigate } = render();
-    api.outcomes = [{ kind: 'ok', challenge: { ...SPOTIFY, playableTracks: 38, sourceCapped: false } }];
-    await submit('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M');
-
-    await click('challenge-play');
-    await click('challenge-play');
-
-    expect(opened).toEqual([{ kind: 'low', playable: 38, read: 100, lost: 0, announced: null, limit: null }]);
-    expect(navigate).toHaveBeenCalledTimes(2);
-  });
-
-  it('« Jouer » prévient d\'une petite playlist, et « Autre playlist » ramène au formulaire', async () => {
+  it('une petite playlist le dit dans la carte, sans fenêtre : « Jouer » lance le jeu', async () => {
     const { el, submit, click, navigate } = render();
     api.outcomes = [{ kind: 'ok', challenge: { ...CHALLENGE, playableTracks: 12, smallPlaylist: true } }];
     await submit('https://link.deezer.com/s/3xK9');
-    answer = false;
 
+    expect(el.querySelector('[data-testid="challenge-small"]')).not.toBeNull();
     await click('challenge-play');
 
-    expect(opened).toEqual([{ kind: 'small', playable: 12, read: null, lost: 0, announced: null, limit: null }]);
-    expect(navigate).not.toHaveBeenCalled();
-    expect(el.querySelector('[data-testid="new-challenge"]')).not.toBeNull();
+    expect(opened).toEqual([]);
+    expect(navigate).toHaveBeenCalledTimes(1);
   });
 
   it('« Jouer » prévient d\'une playlist plus longue que le plafond de lecture, avec ce qu\'elle annonce et ce qui est lu', async () => {
@@ -223,9 +205,11 @@ describe('NewChallengePage', () => {
     answer = true;
 
     await click('challenge-play');
+    await click('challenge-play');
 
-    expect(opened).toEqual([{ kind: 'capped', playable: 600, read: null, lost: 0, announced: 1500, limit: 1200 }]);
-    expect(navigate).toHaveBeenCalledTimes(1);
+    // Une fois par défi, pas à chaque tap.
+    expect(opened).toEqual([{ announced: 1500, limit: 1200 }]);
+    expect(navigate).toHaveBeenCalledTimes(2);
   });
 
   it('quand tout a été vu, « Ajoute une autre playlist » ramène au formulaire vide', async () => {
@@ -243,57 +227,6 @@ describe('NewChallengePage', () => {
 
     expect(el.querySelector('[data-testid="new-challenge-guest"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="new-challenge"]')).toBeNull();
-  });
-
-  const LOST = [{ artist: 'Daft Punk', title: 'Contact' }, { artist: 'Phoenix', title: 'Lisztomania' }];
-  const WITH_LOST = { kind: 'ok' as const, challenge: { ...SPOTIFY, playableTracks: 98, sourceCapped: false, lostTracks: LOST } };
-
-  it('une playlist Spotify avec des perdus montre « Voir les N introuvables », qui ouvre la liste', async () => {
-    const { el, submit, click } = render();
-    api.outcomes = [WITH_LOST];
-    await submit('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M');
-
-    expect(text(el, 'lost-open')).toContain('playlists.lost.link');
-    await click('lost-open');
-
-    expect(sheets).toHaveLength(1);
-    expect(sheets[0].code).toBe(CHALLENGE.code);
-    expect(sheets[0].lost).toEqual(LOST);
-  });
-
-  it('sans perdu (Deezer, ou tout retrouvé), pas de lien', async () => {
-    const { el, submit } = render();
-    api.outcomes = [{ kind: 'ok', challenge: { ...SPOTIFY, lostTracks: [] } }];
-
-    await submit('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M');
-
-    expect(el.querySelector('[data-testid="lost-open"]')).toBeNull();
-  });
-
-  it('un morceau retrouvé rejoint le compteur et sort du lien', async () => {
-    const { el, submit, click, settle } = render();
-    api.outcomes = [WITH_LOST];
-    await submit('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M');
-    await click('lost-open');
-
-    sheets[0].onFound(LOST[0]);
-    await settle();
-
-    expect(el.querySelector('app-source-count')?.textContent).toContain('playlists.source.found');
-    expect(text(el, 'lost-open')).toContain('playlists.lost.linkOne');
-  });
-
-  it('« Retrouver les perdus » de l\'avertissement ouvre la liste, sans jouer', async () => {
-    const { submit, click, navigate } = render();
-    api.outcomes = [{ kind: 'ok', challenge: { ...WITH_LOST.challenge, playableTracks: 38 } }];
-    await submit('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M');
-    answer = 'find';
-
-    await click('challenge-play');
-
-    expect(opened).toEqual([{ kind: 'low', playable: 38, read: 100, lost: 2, announced: null, limit: null }]);
-    expect(sheets).toHaveLength(1);
-    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('« Ou compose-la à la main » ouvre la composition, qui ramène au défi prêt une fois créé', async () => {
@@ -315,7 +248,7 @@ describe('NewChallengePage', () => {
   });
 
   describe('Tes playlists', () => {
-    const MINE = [{ code: 'C1', title: 'Rock', coverUrl: null, kind: 'deezer' as const, lastActivityAt: new Date(), announcedTracks: null, truncatedAt: null, gone: false }];
+    const MINE = [{ code: 'C1', title: 'Rock', coverUrl: null, kind: 'deezer' as const, lastActivityAt: new Date(), announcedTracks: null, gone: false }];
 
     it('sans playlist, le formulaire est là et rien d\'autre', async () => {
       const { el, settle } = render();

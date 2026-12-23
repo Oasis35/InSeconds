@@ -65,17 +65,17 @@ export interface CiLine {
   imports: [DatePipe, RouterLink, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="tech-grid text-xs" style="color:var(--text-muted)" data-testid="admin-tech-panel">
+    <div class="tech-grid text-xs text-(--text-muted)" data-testid="admin-tech-panel">
       <section class="tech-card tech-wide" data-testid="system-alerts">
         <h2 class="tech-title">{{ 'admin.system.alertsLabel' | translate }}</h2>
         @for (alert of alerts(); track $index) {
           <p class="tech-row alert-row" data-testid="system-alert">
-            <span class="tech-icon" aria-hidden="true" style="color:var(--text-error)">✗</span>
+            <span class="tech-icon text-(--text-error)" aria-hidden="true">✗</span>
             <span style="color:var(--text-error)">{{ 'admin.system.alert.' + alert.key | translate: { subject: subjectLabel(alert) | translate } }}</span>
           </p>
         } @empty {
           <p class="tech-row" data-testid="system-no-alert">
-            <span class="tech-icon" aria-hidden="true" style="color:var(--color-success)">✓</span>
+            <span class="tech-icon text-(--color-success)" aria-hidden="true">✓</span>
             <span class="tech-label">{{ 'admin.system.noAlert' | translate }}</span>
           </p>
         }
@@ -84,7 +84,7 @@ export interface CiLine {
       <section class="tech-card">
         <h2 class="tech-title">{{ 'admin.system.deployment' | translate }}</h2>
         @if (deployedAt(); as at) {
-          <p class="text-sm font-semibold whitespace-nowrap" style="color:var(--text-hi)" data-testid="deployed-at">
+          <p class="text-sm font-semibold whitespace-nowrap text-(--text-hi)" data-testid="deployed-at">
             {{ 'admin.deployedAt' | translate: { date: (at | date: 'dd/MM'), time: (at | date: 'HH:mm') } }}
           </p>
         } @else {
@@ -92,16 +92,16 @@ export interface CiLine {
         }
         <!-- Le verdict seul ; les commits se déplient au clic (dépliés d'office quand le déploiement est en retard ou désaligné). -->
         <button type="button" (click)="commitsToggled.set(!commitsOpen())" [attr.aria-expanded]="commitsOpen()" aria-controls="tech-commits"
-          class="mt-0.5 py-1.5 -my-1.5 text-left hover:opacity-80" [style.color]="verdictColor()" data-testid="deployment-verdict">
+          class="mt-0.5 py-3 -my-3 text-left hover:opacity-80" [style.color]="verdictColor()" data-testid="deployment-verdict">
           <span role="status">{{ 'admin.system.verdict.' + verdict() | translate }}</span>
           <span aria-hidden="true" style="color:var(--text-muted)"> {{ commitsOpen() ? '▴' : '▾' }}</span>
         </button>
         @if (commitsOpen()) {
           <div id="tech-commits" class="mt-0.5" data-testid="deployment-commits">
-            <p class="tech-row"><span class="tech-label">{{ 'admin.system.front' | translate }}</span><span class="tech-value font-mono" style="color:var(--text-hi)">{{ short(frontCommit()) }}</span></p>
-            <p class="tech-row"><span class="tech-label">{{ 'admin.system.api' | translate }}</span><span class="tech-value font-mono" style="color:var(--text-hi)">{{ short(apiCommit()) }}</span></p>
+            <p class="tech-row"><span class="tech-label">{{ 'admin.system.front' | translate }}</span><span class="tech-value font-mono text-(--text-hi)">{{ short(frontCommit()) }}</span></p>
+            <p class="tech-row"><span class="tech-label">{{ 'admin.system.api' | translate }}</span><span class="tech-value font-mono text-(--text-hi)">{{ short(apiCommit()) }}</span></p>
             @if (branch(); as name) {
-              <p class="tech-row"><span class="tech-label">{{ 'admin.system.branchHead' | translate: { branch: name } }}</span><span class="tech-value font-mono" style="color:var(--text-hi)">{{ short(branchHead()) }}</span></p>
+              <p class="tech-row"><span class="tech-label">{{ 'admin.system.branchHead' | translate: { branch: name } }}</span><span class="tech-value font-mono text-(--text-hi)">{{ short(branchHead()) }}</span></p>
             }
           </div>
         }
@@ -130,10 +130,10 @@ export interface CiLine {
         </p>
         <!-- « Hors site » (copiée sur R2) est la normale : seul son contraire s'affiche. -->
         @if (backupAt() && backupOffSite() === false) {
-          <p class="pl-4.5" style="color:var(--color-warn)" data-testid="backup-local">{{ 'admin.system.backupLocal' | translate }}</p>
+          <p class="pl-4.5 text-(--color-warn)" data-testid="backup-local">{{ 'admin.system.backupLocal' | translate }}</p>
         }
         @if (backupFailure(); as failure) {
-          <p class="pl-4.5 break-words" style="color:var(--text-error)" data-testid="backup-failure">
+          <p class="pl-4.5 break-words text-(--text-error)" data-testid="backup-failure">
             {{ 'admin.system.backupFailed' | translate: { at: (failure.at | date: 'dd/MM HH:mm') } }}{{ failure.message ? ' : ' + failure.message : '' }}
           </p>
         }
@@ -145,7 +145,7 @@ export interface CiLine {
           </span>
         </p>
         @if (restoreTestFailure(); as failure) {
-          <p class="pl-4.5 break-words" style="color:var(--text-error)" data-testid="restore-test-failure">
+          <p class="pl-4.5 break-words text-(--text-error)" data-testid="restore-test-failure">
             {{ 'admin.system.restoreTestFailed' | translate: { at: (failure.at | date: 'dd/MM HH:mm') } }}{{ failure.message ? ' : ' + failure.message : '' }}
           </p>
         }
@@ -158,7 +158,7 @@ export interface CiLine {
             <span class="tech-icon" data-testid="tech-icon" aria-hidden="true" [style.color]="countColor(pool.missingPreviewCount)">{{ countIcon(pool.missingPreviewCount) }}</span>
             <span class="tech-label">{{ 'admin.system.missingPreviews' | translate }}</span>
             @if (pool.missingPreviewCount > 0) {
-              <a routerLink="/admin/catalogue" [queryParams]="{ extrait: 'absent' }" class="tech-value tap-link underline hover:text-(--text-hi)" style="color:var(--color-warn)"
+              <a routerLink="/admin/catalogue" [queryParams]="{ extrait: 'absent' }" class="tech-value tap-link underline hover:text-(--text-hi) text-(--color-warn)"
                 data-testid="missing-previews">{{ (pool.missingPreviewCount > 1 ? 'admin.system.tracksCount' : 'admin.system.trackCount') | translate: { count: pool.missingPreviewCount } }}</a>
             } @else {
               <span class="tech-value" data-testid="missing-previews">0</span>
@@ -177,11 +177,11 @@ export interface CiLine {
             </p>
           }
           @if (pool.youtubeQuotaResumesAt; as resumes) {
-            <p class="pl-4.5" style="color:var(--color-warn)" data-testid="youtube-quota">{{ 'admin.system.youtubeQuota' | translate: { at: (resumes | date: 'HH:mm') } }}</p>
+            <p class="pl-4.5 text-(--color-warn)" data-testid="youtube-quota">{{ 'admin.system.youtubeQuota' | translate: { at: (resumes | date: 'HH:mm') } }}</p>
           }
           @if (pool.lastSuggestion; as last) {
             <p class="tech-row">
-              <span class="tech-icon" aria-hidden="true" style="color:var(--text-faint)">·</span>
+              <span class="tech-icon text-(--text-faint)" aria-hidden="true">·</span>
               <span class="tech-label">{{ 'admin.system.lastSuggestion' | translate }}</span>
               <span class="tech-value" data-testid="last-suggestion">{{ 'admin.system.lastSuggestionValue' | translate: { at: (last.at | date: 'dd/MM HH:mm'), added: last.added, seen: last.seen } }}{{ last.sasFull ? (' · ' + ('admin.system.lastSuggestionFull' | translate)) : '' }}</span>
             </p>
@@ -191,7 +191,7 @@ export interface CiLine {
 
       <section class="tech-card">
         <h2 class="tech-title flex items-center justify-between">{{ 'admin.system.nightlyJobs' | translate }}
-          <a [href]="jobsUrl()" class="tap-link normal-case font-normal underline hover:text-(--text-hi)" style="color:var(--text-muted)">{{ 'admin.system.hangfire' | translate }}</a>
+          <a [href]="jobsUrl()" class="tap-link normal-case font-normal underline hover:text-(--text-hi) text-(--text-muted)">{{ 'admin.system.hangfire' | translate }}</a>
         </h2>
         @if (jobsFailed()) {
           <p style="color:var(--text-error)">{{ 'admin.system.jobsLoadError' | translate }}</p>
@@ -233,7 +233,7 @@ export interface CiLine {
 
       <section class="tech-card">
         <h2 class="tech-title flex items-center justify-between">{{ 'admin.system.ci' | translate }}
-          <a [href]="grafanaUrl()" target="_blank" rel="noopener" class="tap-link normal-case font-normal underline hover:text-(--text-hi)" style="color:var(--text-muted)">{{ 'admin.system.grafana' | translate }}</a>
+          <a [href]="grafanaUrl()" target="_blank" rel="noopener" class="tap-link normal-case font-normal underline hover:text-(--text-hi) text-(--text-muted)">{{ 'admin.system.grafana' | translate }}</a>
         </h2>
         <!-- La prod et le staging côte à côte, chacun avec son indicateur. -->
         <div class="flex items-center gap-4">
@@ -257,7 +257,7 @@ export interface CiLine {
     .alert-row { white-space: normal; align-items: flex-start; }
     /*
      * Une grille de cartes : autant de colonnes de 19 rem que la largeur en permet (une sur téléphone, trois sur un écran large). Les alertes
-     * prennent toute la largeur, en tête. Ce que la page projette (réglages, Demain, identifiant du navigateur) est posé dans la même grille.
+     * prennent toute la largeur, en tête. Ce que la page projette (la carte « Demain ») est posé dans la même grille.
      */
     .tech-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0.75rem; align-items: start; }
     .tech-card { background: var(--bg-surface); backdrop-filter: var(--blur-tile); -webkit-backdrop-filter: var(--blur-tile); border-radius: 0.75rem; padding: 1rem; min-width: 0; }

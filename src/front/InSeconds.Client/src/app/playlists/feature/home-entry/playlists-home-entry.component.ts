@@ -17,27 +17,28 @@ import { startPlaylistsHeartbeat } from '../../data-access/playlists-heartbeat';
 import { providePlaylistsApi } from '../../data-access/playlists.providers';
 import { PLAYLIST_INPUT_MAX } from '../../domain/challenge';
 import { GroupAlert, blockAlerts, followedAlerts, hasAnyNews, isCollapsed, pendingAlerts, withCollapsed } from '../../domain/group-alert';
-import { MyPlaylist, staleAgo } from '../../domain/my-playlists';
-import { PlaylistRowComponent, PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
+import { MyPlaylist } from '../../domain/my-playlists';
+import { PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
+import { PlaylistCoverCardComponent } from '../../ui/playlist-cover-card/playlist-cover-card.component';
 import { PrepareProgressComponent } from '../../ui/prepare-progress/prepare-progress.component';
 import { PLAYLISTS_TESTER_PERMISSION } from '../../domain/tester';
 import { PlaylistLauncher, launchMessageKey } from '../launch/playlist-launcher';
 
-/** Combien de playlists la tuile propose de rejouer : les plus récentes, les autres sont à « Toutes mes playlists ». */
-export const HOME_RECENT_COUNT = 2;
+/** Combien de pochettes la bande montre : les plus récentes, la bande défile, « Voir tout » mène à toutes. */
+export const HOME_RECENT_COUNT = 8;
 
 /** Ce que le navigateur retient du bloc « Défi de groupe » réduit : les codes des défis réduits (rien n'est envoyé au serveur). */
 export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collapsed';
 
 /**
- * La tuile « Blind test maison » de l'accueil (entrée `HOME_MODE_ENTRIES`, après la carte amis, ou avant le pitch « Créer un groupe » d'un compte sans groupe une fois le défi fait). Sans playlist : le champ
- * pour coller un lien. Avec : « Tes playlists » (les deux dernières, un ▶ chacune) et la ligne « Ajouter une playlist », qui ouvre le champ sur place. Elle ne prend jamais la tête de l'accueil : le défi, puis son
+ * La tuile « Blind test maison » de l'accueil (entrée `HOME_MODE_ENTRIES`, après la carte amis, ou avant le pitch « Créer un groupe » d'un compte sans groupe une fois le défi fait). Sans cadre. Sans playlist : un bouton
+ * « Coller un lien » qui ouvre le champ, et le lien vers la composition à la main. Avec : « Tes playlists », « Voir tout » et une bande de pochettes (un toucher = ▶) dont la dernière case, « Ajouter », ouvre le champ sur place. Elle ne prend jamais la tête de l'accueil : le défi, puis son
  * résultat, gardent le seul focus. Pour un membre d'un groupe qui a un défi de groupe ouvert, un bloc violet « Défi de groupe » prend le haut de la tuile (une ligne par défi : « Léa te défie », puis son score et sa place une fois joué) ; il se réduit en gélule violette à droite du titre (le choix reste dans le navigateur) et allume le point de l'onglet Groupes tant qu'un défi attend le joueur. Sa place est gardée pendant la lecture de « Tes playlists ». Au lancement, elle ne s'affiche qu'aux testeurs. Elle embarque son propre client d'API (la tuile est chargée à la demande).
  */
 @Component({
   selector: 'app-playlists-home-entry',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, NgTemplateOutlet, RouterLink, TranslatePipe, SecondsPipe, PointsPipe, PasteFieldComponent, PlaylistRowComponent, PrepareProgressComponent],
+  imports: [ButtonComponent, NgTemplateOutlet, RouterLink, TranslatePipe, SecondsPipe, PointsPipe, PasteFieldComponent, PlaylistCoverCardComponent, PrepareProgressComponent],
   providers: [providePlaylistsApi(), PlaylistLauncher],
   host: { class: 'block' },
   styles: `
@@ -47,33 +48,46 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
   `,
   template: `
     @if (visible() && !loaded()) {
-      <!-- La place de la tuile pendant la lecture de « Tes playlists » : ce qui la suit ne saute pas quand elle arrive. -->
-      <div class="mt-3 min-h-56 rounded-(--radius-card) backdrop-blur" aria-hidden="true" style="background:var(--bg-surface);border:1px solid var(--border-medium)" data-testid="playlists-tile-placeholder"></div>
+      <!-- La place de la tuile (sans cadre, comme elle) pendant la lecture de « Tes playlists » : ce qui la suit ne saute pas quand elle arrive. -->
+      <div class="mt-3 min-h-56" aria-hidden="true" data-testid="playlists-tile-placeholder"></div>
     } @else if (visible()) {
-      <section class="mt-3 rounded-(--radius-card) border border-(--border-medium) p-[18px] backdrop-blur" style="background:var(--bg-surface)" data-testid="playlists-tile">
+      <section class="mt-3" data-testid="playlists-tile">
         @if (alerts().length > 0 && !collapsed()) {
-          <ng-container *ngTemplateOutlet="alertBlock" />
+          <div class="mb-3 rounded-(--radius-card) border border-(--border-medium) bg-(--bg-surface) px-[18px] pt-2 backdrop-blur">
+            <ng-container *ngTemplateOutlet="alertBlock" />
+          </div>
         }
         @if (recent().length === 0) {
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-sm text-(--text-muted)">{{ 'playlists.tile.label' | translate }}</span>
-            <span class="flex min-w-0 items-center justify-end gap-2">
-              @if (alerts().length > 0 && collapsed()) {
-                <ng-container *ngTemplateOutlet="alertPill" />
-              }
-              @if (followed().length > 0) {
-                <ng-container *ngTemplateOutlet="followIcon" />
-              }
-            </span>
-          </div>
+          @if (alerts().length > 0 && collapsed() || followed().length > 0) {
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm text-(--text-muted)">{{ 'playlists.tile.label' | translate }}</span>
+              <span class="flex min-w-0 items-center justify-end gap-2">
+                @if (alerts().length > 0 && collapsed()) {
+                  <ng-container *ngTemplateOutlet="alertPill" />
+                }
+                @if (followed().length > 0) {
+                  <ng-container *ngTemplateOutlet="followIcon" />
+                }
+              </span>
+            </div>
+          }
           <h2 class="mb-2 mt-2.5 font-(--font-display) text-2xl leading-tight text-(--text-hi)">{{ 'playlists.tile.title' | translate }}</h2>
           <p class="mb-4 text-[15px] leading-snug text-(--text-light)">
             {{ 'playlists.tile.bodyBefore' | translate }} <span class="whitespace-nowrap text-(--color-accent-2)">{{ 0.5 | appSeconds }}</span>{{ 'playlists.tile.bodyAfter' | translate }}
           </p>
-          <ng-container *ngTemplateOutlet="linkForm" />
+          @if (adding()) {
+            <ng-container *ngTemplateOutlet="linkForm" />
+            <button type="button" class="mt-1 flex min-h-11 w-full items-center justify-center text-sm text-(--text-light) underline" data-testid="playlists-tile-cancel"
+                    [disabled]="busy()" (click)="closeAdd()">{{ 'playlists.tile.cancel' | translate }}</button>
+          } @else {
+            <button appButton type="button" variant="accent" size="lg" [block]="true" data-testid="playlists-tile-paste" (click)="openAdd()">+ {{ 'playlists.tile.paste' | translate }}</button>
+            <a routerLink="/playlists/new" [state]="{ compose: true }" class="flex min-h-11 items-center justify-center text-sm text-(--text-light) underline" data-testid="playlists-tile-compose">
+              {{ 'playlists.create.compose' | translate }}
+            </a>
+          }
         } @else {
           <div class="flex items-center justify-between gap-2">
-            <h2 class="font-(--font-display) text-2xl leading-tight text-(--text-hi)">{{ 'playlists.tile.titleMine' | translate }}</h2>
+            <h2 class="text-sm text-(--text-muted)">{{ 'playlists.tile.titleMine' | translate }}</h2>
             <span class="flex min-w-0 items-center justify-end gap-2">
               @if (alerts().length > 0 && collapsed()) {
                 <ng-container *ngTemplateOutlet="alertPill" />
@@ -81,13 +95,23 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
               @if (followed().length > 0) {
                 <ng-container *ngTemplateOutlet="followIcon" />
               }
+              <a routerLink="/playlists/new" class="flex min-h-11 shrink-0 items-center text-sm text-(--text-light) underline" data-testid="playlists-tile-all">
+                {{ 'playlists.tile.all' | translate: { count: all().length } }}
+              </a>
             </span>
           </div>
-          <div class="mt-1.5" data-testid="playlists-tile-recent">
+          <!-- La bande de pochettes : elle déborde jusqu'au bord de l'écran, la dernière case ajoute une playlist. -->
+          <div class="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="playlists-tile-recent">
             @for (playlist of recent(); track playlist.code) {
-              <app-playlist-row [title]="playlist.title" [coverUrl]="playlist.coverUrl" [kind]="playlist.kind" [ago]="agoOf(playlist)" [state]="stateOf(playlist)"
-                                [announced]="playlist.announcedTracks" [truncatedAt]="playlist.truncatedAt" [outline]="true"
-                                [seen]="playlist.seenTracks ?? 0" [playable]="playlist.playableTracks ?? null" [fresh]="playlist.newTracks ?? null" [currentPlayable]="playlist.currentPlayableTracks ?? null" [silent]="playlist.silentTracks ?? null" [locale]="locale()" (played)="replay(playlist)" />
+              <app-playlist-cover-card [title]="playlist.title" [coverUrl]="playlist.coverUrl" [kind]="playlist.kind" [state]="stateOf(playlist)"
+                                       [announced]="playlist.announcedTracks" [fresh]="playlist.newTracks ?? null" [locale]="locale()" (played)="replay(playlist)" />
+            }
+            @if (!adding()) {
+              <button type="button" class="flex size-32 shrink-0 snap-start flex-col items-center justify-center gap-1 rounded-(--radius-card) border-[1.5px] border-dashed border-(--color-accent-3) text-(--color-accent-3)"
+                      data-testid="playlists-tile-add" (click)="openAdd()">
+                <span class="text-3xl leading-none" aria-hidden="true">+</span>
+                <span class="text-[13px] font-semibold">{{ 'playlists.tile.add' | translate }}</span>
+              </button>
             }
           </div>
           @if (adding()) {
@@ -96,20 +120,6 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
               <button type="button" class="mt-1 flex min-h-11 w-full items-center justify-center text-sm text-(--text-light) underline" data-testid="playlists-tile-cancel"
                       [disabled]="busy()" (click)="closeAdd()">{{ 'playlists.tile.cancel' | translate }}</button>
             </div>
-          } @else {
-            <button type="button" class="mt-0.5 flex min-h-[68px] w-full items-center gap-3 border-t border-(--border-medium) py-2 text-left" data-testid="playlists-tile-add" (click)="openAdd()">
-              <span class="flex shrink-0 items-center justify-center rounded-(--radius-button) text-[28px] leading-none text-(--color-accent-3)" aria-hidden="true"
-                    style="width:52px;height:52px;border:1.5px solid var(--color-accent-3);background:rgb(var(--rgb-accent-3) / 0.14)">+</span>
-              <span class="min-w-0 flex-1">
-                <span class="block text-base font-bold text-(--text-hi)">{{ 'playlists.tile.add' | translate }}</span>
-                <span class="mt-0.5 block text-[13px] leading-snug text-(--text-muted)">{{ 'playlists.tile.addHint' | translate }}</span>
-              </span>
-            </button>
-          }
-          @if (all().length > recent().length) {
-            <a routerLink="/playlists/new" class="flex min-h-11 items-center justify-center text-sm text-(--text-light) underline" data-testid="playlists-tile-all">
-              {{ 'playlists.tile.all' | translate: { count: all().length } }}
-            </a>
           }
         }
         @if (error(); as key) {
@@ -123,7 +133,7 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
     <ng-template #alertBlock>
       <div class="mb-3 border-b border-(--border-medium) pb-1" data-testid="group-alert">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold" style="color:var(--color-violet)">{{ 'playlists.groupAlert.label' | translate }}</span>
+          <span class="text-xs font-semibold text-(--color-violet)">{{ 'playlists.groupAlert.label' | translate }}</span>
           <button type="button" class="flex size-11 items-center justify-center text-(--text-light)" [attr.aria-expanded]="true" [attr.aria-label]="'playlists.groupAlert.reduce' | translate" data-testid="group-alert-reduce" (click)="collapse()">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
           </button>
@@ -150,7 +160,7 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
               </a>
             } @else {
-              <b class="shrink-0 font-(--font-score) text-lg tabular-nums" style="color:var(--color-accent-3)" data-testid="group-alert-score">{{ alert.myScore | appPoints }}</b>
+              <b class="shrink-0 font-(--font-score) text-lg tabular-nums text-(--color-accent-3)" data-testid="group-alert-score">{{ alert.myScore | appPoints }}</b>
             }
           </div>
         }
@@ -161,7 +171,7 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
     <ng-template #followIcon>
       <a routerLink="/playlists/new" class="flex min-h-11 min-w-0 items-center gap-2" [attr.aria-label]="'playlists.follow.icon' | translate" [attr.title]="'playlists.follow.icon' | translate" data-testid="group-follow">
         @if (followNews()) {
-          <span class="truncate text-xs font-semibold" style="color:var(--color-accent-2)" data-testid="group-follow-label">{{ 'playlists.follow.icon' | translate }}</span>
+          <span class="truncate text-xs font-semibold text-(--color-accent-2)" data-testid="group-follow-label">{{ 'playlists.follow.icon' | translate }}</span>
         }
         <span class="relative flex size-9 items-center justify-center rounded-full" style="color:var(--color-violet);border:1.5px solid var(--color-violet);background:rgb(var(--rgb-violet) / 0.14)">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M21 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
@@ -215,10 +225,10 @@ export class PlaylistsHomeEntryComponent {
   protected readonly maxLength = PLAYLIST_INPUT_MAX;
   protected readonly text = signal('');
   protected readonly busy = signal(false);
-  /** La recherche des versions jouables du premier dépôt, tant qu'elle court. */
+  /** La recherche des versions jouables (playlist sans assez de titres jouables), tant qu'elle court. */
   protected readonly preparing = computed(() => this.launcher.preparing());
   protected readonly error = signal<string | null>(null);
-  /** Le champ du lien est ouvert sous les playlists (un toucher sur « Ajouter une playlist ») ; sans playlist, il est toujours là. */
+  /** Le champ du lien est ouvert sous les playlists (un toucher sur la case « Ajouter » de la bande) ; sans playlist, il s'ouvre au toucher de « Coller un lien ». */
   protected readonly adding = signal(false);
   /** Les playlists déjà collées, la plus récemment active d'abord (vide tant que la lecture n'a pas répondu, ou si elle échoue : le champ suffit). */
   protected readonly all = signal<readonly MyPlaylist[]>([]);
@@ -262,7 +272,7 @@ export class PlaylistsHomeEntryComponent {
     });
   }
 
-  /** « Ajouter une playlist » : le champ s'ouvre à la place de la ligne, rempli si le presse-papiers contient déjà un lien (sinon il prend le focus). */
+  /** « Ajouter » (ou « Coller un lien » sans playlist) : le champ s'ouvre à la place de la case, rempli si le presse-papiers contient déjà un lien (sinon il prend le focus). */
   protected openAdd(): void {
     this.adding.set(true);
     afterNextRender(() => void this.field()?.paste(true), { injector: this.injector });
@@ -299,10 +309,6 @@ export class PlaylistsHomeEntryComponent {
     return formatOrdinal(alert.myRank ?? 1, this.language.current());
   }
 
-  protected agoOf(playlist: MyPlaylist): string {
-    return staleAgo(playlist.lastActivityAt, new Date(), this.language.current());
-  }
-
   protected stateOf(playlist: MyPlaylist): PlaylistRowState {
     if (this.loadingCode() === playlist.code) return 'loading';
     return this.broken()[playlist.code] ?? (playlist.gone ? 'gone' : 'ready');
@@ -319,7 +325,7 @@ export class PlaylistsHomeEntryComponent {
       case 'cancelled':
         break;
       case 'ready':
-        // Un défi qui demande un choix avant de jouer (petite playlist, peu de morceaux retrouvés, très longue) : l'écran du défi prêt s'en charge.
+        // Un défi qui mérite un coup d'œil avant de jouer (petite playlist, ou très longue) : l'écran du défi prêt s'en charge.
         await this.router.navigate(['/playlists/new'], { state: { challenge: result.challenge } });
         break;
       default:

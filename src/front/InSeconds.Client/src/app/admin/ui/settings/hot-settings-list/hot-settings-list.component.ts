@@ -27,7 +27,7 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
 /**
  * Les réglages modifiables, rangés en domaines (un onglet chacun) puis en rubriques (une carte chacune). Sur PC les cartes se répartissent en
  * colonnes sur toute la largeur, ouvertes ; sur téléphone elles sont repliées, une seule ouverte à la fois. Une ligne par réglage : le nom avec
- * son « i » d'aide, un point ambre quand la valeur n'est plus le défaut et une icône « défaut » qui le remet, puis le champ adapté à son genre
+ * son « i » d'aide, puis une icône « défaut » quand la valeur n'est plus le défaut, et le champ adapté à son genre
  * (petit champ pour un nombre, bouton à bascule pour un booléen, une rangée de petits champs pour une liste). « Enregistrer » est sur la ligne
  * (PC) ou sur une ligne dessous pendant l'édition (téléphone). Une recherche et le filtre « Modifiés » parcourent tous les domaines. Le composant
  * n'appelle rien (il émet `changeRequested`) : la page confirme puis enregistre, et le serveur recontrôle tout avant d'écrire ; l'envoi n'a lieu
@@ -40,12 +40,12 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
   template: `
     <section data-testid="hot-settings" class="flex flex-col gap-3">
       @if (loadFailed()) {
-        <p class="text-xs flex items-center gap-3" style="color:var(--text-error)" data-testid="hot-settings-error">
+        <p class="text-xs flex items-center gap-3 text-(--text-error)" data-testid="hot-settings-error">
           {{ 'admin.settings.loadError' | translate }}
           <button type="button" appButton variant="secondary" size="sm" (click)="retry.emit()">{{ 'common.retry' | translate }}</button>
         </p>
       } @else if (settings() === null) {
-        <output class="text-xs block" style="color:var(--text-muted)">{{ 'admin.settings.loading' | translate }}</output>
+        <output class="text-xs block text-(--text-muted)">{{ 'admin.settings.loading' | translate }}</output>
       } @else {
         <div class="flex flex-wrap items-center gap-2">
           <input type="search" class="app-input min-h-11 lg:min-h-9 flex-1 basis-48 max-w-72 text-sm" data-testid="settings-search" autocomplete="off"
@@ -62,9 +62,9 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
               <button type="button" appCountChip class="whitespace-nowrap inline-flex items-center gap-1.5" [attr.data-testid]="'domain-' + domain.id"
                 [active]="!showAll() && domain.id === selectedDomain()" (click)="pickDomain(domain.id)">
                 {{ 'admin.settings.domain.' + domain.id | translate }}
-                @if (domainModified(domain.id)) {
-                  <span class="size-1.5 rounded-full shrink-0" style="background:var(--color-accent-3)" data-testid="domain-modified"></span>
-                  <span class="sr-only">{{ 'admin.settings.modifiedDot' | translate }}</span>
+                @if (domainDirty(domain.id)) {
+                  <span class="size-1.5 rounded-full shrink-0 bg-(--color-accent-3)" data-testid="domain-unsaved"></span>
+                  <span class="sr-only">{{ 'admin.settings.unsavedDot' | translate }}</span>
                 }
               </button>
             }
@@ -75,14 +75,14 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
           @for (group of visibleGroups(); track group.id) {
             <div [attr.data-group]="group.id" class="break-inside-avoid mb-4 rounded-(--radius-card) px-3 sm:px-4"
               style="background:var(--bg-surface);border:1px solid var(--border-medium)">
-              <button type="button" class="flex items-center gap-1.5 w-full min-h-12 text-left text-sm font-medium cursor-pointer" style="color:var(--text-hi)"
+              <button type="button" class="flex items-center gap-1.5 w-full min-h-12 text-left text-sm font-medium cursor-pointer text-(--text-hi)"
                 data-testid="group-toggle" [attr.aria-expanded]="!isClosed(group.id)" (click)="toggle(group.id)">
                 <span>{{ 'admin.settings.group.' + group.id | translate }}</span>
-                <span class="font-normal text-xs" style="color:var(--text-faint)">· {{ group.settings.length }}</span>
+                <span class="font-normal text-xs text-(--text-faint)">· {{ group.settings.length }}</span>
                 <span class="ml-auto flex items-center gap-2">
-                  @if (groupModified(group)) {
-                    <span class="size-1.5 rounded-full" style="background:var(--color-accent-3)" data-testid="group-modified"></span>
-                    <span class="sr-only">{{ 'admin.settings.modifiedDot' | translate }}</span>
+                  @if (groupDirty(group)) {
+                    <span class="size-1.5 rounded-full bg-(--color-accent-3)" data-testid="group-unsaved"></span>
+                    <span class="sr-only">{{ 'admin.settings.unsavedDot' | translate }}</span>
                   }
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
                     [style.transform]="isClosed(group.id) ? 'rotate(-90deg)' : null" style="transition:transform .15s"><path d="m6 9 6 6 6-6" /></svg>
@@ -93,11 +93,7 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
                   <div class="py-1 flex flex-wrap items-center gap-x-2 min-h-13 lg:min-h-12" style="border-top:1px solid var(--border-subtle)"
                     data-testid="hot-setting" [attr.data-setting]="setting.key">
                     <div class="order-1 flex-1 basis-0 min-w-0 flex items-center gap-x-1">
-                      @if (modified(setting)) {
-                        <span class="shrink-0 size-1.5 rounded-full mr-1" style="background:var(--color-accent-3)" data-testid="setting-modified-dot"
-                          role="img" [attr.aria-label]="'admin.settings.modifiedDot' | translate"></span>
-                      }
-                      <label [attr.for]="setting.isList ? null : 'setting-' + setting.key" class="min-w-0 text-sm" style="color:var(--text-hi)">{{ setting.labelKey | translate }}</label>
+                      <label [attr.for]="setting.isList ? null : 'setting-' + setting.key" class="min-w-0 text-sm text-(--text-hi)">{{ setting.labelKey | translate }}</label>
                       <button type="button" class="shrink-0 inline-flex items-center justify-center size-11 -my-2 cursor-pointer" data-testid="setting-help-toggle"
                         [attr.aria-expanded]="helpShown(setting.key)" [attr.aria-controls]="'help-' + setting.key" [attr.aria-label]="'admin.settings.helpToggle' | translate: { label: setting.labelKey | translate }"
                         [style.color]="helpShown(setting.key) ? 'var(--text-hi)' : 'var(--text-faint)'" (click)="toggleHelp(setting.key)">
@@ -108,8 +104,8 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
                     </div>
                     <div class="order-2 flex items-center gap-1" [class]="setting.isList ? 'basis-full lg:basis-auto lg:flex-none justify-end' : 'flex-none justify-end'">
                       @if (!sameAsDefault(setting)) {
-                        <button type="button" class="shrink-0 inline-flex items-center justify-center size-11 cursor-pointer" data-testid="setting-reset"
-                          style="color:var(--text-light)" [attr.title]="'admin.settings.resetDefaultTo' | translate: { value: defaultText(setting) }"
+                        <button type="button" class="shrink-0 inline-flex items-center justify-center size-11 cursor-pointer text-(--text-light)" data-testid="setting-reset"
+                          [attr.title]="'admin.settings.resetDefaultTo' | translate: { value: defaultText(setting) }"
                           [attr.aria-label]="'admin.settings.resetDefaultTo' | translate: { value: defaultText(setting) }" (click)="resetToDefault(setting)">
                           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" />
@@ -142,22 +138,22 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
                           class="app-input app-input-sm min-h-11 text-sm text-right" />
                       }
                     </div>
-                    <p [id]="'help-' + setting.key" class="order-3 basis-full m-0 pb-1 text-xs" style="color:var(--text-muted)" data-testid="setting-help"
+                    <p [id]="'help-' + setting.key" class="order-3 basis-full m-0 pb-1 text-xs text-(--text-muted)" data-testid="setting-help"
                       [hidden]="!helpShown(setting.key)">
                       {{ setting.helpKey | translate }}
                       <span class="block" data-testid="setting-default-text">{{ 'admin.settings.defaultIs' | translate: { value: defaultText(setting) } }}</span>
                     </p>
                     <div class="order-4 basis-full flex flex-wrap items-center justify-end gap-2 empty:hidden">
                       @if (invalid(setting)) {
-                        <span class="text-xs" role="alert" style="color:var(--text-error)" data-testid="setting-invalid">
+                        <span class="text-xs text-(--text-error)" role="alert" data-testid="setting-invalid">
                           {{ invalidKey(setting) | translate: { min: setting.min, max: setting.max } }}
                         </span>
                       } @else if (feedback(); as f) {
                         @if (f.key === setting.key) {
                           @if (f.messageKey; as messageKey) {
-                            <span class="text-xs" role="alert" style="color:var(--text-error)" data-testid="setting-error">{{ messageKey | translate }}</span>
+                            <span class="text-xs text-(--text-error)" role="alert" data-testid="setting-error">{{ messageKey | translate }}</span>
                           } @else if (!dirty(setting)) {
-                            <output class="text-xs" style="color:var(--color-success)" data-testid="setting-saved">{{ 'admin.settings.saved' | translate }}</output>
+                            <output class="text-xs text-(--color-success)" data-testid="setting-saved">{{ 'admin.settings.saved' | translate }}</output>
                           }
                         }
                       }
@@ -175,7 +171,7 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
           }
         </div>
         @if (visibleGroups().length === 0) {
-          <p class="text-sm" style="color:var(--text-muted)" data-testid="settings-empty">{{ 'admin.settings.empty' | translate }}</p>
+          <p class="text-sm text-(--text-muted)" data-testid="settings-empty">{{ 'admin.settings.empty' | translate }}</p>
         }
       }
     </section>
@@ -245,12 +241,13 @@ export class HotSettingsListComponent {
     this.query.set('');
   }
 
-  protected domainModified(id: string): boolean {
-    return this.domains().find(d => d.id === id)?.groups.some(g => this.groupModified(g)) ?? false;
+  protected domainDirty(id: string): boolean {
+    return this.domains().find(d => d.id === id)?.groups.some(g => this.groupDirty(g)) ?? false;
   }
 
-  protected groupModified(group: HotSettingGroup): boolean {
-    return group.settings.some(setting => isModified(setting) || this.dirty(setting));
+  /** Une carte repliée ou un autre onglet cachent la saisie : le point la signale tant qu'elle n'est pas enregistrée. */
+  protected groupDirty(group: HotSettingGroup): boolean {
+    return group.settings.some(setting => this.dirty(setting));
   }
 
   protected helpShown(key: string): boolean {
@@ -309,10 +306,6 @@ export class HotSettingsListComponent {
 
   protected setListItem(setting: HotSetting, index: number, text: string): void {
     this.setDraft(setting, this.listDraft(setting).map((item, i) => (i === index ? text : item)));
-  }
-
-  protected modified(setting: HotSetting): boolean {
-    return isModified(setting);
   }
 
   /** Le défaut écrit pour l'icône et l'aide : un nombre, une liste, ou « activé » / « désactivé ». */

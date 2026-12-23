@@ -30,7 +30,7 @@ import { FriendPresence, FriendsCardView } from '../../domain/friends-card';
                 style="color:var(--color-violet);border:1px solid rgb(var(--rgb-violet) / 0.6);background:rgb(var(--rgb-violet) / 0.12)">{{ 'social.announce.chip' | translate }}</span>
             }
           </div>
-          <p class="text-sm leading-snug" style="color:var(--text-light)">{{ 'social.empty.body' | translate }}</p>
+          <p class="text-sm leading-snug text-(--text-light)">{{ 'social.empty.body' | translate }}</p>
           <a appButton variant="accent" [block]="true" routerLink="/ranking/new" data-testid="friends-card-create">{{ 'social.empty.create' | translate }}</a>
         }
         @default {
@@ -48,8 +48,8 @@ import { FriendPresence, FriendsCardView } from '../../domain/friends-card';
               }
               @if (canCreate()) {
                 <a routerLink="/ranking/new" data-testid="friends-card-new-group" [attr.aria-label]="'social.home.newGroup' | translate" [attr.title]="'social.home.newGroup' | translate"
-                  class="inline-flex items-center justify-center min-h-11 min-w-9 text-xl leading-none touch-manipulation"
-                  style="color:var(--text-light)"><span aria-hidden="true" class="inline-flex items-center justify-center w-7 h-7 rounded-full" style="border:1px dashed var(--border-medium)">+</span></a>
+                  class="inline-flex items-center justify-center min-h-11 min-w-9 text-xl leading-none touch-manipulation text-(--text-light)"
+                 ><span aria-hidden="true" class="inline-flex items-center justify-center w-7 h-7 rounded-full" style="border:1px dashed var(--border-medium)">+</span></a>
               }
             </div>
             <h2 class="sr-only" data-testid="friends-card-title">{{ title() }}</h2>
@@ -58,7 +58,7 @@ import { FriendPresence, FriendsCardView } from '../../domain/friends-card';
           }
 
           @if (pending(); as pending) {
-            <p class="text-sm leading-snug" style="color:var(--text-light)" data-testid="friends-card-played">
+            <p class="text-sm leading-snug text-(--text-light)" data-testid="friends-card-played">
               @if (pending.total <= 1) {
                 {{ 'social.home.alone' | translate }}
               } @else if (pending.played === 0) {
@@ -86,7 +86,7 @@ import { FriendPresence, FriendsCardView } from '../../domain/friends-card';
 
           @if (rows(); as rows) {
             @if (rows.length === 0) {
-              <p class="text-sm leading-snug" style="color:var(--text-light)" data-testid="friends-card-nobody">{{ 'social.home.nobodyFinished' | translate }}</p>
+              <p class="text-sm leading-snug text-(--text-light)" data-testid="friends-card-nobody">{{ 'social.home.nobodyFinished' | translate }}</p>
             } @else {
             <ol class="flex flex-col" data-testid="friends-card-top">
               @for (row of rows; track $index) {
@@ -112,13 +112,13 @@ import { FriendPresence, FriendsCardView } from '../../domain/friends-card';
             <!-- Une seule ligne : « Inviter un ami » (le groupe en cours, sans passer par le classement : le même partage que la page des classements) à gauche, le lien du
                  classement à droite (défi fait : « Voir tout le classement » sur « Aujourd'hui » ; sinon « Voir le groupe »). -->
             <div class="flex items-center justify-between gap-3">
-              <button appButton type="button" variant="neutral" size="sm" class="!min-h-9 whitespace-nowrap" (click)="invite.emit(id)" data-testid="friends-card-invite">
+              <button appButton type="button" variant="neutral" size="sm" class="!min-h-11 lg:!min-h-9 whitespace-nowrap" (click)="invite.emit(id)" data-testid="friends-card-invite">
                 @if (inviteState() === 'copied') { {{ 'social.invite.copied' | translate }} }
                 @else if (inviteState() === 'failed') { {{ 'social.invite.failed' | translate }} }
                 @else { {{ 'social.alone.invite' | translate }} }
               </button>
               <a routerLink="/ranking" [queryParams]="rankingParams(id)" data-testid="friends-card-ranking"
-                class="inline-flex items-center min-h-11 -my-1 text-sm underline underline-offset-4 touch-manipulation" style="color:var(--text-light)">
+                class="inline-flex items-center min-h-11 -my-1 text-sm underline underline-offset-4 touch-manipulation text-(--text-light)">
                 {{ (view().kind === 'revealed' ? 'social.home.seeRankingToday' : 'social.home.seeGroup') | translate }} <span aria-hidden="true" class="ml-1">›</span>
               </a>
             </div>

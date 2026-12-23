@@ -32,7 +32,7 @@
     </svg>
 
     @if (showBetterThan() && betterThanPercent() !== null) {
-      <p class="text-center text-sm" style="color:var(--text-muted)" data-testid="score-better-than">
+      <p class="text-center text-sm text-(--text-muted)" data-testid="score-better-than">
         {{ 'ui.scoreChart.betterThanPrefix' | translate }}
         <b style="font-family:var(--font-display);color:var(--color-accent-3)">{{ betterThanPercent() }} %</b>
         {{ 'ui.scoreChart.betterThanSuffix' | translate }}

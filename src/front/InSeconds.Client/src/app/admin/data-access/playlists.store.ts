@@ -3,7 +3,7 @@ import { patchState, signalStore, withComputed, withMethods, withState } from '@
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { setError, setFulfilled, setPending, withRequestStatus } from '../../core/store/with-request-status';
 import {
-  AdminPlaylist, AdminPlaylistDetail, AdminPlaylistFilters, AdminPlaylistKind, AdminPlaylistView, AdminRefreshRun, AdminRefreshRunDetail, NO_PLAYLIST_FILTERS, filterPlaylists, ownersOf,
+  AdminDeletedPlaylist, AdminPlaylist, AdminPlaylistDetail, AdminPlaylistFilters, AdminPlaylistKind, AdminPlaylistView, AdminRefreshRun, AdminRefreshRunDetail, NO_PLAYLIST_FILTERS, filterPlaylists, ownersOf,
 } from '../domain/admin-playlist';
 import { AdminPlaylistsApi } from './playlists.api';
 
@@ -11,6 +11,11 @@ type DetailStatus = 'idle' | 'loading' | 'error';
 
 interface PlaylistsState {
   playlists: readonly AdminPlaylist[];
+  /** Les playlists supprimées par leur créateur, gardées pour l'admin (lues avec la liste ; une lecture qui échoue laisse la liste vide). */
+  deleted: readonly AdminDeletedPlaylist[];
+  /** L'identifiant de la playlist supprimée en cours d'effacement, et le refus du dernier effacement. */
+  erasing: number | null;
+  eraseError: AppError | null;
   filters: AdminPlaylistFilters;
   /** La playlist dont la feuille est ouverte (un seul à la fois). */
   selectedId: number | null;
@@ -39,7 +44,7 @@ interface PlaylistsState {
  */
 export const AdminPlaylistsStore = signalStore(
   withRequestStatus(),
-  withState<PlaylistsState>({ playlists: [], filters: NO_PLAYLIST_FILTERS, selectedId: null, details: {}, detailStatus: 'idle', detailError: null, refreshing: false, refreshError: null, refreshQueued: false,
+  withState<PlaylistsState>({ playlists: [], deleted: [], erasing: null, eraseError: null, filters: NO_PLAYLIST_FILTERS, selectedId: null, details: {}, detailStatus: 'idle', detailError: null, refreshing: false, refreshError: null, refreshQueued: false,
     history: null, historyStatus: 'idle', historyError: null, openRunId: null, runDetail: null, runError: null }),
   withComputed(({ playlists, filters, selectedId, details, detailStatus, detailError, refreshing, refreshError, refreshQueued, history, historyStatus, historyError, openRunId, runDetail, runError }) => ({
     filtered: computed(() => filterPlaylists(playlists(), filters())),
@@ -60,17 +65,33 @@ export const AdminPlaylistsStore = signalStore(
   withMethods((store, api = inject(AdminPlaylistsApi)) => {
     let latestLoad = 0;
     let latestDetail = 0;
+    let polling = false;
 
     return {
       async load(): Promise<void> {
         const mine = ++latestLoad;
         patchState(store, setPending());
         try {
-          const playlists = await api.list();
-          if (mine === latestLoad) patchState(store, { playlists }, setFulfilled());
+          const [playlists, deleted] = await Promise.all([api.list(), api.deleted().catch(() => null)]);
+          // Une lecture des supprimées qui échoue garde ce qui était affiché : elle n'empêche pas de lire les playlists.
+          if (mine === latestLoad) patchState(store, deleted === null ? { playlists } : { playlists, deleted }, setFulfilled());
         } catch (error) {
           const appError = await toAppError(error);
           if (mine === latestLoad) patchState(store, setError(appError));
+        }
+      },
+
+      /** « Supprimer définitivement » : efface la playlist supprimée, puis la retire de la liste ; un refus se garde dans `eraseError`. */
+      async eraseDeleted(playlistId: number): Promise<void> {
+        if (store.erasing() !== null) return;
+        patchState(store, { erasing: playlistId, eraseError: null });
+        try {
+          await api.eraseDeleted(playlistId);
+          patchState(store, { erasing: null, deleted: store.deleted().filter(d => d.playlistId !== playlistId) });
+        } catch (error) {
+          const appError = await toAppError(error);
+          // 404 : elle n'existe plus (effacée par la purge ou une autre session) ou un joueur l'a redéposée : elle n'a plus rien à faire dans cette liste.
+          patchState(store, { erasing: null, eraseError: appError, deleted: appError.status === 404 ? store.deleted().filter(d => d.playlistId !== playlistId) : store.deleted() });
         }
       },
 
@@ -137,7 +158,39 @@ export const AdminPlaylistsStore = signalStore(
         const id = store.selectedId();
         if (id !== null) await read(id);
       },
+
+      /**
+       * Relit la fiche ouverte en silence, pendant qu'une recherche tourne : rien d'autre ne change à l'écran, une relecture à la fois, et un échec est ignoré (la
+       * relecture suivante réessaie).
+       */
+      async poll(): Promise<void> {
+        const id = store.selectedId();
+        if (id === null || polling || store.detailStatus() === 'loading') return;
+        polling = true;
+        const mine = latestDetail;
+        try {
+          const detail = await api.find(id);
+          if (mine === latestDetail) keep(id, detail);
+        } catch (error) {
+          // Coupure ou serveur en panne : la fiche déjà lue reste affichée, la prochaine relecture réessaie. Un refus (purgée, droit retiré, session finie) est définitif.
+          const appError = await toAppError(error);
+          if (mine === latestDetail && appError.status >= 400 && appError.status < 500 && appError.status !== 429) {
+            const { [id]: _gone, ...details } = store.details();
+            patchState(store, { details, detailStatus: 'error', detailError: appError });
+          }
+        } finally {
+          polling = false;
+        }
+      },
     };
+
+    /** Garde la fiche lue, et sa ligne dans la liste : les deux disent la même chose. */
+    function keep(id: number, detail: AdminPlaylistDetail): void {
+      patchState(store, {
+        details: { ...store.details(), [id]: detail },
+        playlists: store.playlists().map(p => (p.id === detail.playlist.id ? detail.playlist : p)),
+      });
+    }
 
     async function read(id: number | null): Promise<void> {
       const mine = ++latestDetail;
@@ -151,7 +204,9 @@ export const AdminPlaylistsStore = signalStore(
       patchState(store, { selectedId: id, detailStatus: 'loading', detailError: null });
       try {
         const detail = await api.find(id);
-        if (mine === latestDetail) patchState(store, { details: { ...store.details(), [id]: detail }, detailStatus: 'idle' });
+        if (mine !== latestDetail) return;
+        keep(id, detail);
+        patchState(store, { detailStatus: 'idle' });
       } catch (error) {
         const appError = await toAppError(error);
         if (mine === latestDetail) patchState(store, { detailStatus: 'error', detailError: appError });

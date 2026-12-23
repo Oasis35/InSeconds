@@ -1,4 +1,4 @@
-import { PLAYLIST_INPUT_MAX, challengePath, challengeUrl, isLooping, isPlaylistInputValid, playWarning } from './challenge';
+import { PLAYLIST_INPUT_MAX, challengePath, challengeUrl, isLooping, isPlaylistInputValid, isTruncated } from './challenge';
 
 describe('challenge', () => {
   it('le lien d\'un défi est court : /p/<code>', () => {
@@ -18,11 +18,8 @@ describe('challenge', () => {
     expect(isLooping({ playableTracks: 12, seenTracks: 12 })).toBe(true);
   });
 
-  it('l\'avertissement : moins de la moitié retrouvée chez Spotify, ou petite playlist, sinon rien', () => {
-    expect(playWarning({ playableTracks: 38, sourceTracks: 100, smallPlaylist: false, truncatedFrom: null })).toBe('low');
-    expect(playWarning({ playableTracks: 50, sourceTracks: 100, smallPlaylist: false, truncatedFrom: null })).toBeNull();
-    expect(playWarning({ playableTracks: 9, sourceTracks: null, smallPlaylist: true, truncatedFrom: null })).toBe('small');
-    expect(playWarning({ playableTracks: 42, sourceTracks: null, smallPlaylist: false, truncatedFrom: null })).toBeNull();
-    expect(playWarning({ playableTracks: 600, sourceTracks: null, smallPlaylist: false, truncatedFrom: 1500 })).toBe('capped');
+  it('seule une playlist plus longue que le plafond de lecture prévient avant de jouer', () => {
+    expect(isTruncated({ truncatedFrom: null })).toBe(false);
+    expect(isTruncated({ truncatedFrom: 1500 })).toBe(true);
   });
 });
