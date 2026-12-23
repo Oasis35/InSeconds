@@ -2183,6 +2183,29 @@
     "contact": "Pour toute question :",
     "back": "Retour au jeu"
   },
+  "live": {
+    "title": "Live",
+    "entry": "Live (test)",
+    "loading": "Le train arrive…",
+    "pitch": "5 morceaux, le même son pour tous au même moment",
+    "board": "Monter",
+    "resume": "Reprendre",
+    "leave": "Descendre",
+    "parked": "Personne à bord : le premier morceau part dès que tu montes",
+    "nextAtMost": "Prochain morceau, au plus tard",
+    "nextTrack": "Morceau suivant",
+    "late": "Le morceau suivant arrive…",
+    "total": "Total {{points}}",
+    "waitingOne": "On attend encore 1 joueur",
+    "waitingMany": "On attend encore {{n}} joueurs",
+    "atMost": "{{seconds}} s au plus",
+    "offline": "Connexion perdue, on réessaie…",
+    "home": "Retour à l'accueil",
+    "end": {
+      "title": "Ton trajet",
+      "stay": "Rester à bord"
+    }
+  },
   "playlists": {
     "sheet": {"options": "Options de {{title}}", "edit": "Modifier la liste", "delete": "Supprimer cette playlist"},
     "delete": {

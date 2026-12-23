@@ -38,6 +38,7 @@ social: [],
 contribution: ['domain:account'],
 account: [],
 admin: ['domain:account', 'domain:gameplay'],
+live: ['domain:gameplay'],
 ```
 
 Règles des couches (`depRules`) :

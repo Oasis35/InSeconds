@@ -1,0 +1,239 @@
+import { DOCUMENT } from '@angular/common';
+import { DestroyRef, computed, inject } from '@angular/core';
+import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
+import { SoundService } from '../../core/sound/sound.service';
+import { ListeningReporter, followChosenListening } from '../../gameplay/data-access/round-listening';
+import { TrackRoundStore } from '../../gameplay/data-access/track-round.store';
+import { answerSound } from '../../gameplay/domain/answer-sound';
+import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
+import { stakeAt } from '../../gameplay/domain/stake';
+import { RoundSubmission } from '../../gameplay/domain/track-round';
+import { LiveState, LiveStop, secondsLeft, toRoundResult, tripPosition } from '../domain/live-state';
+import { LiveApi, LiveOutcome } from './live.api';
+
+/** L'état du train se relit à ce rythme : c'est aussi le signe de présence du joueur (le serveur n'attend plus un absent après 10 s). */
+export const LIVE_POLL_MS = 2000;
+/** Les chronos avancent sur l'appareil entre deux relectures. */
+export const LIVE_TICK_MS = 200;
+/** Une ou deux relectures ratées ne se disent pas ; au-delà, l'écran le dit et continue d'essayer. */
+const FAILURES_BEFORE_OFFLINE = 3;
+
+/**
+ * Ce que montre la page : `loading` (première lecture), `closed` (mode fermé), `not_allowed` (pas testeur), `board` (« Monter »), `waiting` (à bord, son
+ * premier morceau n'est pas parti), `round` (son morceau, puis son résultat), `ended` (la fin du trajet).
+ */
+export type LiveScreen = 'loading' | 'closed' | 'not_allowed' | 'board' | 'waiting' | 'round' | 'ended';
+
+interface LiveStoreState {
+  train: LiveState | null;
+  /** Quand `train` a été reçu, et maintenant (horloge monotone de la page). */
+  receivedAt: number;
+  now: number;
+  refusal: 'closed' | 'not_allowed' | null;
+  failures: number;
+  /** Le joueur a appuyé sur « Monter » dans cette page : sans ce geste, le son ne peut pas partir (page rechargée comprise). */
+  joined: boolean;
+  boarding: boolean;
+  /** Le numéro de l'arrêt dont la manche est lancée ; 0 avant. */
+  startedStop: number;
+  /** « Voir le résultat » : la fin du trajet est à l'écran. */
+  ended: boolean;
+}
+
+const initialState: LiveStoreState = {
+  train: null, receivedAt: 0, now: 0, refusal: null, failures: 0, joined: false, boarding: false, startedStop: 0, ended: false,
+};
+
+/**
+ * Le live vu du téléphone : l'état du train relu toutes les deux secondes, et la manche du jeu (`TrackRoundStore`) lancée au départ de chaque morceau. Le
+ * serveur seul fait avancer le train ; ici, les chronos ne font que l'afficher. À fournir à la page, avec `TrackRoundStore`.
+ */
+export const LiveStore = signalStore(
+  withState<LiveStoreState>(initialState),
+  withComputed(store => {
+    const elapsed = () => store.now() - store.receivedAt();
+    const stop = computed(() => store.train()?.stop ?? null);
+    const reveal = computed(() => (stop()?.number === store.startedStop() ? (stop()?.reveal ?? null) : null));
+    /** Le temps qui reste au morceau en cours, le sien ou celui des autres. */
+    const remaining = computed(() => secondsLeft(stop()?.remainingSeconds ?? 0, elapsed()));
+    return {
+      screen: computed((): LiveScreen => {
+        const refusal = store.refusal();
+        if (refusal) return refusal;
+        if (store.ended()) return 'ended';
+        if (!store.train()) return 'loading';
+        if (!store.joined()) return 'board';
+        return store.startedStop() > 0 ? 'round' : 'waiting';
+      }),
+      reveal,
+      remaining,
+      /** Le compte à rebours avant le prochain morceau ; `null` hors compte à rebours. */
+      nextIn: computed(() => {
+        const next = store.train()?.nextInSeconds ?? null;
+        return next === null ? null : secondsLeft(next, elapsed());
+      }),
+      isPlaying: computed(() => store.train()?.phase === 'playing'),
+      timeUp: computed(() => stop()?.number === store.startedStop() && reveal() === null && remaining() <= 0),
+      waitingForOthers: computed(() => store.train()?.waitingForOthers ?? 0),
+      trip: computed(() => store.train()?.trip ?? null),
+      position: computed(() => { const train = store.train(); return train ? tripPosition(train) : 1; }),
+      /** Le joueur est encore à bord avec un trajet entamé (page rechargée) : « Reprendre » plutôt que « Monter ». */
+      canResume: computed(() => { const trip = store.train()?.trip; return !!trip && !trip.completed; }),
+      offline: computed(() => store.failures() >= FAILURES_BEFORE_OFFLINE),
+      roundResult: computed(() => { const r = reveal(); return r ? toRoundResult(r) : null; }),
+      breakdown: computed(() => { const r = reveal(); return r ? scoreBreakdown({ durationScores: store.train()?.durationScores ?? [] }, r) : null; }),
+    };
+  }),
+  withMethods((store, api = inject(LiveApi), round = inject(TrackRoundStore), sounds = inject(SoundService)) => {
+    let disposed = false;
+    /** Monte à chaque action : la relecture partie avant elle rendrait un état dépassé, on l'ignore. */
+    let epoch = 0;
+    const listening = new ListeningReporter((stopNumber, seconds) => api.listened(stopNumber, seconds));
+
+    const startRound = (stop: LiveStop, train: LiveState) => {
+      patchState(store, { startedStop: stop.number });
+      listening.forget(stop.number);
+      round.start({
+        trackId: stop.number,
+        previewUrl: stop.previewUrl,
+        waveform: stop.waveform,
+        listen: {
+          steps: train.durationScores.map(d => d.seconds), extendable: true,
+          stake: seconds => stakeAt({ durationScores: train.durationScores, retryScorePercent: 0 }, seconds),
+        },
+        listenedFloor: stop.listenedSeconds > 0 ? stop.listenedSeconds : null,
+        // Une lecture qui échoue se relance d'elle-même (pièges 14 et 33). Le live rend toujours la même adresse, donnée au départ du morceau.
+        refreshPreviewUrl: () => Promise.resolve(stop.previewUrl),
+      });
+    };
+
+    /** Le résultat est connu : la manche le montre d'où qu'elle en soit (réponse partie, temps écoulé, extrait illisible, page rechargée). */
+    const showReveal = (stop: LiveStop) => {
+      if (!stop.reveal || round.phase() === 'revealed') return;
+      const empty = { artist: null, title: null };
+      if (round.phase() === 'submit-error') round.retrySubmission();
+      else if (round.phase() !== 'submitting' && !round.skipUnplayable()) round.timeUp(empty);
+      round.reveal();
+      sounds.play(answerSound(stop.reveal.artistCorrect, stop.reveal.titleCorrect));
+    };
+
+    const receive = (train: LiveState) => {
+      const now = performance.now();
+      patchState(store, { train, receivedAt: now, now, failures: 0, refusal: null });
+      if (!store.joined() || store.ended()) return;
+      if (!train.aboard) {
+        // Oublié par le serveur (longue absence, redémarrage de l'API) : on remonte par le bouton.
+        round.reset();
+        patchState(store, { joined: false, startedStop: 0 });
+        return;
+      }
+      const stop = train.stop;
+      if (!stop?.playing) return;
+      if (stop.number !== store.startedStop()) startRound(stop, train);
+      showReveal(stop);
+    };
+
+    const accept = (outcome: LiveOutcome): boolean => {
+      if (disposed) return false;
+      if (outcome.kind === 'ok') {
+        receive(outcome.state);
+        return true;
+      }
+      if (outcome.kind === 'closed' || outcome.kind === 'not_allowed') {
+        round.reset();
+        patchState(store, { refusal: outcome.kind, joined: false, startedStop: 0, ended: false });
+      } else if (outcome.kind === 'error') {
+        patchState(store, { failures: store.failures() + 1 });
+      }
+      return false;
+    };
+
+    const refresh = async (): Promise<void> => {
+      const startedAt = epoch;
+      const outcome = await api.state();
+      if (startedAt === epoch) accept(outcome);
+    };
+
+    return {
+      refresh,
+      tick(): void {
+        patchState(store, { now: performance.now() });
+      },
+      dispose(): void {
+        disposed = true;
+      },
+
+      /** « Monter », « Reprendre » ou « Rester à bord » : toujours un clic, il déverrouille le son pour tout le trajet. */
+      async board(): Promise<void> {
+        if (store.boarding()) return;
+        round.unlockAudio();
+        sounds.unlock();
+        epoch++;
+        patchState(store, { boarding: true });
+        const outcome = await api.board();
+        epoch++;
+        if (disposed) return;
+        patchState(store, { boarding: false });
+        if (outcome.kind === 'ok') {
+          round.reset();
+          patchState(store, { joined: true, ended: false, startedStop: 0 });
+        }
+        accept(outcome);
+      },
+
+      /** Envoie la réponse. Refusée (temps écoulé, déjà reçue) : l'état du serveur dit ce qu'il en est. En panne : le joueur garde sa saisie et « Réessayer ». */
+      async submit(submission: RoundSubmission): Promise<void> {
+        epoch++;
+        const outcome = await api.answer(submission);
+        epoch++;
+        if (accept(outcome) || disposed) return;
+        if (outcome.kind === 'refused') await refresh();
+        if (submission.trackId === store.startedStop() && round.phase() === 'submitting') round.submissionFailed();
+      },
+
+      syncListening(stopNumber: number, seconds: number): void {
+        if (stopNumber === store.startedStop() && seconds > 0 && listening.isNew(stopNumber, seconds)) listening.report(stopNumber, seconds);
+      },
+
+      showEnd(): void {
+        round.reset();
+        patchState(store, { ended: true });
+      },
+
+      async leave(): Promise<void> {
+        epoch++;
+        round.reset();
+        patchState(store, { joined: false, ended: false, startedStop: 0 });
+        await api.leave();
+        epoch++;
+      },
+    };
+  }),
+  withHooks({
+    onInit(store) {
+      const doc = inject(DOCUMENT);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let stopped = false;
+      // Une relecture à la fois : la suivante part deux secondes après la réponse de la précédente.
+      const loop = async (): Promise<void> => {
+        await store.refresh();
+        if (!stopped) timer = setTimeout(() => void loop(), LIVE_POLL_MS);
+      };
+      const ticker = setInterval(() => store.tick(), LIVE_TICK_MS);
+      // Le retour sur la page n'attend pas : les minuteries d'un onglet caché dorment.
+      const onVisibility = () => {
+        if (doc.visibilityState === 'visible') void store.refresh();
+      };
+      doc.addEventListener('visibilitychange', onVisibility);
+      followChosenListening(inject(TrackRoundStore), (stopNumber, seconds) => store.syncListening(stopNumber, seconds));
+      inject(DestroyRef).onDestroy(() => {
+        stopped = true;
+        clearTimeout(timer);
+        clearInterval(ticker);
+        doc.removeEventListener('visibilitychange', onVisibility);
+        store.dispose();
+      });
+      void loop();
+    },
+  }),
+);

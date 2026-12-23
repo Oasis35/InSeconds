@@ -1,0 +1,58 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
+import { LanguageService } from '../../../core/i18n/language.service';
+import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
+import { TrackRoundStore } from '../../../gameplay/data-access/track-round.store';
+import { RoundSubmission } from '../../../gameplay/domain/track-round';
+import { TrackRoundComponent } from '../../../gameplay/feature/track-round/track-round.component';
+import { RoundNextComponent } from '../../../gameplay/ui/round-next/round-next.component';
+import { RoundScoreComponent } from '../../../gameplay/ui/round-score/round-score.component';
+import { BrandComponent } from '../../../ui/brand/brand.component';
+import { ButtonComponent } from '../../../ui/button/button.component';
+import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
+import { PointsPipe } from '../../../ui/format/points.pipe';
+import { LiveStore } from '../../data-access/live.store';
+import { LiveClockComponent } from '../../ui/live-clock/live-clock.component';
+import { LiveHeaderComponent } from '../../ui/live-header/live-header.component';
+
+/**
+ * Le live (`/live`, testeurs) : monter, attendre le prochain départ, jouer les mêmes morceaux que les autres au même moment, chacun pour soi. La manche est
+ * celle du défi du jour, sans seconde tentative ni indice ; le temps écoulé envoie la saisie telle quelle.
+ */
+@Component({
+  selector: 'app-live-page',
+  imports: [
+    TranslatePipe, RouterLink, PointsPipe, BrandComponent, ButtonComponent, DecorBackgroundComponent, TrackRoundComponent, RoundScoreComponent, RoundNextComponent,
+    LiveClockComponent, LiveHeaderComponent,
+  ],
+  providers: [LiveStore, TrackRoundStore],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './live.page.html',
+})
+export class LivePage {
+  protected readonly store = inject(LiveStore);
+  protected readonly language = inject(LanguageService);
+  private readonly router = inject(Router);
+
+  /** Le temps avant le prochain départ : le compte à rebours, sinon la fin du morceau en cours ; `null` train à l'arrêt. */
+  protected readonly nextDeparture = computed(() => this.store.nextIn() ?? (this.store.isPlaying() ? this.store.remaining() : null));
+
+  constructor() {
+    const chrome = inject(ShellChromeStore);
+    // La barre du bas disparaît une fois à bord.
+    effect(() => chrome.setImmersive(['waiting', 'round'].includes(this.store.screen())));
+    inject(DestroyRef).onDestroy(() => chrome.setImmersive(false));
+  }
+
+  protected readonly ceil = Math.ceil;
+
+  protected onAnswered(submission: RoundSubmission): void {
+    void this.store.submit(submission);
+  }
+
+  protected leave(): void {
+    void this.store.leave();
+    void this.router.navigateByUrl('/');
+  }
+}

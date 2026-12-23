@@ -1,0 +1,79 @@
+import { LiveReveal, LiveState, LiveStop } from '../../domain/live-state';
+import { RoundSubmission } from '../../../gameplay/domain/track-round';
+import { LiveApi, LiveOutcome } from '../live.api';
+
+export const LIVE_REVEAL: LiveReveal = {
+  artistCorrect: true, titleCorrect: true, score: 850, listenedSeconds: 1, answered: true, correctArtist: 'Daft Punk', correctTitle: 'Get Lucky', coverUrl: null, deezerTrackId: 42,
+};
+
+export const LIVE_STOP: LiveStop = {
+  number: 7, remainingSeconds: 60, playing: true, previewUrl: 'https://cdn.example/a.mp3', waveform: null, listenedSeconds: 0, reveal: null,
+};
+
+/** Un train à l'arrêt, personne à bord. */
+export const LIVE_PARKED: LiveState = {
+  phase: 'parked', aboard: false, nextInSeconds: null, waitingForOthers: 0, stop: null, trip: null,
+  durationScores: [{ seconds: 0.5, score: 1000 }, { seconds: 1, score: 850 }, { seconds: 3, score: 550 }],
+};
+
+/** À bord, le premier morceau va partir. */
+export const LIVE_ABOARD: LiveState = { ...LIVE_PARKED, phase: 'countdown', aboard: true, nextInSeconds: 5, trip: { length: 5, totalScore: 0, completed: false, stops: [] } };
+
+/** Le joueur cherche le morceau en cours. */
+export const LIVE_PLAYING: LiveState = { ...LIVE_ABOARD, phase: 'playing', nextInSeconds: null, stop: LIVE_STOP };
+
+/** Il a répondu : 850 points, les autres cherchent encore. */
+export const LIVE_ANSWERED: LiveState = {
+  ...LIVE_PLAYING, waitingForOthers: 2, stop: { ...LIVE_STOP, remainingSeconds: 21, reveal: LIVE_REVEAL },
+  trip: { length: 5, totalScore: 850, completed: false, stops: [{ stopNumber: 7, artistCorrect: true, titleCorrect: true, score: 850 }] },
+};
+
+export const ok = (state: LiveState): LiveOutcome => ({ kind: 'ok', state });
+
+/** Un faux adaptateur du live : il rend ce qu'on lui a posé et note les appels (sauf les relectures, comptées à part). */
+export class FakeLiveApi {
+  open = true;
+  current: LiveOutcome = ok(LIVE_PARKED);
+  boarded: LiveOutcome = ok(LIVE_ABOARD);
+  answered: LiveOutcome = ok(LIVE_ANSWERED);
+  /** Si posée, retient la prochaine relecture (pour la croiser avec une action). */
+  holdState: Promise<void> | null = null;
+  reads = 0;
+  readonly calls: string[] = [];
+
+  isOpen(): Promise<boolean> {
+    this.calls.push('isOpen');
+    return Promise.resolve(this.open);
+  }
+
+  async state(): Promise<LiveOutcome> {
+    this.reads++;
+    const outcome = this.current;
+    const hold = this.holdState;
+    this.holdState = null;
+    await hold;
+    return outcome;
+  }
+
+  board(): Promise<LiveOutcome> {
+    this.calls.push('board');
+    return Promise.resolve(this.boarded);
+  }
+
+  answer(submission: RoundSubmission): Promise<LiveOutcome> {
+    this.calls.push(`answer:${submission.trackId}:${submission.artist ?? ''}`);
+    return Promise.resolve(this.answered);
+  }
+
+  listened(stopNumber: number, seconds: number): Promise<void> {
+    this.calls.push(`listened:${stopNumber}:${seconds}`);
+    return Promise.resolve();
+  }
+
+  leave(): Promise<void> {
+    this.calls.push('leave');
+    return Promise.resolve();
+  }
+}
+
+export const provideFakeLiveApi = (fake: FakeLiveApi) => ({ provide: LiveApi, useValue: fake });
