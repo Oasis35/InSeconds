@@ -6,7 +6,7 @@ import { LiveApi } from '../../data-access/live.api';
 import { provideLiveApi } from '../../data-access/live.providers';
 import { LIVE_TESTER_PERMISSION } from '../../domain/tester';
 
-/** Le bouton du live sur l'accueil, volontairement brut le temps du test : pour un testeur seulement, et quand le serveur dit le mode ouvert. */
+/** Le bouton du live tout en bas de l'accueil, défi fait ou non, volontairement brut le temps du test : pour un testeur seulement, et quand le serveur dit le mode ouvert. */
 @Component({
   selector: 'app-live-home-entry',
   imports: [RouterLink, TranslatePipe],
@@ -15,7 +15,7 @@ import { LIVE_TESTER_PERMISSION } from '../../domain/tester';
   host: { class: 'block' },
   template: `
     @if (open()) {
-      <a routerLink="/live" class="mt-3 flex min-h-11 items-center justify-center rounded-(--radius-button) border border-dashed border-(--text-muted) font-semibold touch-manipulation text-(--text-light)" data-testid="live-entry">{{ 'live.entry' | translate }}</a>
+      <a routerLink="/live" class="mt-8 flex min-h-11 items-center justify-center rounded-(--radius-button) border border-dashed border-(--text-muted) font-semibold touch-manipulation text-(--text-light)" data-testid="live-entry">{{ 'live.entry' | translate }}</a>
     }
   `,
 })

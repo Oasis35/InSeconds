@@ -92,6 +92,27 @@ test.describe('Live', () => {
     await expect(page.getByTestId('live-record')).toContainText(/1.?000/);
   });
 
+  test('le bouton ferme l\'accueil, défi à jouer comme défi fait', async ({ page, api }) => {
+    const playerId = await loginAsPlayer(page, 'testeur-bouton@e2e.test', 'TesteurBouton');
+    await api.grantPermission(playerId, 'players.tester');
+    const lastEntry = page.locator('app-home-mode-entries').last().locator(':scope > *').filter({ visible: true });
+    const isLast = async () => {
+      const entry = await page.getByTestId('live-entry').boundingBox();
+      const others = await lastEntry.evaluateAll(els => els.map(el => el.getBoundingClientRect().bottom));
+      return entry !== null && Math.max(...others) <= entry.y + entry.height + 1;
+    };
+
+    await page.goto('/');
+    await expect(page.getByTestId('live-entry')).toBeVisible();
+    await expect.poll(isLast).toBe(true);
+
+    await api.completeSessionAs((await page.context().cookies()).map(cookie => `${cookie.name}=${cookie.value}`).join('; '));
+    await page.reload();
+    await expect(page.locator('app-home-mode-entries[placement="rest"]')).toBeVisible();
+    await expect(page.getByTestId('live-entry')).toBeVisible();
+    await expect.poll(isLast).toBe(true);
+  });
+
   test('sans le droit testeur, ni bouton sur l\'accueil ni accès à la page', async ({ page }) => {
     await loginAsPlayer(page, 'joueur-live@e2e.test', 'JoueurLive');
 
