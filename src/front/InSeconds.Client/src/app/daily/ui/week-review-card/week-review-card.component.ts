@@ -25,7 +25,7 @@ import { pluralKey } from '../../domain/streak';
       [style.border-radius]="compact() ? null : 'var(--radius-card)'" [style.backdrop-filter]="compact() ? null : 'var(--blur-tile)'">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
-          <h2 class="text-base font-semibold" style="font-family:var(--font-display);color:var(--text-hi)" [class.slash-title]="compact()">
+          <h2 class="font-semibold" style="font-family:var(--font-display);color:var(--text-hi)" [class.slash-title]="compact()" [class.text-lg]="compact()" [class.text-base]="!compact()">
             {{ (compact() ? 'daily.weekReview.title' : 'daily.weekReview.cardTitle') | translate }}
           </h2>
           @if (!compact()) {

@@ -16,7 +16,7 @@ import { SnowfallComponent } from '../snowfall/snowfall.component';
 export class DecorBackgroundComponent {
   /** Neige de Noël (du 1er au 25 décembre) : à demander par les écrans qui la veulent, jamais la manche ni l'admin. */
   readonly snow = input(false);
-  /** La grille seulement en haut et en bas (l'accueil, sans tuiles, sur fond uni `.da-bg--flat`). */
-  readonly horizon = input(false);
+  /** La grille forte sous l'en-tête seulement, puis effacée sur le reste de l'écran (l'accueil, sans tuiles, sur fond uni `.da-bg--flat`). */
+  readonly faded = input(false);
   protected readonly christmas = christmasNow();
 }

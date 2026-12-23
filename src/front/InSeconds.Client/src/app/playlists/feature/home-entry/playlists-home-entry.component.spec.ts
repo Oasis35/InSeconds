@@ -90,15 +90,33 @@ describe('PlaylistsHomeEntryComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/p', CHALLENGE.code], { state: { autoStart: true } });
   });
 
-  it('la tuile n\'a jamais de tube ambre (le défi, puis son résultat, gardent le focus) et « Ajouter » est sous la bande, pas dedans', async () => {
+  it('la tuile n\'a jamais de tube ambre : le défi, puis son résultat, gardent le focus', async () => {
     const { el, settle } = render(['players.tester'], [make(1), make(2)]);
     await settle();
 
     expect(el.querySelector('[data-testid="playlists-tile"]')?.classList.contains('tube-amber')).toBe(false);
-    const strip = el.querySelector('[data-testid="playlists-tile-recent"]')!;
-    expect(strip.querySelector('[data-testid="playlists-tile-add"]')).toBeNull();
-    expect(el.querySelector('[data-testid="playlists-tile-add"]')).not.toBeNull();
-    expect(strip.querySelectorAll('[data-testid="cover-play"]')).toHaveLength(2);
+    expect(el.querySelectorAll('[data-testid="playlists-tile-recent"] [data-testid="cover-play"]')).toHaveLength(2);
+  });
+
+  it('finit la bande par le rond « Ajouter », qui ouvre le panneau et remplace la ligne du bas dès que la section le montre sans défiler', async () => {
+    const { el, settle, openSheet } = render(['players.tester'], [make(1), make(2)]);
+    await settle();
+
+    const circle = el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-recent"] > [data-testid="playlists-tile-add-circle"]')!;
+    expect(circle.textContent).toContain('playlists.tile.add');
+    expect(circle.classList.contains('@min-[244px]:block')).toBe(true);
+    expect(el.querySelector('[data-testid="playlists-tile-add"]')!.classList.contains('@min-[244px]:hidden')).toBe(true);
+    circle.click();
+
+    expect(openSheet).toHaveBeenCalledWith(AddPlaylistSheetComponent, expect.objectContaining({ data: { offerCompose: false } }));
+  });
+
+  it('avec plus de quatre playlists, pas de rond : « Ajouter » reste sur la ligne sous la bande', async () => {
+    const { el, settle } = render(['players.tester'], Array.from({ length: 5 }, (_, i) => make(i + 1)));
+    await settle();
+
+    expect(el.querySelector('[data-testid="playlists-tile-add-circle"]')).toBeNull();
+    expect(el.querySelector('[data-testid="playlists-tile-add"]')!.className).not.toContain('hidden');
   });
 
   it('la bande ne montre que les plus récentes, « Voir tout » les compte toutes', async () => {

@@ -35,7 +35,7 @@ const SWIPE_DISTANCE = 40;
       @switch (view().kind) {
         @case ('no_group') {
           <div class="flex items-start justify-between gap-3">
-            <h2 class="slash-title font-(--font-display) text-[17px] font-extrabold leading-tight text-(--text-hi)" style="--mk:var(--color-violet)">{{ 'social.empty.title' | translate }}</h2>
+            <h2 class="slash-title font-(--font-display) text-lg font-extrabold leading-tight text-(--text-hi)" style="--mk:var(--color-violet)">{{ 'social.empty.title' | translate }}</h2>
             @if (showNew()) {
               <span class="shrink-0 inline-flex items-center h-[22px] px-2 rounded-md text-xs font-bold" data-testid="friends-card-new"
                 style="color:var(--color-violet);border:1px solid rgb(var(--rgb-violet) / 0.6);background:rgb(var(--rgb-violet) / 0.12)">{{ 'social.announce.chip' | translate }}</span>
@@ -52,7 +52,7 @@ const SWIPE_DISTANCE = 40;
               @for (group of ordered(); track group.id) {
                 <button type="button" (click)="groupSelected.emit(group.id)" [attr.aria-pressed]="group.id === groupId()" [attr.data-testid]="'friends-card-group-' + group.id"
                   [attr.title]="group.name" class="relative min-h-11 max-w-[min(70vw,20rem)] shrink-0 pb-2 font-(--font-display) font-extrabold leading-tight touch-manipulation"
-                  [class]="group.id === groupId() ? 'text-[22px] text-(--text-hi)' : 'text-base text-(--text-muted) opacity-70'">
+                  [class]="group.id === groupId() ? 'text-lg text-(--text-hi)' : 'text-base text-(--text-muted) opacity-70'">
                   <span class="block truncate" [class.slash-title]="group.id === groupId()" style="--mk:var(--color-violet)">{{ group.name }}</span>
                   @if (group.id === groupId() && ordered().length > 1) {
                     <span class="absolute inset-x-0 bottom-0.5 block h-[3px] overflow-hidden rounded-sm" style="background:rgb(var(--rgb-text) / 0.22)" aria-hidden="true">
@@ -70,7 +70,7 @@ const SWIPE_DISTANCE = 40;
             </div>
             <h2 class="sr-only" data-testid="friends-card-title">{{ title() }}</h2>
           } @else {
-            <h2 class="slash-title min-w-0 break-words font-(--font-display) text-[22px] font-extrabold leading-tight text-(--text-hi)" style="--mk:var(--color-violet)" data-testid="friends-card-title">{{ title() }}</h2>
+            <h2 class="slash-title min-w-0 break-words font-(--font-display) text-lg font-extrabold leading-tight text-(--text-hi)" style="--mk:var(--color-violet)" data-testid="friends-card-title">{{ title() }}</h2>
           }
 
           @if (pending(); as pending) {

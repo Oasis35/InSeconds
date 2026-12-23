@@ -17,8 +17,20 @@ import { PlaylistLauncher, launchMessageKey } from '../launch/playlist-launcher'
 export const HOME_RECENT_COUNT = 8;
 
 /**
+ * Où va « Ajouter » selon le nombre de pochettes de la bande : en rond au bout d'elle quand il s'y voit sans défiler, sinon sur la ligne du bas.
+ * La section est un conteneur CSS : le rond tient dès qu'elle mesure `(n + 1) × 86 - 14` px (ronds de 72 px, écart de 14 px). Au-delà de quatre
+ * pochettes, il ne tient sur aucun téléphone. Les classes sont écrites en entier pour que Tailwind les génère.
+ */
+const ADD_PLACES: Readonly<Record<number, { circle: string; line: string }>> = {
+  1: { circle: '@min-[158px]:block', line: '@min-[158px]:hidden' },
+  2: { circle: '@min-[244px]:block', line: '@min-[244px]:hidden' },
+  3: { circle: '@min-[330px]:block', line: '@min-[330px]:hidden' },
+  4: { circle: '@min-[416px]:block', line: '@min-[416px]:hidden' },
+};
+
+/**
  * La tuile « Blind test maison » de l'accueil (entrée `HOME_MODE_ENTRIES`, après la carte amis, ou avant le pitch « Créer un groupe » d'un compte sans groupe une fois le défi fait). Sans cadre. Sans playlist : cinq ronds « + »
- * (le premier nommé « Ajouter ») qui ouvrent le champ dans un panneau bas (`AddPlaylistSheetComponent`), où l'on trouve aussi la composition à la main. Avec : « Tes playlists », une bande de pochettes rondes (un toucher = ▶) et une ligne « Ajouter » (le même panneau) / « Toutes les playlists ». Elle ne prend jamais la tête de l'accueil : le défi, puis son
+ * (le premier nommé « Ajouter ») qui ouvrent le champ dans un panneau bas (`AddPlaylistSheetComponent`), où l'on trouve aussi la composition à la main. Avec : « Tes playlists », une bande de pochettes rondes (un toucher = ▶) finie par un rond « Ajouter » (le même panneau) quand il s'y voit sans défiler (sinon « Ajouter » est sur la ligne du bas), et « Toutes les playlists ». Elle ne prend jamais la tête de l'accueil : le défi, puis son
  * résultat, gardent le seul focus. Sa place est gardée pendant la lecture de « Tes playlists ». Au lancement, elle ne s'affiche qu'aux testeurs. Elle embarque son propre client d'API (la tuile est chargée à la demande).
  */
 @Component({
@@ -30,11 +42,11 @@ export const HOME_RECENT_COUNT = 8;
   template: `
     @if (visible() && !loaded()) {
       <!-- La place de la tuile (sans cadre, comme elle) pendant la lecture de « Tes playlists » : ce qui la suit ne saute pas quand elle arrive. -->
-      <div class="mt-7 min-h-56" aria-hidden="true" data-testid="playlists-tile-placeholder"></div>
+      <div class="mt-14 min-h-56" aria-hidden="true" data-testid="playlists-tile-placeholder"></div>
     } @else if (visible()) {
-      <section class="mt-7" data-testid="playlists-tile">
+      <section class="@container mt-14" data-testid="playlists-tile">
         @if (recent().length === 0) {
-          <h2 class="slash-title font-(--font-display) text-[17px] font-extrabold text-(--text-hi)">{{ 'playlists.tile.title' | translate }}</h2>
+          <h2 class="slash-title font-(--font-display) text-lg font-extrabold text-(--text-hi)">{{ 'playlists.tile.title' | translate }}</h2>
           <!-- Cinq ronds à remplir, à la taille des pochettes : tous ouvrent le champ ; seul le premier est nommé (et le seul que lit un lecteur d'écran). -->
           <div class="-ml-1 -mr-5 mt-2 flex items-start gap-3.5 overflow-hidden py-1 pl-1" data-testid="playlists-tile-slots">
             @for (opacity of slots; track $index) {
@@ -50,17 +62,25 @@ export const HOME_RECENT_COUNT = 8;
           </div>
           <p class="mt-2 flex min-h-11 items-center text-sm text-(--text-muted)">{{ 'playlists.tile.emptyBody' | translate }}</p>
         } @else {
-          <h2 class="slash-title font-(--font-display) text-[17px] font-extrabold text-(--text-hi)">{{ 'playlists.tile.titleMine' | translate }}</h2>
+          <h2 class="slash-title font-(--font-display) text-lg font-extrabold text-(--text-hi)">{{ 'playlists.tile.titleMine' | translate }}</h2>
           <!-- La bande de pochettes : elle déborde jusqu'au bord de l'écran (le défilement garde la place des ronds ▶ et des pastilles). -->
           <div class="-mx-5 mt-2 flex snap-x scroll-px-5 gap-3.5 overflow-x-auto px-5 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="playlists-tile-recent">
             @for (playlist of recent(); track playlist.code) {
               <app-playlist-cover-card [title]="playlist.title" [coverUrl]="playlist.coverUrl" [state]="stateOf(playlist)"
                                        [fresh]="playlist.newTracks ?? null" (played)="replay(playlist)" />
             }
+            @if (addPlace(); as place) {
+              <!-- « Ajouter » au bout de la bande, seulement quand il s'y voit sans défiler ; sinon c'est la ligne du bas qui le porte. -->
+              <button type="button" class="hidden w-[72px] shrink-0 snap-start self-start text-center touch-manipulation" [class]="place.circle" data-testid="playlists-tile-add-circle" (click)="openAdd()">
+                <span aria-hidden="true" class="flex size-[72px] items-center justify-center rounded-full border border-dashed border-(--color-accent-3) text-4xl leading-none text-(--color-accent-3)"
+                      style="background:rgb(var(--rgb-accent-3) / 0.05)">+</span>
+                <span class="mt-1.5 block text-[13px] font-bold leading-tight text-(--text-hi)">{{ 'playlists.tile.add' | translate }}</span>
+              </button>
+            }
           </div>
-          <!-- La même ligne que celle des groupes : ajouter à gauche, tout voir à droite. -->
+          <!-- La même ligne que celle des groupes : tout voir à droite, et « Ajouter » à gauche quand la bande ne le montre pas. -->
           <div class="mt-1 flex flex-wrap items-center justify-between gap-x-3">
-            <button type="button" class="flex whitespace-nowrap min-h-11 items-center gap-2.5 text-[15px] font-bold text-(--text-muted) touch-manipulation" data-testid="playlists-tile-add" (click)="openAdd()">
+            <button type="button" class="flex whitespace-nowrap min-h-11 items-center gap-2.5 text-[15px] font-bold text-(--text-muted) touch-manipulation" [class]="addPlace()?.line" data-testid="playlists-tile-add" (click)="openAdd()">
               <span aria-hidden="true" class="flex size-[30px] shrink-0 items-center justify-center rounded-full border border-dashed border-(--color-accent-3) text-lg text-(--color-accent-3)">+</span>
               {{ 'playlists.tile.add' | translate }}
             </button>
@@ -94,6 +114,8 @@ export class PlaylistsHomeEntryComponent {
   /** Les playlists déjà collées, la plus récemment active d'abord (vide tant que la lecture n'a pas répondu, ou si elle échoue : le champ suffit). */
   protected readonly all = signal<readonly MyPlaylist[]>([]);
   protected readonly recent = computed(() => this.all().slice(0, HOME_RECENT_COUNT));
+  /** Les classes du rond « Ajouter » et de sa ligne (`null` : trop de pochettes, la ligne seule). */
+  protected readonly addPlace = computed(() => ADD_PLACES[this.recent().length] ?? null);
   /** La lecture de « Tes playlists » a répondu (réussie ou non) : avant, la tuile garde sa place, vide, pour que ce qui la suit ne saute pas quand elle arrive. */
   protected readonly loaded = signal(false);
   /** Le code de la ligne dont le tirage est en cours, et celles que la source a refusées pendant cette visite. */

@@ -135,18 +135,20 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('challenge-title')).toHaveText('Road trip E2E');
   });
 
-  test('avec une playlist, la tuile de l\'accueil ajoute un lien par « Ajouter » sous la bande, qui ouvre le champ dans un panneau bas', async ({ page, api }) => {
+  test('avec une playlist, la tuile de l\'accueil ajoute un lien par le rond « Ajouter » au bout de la bande, qui ouvre le champ dans un panneau bas', async ({ page, api }) => {
     await createChallenge(page, api);
     await page.goto('/');
 
     const tile = page.getByTestId('playlists-tile');
     await expect(page.getByTestId('playlists-tile-input')).toHaveCount(0);
-    await tile.getByTestId('playlists-tile-add').click();
+    // Le rond tient dans la bande : la ligne du bas ne répète pas « Ajouter ».
+    await expect(tile.getByTestId('playlists-tile-add')).toBeHidden();
+    await tile.getByTestId('playlists-tile-add-circle').click();
     await expect(page.getByTestId('playlists-tile-input')).toBeVisible();
 
     await page.getByTestId('playlists-tile-cancel').click();
     await expect(page.getByTestId('playlists-tile-input')).toHaveCount(0);
-    await tile.getByTestId('playlists-tile-add').click();
+    await tile.getByTestId('playlists-tile-add-circle').click();
     await page.getByTestId('playlists-tile-input').fill(PLAYLIST_LINK);
     await page.getByTestId('playlists-tile-submit').click();
 

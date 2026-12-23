@@ -190,12 +190,13 @@ h1, h2, h3, .font-display {
   pointer-events: none;
 }
 
-/* L'accueil, sans tuiles : fond uni, et la grille seulement sous l'en-tête et au-dessus du pied (`horizon` de `ui/decor-background`). */
+/* L'accueil, sans tuiles : fond uni ; la grille est forte sous l'en-tête, puis effacée sur tout le reste de l'écran (`faded` de `ui/decor-background`). */
 .da-bg.da-bg--flat { background: var(--bg-page); }
-.da-grid--top,
-.da-grid--bottom { opacity: 0.7; }
-.da-grid--top { -webkit-mask-image: linear-gradient(to bottom, #000 80px, transparent 210px); mask-image: linear-gradient(to bottom, #000 80px, transparent 210px); }
-.da-grid--bottom { transform: scaleY(-1); -webkit-mask-image: linear-gradient(to bottom, #000 90px, transparent 180px); mask-image: linear-gradient(to bottom, #000 90px, transparent 180px); }
+.da-grid--faded {
+  opacity: 0.7;
+  -webkit-mask-image: linear-gradient(to bottom, #000 40px, rgb(0 0 0 / 0.2) 140px);
+  mask-image: linear-gradient(to bottom, #000 40px, rgb(0 0 0 / 0.2) 140px);
+}
 
 /* Les titres de l'accueil, sans tuile : le « // » de la marque devant, de la couleur du sens (`--mk` : ambre le joueur, violet les autres). Lu par personne. */
 .slash-title::before {

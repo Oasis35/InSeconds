@@ -16,7 +16,7 @@ import { ButtonComponent } from '../../../ui/button/button.component';
   template: `
     <section class="relative flex flex-col gap-3" data-testid="guest-tile" [attr.data-kind]="kind()">
       <div class="flex flex-col gap-2" [class.pr-9]="dismissible()">
-        <h2 class="slash-title font-(--font-display) text-[17px] font-extrabold text-(--text-hi)">{{ title() }}</h2>
+        <h2 class="slash-title font-(--font-display) text-lg font-extrabold text-(--text-hi)">{{ title() }}</h2>
         <p class="text-[15px] leading-snug text-(--text-muted)">{{ body() }}</p>
       </div>
       @if (dismissible()) {

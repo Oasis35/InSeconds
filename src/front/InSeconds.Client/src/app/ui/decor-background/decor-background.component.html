@@ -1,9 +1,4 @@
-@if (horizon()) {
-  <div class="da-grid da-grid--top"></div>
-  <div class="da-grid da-grid--bottom"></div>
-} @else {
-  <div class="da-grid"></div>
-}
+<div class="da-grid" [class.da-grid--faded]="faded()"></div>
 <div class="scanlines"></div>
 @if (snow() && christmas) {
   <app-snowfall />

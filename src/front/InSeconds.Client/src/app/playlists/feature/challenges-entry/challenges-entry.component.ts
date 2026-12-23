@@ -23,8 +23,8 @@ import { PLAYLISTS_TESTER_PERMISSION } from '../../domain/tester';
   host: { class: 'block' },
   template: `
     @if (pending().length > 0) {
-      <section class="mt-7" data-testid="home-challenges">
-        <h2 class="slash-title font-(--font-display) text-[17px] font-extrabold text-(--text-hi)" style="--mk:var(--color-violet)">{{ 'playlists.challenges.title' | translate }}</h2>
+      <section class="mt-14" data-testid="home-challenges">
+        <h2 class="slash-title font-(--font-display) text-lg font-extrabold text-(--text-hi)" style="--mk:var(--color-violet)">{{ 'playlists.challenges.title' | translate }}</h2>
         @for (alert of pending(); track alert.code + ':' + alert.groupId) {
           <div class="mt-2 flex min-h-15 items-center gap-3" data-testid="home-challenge-row">
             <span class="flex size-[42px] shrink-0 items-center justify-center rounded-full border border-(--color-violet) font-(--font-display) text-lg font-extrabold text-(--color-violet)" style="background:rgb(var(--rgb-violet) / 0.14)" aria-hidden="true">{{ initialOf(alert) }}</span>
