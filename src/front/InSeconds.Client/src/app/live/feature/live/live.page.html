@@ -10,7 +10,7 @@
     </header>
 
     @if (store.offline()) {
-      <p class="pb-2 text-center text-sm text-(--text-error)" role="status" data-testid="live-offline">{{ 'live.offline' | translate }}</p>
+      <output class="block pb-2 text-center text-sm text-(--text-error)" data-testid="live-offline">{{ 'live.offline' | translate }}</output>
     }
 
     @switch (store.screen()) {
