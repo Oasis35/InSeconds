@@ -160,7 +160,7 @@ import { DailyResultView, DailyStartup, StreakSheetOpener } from '../daily-shell
           <p class="sr-only">{{ 'daily.common.seoBody' | translate }}</p>
         }
         <div class="flex-1 flex items-center justify-center">
-          <p class="text-sm animate-pulse" style="color:var(--text-faint)">{{ 'daily.common.loading' | translate }}</p>
+          <p class="text-sm animate-pulse text-(--text-faint)">{{ 'daily.common.loading' | translate }}</p>
         </div>
       }
     }

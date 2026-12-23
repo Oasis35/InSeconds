@@ -2,18 +2,18 @@
 <div class="screen-enter flex-1 flex flex-col text-center">
   <div class="flex-1 flex flex-col justify-center gap-7 py-3">
     <div class="flex flex-col items-center">
-      <p class="text-sm first-letter:uppercase" style="color:var(--text-muted)" data-testid="welcome-date">{{ dateLabel() }}</p>
+      <p class="text-sm first-letter:uppercase text-(--text-muted)" data-testid="welcome-date">{{ dateLabel() }}</p>
       <h2 class="mt-1.5 text-3xl font-extrabold leading-tight" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'daily.welcome.title' | translate }}</h2>
-      <p class="mt-2.5 text-[15px]" style="color:var(--text-light)">{{ 'daily.welcome.subtitle' | translate: { count: trackCount() } }}</p>
+      <p class="mt-2.5 text-[15px] text-(--text-light)">{{ 'daily.welcome.subtitle' | translate: { count: trackCount() } }}</p>
       @if (bestScore() !== null) {
         <!-- Le record du joueur (orange : c'est lui) ; jamais le meilleur score des autres, qui découragerait. -->
-        <p class="mt-4.5 flex items-baseline gap-2 text-sm" style="color:var(--text-muted)" data-testid="welcome-record">
+        <p class="mt-4.5 flex items-baseline gap-2 text-sm text-(--text-muted)" data-testid="welcome-record">
           {{ 'daily.welcome.record' | translate }}
           <b class="text-[17px] font-extrabold tabular-nums" style="font-family:var(--font-score);color:var(--color-accent-3)">{{ bestScore() ?? 0 | appPoints }}</b>
         </p>
       } @else if (yesterdayMedian() !== null) {
         <!-- La médiane d'hier (violet : les autres joueurs), pour qui n'a pas encore de record. -->
-        <p class="mt-4.5 flex items-baseline gap-2 text-sm" style="color:var(--text-muted)" data-testid="welcome-target">
+        <p class="mt-4.5 flex items-baseline gap-2 text-sm text-(--text-muted)" data-testid="welcome-target">
           {{ 'daily.welcome.target' | translate }}
           <b class="text-[17px] font-extrabold tabular-nums" style="font-family:var(--font-score);color:var(--text-indigo)">{{ yesterdayMedian() ?? 0 | appPoints }}</b>
         </p>
@@ -28,7 +28,7 @@
       <div class="flex flex-col items-center">
         <app-streak-pill [streak]="streak()" [linked]="linked()" (open)="openStreak.emit()" />
         @if (isProtected()) {
-          <p data-testid="frozen-line" class="flex items-center justify-center gap-1.5 text-[13px] leading-normal" style="color:var(--color-accent-2)">
+          <p data-testid="frozen-line" class="flex items-center justify-center gap-1.5 text-[13px] leading-normal text-(--color-accent-2)">
             <app-streak-icon name="snowflake" />
             <span>{{ protectedKey() | translate: { n: streak()?.missedDays } }}</span>
           </p>
@@ -39,7 +39,7 @@
         <a appButton variant="neutral" [block]="true" routerLink="/account/login">
           {{ 'daily.welcome.loginCta' | translate }}
         </a>
-        <p class="text-xs leading-snug" style="color:var(--text-muted)">{{ 'daily.welcome.loginHint' | translate }}</p>
+        <p class="text-xs leading-snug text-(--text-muted)">{{ 'daily.welcome.loginHint' | translate }}</p>
       }
     </div>
   </div>

@@ -13,7 +13,7 @@
       </h2>
 
       <form [formRoot]="pseudoForm" (submit)="savePseudo()" novalidate>
-        <label for="profile-pseudo" class="mb-1.5 block text-xs" style="color:var(--text-muted)">{{ 'account.profile.pseudo.label' | translate }}</label>
+        <label for="profile-pseudo" class="mb-1.5 block text-xs text-(--text-muted)">{{ 'account.profile.pseudo.label' | translate }}</label>
         <div class="flex gap-2">
           <input
             id="profile-pseudo"
@@ -34,7 +34,7 @@
       </form>
 
       <form [formRoot]="emailForm" (submit)="saveEmail()" novalidate>
-        <label for="profile-email" class="mb-1.5 block text-xs" style="color:var(--text-muted)">{{ 'account.profile.email.label' | translate }}</label>
+        <label for="profile-email" class="mb-1.5 block text-xs text-(--text-muted)">{{ 'account.profile.email.label' | translate }}</label>
         <div class="flex gap-2">
           <input
             id="profile-email"
@@ -66,21 +66,21 @@
               {{ 'account.devices.title' | translate }}@if (devices.isFulfilled()) { · {{ devices.devices().length }}}
             </span>
             @if (devicesSummary(); as summary) {
-              <span class="mt-1 block truncate text-sm font-normal" style="color:var(--text-body)" data-testid="devices-summary">
+              <span class="mt-1 block truncate text-sm font-normal text-(--text-body)" data-testid="devices-summary">
                 {{ summary.key | translate: { current: summary.label ?? ('account.devices.unknownDevice' | translate), count: summary.count } }}
               </span>
             }
           </span>
-          <svg class="shrink-0 transition-transform" [class.rotate-180]="devicesOpen()" width="16" height="16" viewBox="0 0 24 24"
+          <svg class="shrink-0 transition-transform text-(--text-muted)" [class.rotate-180]="devicesOpen()" width="16" height="16" viewBox="0 0 24 24"
             fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-            style="color:var(--text-muted)">
+           >
             <path d="m6 9 6 6 6-6" />
           </svg>
         </button>
       </h2>
 
       @if (devices.error()) {
-        <p class="m-0 text-xs" style="color:var(--text-error)">{{ 'account.devices.loadError' | translate }}</p>
+        <p class="m-0 text-xs text-(--text-error)">{{ 'account.devices.loadError' | translate }}</p>
       }
       @if (devicesOpen()) {
         <div id="devices-panel">
@@ -102,7 +102,7 @@
       data-testid="profile-preferences" aria-labelledby="preferences-title">
       <h2 id="preferences-title" class="sr-only">{{ 'account.profile.preferences.title' | translate }}</h2>
       <div class="flex min-h-14 items-center justify-between gap-3" data-testid="profile-language">
-        <span class="text-sm" style="color:var(--text-body)">{{ 'account.profile.language' | translate }}</span>
+        <span class="text-sm text-(--text-body)">{{ 'account.profile.language' | translate }}</span>
         <div class="flex gap-2">
           @for (code of ['fr', 'en']; track code) {
             <button type="button" (click)="setLanguage($any(code))" [attr.aria-pressed]="locale() === code" [attr.data-testid]="'language-' + code"
@@ -114,20 +114,20 @@
       </div>
       @if (sounds.available) {
         <div class="flex min-h-14 items-center justify-between gap-3" style="border-top:1px solid var(--border-medium)" data-testid="profile-sounds">
-          <span class="text-sm" style="color:var(--text-body)">{{ 'ui.sound.label' | translate }}</span>
+          <span class="text-sm text-(--text-body)">{{ 'ui.sound.label' | translate }}</span>
           <app-sound-toggle [enabled]="sounds.enabled()" (toggled)="sounds.setEnabled(!sounds.enabled())" />
         </div>
       }
       @if (install.mode(); as mode) {
         <!-- Installer l'appli : seulement sur téléphone ou tablette où c'est possible (Android : l'invite du navigateur, iPhone : les étapes de Safari). -->
         <div class="flex flex-col" style="border-top:1px solid var(--border-medium)" data-testid="profile-install">
-          <button type="button" (click)="installApp(mode)" class="flex min-h-14 items-center justify-between gap-3 text-left text-sm cursor-pointer touch-manipulation"
-            style="color:var(--text-body)" [attr.aria-expanded]="mode === 'ios' ? installSteps() : null">
+          <button type="button" (click)="installApp(mode)" class="flex min-h-14 items-center justify-between gap-3 text-left text-sm cursor-pointer touch-manipulation text-(--text-body)"
+            [attr.aria-expanded]="mode === 'ios' ? installSteps() : null">
             <span class="flex flex-col">
               <span>{{ 'shell.install.profileTitle' | translate }}</span>
-              <span class="text-xs" style="color:var(--text-muted)">{{ 'shell.install.profileHint' | translate }}</span>
+              <span class="text-xs text-(--text-muted)">{{ 'shell.install.profileHint' | translate }}</span>
             </span>
-            <span class="shrink-0" aria-hidden="true" style="color:var(--text-hi)">›</span>
+            <span class="shrink-0 text-(--text-hi)" aria-hidden="true">›</span>
           </button>
           @if (mode === 'ios' && installSteps()) {
             <div class="pb-4"><app-install-steps /></div>
@@ -148,7 +148,7 @@
       <button appButton type="button" variant="neutral" size="sm" class="min-h-11" [block]="true" [disabled]="profile.exportStatus() === 'pending'" (click)="downloadData()">
         {{ (profile.exportStatus() === 'pending' ? 'account.profile.data.exporting' : 'account.profile.data.export') | translate }}
       </button>
-      <button type="button" class="min-h-11 self-center text-sm underline" style="color:var(--text-error)" data-testid="delete-account"
+      <button type="button" class="min-h-11 self-center text-sm underline text-(--text-error)" data-testid="delete-account"
         (click)="deleteAccount()">
         {{ 'account.profile.delete.action' | translate }}
       </button>

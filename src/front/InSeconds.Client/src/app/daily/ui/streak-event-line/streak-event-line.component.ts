@@ -14,7 +14,7 @@ import { StreakIconComponent } from '../streak-icon/streak-icon.component';
   template: `
     <p class="flex items-center gap-2 pt-3.5 text-[13px] leading-snug" data-testid="streak-event"
       style="border-top:1px solid var(--border-medium);color:var(--text-hi)">
-      <span class="shrink-0" style="color:var(--color-accent-2)"><app-streak-icon name="snowflake" size="16px" /></span>
+      <span class="shrink-0 text-(--color-accent-2)"><app-streak-icon name="snowflake" size="16px" /></span>
       @if (kind() === 'earned') {
         <span>
           {{ 'daily.streakEvent.earned' | translate }}

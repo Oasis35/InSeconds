@@ -28,12 +28,13 @@ import { injectNestedDetailParam } from '../detail/detail-param';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex w-full min-w-0 justify-center' },
   template: `
+    <h1 class="sr-only">{{ 'admin.nav.playlists' | translate }}</h1>
     <!-- PC, fiche ouverte : deux colonnes, comme l'écran Jour. -->
     <div [class]="selected() ? 'grid w-full min-w-0 max-w-2xl gap-4 lg:max-w-none lg:grid-cols-2 lg:items-start' : 'flex w-full min-w-0 max-w-2xl flex-col lg:max-w-none'">
     <section class="flex min-w-0 flex-col gap-4" data-testid="admin-playlists-page">
-      <div class="@container rounded-xl flex flex-col overflow-hidden" style="background:var(--bg-surface)">
+      <div class="@container rounded-xl flex flex-col overflow-hidden bg-(--bg-surface)">
         <div class="flex flex-wrap items-center justify-between gap-3 p-4">
-          <h2 class="text-sm font-semibold" style="color:var(--text-muted)">
+          <h2 class="text-sm font-semibold text-(--text-muted)">
             {{ 'admin.playlists.title' | translate }}
             @if (store.isFulfilled() && store.playlists().length > 0) {
               <span class="font-normal tabular-nums" data-testid="playlists-count">· {{ store.filtered().length }} / {{ store.playlists().length }}</span>
@@ -80,7 +81,7 @@ import { injectNestedDetailParam } from '../detail/detail-param';
             <app-admin-load-error [messageKey]="messageKey(error.code)" [traceId]="error.traceId" (retry)="store.load()" />
           </div>
         } @else if (!store.isFulfilled()) {
-          <p class="text-sm px-4 pb-4" role="status" style="color:var(--text-muted)" data-testid="playlists-loading">{{ 'admin.playlists.loading' | translate }}</p>
+          <p class="text-sm px-4 pb-4 text-(--text-muted)" role="status" data-testid="playlists-loading">{{ 'admin.playlists.loading' | translate }}</p>
         } @else if (store.playlists().length === 0) {
           <app-admin-empty-state messageKey="admin.playlists.empty" />
         } @else if (store.filtered().length === 0) {

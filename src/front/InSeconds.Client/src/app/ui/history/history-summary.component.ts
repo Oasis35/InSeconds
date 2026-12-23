@@ -10,15 +10,15 @@ import { formatScore } from '../format/day-label';
   template: `
     <dl class="grid grid-cols-3 gap-3" data-testid="history-summary">
       <div>
-        <dt class="text-xs" style="color:var(--text-muted)">{{ countKey() | translate }}</dt>
+        <dt class="text-xs text-(--text-muted)">{{ countKey() | translate }}</dt>
         <dd class="text-lg font-bold tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)" data-testid="history-count">{{ count() }}</dd>
       </div>
       <div>
-        <dt class="text-xs" style="color:var(--text-muted)">{{ 'ui.history.average' | translate }}</dt>
+        <dt class="text-xs text-(--text-muted)">{{ 'ui.history.average' | translate }}</dt>
         <dd class="text-lg font-bold tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)" data-testid="history-average">{{ format(average()) }}</dd>
       </div>
       <div>
-        <dt class="text-xs" style="color:var(--text-muted)">{{ bestKey() | translate }}</dt>
+        <dt class="text-xs text-(--text-muted)">{{ bestKey() | translate }}</dt>
         <dd class="text-lg font-bold tabular-nums" style="font-family:var(--font-score);color:var(--color-accent-3)" data-testid="history-best">{{ format(best()) }}</dd>
       </div>
     </dl>

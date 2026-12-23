@@ -17,7 +17,7 @@ import { TrackResultRow } from '../../../gameplay/ui/track-results-list/track-re
   host: { class: 'block' },
   template: `
     @if (highlight(); as h) {
-      <p class="text-sm leading-relaxed" style="color:var(--text-light)" data-testid="day-highlight">
+      <p class="text-sm leading-relaxed text-(--text-light)" data-testid="day-highlight">
         @if (h.kind === 'fast') {
           <b style="color:var(--text-hi)">{{ h.artist }}</b> {{ 'daily.result.fastIn' | translate }}
           <span style="color:var(--color-accent-2)">{{ h.seconds | appSeconds }}</span>{{ 'daily.result.fastAfter' | translate: { percent: h.percent } }}
@@ -26,13 +26,13 @@ import { TrackResultRow } from '../../../gameplay/ui/track-results-list/track-re
         }
       </p>
     } @else if (betterThanPercent() !== null) {
-      <p class="text-sm leading-relaxed" style="color:var(--text-light)" data-testid="score-better-than">
+      <p class="text-sm leading-relaxed text-(--text-light)" data-testid="score-better-than">
         {{ 'ui.scoreChart.betterThanPrefix' | translate }}
         <b style="color:var(--color-accent-3)">{{ betterThanPercent() }} %</b>
         {{ 'ui.scoreChart.betterThanSuffix' | translate }}
       </p>
     } @else if (past(); as p) {
-      <p class="text-sm leading-relaxed" style="color:var(--text-light)" data-testid="day-history">
+      <p class="text-sm leading-relaxed text-(--text-light)" data-testid="day-history">
         @switch (p.kind) {
           @case ('record') {
             {{ 'daily.result.historyRecord' | translate: { previous: (p.previousBest | appPoints) } }}

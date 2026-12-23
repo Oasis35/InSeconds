@@ -30,8 +30,8 @@ import { PoolStatusComponent } from '../pool-status/pool-status.component';
         (listen)="listen.emit()" />
       <button type="button" (click)="open.emit()" data-testid="open-track" class="flex-1 min-w-0 text-left min-h-11 pl-2 flex flex-col justify-center bg-transparent border-0 p-0"
         [class.opacity-60]="track().isDisabled">
-        <span class="font-medium truncate" style="color:var(--text-hi)">{{ track().artist }}</span>
-        <span class="text-sm truncate" style="color:var(--text-muted)">{{ track().title }}</span>
+        <span class="font-medium truncate text-(--text-hi)">{{ track().artist }}</span>
+        <span class="text-sm truncate text-(--text-muted)">{{ track().title }}</span>
       </button>
       <app-pool-row-actions group="manage" [quiet]="true" [track]="track()" (edit)="edit.emit()" (delete)="delete.emit()" />
     </div>
@@ -39,10 +39,10 @@ import { PoolStatusComponent } from '../pool-status/pool-status.component';
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs pl-[96px]" [class.opacity-60]="track().isDisabled">
       <app-pool-status [track]="track()" />
       @if (track().preview === 'missing') {
-        <span class="inline-flex items-center gap-1 font-medium" style="color:var(--color-fail)" data-testid="card-preview-missing">
-          <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:var(--color-fail)"></span> {{ 'admin.pool.previewMissing' | translate }}
+        <span class="inline-flex items-center gap-1 font-medium text-(--color-fail)" data-testid="card-preview-missing">
+          <span class="w-1.5 h-1.5 rounded-full shrink-0 bg-(--color-fail)"></span> {{ 'admin.pool.previewMissing' | translate }}
           @if (missingFor(); as days) {
-            <span class="font-normal" style="color:var(--text-muted)">{{ 'admin.pool.missingSince' | translate: { days } }}</span>
+            <span class="font-normal text-(--text-muted)">{{ 'admin.pool.missingSince' | translate: { days } }}</span>
           }
         </span>
       }

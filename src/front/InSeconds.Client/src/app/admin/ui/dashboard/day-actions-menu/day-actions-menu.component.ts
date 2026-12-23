@@ -25,7 +25,7 @@ type Confirming = 'day' | 'all' | 'replace' | null;
   template: `
     <button type="button" (click)="toggle()" [attr.aria-expanded]="open()" aria-haspopup="menu"
       [attr.aria-label]="'admin.dashboard.actions.menu' | translate" data-testid="day-actions-toggle"
-      class="w-11 h-11 shrink-0 flex items-center justify-center rounded-(--radius-button) text-lg leading-none" style="background:var(--bg-inactive);color:var(--text-hi)">
+      class="w-11 h-11 shrink-0 flex items-center justify-center rounded-(--radius-button) text-lg leading-none bg-(--bg-inactive) text-(--text-hi)">
       <span aria-hidden="true">⋯</span>
     </button>
     @if (open()) {
@@ -52,14 +52,14 @@ type Confirming = 'day' | 'all' | 'replace' | null;
           }
           @case ('replace') {
             <div class="flex flex-col" data-testid="repair-replace-list">
-              <p class="px-3 pt-2 pb-1 text-xs" style="color:var(--text-muted)">{{ 'admin.dashboard.repair.replacePick' | translate }}</p>
+              <p class="px-3 pt-2 pb-1 text-xs text-(--text-muted)">{{ 'admin.dashboard.repair.replacePick' | translate }}</p>
               @for (track of repair()?.tracks ?? []; track track.position) {
                 <button type="button" role="menuitem" [disabled]="track.replaceBlocked !== null || busy()" (click)="pickTrack(track.position)"
                   [attr.data-testid]="'repair-replace-' + track.position"
                   class="min-h-11 px-3 py-2 text-left text-sm rounded-md hover:bg-white/[0.06] disabled:opacity-50 flex flex-col">
-                  <span class="truncate" style="color:var(--text-hi)">{{ label(track) }}</span>
+                  <span class="truncate text-(--text-hi)">{{ label(track) }}</span>
                   @if (track.replaceBlocked; as reason) {
-                    <span class="text-xs" style="color:var(--text-muted)" [attr.data-testid]="'repair-replace-blocked-' + track.position">
+                    <span class="text-xs text-(--text-muted)" [attr.data-testid]="'repair-replace-blocked-' + track.position">
                       {{ 'admin.dashboard.repair.blocked.' + reason | translate }}
                     </span>
                   }
@@ -75,18 +75,18 @@ type Confirming = 'day' | 'all' | 'replace' | null;
               class="min-h-11 px-3 py-2 text-left text-sm rounded-md hover:bg-white/[0.06] disabled:opacity-50 flex flex-col">
               <span style="color:var(--text-hi)">{{ (recomputing() ? 'admin.challenges.recomputing' : 'admin.challenges.recomputeLink') | translate }}</span>
               @if (!canRecompute()) {
-                <span class="text-xs" style="color:var(--text-muted)" data-testid="recompute-disabled-reason">{{ 'admin.dashboard.actions.liveDay' | translate }}</span>
+                <span class="text-xs text-(--text-muted)" data-testid="recompute-disabled-reason">{{ 'admin.dashboard.actions.liveDay' | translate }}</span>
               }
             </button>
             <button type="button" role="menuitem" [disabled]="busy()" (click)="confirming.set('all')" data-testid="recompute-all-link"
-              class="min-h-11 px-3 py-2 text-left text-sm rounded-md hover:bg-white/[0.06] disabled:opacity-50" style="color:var(--text-hi)">
+              class="min-h-11 px-3 py-2 text-left text-sm rounded-md hover:bg-white/[0.06] disabled:opacity-50 text-(--text-hi)">
               {{ (recomputingAll() ? 'admin.challenges.recomputingAll' : 'admin.challenges.recomputeAllLink') | translate }}
             </button>
             @if (repair(); as state) {
-              <div class="my-1 mx-2 h-px" style="background:var(--border-medium)" aria-hidden="true"></div>
+              <div class="my-1 mx-2 h-px bg-(--border-medium)" aria-hidden="true"></div>
               @if (!state.hasChallenge) {
                 <button type="button" role="menuitem" [disabled]="busy()" (click)="request('generate')" data-testid="repair-generate"
-                  class="min-h-11 px-3 py-2 text-left text-sm rounded-md hover:bg-white/[0.06] disabled:opacity-50" style="color:var(--text-hi)">
+                  class="min-h-11 px-3 py-2 text-left text-sm rounded-md hover:bg-white/[0.06] disabled:opacity-50 text-(--text-hi)">
                   {{ (repairBusy() === 'generate' ? 'admin.dashboard.repair.generating' : 'admin.dashboard.repair.generate') | translate }}
                 </button>
               } @else {
@@ -94,13 +94,13 @@ type Confirming = 'day' | 'all' | 'replace' | null;
                   class="min-h-11 px-3 py-2 text-left text-sm rounded-md hover:bg-white/[0.06] disabled:opacity-50 flex flex-col">
                   <span style="color:var(--text-hi)">{{ (repairBusy() === 'regenerate' ? 'admin.dashboard.repair.regenerating' : 'admin.dashboard.repair.regenerate') | translate }}</span>
                   @if (state.regenerateBlocked) {
-                    <span class="text-xs" style="color:var(--text-muted)" data-testid="repair-regenerate-blocked">
+                    <span class="text-xs text-(--text-muted)" data-testid="repair-regenerate-blocked">
                       {{ 'admin.dashboard.repair.blocked.sessions_started' | translate: { count: state.startedSessions } }}
                     </span>
                   }
                 </button>
                 <button type="button" role="menuitem" [disabled]="busy()" (click)="confirming.set('replace')" data-testid="repair-replace-link"
-                  class="min-h-11 px-3 py-2 text-left text-sm rounded-md hover:bg-white/[0.06] disabled:opacity-50" style="color:var(--text-hi)">
+                  class="min-h-11 px-3 py-2 text-left text-sm rounded-md hover:bg-white/[0.06] disabled:opacity-50 text-(--text-hi)">
                   {{ (repairBusy() === 'replace' ? 'admin.dashboard.repair.replacing' : 'admin.dashboard.repair.replace') | translate }}
                 </button>
               }

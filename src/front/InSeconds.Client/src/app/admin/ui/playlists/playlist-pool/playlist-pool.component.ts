@@ -18,7 +18,7 @@ import { trackTone } from '../track-tone';
       {{ 'admin.playlists.detail.silentOnly' | translate }}
     </button>
     @if (shown().length === 0) {
-      <p class="text-sm" role="status" style="color:var(--text-muted)" data-testid="detail-pool-none">{{ 'admin.playlists.detail.muted.none' | translate }}</p>
+      <p class="text-sm text-(--text-muted)" role="status" data-testid="detail-pool-none">{{ 'admin.playlists.detail.muted.none' | translate }}</p>
     }
     <ul class="flex flex-col" data-testid="detail-pool">
       @for (track of shown(); track $index) {
@@ -28,7 +28,7 @@ import { trackTone } from '../track-tone';
             <span class="shrink-0 text-xs font-semibold" [style.color]="tone(track.state)">{{ 'admin.playlists.poolState.' + track.state | translate }}</span>
           </span>
           @if (track.state === 'replaced') {
-            <span class="text-xs truncate" style="color:var(--text-muted)" data-testid="pool-replacement">
+            <span class="text-xs truncate text-(--text-muted)" data-testid="pool-replacement">
               → {{ track.replacementArtist }} · {{ track.replacementTitle }}
               @if (track.replacementKind) { · {{ 'admin.playlists.substitution.' + track.replacementKind | translate }} }
             </span>

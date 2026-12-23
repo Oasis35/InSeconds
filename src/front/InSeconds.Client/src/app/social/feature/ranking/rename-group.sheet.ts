@@ -21,7 +21,7 @@ export interface RenameGroupData {
   template: `
     <app-modal-frame [title]="'social.rename.title' | translate">
       <form class="flex flex-col gap-3" (submit)="$event.preventDefault(); submit()">
-        <label for="rename-group-name" class="text-sm" style="color:var(--text-light)">{{ 'social.rename.label' | translate }}</label>
+        <label for="rename-group-name" class="text-sm text-(--text-light)">{{ 'social.rename.label' | translate }}</label>
         <input id="rename-group-name" type="text" class="app-input" autocomplete="off" spellcheck="false" #field
           [value]="draft()" (input)="draft.set(field.value)" [attr.maxlength]="maxLength" data-testid="rename-group-name" />
         <div class="flex gap-3 pt-2">

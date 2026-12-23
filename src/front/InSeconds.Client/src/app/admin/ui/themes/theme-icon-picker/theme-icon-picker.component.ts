@@ -15,8 +15,8 @@ import { THEME_ICON_CATEGORIES, filterThemeIcons } from '../../../../ui/theme-ic
   template: `
     <div class="flex flex-col gap-3" data-testid="theme-icon-picker">
       <div class="flex items-center justify-between gap-3">
-        <h3 class="text-base font-semibold" style="color:var(--text-hi)">{{ 'admin.themes.iconTitle' | translate: { name: themeName() } }}</h3>
-        <button type="button" class="text-sm underline min-h-11 px-2" style="color:var(--text-muted)" (click)="closed.emit()" data-testid="theme-icon-close">{{ 'admin.themes.close' | translate }}</button>
+        <h3 class="text-base font-semibold text-(--text-hi)">{{ 'admin.themes.iconTitle' | translate: { name: themeName() } }}</h3>
+        <button type="button" class="text-sm underline min-h-11 px-2 text-(--text-muted)" (click)="closed.emit()" data-testid="theme-icon-close">{{ 'admin.themes.close' | translate }}</button>
       </div>
 
       <input type="search" class="app-input" [value]="query()" (input)="query.set(valueOf($event))" [placeholder]="'admin.themes.iconSearch' | translate"
@@ -41,11 +41,11 @@ import { THEME_ICON_CATEGORIES, filterThemeIcons } from '../../../../ui/theme-ic
           }
         </ul>
       } @else {
-        <p class="text-sm" style="color:var(--text-muted)" data-testid="theme-icon-empty">{{ 'admin.themes.iconNone' | translate }}</p>
+        <p class="text-sm text-(--text-muted)" data-testid="theme-icon-empty">{{ 'admin.themes.iconNone' | translate }}</p>
       }
 
       @if (errorKey(); as key) {
-        <p role="alert" class="text-xs" style="color:var(--text-error)" data-testid="theme-icon-error">{{ key | translate }}</p>
+        <p role="alert" class="text-xs text-(--text-error)" data-testid="theme-icon-error">{{ key | translate }}</p>
       }
 
       <div class="flex flex-wrap gap-2 justify-end">

@@ -20,28 +20,28 @@ const KEY_STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowU
     <div class="rounded-(--radius-card) p-2 flex flex-col gap-2" style="background:var(--bg-surface-2);border:1px solid var(--border-medium)" data-testid="day-calendar">
       <div class="flex items-center justify-between gap-2">
         <button type="button" (click)="month.set(shift(-1))" [disabled]="!hasEarlier()" [attr.aria-label]="'admin.challenges.previousMonth' | translate"
-          class="w-11 h-11 shrink-0 flex items-center justify-center rounded-(--radius-button) text-sm disabled:opacity-30 disabled:cursor-not-allowed"
-          style="background:var(--bg-inactive);color:var(--text-hi)" data-testid="calendar-previous">‹</button>
+          class="w-11 h-11 shrink-0 flex items-center justify-center rounded-(--radius-button) text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-(--bg-inactive) text-(--text-hi)"
+          data-testid="calendar-previous">‹</button>
         <button type="button" (click)="monthsOpen.set(!monthsOpen())" [attr.aria-expanded]="monthsOpen()" aria-controls="calendar-months"
-          class="min-h-11 px-2 text-sm font-semibold hover:text-(--text-hi)" style="color:var(--text-hi)" data-testid="calendar-month">
+          class="min-h-11 px-2 text-sm font-semibold hover:text-(--text-hi) text-(--text-hi)" data-testid="calendar-month">
           {{ label() }} <span aria-hidden="true">{{ monthsOpen() ? '▴' : '▾' }}</span>
         </button>
         <button type="button" (click)="month.set(shift(1))" [disabled]="!hasLater()" [attr.aria-label]="'admin.challenges.nextMonth' | translate"
-          class="w-11 h-11 shrink-0 flex items-center justify-center rounded-(--radius-button) text-sm disabled:opacity-30 disabled:cursor-not-allowed"
-          style="background:var(--bg-inactive);color:var(--text-hi)" data-testid="calendar-next">›</button>
+          class="w-11 h-11 shrink-0 flex items-center justify-center rounded-(--radius-button) text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-(--bg-inactive) text-(--text-hi)"
+          data-testid="calendar-next">›</button>
       </div>
       @if (monthsOpen()) {
         <div id="calendar-months" class="grid grid-cols-3 gap-1" data-testid="calendar-months">
           @for (m of months(); track m) {
             <button type="button" (click)="pickMonth(m)" [attr.aria-pressed]="m === month()"
-              class="min-h-11 rounded-(--radius-button) text-sm first-letter:uppercase" data-testid="calendar-month-option"
-              [style.background]="m === month() ? 'var(--bg-inactive)' : 'transparent'" style="color:var(--text-hi)">{{ shortLabel(m) }}</button>
+              class="min-h-11 rounded-(--radius-button) text-sm first-letter:uppercase text-(--text-hi)" data-testid="calendar-month-option"
+              [style.background]="m === month() ? 'var(--bg-inactive)' : 'transparent'">{{ shortLabel(m) }}</button>
           }
         </div>
       } @else {
         <div class="grid grid-cols-7 gap-0.5 text-center text-xs" role="group" [attr.aria-label]="label()" (keydown)="onKey($event)">
           @for (d of weekdays(); track $index) {
-            <span class="text-xs" style="color:var(--text-muted)" aria-hidden="true">{{ d }}</span>
+            <span class="text-xs text-(--text-muted)" aria-hidden="true">{{ d }}</span>
           }
           @for (cell of cells(); track $index) {
             @if (cell.day === null) {
@@ -49,10 +49,10 @@ const KEY_STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowU
             } @else if (cell.selectable) {
               <button type="button" (click)="daySelected.emit(cell.day)" [attr.aria-pressed]="cell.day === selectedDay()"
                 [attr.aria-label]="dayLabel(cell.day)" [attr.data-day]="cell.day" [tabindex]="cell.day === tabStop() ? 0 : -1"
-                class="min-h-11 rounded-(--radius-button) tabular-nums" data-testid="calendar-day"
+                class="min-h-11 rounded-(--radius-button) tabular-nums text-(--text-hi)" data-testid="calendar-day"
                 [style.background]="'var(--bg-inactive)'"
                 [style.box-shadow]="cell.day === selectedDay() ? 'inset 0 0 0 2px var(--color-accent-3)' : null"
-                style="color:var(--text-hi)">{{ cell.dayOfMonth }}</button>
+               >{{ cell.dayOfMonth }}</button>
             } @else {
               <span class="min-h-11 flex items-center justify-center tabular-nums" style="color:var(--text-faint);opacity:0.5" aria-hidden="true" data-testid="calendar-day-empty">{{ cell.dayOfMonth }}</span>
             }

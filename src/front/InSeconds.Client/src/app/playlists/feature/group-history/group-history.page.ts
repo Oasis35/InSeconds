@@ -22,7 +22,7 @@ import { GroupChallengesComponent } from '../group-challenges/group-challenges.c
   imports: [TranslatePipe, RouterLink, BrandComponent, DecorBackgroundComponent, HomeLegalLineComponent, GroupChallengesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="da-bg min-h-app relative flex flex-col" style="color:var(--text-body)">
+    <div class="da-bg min-h-app relative flex flex-col text-(--text-body)">
       <app-decor-background />
       <main class="relative mx-auto flex w-full max-w-lg flex-1 flex-col gap-4 overflow-x-clip px-5 pb-5 pt-2">
         <app-brand [homeLink]="true" />
@@ -35,7 +35,7 @@ import { GroupChallengesComponent } from '../group-challenges/group-challenges.c
         } @else if (months().length === 0) {
           <p class="text-sm text-(--text-muted)" data-testid="group-history-empty">{{ 'playlists.history.empty' | translate }}</p>
         } @else {
-          <div class="rounded-(--radius-card) border border-(--border-medium) px-[18px] pb-3 pt-1 backdrop-blur" style="background:var(--bg-surface)" data-testid="group-history">
+          <div class="rounded-(--radius-card) border border-(--border-medium) px-[18px] pb-3 pt-1 backdrop-blur bg-(--bg-surface)" data-testid="group-history">
             @for (month of months(); track month.key) {
               <h2 class="mt-3 text-xs font-semibold text-(--text-muted)" data-testid="group-history-month">{{ monthLabel(month.date) }}</h2>
               <app-group-challenges [alerts]="month.alerts" [seen]="seen()" [headings]="false" />

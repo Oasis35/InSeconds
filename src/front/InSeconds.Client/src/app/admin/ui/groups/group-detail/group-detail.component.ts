@@ -21,16 +21,16 @@ type ModerationMode = 'idle' | 'rename' | 'reset' | 'delete';
   template: `
     <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm" data-testid="group-facts">
       <dt style="color:var(--text-muted)">{{ 'admin.groups.colOwner' | translate }}</dt>
-      <dd class="text-right truncate" style="color:var(--text-hi)">{{ group().ownerPseudo ?? '-' }}</dd>
+      <dd class="text-right truncate text-(--text-hi)">{{ group().ownerPseudo ?? '-' }}</dd>
       <dt style="color:var(--text-muted)">{{ 'admin.groups.colMembers' | translate }}</dt>
-      <dd class="text-right tabular-nums" style="color:var(--text-hi)">{{ group().memberCount }}</dd>
+      <dd class="text-right tabular-nums text-(--text-hi)">{{ group().memberCount }}</dd>
     </dl>
 
     <app-group-members [members]="members()" [status]="membersStatus()" [pending]="pending()" [errorKey]="errorKey()"
       (memberOpened)="memberOpened.emit($event)" (ownerChanged)="ownerChanged.emit($event)" (removed)="memberRemoved.emit($event)" />
 
     <div class="flex flex-col gap-2" data-testid="group-moderation">
-      <p class="text-xs font-medium" style="color:var(--text-muted)">{{ 'admin.groups.moderationTitle' | translate }}</p>
+      <p class="text-xs font-medium text-(--text-muted)">{{ 'admin.groups.moderationTitle' | translate }}</p>
       @switch (mode()) {
         @case ('rename') {
           <form class="flex flex-wrap items-center gap-2" (submit)="$event.preventDefault(); submitRename()">
@@ -43,14 +43,14 @@ type ModerationMode = 'idle' | 'rename' | 'reset' | 'delete';
         }
         @case ('reset') {
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-sm" style="color:var(--text-muted)">{{ 'admin.groups.resetConfirm' | translate }}</span>
+            <span class="text-sm text-(--text-muted)">{{ 'admin.groups.resetConfirm' | translate }}</span>
             <button type="button" appButton variant="neutral" size="sm" data-testid="confirm-reset" [disabled]="pending()" (click)="resetNameRequested.emit()">{{ 'admin.groups.resetYes' | translate }}</button>
             <button type="button" appButton variant="ghost" size="sm" (click)="close()" [disabled]="pending()">{{ 'admin.groups.cancel' | translate }}</button>
           </div>
         }
         @case ('delete') {
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-sm" style="color:var(--text-muted)">{{ 'admin.groups.deleteConfirm' | translate }}</span>
+            <span class="text-sm text-(--text-muted)">{{ 'admin.groups.deleteConfirm' | translate }}</span>
             <button type="button" appButton variant="danger" size="sm" data-testid="confirm-delete" [disabled]="pending()" (click)="removeRequested.emit()">{{ 'admin.groups.deleteYes' | translate }}</button>
             <button type="button" appButton variant="ghost" size="sm" (click)="close()" [disabled]="pending()">{{ 'admin.groups.cancel' | translate }}</button>
           </div>
@@ -65,7 +65,7 @@ type ModerationMode = 'idle' | 'rename' | 'reset' | 'delete';
       }
       @if (errorKey(); as key) {
         @if (mode() !== 'idle') {
-          <p class="text-sm" role="alert" data-testid="group-error" style="color:var(--text-error)">{{ key | translate }}</p>
+          <p class="text-sm text-(--text-error)" role="alert" data-testid="group-error">{{ key | translate }}</p>
         }
       }
     </div>

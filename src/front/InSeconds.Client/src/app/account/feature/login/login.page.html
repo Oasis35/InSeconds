@@ -1,16 +1,16 @@
 <app-auth-page [heading]="heading() | translate">
   @if (store.sentTo(); as email) {
     <div class="space-y-3">
-      <p class="text-sm" style="color:var(--text-muted)">{{ 'account.login.sentTo' | translate }}</p>
+      <p class="text-sm text-(--text-muted)">{{ 'account.login.sentTo' | translate }}</p>
       <output class="block break-words rounded-xl px-4 py-3 text-base font-semibold" data-testid="sent-to"
         style="color:var(--text-hi);border:1px solid var(--border-subtle)">{{ email }}</output>
-      <p class="text-sm leading-relaxed" style="color:var(--text-muted)">{{ 'account.login.sentHint' | translate }}</p>
+      <p class="text-sm leading-relaxed text-(--text-muted)">{{ 'account.login.sentHint' | translate }}</p>
     </div>
 
     @if (store.error(); as error) {
       <app-error-message [messageKey]="errorKey()!" [traceId]="error.traceId" />
     } @else if (store.resent()) {
-      <p class="text-xs" style="color:var(--text-faint)">{{ 'account.login.resent' | translate }}</p>
+      <p class="text-xs text-(--text-faint)">{{ 'account.login.resent' | translate }}</p>
     }
 
     <button appButton variant="secondary" type="button" [block]="true" data-testid="resend-link"
@@ -24,7 +24,7 @@
       }
     </button>
   } @else {
-    <p class="text-sm leading-relaxed" style="color:var(--text-muted)">
+    <p class="text-sm leading-relaxed text-(--text-muted)">
       {{ (existingAccountHint ? 'account.login.existingAccountHint' : 'account.login.subtitle') | translate }}
     </p>
 
@@ -43,7 +43,7 @@
 
       <output id="login-email-suggestion" class="block">
         @if (suggestion(); as suggested) {
-          <button type="button" class="text-sm underline-offset-2 hover:underline" style="color:var(--text-accent)"
+          <button type="button" class="text-sm underline-offset-2 hover:underline text-(--text-accent)"
             data-testid="email-suggestion" (click)="applySuggestion()">
             {{ 'account.login.suggestion' | translate: { email: suggested } }}
           </button>
@@ -51,7 +51,7 @@
       </output>
 
       @if (showInvalid()) {
-        <p class="text-xs" style="color:var(--text-error)">{{ 'account.login.invalidEmail' | translate }}</p>
+        <p class="text-xs text-(--text-error)">{{ 'account.login.invalidEmail' | translate }}</p>
       }
       @if (store.error(); as error) {
         <app-error-message [messageKey]="errorKey()!" [traceId]="error.traceId" />
@@ -63,5 +63,5 @@
     </form>
   }
 
-  <a routerLink="/" class="inline-block text-sm" style="color:var(--text-faint)">{{ 'account.login.backToGame' | translate }}</a>
+  <a routerLink="/" class="inline-block text-sm text-(--text-faint)">{{ 'account.login.backToGame' | translate }}</a>
 </app-auth-page>

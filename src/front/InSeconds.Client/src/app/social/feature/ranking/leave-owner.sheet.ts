@@ -26,7 +26,7 @@ export interface LeaveOwnerData {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal-frame [title]="data.title">
-      <p class="text-sm" style="color:var(--text-light)">{{ data.body }}</p>
+      <p class="text-sm text-(--text-light)">{{ data.body }}</p>
       <div class="mt-4 flex flex-col gap-2" role="radiogroup" [attr.aria-label]="'social.leave.ownerChoose' | translate">
         @for (member of data.members; track member) {
           <button type="button" role="radio" data-testid="leave-successor" [attr.aria-checked]="choice() === member" (click)="choice.set(member)"
@@ -34,7 +34,7 @@ export interface LeaveOwnerData {
             [style.border]="choice() === member ? '1px solid var(--color-accent-3)' : '1px solid var(--border-medium)'"
             [style.background]="choice() === member ? 'rgb(var(--rgb-accent-3) / 0.08)' : null">
             <span class="radio-dot" [class.radio-dot-on]="choice() === member" aria-hidden="true"></span>
-            <span class="font-semibold min-w-0 truncate" style="color:var(--text-hi)">{{ member }}</span>
+            <span class="font-semibold min-w-0 truncate text-(--text-hi)">{{ member }}</span>
           </button>
         }
       </div>

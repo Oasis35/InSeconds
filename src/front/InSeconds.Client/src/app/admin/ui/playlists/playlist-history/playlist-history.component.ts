@@ -23,7 +23,7 @@ export function beforeAfter(before: number | null, after: number | null): string
   template: `
     @if (runs(); as list) {
       @if (list.length === 0) {
-        <p class="text-sm" style="color:var(--text-muted)" data-testid="history-empty">{{ 'admin.playlists.history.empty' | translate }}</p>
+        <p class="text-sm text-(--text-muted)" data-testid="history-empty">{{ 'admin.playlists.history.empty' | translate }}</p>
       } @else {
         <ul class="flex flex-col">
           @for (run of list; track run.id) {
@@ -32,11 +32,11 @@ export function beforeAfter(before: number | null, after: number | null): string
                 class="w-full min-h-11 flex flex-col gap-0.5 py-2 text-left cursor-pointer text-sm">
                 <span class="flex items-center justify-between gap-2">
                   <span style="color:var(--text-hi)">{{ run.at | date: 'dd/MM/yyyy HH:mm' }}</span>
-                  <span class="text-xs" style="color:var(--text-muted)">
+                  <span class="text-xs text-(--text-muted)">
                     {{ 'admin.playlists.history.scope.' + run.scope | translate }}@if (run.forced) { · {{ 'admin.playlists.history.forced' | translate }} }
                   </span>
                 </span>
-                <span class="text-xs tabular-nums" style="color:var(--text-muted)" data-testid="history-summary">
+                <span class="text-xs tabular-nums text-(--text-muted)" data-testid="history-summary">
                   @if (run.gone) {
                     <b style="color:var(--color-fail)">{{ 'admin.playlists.gone' | translate }}</b>
                   } @else {
@@ -51,23 +51,23 @@ export function beforeAfter(before: number | null, after: number | null): string
                 <div class="pb-2 pl-3" data-testid="history-run-detail">
                   @if (runDetail(); as detail) {
                     @if (detail.changes.length === 0) {
-                      <p class="text-xs" style="color:var(--text-muted)">{{ 'admin.playlists.history.noTracks' | translate }}</p>
+                      <p class="text-xs text-(--text-muted)">{{ 'admin.playlists.history.noTracks' | translate }}</p>
                     }
                     <ul class="flex flex-col">
                       @for (change of detail.changes; track $index) {
                         <li class="flex items-center justify-between gap-2 py-1 text-xs" data-testid="history-change">
                           <span class="min-w-0">
                             <span class="block truncate">{{ change.artist }} · {{ change.title }}</span>
-                            @if (change.replacement) { <span class="block truncate" style="color:var(--text-muted)" data-testid="history-replacement">→ {{ change.replacement }}</span> }
+                            @if (change.replacement) { <span class="block truncate text-(--text-muted)" data-testid="history-replacement">→ {{ change.replacement }}</span> }
                           </span>
                           <span class="shrink-0 font-semibold" [style.color]="tone(change.kind)">{{ 'admin.playlists.history.change.' + change.kind | translate }}</span>
                         </li>
                       }
                     </ul>
                   } @else if (runErrorKey()) {
-                    <p class="text-xs" style="color:var(--color-fail)" role="alert">{{ runErrorKey()! | translate }}</p>
+                    <p class="text-xs text-(--color-fail)" role="alert">{{ runErrorKey()! | translate }}</p>
                   } @else {
-                    <p class="text-xs" role="status" style="color:var(--text-muted)">{{ 'admin.playlists.detailLoading' | translate }}</p>
+                    <p class="text-xs text-(--text-muted)" role="status">{{ 'admin.playlists.detailLoading' | translate }}</p>
                   }
                 </div>
               }
@@ -78,7 +78,7 @@ export function beforeAfter(before: number | null, after: number | null): string
     } @else if (errorKey()) {
       <app-admin-load-error [messageKey]="errorKey()!" (retry)="retry.emit()" />
     } @else {
-      <p class="text-sm" role="status" style="color:var(--text-muted)" data-testid="history-loading">{{ 'admin.playlists.detailLoading' | translate }}</p>
+      <p class="text-sm text-(--text-muted)" role="status" data-testid="history-loading">{{ 'admin.playlists.detailLoading' | translate }}</p>
     }
   `,
 })

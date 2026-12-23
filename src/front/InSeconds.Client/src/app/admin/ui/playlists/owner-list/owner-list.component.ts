@@ -28,15 +28,15 @@ import { AdminPlaylistOwner, normalizeSearch } from '../../../domain/admin-playl
         <li style="border-top:1px solid var(--border-subtle)">
           <button type="button" data-testid="owner-choice" (click)="chosen.emit(selected() === owner.pseudo ? null : owner.pseudo)" [attr.aria-pressed]="selected() === owner.pseudo"
             class="w-full min-h-11 flex items-center justify-between gap-3 text-left cursor-pointer py-2" [style.background]="selected() === owner.pseudo ? 'var(--bg-inactive)' : null">
-            <span class="font-medium truncate" style="color:var(--text-hi)">{{ owner.pseudo }}</span>
-            <span class="text-xs shrink-0" style="color:var(--text-muted)">
+            <span class="font-medium truncate text-(--text-hi)">{{ owner.pseudo }}</span>
+            <span class="text-xs shrink-0 text-(--text-muted)">
               {{ ('admin.playlists.ownerPlaylists.' + plural(owner.playlists)) | translate: { count: owner.playlists } }}
               @if (owner.problems > 0) { · <b style="color:var(--color-fail)">{{ ('admin.playlists.ownerProblems.' + plural(owner.problems)) | translate: { count: owner.problems } }}</b> }
             </span>
           </button>
         </li>
       } @empty {
-        <li class="text-sm py-2" style="color:var(--text-muted)" data-testid="owner-empty">{{ 'admin.playlists.ownersEmpty' | translate }}</li>
+        <li class="text-sm py-2 text-(--text-muted)" data-testid="owner-empty">{{ 'admin.playlists.ownersEmpty' | translate }}</li>
       }
     </ul>
   `,

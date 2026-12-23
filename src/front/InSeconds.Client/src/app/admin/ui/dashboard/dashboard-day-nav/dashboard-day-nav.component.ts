@@ -20,24 +20,24 @@ import { DashboardDayCalendarComponent } from '../dashboard-day-calendar/dashboa
   template: `
     <div class="flex items-center justify-between gap-2">
       <button type="button" (click)="previous.emit()" [disabled]="!canGoToPrevious()" [attr.aria-label]="'admin.dashboard.previousDay' | translate" data-testid="day-previous"
-        class="w-11 h-11 shrink-0 flex items-center justify-center rounded-(--radius-button) transition-colors text-sm disabled:opacity-30 disabled:cursor-not-allowed"
-        style="background:var(--bg-inactive);color:var(--text-hi)">
+        class="w-11 h-11 shrink-0 flex items-center justify-center rounded-(--radius-button) transition-colors text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-(--bg-inactive) text-(--text-hi)"
+       >
         ‹
       </button>
       <div class="flex flex-col items-center gap-0.5 flex-1 min-w-0 text-center" data-testid="dashboard-selected-day">
         <button #toggle type="button" (click)="calendarOpen.set(!calendarOpen())" [attr.aria-expanded]="calendarOpen()" aria-haspopup="dialog" data-testid="day-picker-toggle"
-          class="font-semibold text-sm truncate max-w-full first-letter:uppercase min-h-11 px-2 hover:text-(--text-hi)" style="color:var(--text-hi)">
+          class="font-semibold text-sm truncate max-w-full first-letter:uppercase min-h-11 px-2 hover:text-(--text-hi) text-(--text-hi)">
           {{ label() }} <span aria-hidden="true">{{ calendarOpen() ? '▴' : '▾' }}</span>
         </button>
         @if (isToday()) {
-          <span class="text-xs -mt-2" style="color:var(--text-muted)">{{ 'admin.dashboard.todayLive' | translate }}</span>
+          <span class="text-xs -mt-2 text-(--text-muted)">{{ 'admin.dashboard.todayLive' | translate }}</span>
         } @else {
-          <span class="text-xs -mt-2" style="color:var(--text-muted)">{{ day() }}</span>
+          <span class="text-xs -mt-2 text-(--text-muted)">{{ day() }}</span>
         }
       </div>
       <button type="button" (click)="next.emit()" [disabled]="!canGoToNext()" [attr.aria-label]="'admin.dashboard.nextDay' | translate" data-testid="day-next"
-        class="w-11 h-11 shrink-0 flex items-center justify-center rounded-(--radius-button) transition-colors text-sm disabled:opacity-30 disabled:cursor-not-allowed"
-        style="background:var(--bg-inactive);color:var(--text-hi)">
+        class="w-11 h-11 shrink-0 flex items-center justify-center rounded-(--radius-button) transition-colors text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-(--bg-inactive) text-(--text-hi)"
+       >
         ›
       </button>
     </div>

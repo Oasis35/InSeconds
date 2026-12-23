@@ -17,7 +17,7 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
       <div class="min-w-0 flex-1 flex flex-col gap-2.5">
         <div class="flex items-center gap-2">
           <p class="min-w-0 truncate text-base font-bold" style="color:var(--text-hi);font-family:var(--font-display)" data-testid="play-header-title">{{ title() }}</p>
-          <p class="ml-auto shrink-0 text-[15px] font-semibold tabular-nums" style="color:var(--text-muted)" data-testid="play-header-count"
+          <p class="ml-auto shrink-0 text-[15px] font-semibold tabular-nums text-(--text-muted)" data-testid="play-header-count"
              [attr.data-current]="currentIndex() + 1" [attr.data-total]="trackCount()">{{ currentIndex() + 1 }} / {{ trackCount() }}</p>
         </div>
         <div class="flex gap-1" aria-hidden="true">

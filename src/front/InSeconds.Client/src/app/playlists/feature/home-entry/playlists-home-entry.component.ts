@@ -50,7 +50,7 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
       <!-- La place de la tuile pendant la lecture de « Tes playlists » : ce qui la suit ne saute pas quand elle arrive. -->
       <div class="mt-3 min-h-56 rounded-(--radius-card) backdrop-blur" aria-hidden="true" style="background:var(--bg-surface);border:1px solid var(--border-medium)" data-testid="playlists-tile-placeholder"></div>
     } @else if (visible()) {
-      <section class="mt-3 rounded-(--radius-card) border border-(--border-medium) p-[18px] backdrop-blur" style="background:var(--bg-surface)" data-testid="playlists-tile">
+      <section class="mt-3 rounded-(--radius-card) border border-(--border-medium) p-[18px] backdrop-blur bg-(--bg-surface)" data-testid="playlists-tile">
         @if (alerts().length > 0 && !collapsed()) {
           <ng-container *ngTemplateOutlet="alertBlock" />
         }
@@ -123,7 +123,7 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
     <ng-template #alertBlock>
       <div class="mb-3 border-b border-(--border-medium) pb-1" data-testid="group-alert">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold" style="color:var(--color-violet)">{{ 'playlists.groupAlert.label' | translate }}</span>
+          <span class="text-xs font-semibold text-(--color-violet)">{{ 'playlists.groupAlert.label' | translate }}</span>
           <button type="button" class="flex size-11 items-center justify-center text-(--text-light)" [attr.aria-expanded]="true" [attr.aria-label]="'playlists.groupAlert.reduce' | translate" data-testid="group-alert-reduce" (click)="collapse()">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
           </button>
@@ -150,7 +150,7 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
               </a>
             } @else {
-              <b class="shrink-0 font-(--font-score) text-lg tabular-nums" style="color:var(--color-accent-3)" data-testid="group-alert-score">{{ alert.myScore | appPoints }}</b>
+              <b class="shrink-0 font-(--font-score) text-lg tabular-nums text-(--color-accent-3)" data-testid="group-alert-score">{{ alert.myScore | appPoints }}</b>
             }
           </div>
         }
@@ -161,7 +161,7 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
     <ng-template #followIcon>
       <a routerLink="/playlists/new" class="flex min-h-11 min-w-0 items-center gap-2" [attr.aria-label]="'playlists.follow.icon' | translate" [attr.title]="'playlists.follow.icon' | translate" data-testid="group-follow">
         @if (followNews()) {
-          <span class="truncate text-xs font-semibold" style="color:var(--color-accent-2)" data-testid="group-follow-label">{{ 'playlists.follow.icon' | translate }}</span>
+          <span class="truncate text-xs font-semibold text-(--color-accent-2)" data-testid="group-follow-label">{{ 'playlists.follow.icon' | translate }}</span>
         }
         <span class="relative flex size-9 items-center justify-center rounded-full" style="color:var(--color-violet);border:1.5px solid var(--color-violet);background:rgb(var(--rgb-violet) / 0.14)">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M21 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>

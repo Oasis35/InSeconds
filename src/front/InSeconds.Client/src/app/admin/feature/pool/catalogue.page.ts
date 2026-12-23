@@ -50,12 +50,13 @@ const DIALOG_MAX_WIDTH = '26rem';
   // tableau et déborderait de l'écran du téléphone au lieu de faire défiler le tableau seul.
   host: { class: 'flex w-full min-w-0 justify-center' },
   template: `
+    <h1 class="sr-only">{{ 'admin.nav.pool' | translate }}</h1>
     <div class="flex flex-col gap-4 w-full max-w-2xl lg:max-w-none">
 
       <app-pool-forced-tracks [forced]="forced.forced()" [tracks]="pool.tracks()" [saving]="forced.saving()"
         (remove)="forced.remove($event)" (clear)="forced.clear()" />
       @if (forced.error(); as forcedError) {
-        <p class="text-xs" role="alert" style="color:var(--color-fail)" data-testid="forced-error">{{ errorMessageKey(forcedError.code) | translate }}</p>
+        <p class="text-xs text-(--color-fail)" role="alert" data-testid="forced-error">{{ errorMessageKey(forcedError.code) | translate }}</p>
       }
 
       @if (pool.tracks().length > 0) {
@@ -152,16 +153,16 @@ const DIALOG_MAX_WIDTH = '26rem';
 
     <ng-template #feedback>
       @if (pool.toggleError(); as kind) {
-        <p class="text-xs" role="alert" style="color:var(--color-fail)">
+        <p class="text-xs text-(--color-fail)" role="alert">
           {{ (kind === 'inToday' ? 'admin.pool.disableInTodayError' : 'admin.pool.disableError') | translate }}
         </p>
       }
 
       @if (pool.recheckFailed()) {
-        <p class="text-xs" role="alert" style="color:var(--color-fail)" data-testid="recheck-failed">{{ 'admin.pool.recheckError' | translate }}</p>
+        <p class="text-xs text-(--color-fail)" role="alert" data-testid="recheck-failed">{{ 'admin.pool.recheckError' | translate }}</p>
       }
       @if (pool.recheckSummary(); as summary) {
-        <p class="text-xs" role="status" style="color:var(--text-light)" data-testid="recheck-summary">
+        <p class="text-xs text-(--text-light)" role="status" data-testid="recheck-summary">
           {{ 'admin.pool.recheckSummary' | translate: summary }}
         </p>
       }

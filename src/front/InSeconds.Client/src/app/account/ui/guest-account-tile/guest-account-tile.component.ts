@@ -20,15 +20,15 @@ import { ButtonComponent } from '../../../ui/button/button.component';
         <span class="shrink-0 mt-0.5 text-xl"><ng-content select="[tileIcon]" /></span>
         <div class="min-w-0 flex flex-col gap-1">
           <h2 class="text-base font-semibold" style="font-family:var(--font-body);color:var(--text-hi)">{{ title() }}</h2>
-          <p class="text-[13px] leading-snug" style="color:var(--text-muted)">{{ body() }}</p>
+          <p class="text-[13px] leading-snug text-(--text-muted)">{{ body() }}</p>
         </div>
       </div>
       @if (dismissible()) {
         <button type="button" (click)="dismissed.emit()" [attr.aria-label]="'account.guestTile.dismiss' | translate" data-testid="guest-tile-dismiss"
-          class="absolute top-1 right-1 w-11 h-11 flex items-center justify-center text-sm touch-manipulation" style="color:var(--text-muted)">✕</button>
+          class="absolute top-1 right-1 w-11 h-11 flex items-center justify-center text-sm touch-manipulation text-(--text-muted)">✕</button>
       }
       <a appButton variant="neutral" [block]="true" routerLink="/account/login" data-testid="guest-tile-create">{{ 'account.guestTile.create' | translate }}</a>
-      <a routerLink="/account/login" class="self-center min-h-11 flex items-center text-[13px] underline underline-offset-2" style="color:var(--text-light)"
+      <a routerLink="/account/login" class="self-center min-h-11 flex items-center text-[13px] underline underline-offset-2 text-(--text-light)"
         data-testid="guest-tile-login">{{ 'account.guestTile.haveAccount' | translate }}</a>
     </section>
   `,

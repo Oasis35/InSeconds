@@ -20,11 +20,11 @@ import { TrackSearchData, TrackSearchSheetComponent } from '../track-search-shee
   host: { class: 'block' },
   template: `
     @if (capped()) {
-      <p class="mt-3 text-[13px]" style="color:var(--text-muted)" data-testid="info-capped">{{ 'playlists.info.capped' | translate }}</p>
+      <p class="mt-3 text-[13px] text-(--text-muted)" data-testid="info-capped">{{ 'playlists.info.capped' | translate }}</p>
     }
     @if (shown().length > 0) {
       <p class="mt-3" data-testid="unavailable-count">{{ countKey() | translate: { count: format(shown().length) } }}</p>
-      <p class="mt-3 mb-2 text-[13px] leading-snug" style="color:var(--text-muted)">
+      <p class="mt-3 mb-2 text-[13px] leading-snug text-(--text-muted)">
         @if (!onlyLost()) { {{ 'playlists.unavailable.why' | translate }} }
         @if (findable()) { <span data-testid="unavailable-find">{{ 'playlists.unavailable.find' | translate }}</span> }
       </p>
@@ -32,8 +32,8 @@ import { TrackSearchData, TrackSearchSheetComponent } from '../track-search-shee
         @for (track of visible(); track track) {
           <li class="flex items-center gap-3 py-2" style="border-top:1px solid var(--border-medium)" data-testid="unavailable-row">
             <span class="min-w-0 flex-1 text-left leading-snug">
-              <span class="block truncate text-[15px]" style="color:var(--text-hi)">{{ track.title }}</span>
-              <span class="block truncate text-[13px]" style="color:var(--text-muted)">{{ track.artist }}</span>
+              <span class="block truncate text-[15px] text-(--text-hi)">{{ track.title }}</span>
+              <span class="block truncate text-[13px] text-(--text-muted)">{{ track.artist }}</span>
             </span>
             @if (track.canFind) {
               <button appButton type="button" variant="neutral" data-testid="lost-find" (click)="find(track)">{{ 'playlists.lost.search' | translate }}</button>

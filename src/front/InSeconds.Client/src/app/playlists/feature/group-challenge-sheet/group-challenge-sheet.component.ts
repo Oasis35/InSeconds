@@ -64,10 +64,10 @@ export interface GroupChallengeSheetData {
             }
           }
           @if (failed()) {
-            <p class="text-sm" style="color:var(--text-error)" role="alert" data-testid="group-sheet-error">{{ 'playlists.follow.endFailed' | translate }}</p>
+            <p class="text-sm text-(--text-error)" role="alert" data-testid="group-sheet-error">{{ 'playlists.follow.endFailed' | translate }}</p>
           }
         } @else {
-          <p class="text-sm" style="color:var(--text-error)" role="alert" data-testid="group-sheet-unavailable">{{ 'playlists.follow.unavailable' | translate }}</p>
+          <p class="text-sm text-(--text-error)" role="alert" data-testid="group-sheet-unavailable">{{ 'playlists.follow.unavailable' | translate }}</p>
         }
       </div>
     </app-modal-frame>

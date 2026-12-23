@@ -1,4 +1,4 @@
-<div class="da-bg min-h-app flex flex-col relative" style="color:var(--text-body)">
+<div class="da-bg min-h-app flex flex-col relative text-(--text-body)">
   <app-decor-background />
 
   <main class="relative flex-1 flex flex-col gap-5 px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip">
@@ -16,8 +16,8 @@
         <a routerLink="/daily" class="flex items-center gap-3 px-4 py-3.5 min-h-14 touch-manipulation" data-testid="history-today"
            style="background:var(--bg-surface);border:1px solid var(--border-medium);border-radius:var(--radius-card)">
           <span class="flex-1 min-w-0 flex flex-col gap-0.5">
-            <span class="text-[15px] font-semibold" style="color:var(--text-hi)">{{ 'ui.history.today' | translate }} · {{ today.label }}</span>
-            <span class="text-xs" style="color:var(--text-muted)">{{ 'daily.history.todayDone' | translate }}</span>
+            <span class="text-[15px] font-semibold text-(--text-hi)">{{ 'ui.history.today' | translate }} · {{ today.label }}</span>
+            <span class="text-xs text-(--text-muted)">{{ 'daily.history.todayDone' | translate }}</span>
           </span>
           @if (today.score !== null) {
             <span class="text-base font-bold tabular-nums" style="font-family:var(--font-score);color:var(--color-accent-3)">{{ today.score | appPoints }}</span>
@@ -28,8 +28,8 @@
         <a routerLink="/daily" class="tube-amber flex items-center gap-3 px-4 py-3.5 min-h-14 touch-manipulation" data-testid="history-today"
            style="background:var(--bg-surface);border-radius:var(--radius-card)">
           <span class="flex-1 min-w-0 flex flex-col gap-0.5">
-            <span class="text-[15px] font-semibold" style="color:var(--text-hi)">{{ 'ui.history.today' | translate }} · {{ today.label }}</span>
-            <span class="text-xs" style="color:var(--text-muted)">{{ 'daily.history.todayToPlay' | translate }}</span>
+            <span class="text-[15px] font-semibold text-(--text-hi)">{{ 'ui.history.today' | translate }} · {{ today.label }}</span>
+            <span class="text-xs text-(--text-muted)">{{ 'daily.history.todayToPlay' | translate }}</span>
           </span>
           <!-- Le rendu du bouton plein (appButton primary) : un <button> ne peut pas vivre dans le lien de la tuile. -->
           <span class="inline-flex items-center min-h-10 px-4 rounded-(--radius-button) text-sm font-bold tracking-wide uppercase"
@@ -49,7 +49,7 @@
     @switch (store.status()) {
       @case ('loading') {
         @if (!store.history()) {
-          <p class="text-sm text-center animate-pulse" style="color:var(--text-faint)">{{ 'ui.history.loading' | translate }}</p>
+          <p class="text-sm text-center animate-pulse text-(--text-faint)">{{ 'ui.history.loading' | translate }}</p>
         }
       }
       @case ('error') {
@@ -69,8 +69,8 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>
       </span>
       <span class="flex-1 min-w-0 flex flex-col gap-0.5">
-        <span class="text-[15px] font-semibold" style="color:var(--text-hi)">{{ 'daily.replay.title' | translate }}</span>
-        <span class="text-xs" style="color:var(--text-muted)">{{ 'daily.replay.entry' | translate }}</span>
+        <span class="text-[15px] font-semibold text-(--text-hi)">{{ 'daily.replay.title' | translate }}</span>
+        <span class="text-xs text-(--text-muted)">{{ 'daily.replay.entry' | translate }}</span>
       </span>
       <span aria-hidden="true" style="color:var(--text-muted)">›</span>
     </a>

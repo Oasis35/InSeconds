@@ -26,15 +26,15 @@ export interface ManageGroupData {
         <button type="button" data-testid="manage-rename" (click)="ref.close('rename')"
           class="flex flex-col gap-0.5 rounded-(--radius-card) px-4 py-3 text-left cursor-pointer touch-manipulation min-h-11"
           style="border:1px solid var(--border-medium)">
-          <span class="font-semibold" style="color:var(--text-hi)">{{ 'social.manage.rename' | translate }}</span>
-          <span class="text-sm" style="color:var(--text-light)">{{ 'social.manage.renameHint' | translate }}</span>
+          <span class="font-semibold text-(--text-hi)">{{ 'social.manage.rename' | translate }}</span>
+          <span class="text-sm text-(--text-light)">{{ 'social.manage.renameHint' | translate }}</span>
         </button>
         @if (data.canTransfer) {
           <button type="button" data-testid="manage-transfer" (click)="ref.close('transfer')"
             class="flex flex-col gap-0.5 rounded-(--radius-card) px-4 py-3 text-left cursor-pointer touch-manipulation min-h-11"
             style="border:1px solid var(--border-medium)">
-            <span class="font-semibold" style="color:var(--text-hi)">{{ 'social.manage.transfer' | translate }}</span>
-            <span class="text-sm" style="color:var(--text-light)">{{ 'social.manage.transferHint' | translate }}</span>
+            <span class="font-semibold text-(--text-hi)">{{ 'social.manage.transfer' | translate }}</span>
+            <span class="text-sm text-(--text-light)">{{ 'social.manage.transferHint' | translate }}</span>
           </button>
         }
       </div>

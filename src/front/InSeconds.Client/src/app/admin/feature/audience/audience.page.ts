@@ -22,6 +22,7 @@ import { StatsPeriodComponent } from '../../ui/stats/stats-period/stats-period.c
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex w-full min-w-0 justify-center' },
   template: `
+    <h1 class="sr-only">{{ 'admin.nav.audience' | translate }}</h1>
     <section class="w-full max-w-2xl lg:max-w-none grid gap-4 lg:grid-cols-2 lg:items-start" data-testid="admin-audience-page">
       <app-stats-period class="lg:col-span-2" [period]="store.period()" (periodSelected)="store.selectPeriod($event)" />
 
@@ -32,21 +33,21 @@ import { StatsPeriodComponent } from '../../ui/stats/stats-period/stats-period.c
       @if (store.stats(); as stats) {
         <app-audience-figures class="lg:col-span-2" [current]="stats.current" [previous]="stats.previous" [lang]="language.current()" />
 
-        <div class="rounded-(--radius-card) p-4 flex flex-col gap-2 min-w-0" style="background:var(--bg-surface)" data-testid="audience-weeks">
+        <div class="rounded-(--radius-card) p-4 flex flex-col gap-2 min-w-0 bg-(--bg-surface)" data-testid="audience-weeks">
           <h2 class="text-sm font-semibold">{{ 'admin.audience.weeksTitle' | translate }}</h2>
           <app-audience-weeks [weeks]="stats.weeks" />
-          <p class="text-xs" style="color:var(--text-muted)">{{ 'admin.audience.weeksHint' | translate }}</p>
+          <p class="text-xs text-(--text-muted)">{{ 'admin.audience.weeksHint' | translate }}</p>
         </div>
 
-        <div class="rounded-(--radius-card) p-4 flex flex-col gap-2 min-w-0" style="background:var(--bg-surface)" data-testid="audience-sources">
+        <div class="rounded-(--radius-card) p-4 flex flex-col gap-2 min-w-0 bg-(--bg-surface)" data-testid="audience-sources">
           <h2 class="text-sm font-semibold">{{ 'admin.audience.sourcesTitle' | translate }}</h2>
           <app-audience-sources [sources]="stats.sources" [showDay7]="stats.days > 7" />
           @if (stats.sources.length > 0) {
-            <p class="text-xs" style="color:var(--text-muted)" data-testid="sources-hint">{{ 'admin.audience.sourcesHint' | translate }}</p>
+            <p class="text-xs text-(--text-muted)" data-testid="sources-hint">{{ 'admin.audience.sourcesHint' | translate }}</p>
           }
         </div>
       } @else if (store.isPending()) {
-        <p class="lg:col-span-2 rounded-(--radius-card) p-5 text-sm text-center" style="background:var(--bg-surface);color:var(--text-muted)" data-testid="stats-loading">{{ 'admin.stats.loading' | translate }}</p>
+        <p class="lg:col-span-2 rounded-(--radius-card) p-5 text-sm text-center bg-(--bg-surface) text-(--text-muted)" data-testid="stats-loading">{{ 'admin.stats.loading' | translate }}</p>
       }
     </section>
   `,

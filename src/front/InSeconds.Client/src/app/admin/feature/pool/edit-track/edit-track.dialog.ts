@@ -34,31 +34,31 @@ function parseAltTitles(text: string): string[] {
 
       <form class="flex flex-col gap-3" [formRoot]="nameForm" (submit)="save()">
         <div class="flex flex-col gap-1">
-          <label for="edit-track-artist" class="text-xs" style="color:var(--text-muted)">{{ 'admin.editModal.artist' | translate }}</label>
+          <label for="edit-track-artist" class="text-xs text-(--text-muted)">{{ 'admin.editModal.artist' | translate }}</label>
           <input id="edit-track-artist" type="text" cdkFocusInitial [formField]="nameForm.artist" class="app-input" />
         </div>
         <div class="flex flex-col gap-1">
-          <label for="edit-track-title" class="text-xs" style="color:var(--text-muted)">{{ 'admin.editModal.titleField' | translate }}</label>
+          <label for="edit-track-title" class="text-xs text-(--text-muted)">{{ 'admin.editModal.titleField' | translate }}</label>
           <input id="edit-track-title" type="text" [formField]="nameForm.title" class="app-input" />
         </div>
 
         <div class="flex flex-col gap-1">
-          <label for="edit-track-genre" class="text-xs" style="color:var(--text-muted)">{{ 'admin.editModal.genre' | translate }}</label>
+          <label for="edit-track-genre" class="text-xs text-(--text-muted)">{{ 'admin.editModal.genre' | translate }}</label>
           <input id="edit-track-genre" type="text" [formField]="nameForm.genre" class="app-input" />
-          <p class="text-[11px]" style="color:var(--text-faint)" data-testid="edit-track-genre-hint">{{ 'admin.editModal.genreHint' | translate }}</p>
+          <p class="text-xs text-(--text-faint)" data-testid="edit-track-genre-hint">{{ 'admin.editModal.genreHint' | translate }}</p>
         </div>
 
         <div class="flex flex-col gap-1">
-          <label for="edit-track-alt-titles" class="text-xs" style="color:var(--text-muted)">{{ 'admin.editModal.altTitles' | translate }}</label>
+          <label for="edit-track-alt-titles" class="text-xs text-(--text-muted)">{{ 'admin.editModal.altTitles' | translate }}</label>
           <textarea id="edit-track-alt-titles" rows="2" [formField]="nameForm.altTitles" class="app-input"></textarea>
           @if (nameForm.altTitles().invalid()) {
-            <p class="text-[11px]" style="color:var(--text-error)" role="alert" data-testid="edit-track-alt-titles-error">{{ 'admin.editModal.altTitlesError' | translate }}</p>
+            <p class="text-xs text-(--text-error)" role="alert" data-testid="edit-track-alt-titles-error">{{ 'admin.editModal.altTitlesError' | translate }}</p>
           }
-          <p class="text-[11px]" style="color:var(--text-faint)" data-testid="edit-track-alt-titles-hint">{{ 'admin.editModal.altTitlesHint' | translate }}</p>
+          <p class="text-xs text-(--text-faint)" data-testid="edit-track-alt-titles-hint">{{ 'admin.editModal.altTitlesHint' | translate }}</p>
         </div>
 
         <fieldset class="flex flex-col gap-1.5">
-          <legend class="text-xs mb-1" style="color:var(--text-muted)">{{ 'admin.editModal.themes' | translate }}</legend>
+          <legend class="text-xs mb-1 text-(--text-muted)">{{ 'admin.editModal.themes' | translate }}</legend>
           <div class="flex flex-wrap gap-2" data-testid="edit-track-themes">
             @for (theme of pool.themes(); track theme.id) {
               <button type="button" role="checkbox" class="px-3 py-1 rounded-full text-xs font-bold" [attr.aria-checked]="isThemeSelected(theme.id)"
@@ -66,15 +66,15 @@ function parseAltTitles(text: string): string[] {
                 [style.border]="isThemeSelected(theme.id) ? '1px solid var(--color-accent)' : '1px solid var(--border-neutral)'"
                 [style.color]="isThemeSelected(theme.id) ? 'var(--color-accent)' : 'var(--text-light)'">{{ theme.name }}</button>
             } @empty {
-              <span class="text-xs" style="color:var(--text-faint)">{{ 'admin.editModal.themesNone' | translate }}</span>
+              <span class="text-xs text-(--text-faint)">{{ 'admin.editModal.themesNone' | translate }}</span>
             }
           </div>
         </fieldset>
 
-        <p class="text-xs" style="color:var(--text-muted)">{{ 'admin.editModal.hint' | translate }}</p>
+        <p class="text-xs text-(--text-muted)">{{ 'admin.editModal.hint' | translate }}</p>
 
         @if (errorMessage(); as key) {
-          <p role="alert" class="text-xs" style="color:var(--text-error)">{{ key | translate }}</p>
+          <p role="alert" class="text-xs text-(--text-error)">{{ key | translate }}</p>
         }
 
         <div class="flex gap-2 pt-1">
@@ -85,7 +85,7 @@ function parseAltTitles(text: string): string[] {
         </div>
       </form>
 
-      <p class="text-[11px] mt-3" style="color:var(--text-faint)">{{ label }}</p>
+      <p class="text-xs mt-3 text-(--text-faint)">{{ label }}</p>
     </app-modal-frame>
   `,
 })

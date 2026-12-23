@@ -24,7 +24,7 @@ const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
              data-testid="history-calendar">
       <app-month-nav [month]="history().month" [previous]="history().previousMonth" [next]="history().nextMonth" [lang]="lang()" />
 
-      <div class="grid grid-cols-7 gap-1 text-center text-[11px]" style="color:var(--text-faint)" aria-hidden="true">
+      <div class="grid grid-cols-7 gap-1 text-center text-xs text-(--text-faint)" aria-hidden="true">
         @for (d of weekdays(); track $index) { <span>{{ d }}</span> }
       </div>
       <div class="grid grid-cols-7 gap-1">
@@ -41,7 +41,7 @@ const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
         }
       </div>
 
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px]" style="color:var(--text-faint)">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-(--text-faint)">
         <span class="inline-flex items-center gap-1.5">
           {{ 'daily.history.calendar.legendLess' | translate }}
           <span class="swatch" style="background:rgb(var(--rgb-accent-3) / 0.22)"></span>
@@ -55,17 +55,17 @@ const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
 
       <dl class="grid grid-cols-3 gap-3 pt-3" style="border-top:1px solid var(--border-medium)" data-testid="history-month-stats">
         <div>
-          <dt class="text-xs" style="color:var(--text-muted)">{{ 'daily.history.month.played' | translate }}</dt>
+          <dt class="text-xs text-(--text-muted)">{{ 'daily.history.month.played' | translate }}</dt>
           <dd class="text-lg font-bold tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)" data-testid="history-month-played">
-            {{ history().monthPlayedCount }}<span class="text-sm font-semibold" style="color:var(--text-faint)"> / {{ history().monthPublishedCount }}</span>
+            {{ history().monthPlayedCount }}<span class="text-sm font-semibold text-(--text-faint)"> / {{ history().monthPublishedCount }}</span>
           </dd>
         </div>
         <div>
-          <dt class="text-xs" style="color:var(--text-muted)">{{ 'daily.history.month.average' | translate }}</dt>
+          <dt class="text-xs text-(--text-muted)">{{ 'daily.history.month.average' | translate }}</dt>
           <dd class="text-lg font-bold tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)" data-testid="history-month-average">{{ format(history().monthAverageScore) }}</dd>
         </div>
         <div>
-          <dt class="text-xs" style="color:var(--text-muted)">{{ 'daily.history.month.best' | translate }}</dt>
+          <dt class="text-xs text-(--text-muted)">{{ 'daily.history.month.best' | translate }}</dt>
           <dd class="text-lg font-bold tabular-nums" style="font-family:var(--font-score);color:var(--color-accent-3)" data-testid="history-month-best">{{ format(history().monthBestScore) }}</dd>
         </div>
       </dl>

@@ -14,10 +14,10 @@ import { TodayScoreEntry } from '../../domain/group-scores';
   template: `
     <section class="p-4 flex flex-col gap-3" data-testid="today-locked"
              style="background:var(--bg-surface);border:1px solid var(--border-medium);border-radius:var(--radius-card)">
-      <p class="text-sm leading-relaxed" style="color:var(--text-light)" data-testid="today-locked-reason">
+      <p class="text-sm leading-relaxed text-(--text-light)" data-testid="today-locked-reason">
         {{ (abandoned() ? 'social.scores.lockedAbandoned' : 'social.scores.locked') | translate }}
       </p>
-      <p class="text-base font-bold" style="color:var(--text-hi)" data-testid="today-count">
+      <p class="text-base font-bold text-(--text-hi)" data-testid="today-count">
         {{ countKey() | translate: { played: played(), members: members().length } }}
       </p>
       <ul class="flex flex-col">

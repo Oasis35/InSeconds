@@ -50,7 +50,7 @@ interface StepMark {
       @switch (phase()) {
         @case ('no-preview') {
           <div class="space-y-5">
-            <p class="text-center text-sm" style="color:var(--text-muted)">{{ 'gameplay.round.noPreview' | translate }}</p>
+            <p class="text-center text-sm text-(--text-muted)">{{ 'gameplay.round.noPreview' | translate }}</p>
             <div class="flex justify-center">
               <button appButton type="button" variant="neutral" (click)="skip.emit()">
                 {{ 'gameplay.round.skip' | translate }}
@@ -60,7 +60,7 @@ interface StepMark {
         }
         @case ('audio-error') {
           <div class="space-y-4 text-center">
-            <p role="alert" data-testid="round-playback-error" class="text-sm" style="color:var(--text-error)">{{ 'gameplay.round.playbackError' | translate }}</p>
+            <p role="alert" data-testid="round-playback-error" class="text-sm text-(--text-error)">{{ 'gameplay.round.playbackError' | translate }}</p>
             <!-- L'un sous l'autre, comme « Valider » et « Passer » : côte à côte, « Passer (0 pts) » passe sur deux lignes à 375 px. -->
             <div class="flex flex-col gap-3">
               <button appButton type="button" [block]="true" (click)="retry.emit()">
@@ -97,7 +97,7 @@ interface StepMark {
               </div>
             } @else {
               <ng-container *ngTemplateOutlet="waveform" />
-              <div class="relative w-full tabular-nums" style="height:24px;font-family:var(--font-clock);font-size:11px;font-weight:600" aria-hidden="true">
+              <div class="relative w-full tabular-nums" style="height:24px;font-family:var(--font-clock);font-size:12px;font-weight:600" aria-hidden="true">
                 @for (mark of marks(); track mark.seconds) {
                   <span class="absolute top-0 flex flex-col gap-0.5 whitespace-nowrap" data-testid="step-mark"
                     [style.left.%]="mark.left"

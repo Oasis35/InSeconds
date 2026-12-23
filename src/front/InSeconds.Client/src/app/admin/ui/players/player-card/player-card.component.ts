@@ -25,9 +25,9 @@ import { PlayerIconComponent } from '../player-icon/player-icon.component';
     <div class="flex items-center gap-2">
       <button type="button" data-testid="open-player" (click)="opened.emit(); $event.stopPropagation()" [attr.aria-pressed]="open()"
         class="flex-1 min-w-0 min-h-11 inline-flex items-center gap-1.5 text-left">
-        <span class="font-medium truncate" style="color:var(--text-hi)">{{ player().pseudo ?? '-' }}</span>
+        <span class="font-medium truncate text-(--text-hi)">{{ player().pseudo ?? '-' }}</span>
         @if (player().isAdmin) {
-          <span class="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-full"
+          <span class="shrink-0 text-xs font-semibold px-1.5 py-0.5 rounded-full"
             style="color:var(--color-violet);background:rgb(var(--rgb-violet) / 0.15)">{{ 'admin.players.adminBadge' | translate }}</span>
         }
       </button>
@@ -39,7 +39,7 @@ import { PlayerIconComponent } from '../player-icon/player-icon.component';
         <app-player-icon name="snowflake" />{{ player().streakFreezes }}
       </span>
     </div>
-    <div class="flex items-center gap-2 text-xs" style="color:var(--text-muted)">
+    <div class="flex items-center gap-2 text-xs text-(--text-muted)">
       <span class="min-w-0 truncate" data-testid="player-summary">
         {{ 'admin.players.createdOn' | translate: { date: (player().createdAt | date: 'dd/MM/yy') } }} ·
         {{ 'admin.players.gamesCount' | translate: { count: player().gamesPlayed } }} ·

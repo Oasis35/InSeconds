@@ -11,9 +11,9 @@ import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-bac
   template: `
     <main class="da-bg relative min-h-app flex flex-col items-center justify-center p-6 text-center screen-enter">
       <app-decor-background />
-      <p class="relative text-6xl font-extrabold font-display" style="color:var(--color-accent)">404</p>
-      <h1 class="relative mt-4 text-xl font-bold" style="color:var(--text-hi)">{{ 'shell.notFound.title' | translate }}</h1>
-      <p class="relative mt-2 mb-8 max-w-sm" style="color:var(--text-slate)">{{ 'shell.notFound.body' | translate }}</p>
+      <p class="relative text-6xl font-extrabold font-display text-(--color-accent)">404</p>
+      <h1 class="relative mt-4 text-xl font-bold text-(--text-hi)">{{ 'shell.notFound.title' | translate }}</h1>
+      <p class="relative mt-2 mb-8 max-w-sm text-(--text-slate)">{{ 'shell.notFound.body' | translate }}</p>
       <a appButton class="relative" routerLink="/">{{ 'shell.notFound.cta' | translate }}</a>
     </main>
   `,

@@ -22,7 +22,7 @@ import { samePseudo } from '../../domain/pseudo';
     <app-modal-frame [title]="'account.profile.delete.title' | translate">
       <p>{{ 'account.profile.delete.body' | translate }}</p>
       <form class="mt-4 flex flex-col gap-2" (submit)="confirm($event)" novalidate>
-        <label for="delete-account-pseudo" class="text-xs" style="color:var(--text-muted)">
+        <label for="delete-account-pseudo" class="text-xs text-(--text-muted)">
           {{ 'account.profile.delete.label' | translate: { pseudo: pseudo() } }}
         </label>
         <input id="delete-account-pseudo" class="app-input w-full" autocomplete="off" autocapitalize="off" spellcheck="false"

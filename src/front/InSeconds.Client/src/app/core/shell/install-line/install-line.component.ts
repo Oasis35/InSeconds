@@ -21,12 +21,12 @@ export const INSTALL_LINE_MIN_GAMES = 2;
       <section class="flex flex-col gap-2 rounded-(--radius-card) py-1.5 pl-4 pr-2" style="background:var(--bg-surface);border:1px solid var(--border-medium)"
         data-testid="install-line" [attr.aria-label]="'shell.install.lineLabel' | translate">
         <div class="flex items-center gap-3">
-          <p class="flex-1 text-[13px] leading-snug" style="color:var(--text-light)">{{ 'shell.install.line' | translate }}</p>
+          <p class="flex-1 text-[13px] leading-snug text-(--text-light)">{{ 'shell.install.line' | translate }}</p>
           <button type="button" (click)="add()" data-testid="install-add"
-            class="min-h-11 shrink-0 rounded-(--radius-button) px-3 font-display text-[11px] font-bold uppercase tracking-[.06em] cursor-pointer touch-manipulation"
+            class="min-h-11 shrink-0 rounded-(--radius-button) px-3 font-display text-xs font-bold uppercase tracking-[.06em] cursor-pointer touch-manipulation"
             style="border:1.5px solid var(--border-neutral);color:var(--text-hi)">{{ 'shell.install.add' | translate }}</button>
           <button type="button" (click)="install.dismissLine()" data-testid="install-dismiss" [attr.aria-label]="'common.close' | translate"
-            class="min-w-11 min-h-11 shrink-0 text-sm cursor-pointer touch-manipulation" style="color:var(--text-muted)">✕</button>
+            class="min-w-11 min-h-11 shrink-0 text-sm cursor-pointer touch-manipulation text-(--text-muted)">✕</button>
         </div>
         @if (stepsOpen()) {
           <div class="pb-2 pr-2"><app-install-steps /></div>

@@ -27,8 +27,9 @@ import { CandidateVideoDialogComponent, CandidateVideoDialogData } from './candi
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block w-full min-w-0' },
   template: `
+    <h1 class="sr-only">{{ 'admin.nav.candidates' | translate }}</h1>
     <div class="flex flex-col gap-4 w-full max-w-2xl lg:max-w-none">
-      <p class="text-sm" style="color:var(--text-muted)">{{ 'admin.candidates.help' | translate }}</p>
+      <p class="text-sm text-(--text-muted)">{{ 'admin.candidates.help' | translate }}</p>
 
       @if (store.error(); as error) {
         <app-admin-load-error [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" (retry)="store.load()" />
@@ -54,7 +55,7 @@ import { CandidateVideoDialogComponent, CandidateVideoDialogData } from './candi
       @if (filtersOpen()) {
         <div id="candidates-filters" class="flex flex-col gap-3 p-3 lg:flex-row lg:flex-wrap lg:items-start lg:gap-x-8" style="background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-card)" data-testid="candidates-filters">
           <div class="flex flex-col gap-1.5">
-            <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.candidates.filterSource' | translate }}</span>
+            <span class="text-xs text-(--text-muted)">{{ 'admin.candidates.filterSource' | translate }}</span>
             <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="'admin.candidates.filterSource' | translate">
               <button type="button" class="text-sm px-3 min-h-11 rounded-full" data-testid="candidates-source-all" [attr.aria-pressed]="store.source() === null"
                 [style.color]="store.source() === null ? 'var(--text-hi)' : 'var(--text-muted)'" [style.background]="store.source() === null ? 'var(--text-sep)' : 'transparent'"
@@ -67,7 +68,7 @@ import { CandidateVideoDialogComponent, CandidateVideoDialogData } from './candi
             </div>
           </div>
           <label class="flex flex-col gap-1.5">
-            <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.candidates.filterPriority' | translate }}</span>
+            <span class="text-xs text-(--text-muted)">{{ 'admin.candidates.filterPriority' | translate }}</span>
             <select class="app-input w-auto self-start" [value]="store.priority() ?? ''" (change)="setPriority($event)" data-testid="candidates-filter-priority">
               <option value="">{{ 'admin.candidates.priorityAll' | translate }}</option>
               @for (p of priorities; track p) { <option [value]="p">{{ p }}</option> }
@@ -75,7 +76,7 @@ import { CandidateVideoDialogComponent, CandidateVideoDialogData } from './candi
             </select>
           </label>
           <div class="flex flex-col gap-1.5">
-            <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.candidates.sortBy' | translate }}</span>
+            <span class="text-xs text-(--text-muted)">{{ 'admin.candidates.sortBy' | translate }}</span>
             <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="'admin.candidates.sortBy' | translate">
               @for (s of sorts; track s) {
                 <button type="button" class="text-sm px-3 min-h-11 rounded-full" [attr.data-testid]="'candidates-sort-' + s" [attr.aria-pressed]="store.sort() === s"
@@ -88,31 +89,31 @@ import { CandidateVideoDialogComponent, CandidateVideoDialogData } from './candi
       }
 
       @if (store.pendingCount() > 0) {
-        <p class="text-xs flex flex-wrap items-center gap-x-3" style="color:var(--text-muted)" role="status" data-testid="candidates-reading">
+        <p class="text-xs flex flex-wrap items-center gap-x-3 text-(--text-muted)" role="status" data-testid="candidates-reading">
           {{ 'admin.candidates.readingCount' | translate: { count: store.pendingCount() } }}
           <button type="button" class="underline min-h-11" (click)="store.reread()" [disabled]="store.busy()">{{ 'admin.candidates.reread' | translate }}</button>
         </p>
       }
 
       <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <button type="button" class="text-sm underline min-h-11 px-1" style="color:var(--text-muted)" (click)="store.toggleAllShown()" data-testid="candidates-toggle-all"
+        <button type="button" class="text-sm underline min-h-11 px-1 text-(--text-muted)" (click)="store.toggleAllShown()" data-testid="candidates-toggle-all"
           [disabled]="store.view() !== 'dismissed' && store.addableShownIds().length === 0">
           {{ (store.selectedIds().length > 0 ? 'admin.candidates.clearAll' : 'admin.candidates.selectAll') | translate }}
         </button>
         @if (hasPriority()) {
-          <p class="text-xs" style="color:var(--text-muted)" data-testid="candidates-legend">{{ 'admin.candidates.legend' | translate }}</p>
+          <p class="text-xs text-(--text-muted)" data-testid="candidates-legend">{{ 'admin.candidates.legend' | translate }}</p>
         }
       </div>
 
       @if (store.lastAdd(); as result) {
-        <p role="status" class="text-sm" style="color:var(--text-hi)" data-testid="candidates-add-result">{{ 'admin.candidates.addDone' | translate: result }}</p>
+        <p role="status" class="text-sm text-(--text-hi)" data-testid="candidates-add-result">{{ 'admin.candidates.addDone' | translate: result }}</p>
       }
       @if (store.lastVote(); as result) {
-        <p role="status" class="text-sm" style="color:var(--text-hi)" data-testid="candidates-vote-result">{{
+        <p role="status" class="text-sm text-(--text-hi)" data-testid="candidates-vote-result">{{
           (result.open ? 'admin.candidates.voteDone' : 'admin.candidates.withdrawDone') | translate: result }}</p>
       }
       @if (actionErrorKey(); as key) {
-        <p role="alert" class="text-xs" style="color:var(--text-error)" data-testid="candidates-action-error">{{ key | translate }}</p>
+        <p role="alert" class="text-xs text-(--text-error)" data-testid="candidates-action-error">{{ key | translate }}</p>
       }
 
       <app-candidate-list [candidates]="store.shown()" [selectedIds]="store.selectedIds()" [dismissedView]="store.view() === 'dismissed'"

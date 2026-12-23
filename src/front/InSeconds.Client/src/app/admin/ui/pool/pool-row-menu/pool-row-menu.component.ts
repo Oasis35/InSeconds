@@ -34,7 +34,7 @@ const POSITIONS: ConnectedPosition[] = [
       <div role="menu" class="w-72 rounded-(--radius-button) p-1 flex flex-col" style="background:var(--bg-surface-2);border:1px solid var(--border-medium)"
         data-testid="row-more-menu">
         <button type="button" role="menuitem" (click)="pick(recheck)" [disabled]="rechecking()" data-testid="row-recheck"
-          class="min-h-11 px-3 py-2 text-left text-sm rounded-(--radius-button) hover:bg-(--bg-inactive) disabled:opacity-50" style="color:var(--text-hi)">
+          class="min-h-11 px-3 py-2 text-left text-sm rounded-(--radius-button) hover:bg-(--bg-inactive) disabled:opacity-50 text-(--text-hi)">
           {{ 'admin.pool.recheckTitle' | translate }}
         </button>
         @if (forceAvailable()) {
@@ -42,7 +42,7 @@ const POSITIONS: ConnectedPosition[] = [
             class="min-h-11 px-3 py-2 text-left text-sm rounded-(--radius-button) hover:bg-(--bg-inactive) flex flex-col disabled:cursor-not-allowed">
             <span style="color:var(--text-hi)" [class.opacity-50]="forceBlock() !== null">{{ 'admin.pool.forced.action' | translate }}</span>
             @if (forceBlock(); as block) {
-              <span class="text-xs" style="color:var(--text-muted)" data-testid="row-force-hint">{{ 'admin.pool.forced.blocked.' + block | translate }}</span>
+              <span class="text-xs text-(--text-muted)" data-testid="row-force-hint">{{ 'admin.pool.forced.blocked.' + block | translate }}</span>
             }
           </button>
         }
@@ -51,7 +51,7 @@ const POSITIONS: ConnectedPosition[] = [
             class="min-h-11 px-3 py-2 text-left text-sm rounded-(--radius-button) hover:bg-(--bg-inactive) flex flex-col disabled:cursor-not-allowed">
             <span style="color:var(--text-hi)" [class.opacity-50]="track().inCurrentChallenge">{{ 'admin.pool.replaceTitle' | translate }}</span>
             @if (track().inCurrentChallenge) {
-              <span class="text-xs" style="color:var(--text-muted)" data-testid="row-replace-hint">{{ 'admin.pool.replaceTodayTitle' | translate }}</span>
+              <span class="text-xs text-(--text-muted)" data-testid="row-replace-hint">{{ 'admin.pool.replaceTodayTitle' | translate }}</span>
             }
           </button>
         }

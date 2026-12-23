@@ -36,14 +36,15 @@ const STREAK_BUCKETS: ReadonlySet<string> = new Set(['oneDay', 'short', 'long'])
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex w-full min-w-0 justify-center' },
   template: `
+    <h1 class="sr-only">{{ 'admin.nav.players' | translate }}</h1>
     <section class="flex flex-col gap-4 w-full max-w-2xl lg:max-w-none" [style.padding-right]="wide() && selected() ? '27rem' : null" data-testid="admin-players-page">
       @if (store.isFulfilled() && store.players().length > 0) {
         <app-players-loyalty [streaks]="store.streaks()" [nextDayReturnRate]="store.nextDayReturnRate()" [activeBucket]="activeBucket()"
           (bucketChange)="store.toggleCountFilter($event)" (cleared)="store.clearCountFilter()" />
       }
-      <div class="rounded-xl flex flex-col overflow-hidden" style="background:var(--bg-surface)">
+      <div class="rounded-xl flex flex-col overflow-hidden bg-(--bg-surface)">
         <div class="flex flex-wrap items-center justify-between gap-3 p-4">
-          <h2 class="text-sm font-semibold" style="color:var(--text-muted)">{{ 'admin.players.title' | translate }}</h2>
+          <h2 class="text-sm font-semibold text-(--text-muted)">{{ 'admin.players.title' | translate }}</h2>
           <label for="players-filter-text" class="sr-only">{{ 'admin.players.filterPlaceholder' | translate }}</label>
           <input id="players-filter-text" type="search"
             [value]="store.filter()"
@@ -63,7 +64,7 @@ const STREAK_BUCKETS: ReadonlySet<string> = new Set(['oneDay', 'short', 'long'])
             <app-admin-load-error [messageKey]="messageKey(error.code)" [traceId]="error.traceId" (retry)="store.load()" />
           </div>
         } @else if (!store.isFulfilled()) {
-          <p class="text-sm px-4 pb-4" role="status" style="color:var(--text-muted)" data-testid="players-loading">{{ 'admin.players.loading' | translate }}</p>
+          <p class="text-sm px-4 pb-4 text-(--text-muted)" role="status" data-testid="players-loading">{{ 'admin.players.loading' | translate }}</p>
         } @else if (store.players().length === 0) {
           <app-admin-empty-state messageKey="admin.players.empty" />
         } @else if (store.filteredPlayers().length === 0) {
@@ -85,7 +86,7 @@ const STREAK_BUCKETS: ReadonlySet<string> = new Set(['oneDay', 'short', 'long'])
                     <button type="button" data-testid="sort-created-column" (click)="store.toggleCreatedSort()"
                       class="w-full px-3 py-2.5 cursor-pointer select-none bg-transparent border-0 text-inherit inline-flex items-center gap-1">
                       {{ 'admin.players.colCreated' | translate }}
-                      @if (store.sort() === 'created') { <span class="text-[10px]" aria-hidden="true">▼</span> }
+                      @if (store.sort() === 'created') { <span class="text-xs" aria-hidden="true">▼</span> }
                     </button>
                   </th>
                   <th class="px-3 py-2.5 text-right">{{ 'admin.players.colGames' | translate }}</th>

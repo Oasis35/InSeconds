@@ -23,7 +23,7 @@ export interface ReplaceTrackData {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal-frame [title]="'playlists.edit.replace.title' | translate">
-      <p class="mb-3 text-sm" style="color:var(--text-muted)" data-testid="replace-lost">{{ 'playlists.edit.replace.lost' | translate: { artist: data.artist, title: data.title } }}</p>
+      <p class="mb-3 text-sm text-(--text-muted)" data-testid="replace-lost">{{ 'playlists.edit.replace.lost' | translate: { artist: data.artist, title: data.title } }}</p>
       <app-track-search [initialQuery]="data.artist + ' ' + data.title" [excluded]="data.inList" actionLabel="playlists.edit.replace.pick" (picked)="ref.close($event)" />
     </app-modal-frame>
   `,

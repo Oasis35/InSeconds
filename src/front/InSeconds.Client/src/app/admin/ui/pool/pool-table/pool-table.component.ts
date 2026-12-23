@@ -43,9 +43,9 @@ const CARD_SORTS: readonly SortColumn[] = ['artist', 'title', 'preview', 'status
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
   template: `
-    <div class="rounded-xl flex flex-col overflow-hidden" style="background:var(--bg-surface)">
+    <div class="rounded-xl flex flex-col overflow-hidden bg-(--bg-surface)">
       @if (loading()) {
-        <p class="text-sm p-5" style="color:var(--text-muted)">{{ 'admin.pool.checkingPreviews' | translate }}</p>
+        <p class="text-sm p-5 text-(--text-muted)">{{ 'admin.pool.checkingPreviews' | translate }}</p>
       } @else if (totalCount() === 0) {
         <app-admin-empty-state class="pt-4" messageKey="admin.pool.empty" />
       } @else if (wide()) {
@@ -64,7 +64,7 @@ const CARD_SORTS: readonly SortColumn[] = ['artist', 'title', 'preview', 'status
                       class="w-full px-3 py-2.5 cursor-pointer select-none bg-transparent border-0 text-inherit text-left font-medium inline-flex items-center gap-1">
                       {{ col.labelKey | translate }}
                       @if (sort()?.column === col.column) {
-                        <span class="text-[10px]">{{ sort()?.direction === 'asc' ? '▲' : '▼' }}</span>
+                        <span class="text-xs">{{ sort()?.direction === 'asc' ? '▲' : '▼' }}</span>
                       }
                     </button>
                   </th>
@@ -85,22 +85,22 @@ const CARD_SORTS: readonly SortColumn[] = ['artist', 'title', 'preview', 'status
                       (listen)="listen.emit($event)" (edit)="edit.emit($event)" (delete)="delete.emit($event)" (toggleDisabled)="toggleDisabled.emit($event)"
                       (recheck)="recheck.emit($event)" (force)="force.emit($event)" (replace)="replace.emit($event)" />
                   </td>
-                  <td class="px-3 py-2.5 font-medium max-w-[130px] truncate" [class.opacity-50]="t.isDisabled" style="color:var(--text-hi)">
+                  <td class="px-3 py-2.5 font-medium max-w-[130px] truncate text-(--text-hi)" [class.opacity-50]="t.isDisabled">
                     {{ t.artist }}
                   </td>
-                  <td class="px-3 py-2.5 max-w-[150px] truncate" [class.opacity-50]="t.isDisabled" style="color:var(--text-muted)">{{ t.title }}</td>
-                  <td class="px-3 py-2.5 max-w-[140px] truncate" [class.opacity-50]="t.isDisabled" style="color:var(--text-muted)"
+                  <td class="px-3 py-2.5 max-w-[150px] truncate text-(--text-muted)" [class.opacity-50]="t.isDisabled">{{ t.title }}</td>
+                  <td class="px-3 py-2.5 max-w-[140px] truncate text-(--text-muted)" [class.opacity-50]="t.isDisabled"
                     [title]="t.genres.join(', ')" data-testid="genres">{{ t.genres.join(', ') }}</td>
                   <td class="px-3 py-2.5">
                     @if (t.preview === 'available') {
-                      <span class="inline-flex items-center gap-1 text-xs font-medium" style="color:var(--color-success)">
-                        <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:var(--color-success)"></span> {{ 'admin.pool.ok' | translate }}
+                      <span class="inline-flex items-center gap-1 text-xs font-medium text-(--color-success)">
+                        <span class="w-1.5 h-1.5 rounded-full shrink-0 bg-(--color-success)"></span> {{ 'admin.pool.ok' | translate }}
                       </span>
                     } @else if (t.preview === 'missing') {
-                      <span class="inline-flex items-center gap-1 text-xs font-medium" style="color:var(--color-fail)">
-                        <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:var(--color-fail)"></span> {{ 'admin.pool.previewMissing' | translate }}
+                      <span class="inline-flex items-center gap-1 text-xs font-medium text-(--color-fail)">
+                        <span class="w-1.5 h-1.5 rounded-full shrink-0 bg-(--color-fail)"></span> {{ 'admin.pool.previewMissing' | translate }}
                         @if (missingFor(t); as days) {
-                          <span class="font-normal" style="color:var(--text-muted)" data-testid="missing-since">{{ 'admin.pool.missingSince' | translate: { days } }}</span>
+                          <span class="font-normal text-(--text-muted)" data-testid="missing-since">{{ 'admin.pool.missingSince' | translate: { days } }}</span>
                         }
                       </span>
                     }
@@ -111,7 +111,7 @@ const CARD_SORTS: readonly SortColumn[] = ['artist', 'title', 'preview', 'status
                     <span data-testid="found-rate" [style.color]="rate === null ? 'var(--text-muted)' : (small(t) ? 'var(--text-faint)' : rateColorOf(rate))"
                       [title]="rate === null ? '' : ('admin.pool.foundHint' | translate: { count: answers(t) })">{{ rate === null ? '-' : rate + ' %' }}</span>
                     @if (rate !== null) {
-                      <span class="text-xs ml-1" style="color:var(--text-faint)" data-testid="found-count">({{ answers(t) }})</span>
+                      <span class="text-xs ml-1 text-(--text-faint)" data-testid="found-count">({{ answers(t) }})</span>
                     }
                   </td>
                 </tr>
@@ -122,7 +122,7 @@ const CARD_SORTS: readonly SortColumn[] = ['artist', 'title', 'preview', 'status
       } @else {
         <div class="flex items-center gap-2 px-4 py-2" style="border-bottom:1px solid var(--border-medium)">
           <button type="button" (click)="togglePage.emit()" [disabled]="tracks().length === 0" data-testid="check-page"
-            class="min-h-11 inline-flex items-center text-sm underline underline-offset-2 bg-transparent border-0 p-0 disabled:opacity-40" style="color:var(--text-hi)">
+            class="min-h-11 inline-flex items-center text-sm underline underline-offset-2 bg-transparent border-0 p-0 disabled:opacity-40 text-(--text-hi)">
             {{ (pageSelected() ? 'admin.pool.uncheckPage' : 'admin.pool.checkPage') | translate: { count: tracks().length } }}
           </button>
           <span class="flex-1"></span>
@@ -151,7 +151,7 @@ const CARD_SORTS: readonly SortColumn[] = ['artist', 'title', 'preview', 'status
 
       @if (!loading() && totalCount() > 0) {
         <div class="flex items-center justify-between gap-2 px-4 py-3" style="border-top:1px solid var(--border-medium)">
-          <span class="text-xs" style="color:var(--text-muted)">
+          <span class="text-xs text-(--text-muted)">
             {{ filteredCount() }}
             @if (filteredCount() !== totalCount()) { / {{ totalCount() }} }
             {{ 'admin.pool.tracksCount' | translate }}
@@ -160,8 +160,8 @@ const CARD_SORTS: readonly SortColumn[] = ['artist', 'title', 'preview', 'status
           @if (pages() > 1) {
             <div class="flex items-center gap-1">
               <button type="button" (click)="previousPage.emit()" [disabled]="page() === 0"
-                class="px-2.5 py-1 min-h-11 min-w-11 lg:min-h-0 lg:min-w-0 text-xs rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                style="background:var(--bg-inactive);color:var(--text-hi)">←</button>
+                class="px-2.5 py-1 min-h-11 min-w-11 lg:min-h-0 lg:min-w-0 text-xs rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed bg-(--bg-inactive) text-(--text-hi)"
+               >←</button>
               <button type="button" (click)="nextPage.emit()" [disabled]="page() >= pages() - 1"
                 class="px-2.5 py-1 min-h-11 min-w-11 lg:min-h-0 lg:min-w-0 text-xs rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                 style="background:var(--bg-inactive);color:var(--text-hi)">→</button>

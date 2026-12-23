@@ -23,15 +23,15 @@ import { AdminPlaylist } from '../../../domain/admin-playlist';
   template: `
     <div class="min-w-0">
       <button type="button" data-testid="open-playlist" (click)="opened.emit(); $event.stopPropagation()" [attr.aria-pressed]="open()"
-        class="max-w-full min-h-11 inline-flex items-center text-left cursor-pointer hover:underline" style="color:var(--text-hi)">
+        class="max-w-full min-h-11 inline-flex items-center text-left cursor-pointer hover:underline text-(--text-hi)">
         <span class="font-medium truncate" data-testid="admin-playlist-title" [title]="playlist().title">{{ playlist().title }}</span>
       </button>
-      <div class="flex flex-wrap items-center gap-1.5 text-xs pb-2 @4xl:hidden" style="color:var(--text-muted)">
+      <div class="flex flex-wrap items-center gap-1.5 text-xs pb-2 @4xl:hidden text-(--text-muted)">
         <span class="inline-flex items-center h-5 px-2 rounded-full" style="border:1px solid var(--border-neutral)">{{ kindKey() | translate }}</span>
         <span class="min-w-0 truncate">{{ playlist().creatorPseudo ?? '-' }}</span>
-        @if (playlist().gone) { <span class="font-semibold" style="color:var(--color-fail)" data-testid="admin-playlist-gone">{{ 'admin.playlists.gone' | translate }}</span> }
+        @if (playlist().gone) { <span class="font-semibold text-(--color-fail)" data-testid="admin-playlist-gone">{{ 'admin.playlists.gone' | translate }}</span> }
       </div>
-      <p class="text-xs pb-1 @4xl:hidden" style="color:var(--text-muted)">
+      <p class="text-xs pb-1 @4xl:hidden text-(--text-muted)">
         @if (playlist().playable !== null) { {{ 'admin.playlists.playableCount' | translate: { count: playlist().playable } }} }
         @if (searchingSilent()) { · <span data-testid="admin-playlist-searching">{{ 'admin.playlists.silentSearching' | translate: { count: playlist().silent } }}</span> }
         @else if ((playlist().silent ?? 0) > 0) { · <b style="color:var(--color-fail)">{{ 'admin.playlists.silentCount' | translate: { count: playlist().silent } }}</b> }
@@ -42,15 +42,15 @@ import { AdminPlaylist } from '../../../domain/admin-playlist';
         {{ checkedKey() | translate: { date: (playlist().checkedAt | date: 'dd/MM HH:mm') } }}
       </p>
     </div>
-    <span class="hidden @4xl:block" style="color:var(--text-muted)">{{ kindKey() | translate }}</span>
-    <span class="hidden @4xl:block truncate" style="color:var(--text-muted)" data-testid="admin-playlist-owner">{{ playlist().creatorPseudo ?? '-' }}</span>
-    <span class="hidden @4xl:block tabular-nums" style="color:var(--text-hi)" data-testid="admin-playlist-counts">
+    <span class="hidden @4xl:block text-(--text-muted)">{{ kindKey() | translate }}</span>
+    <span class="hidden @4xl:block truncate text-(--text-muted)" data-testid="admin-playlist-owner">{{ playlist().creatorPseudo ?? '-' }}</span>
+    <span class="hidden @4xl:block tabular-nums text-(--text-hi)" data-testid="admin-playlist-counts">
       {{ playlist().playable ?? '-' }}
       @if (searchingSilent()) { <span style="color:var(--text-muted)" [title]="'admin.playlists.silentSearching' | translate: { count: playlist().silent }">/ {{ playlist().silent }}…</span> }
       @else if ((playlist().silent ?? 0) > 0) { <b style="color:var(--color-fail)">/ {{ playlist().silent }}</b> } @else { <span style="color:var(--text-muted)">/ 0</span> }
-      @if (playlist().gone) { <span class="ml-1 font-semibold" style="color:var(--color-fail)">{{ 'admin.playlists.gone' | translate }}</span> }
+      @if (playlist().gone) { <span class="ml-1 font-semibold text-(--color-fail)">{{ 'admin.playlists.gone' | translate }}</span> }
     </span>
-    <span class="hidden @4xl:block text-right tabular-nums" style="color:var(--text-hi)" data-testid="admin-playlist-games">{{ playlist().sessions }}</span>
+    <span class="hidden @4xl:block text-right tabular-nums text-(--text-hi)" data-testid="admin-playlist-games">{{ playlist().sessions }}</span>
     <span class="hidden @4xl:block whitespace-nowrap" [style.color]="playlist().stale ? 'var(--color-warn)' : 'var(--text-muted)'" data-testid="admin-playlist-checked">
       {{ playlist().checkedAt ? (playlist().checkedAt | date: 'dd/MM HH:mm') : '-' }}
     </span>

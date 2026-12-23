@@ -24,15 +24,15 @@ export type SubstitutionPlayState = 'idle' | 'loading' | 'playing' | 'failed';
   template: `
     <div class="flex flex-col gap-3 @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @3xl:items-center @3xl:gap-4">
       <div class="min-w-0" data-testid="substitution-original">
-        <p class="text-xs" style="color:var(--text-muted)">{{ 'admin.substitutions.original' | translate }}</p>
-        <p class="wrap-anywhere" style="color:var(--text-light)" data-testid="substitution-original-name">{{ substitution().originalArtist }} · {{ substitution().originalTitle }}</p>
+        <p class="text-xs text-(--text-muted)">{{ 'admin.substitutions.original' | translate }}</p>
+        <p class="wrap-anywhere text-(--text-light)" data-testid="substitution-original-name">{{ substitution().originalArtist }} · {{ substitution().originalTitle }}</p>
         <p class="text-xs">
-          <a data-testid="substitution-original-link" [href]="originalUrl()" target="_blank" rel="noopener noreferrer" class="underline inline-flex items-center min-h-11 lg:min-h-8" style="color:var(--text-muted)">
+          <a data-testid="substitution-original-link" [href]="originalUrl()" target="_blank" rel="noopener noreferrer" class="underline inline-flex items-center min-h-11 lg:min-h-8 text-(--text-muted)">
             {{ 'admin.substitutions.openOnDeezer' | translate }}
           </a>
         </p>
       </div>
-      <span aria-hidden="true" class="hidden @3xl:block" style="color:var(--text-faint)">→</span>
+      <span aria-hidden="true" class="hidden @3xl:block text-(--text-faint)">→</span>
       <div class="min-w-0 flex items-center gap-3" data-testid="substitution-replacement">
         <button type="button" data-testid="listen-substitution" (click)="listen.emit(substitution())" [attr.aria-busy]="playState() === 'loading'" [attr.data-state]="playState()"
           [attr.aria-label]="listenLabel() | translate"
@@ -48,8 +48,8 @@ export type SubstitutionPlayState = 'idle' | 'loading' | 'playing' | 'failed';
           </svg>
         </button>
         <div class="min-w-0">
-          <p class="text-xs" style="color:var(--text-muted)">{{ 'admin.substitutions.replacement' | translate }}</p>
-          <p class="wrap-anywhere" style="color:var(--text-hi)" data-testid="substitution-replacement-name">{{ substitution().replacementArtist }} · {{ substitution().replacementTitle }}</p>
+          <p class="text-xs text-(--text-muted)">{{ 'admin.substitutions.replacement' | translate }}</p>
+          <p class="wrap-anywhere text-(--text-hi)" data-testid="substitution-replacement-name">{{ substitution().replacementArtist }} · {{ substitution().replacementTitle }}</p>
         </div>
       </div>
     </div>
@@ -88,7 +88,7 @@ export type SubstitutionPlayState = 'idle' | 'loading' | 'playing' | 'failed';
             style="border:1px solid var(--border-neutral);color:var(--text-light)"><span class="truncate">{{ playlist.title }}</span></button>
         }
         @if (hiddenPlaylists() > 0) {
-          <span data-testid="substitution-playlists-more" class="tabular-nums" style="color:var(--text-muted)">{{ ('admin.substitutions.usedInMore.' + (hiddenPlaylists() === 1 ? 'one' : 'other')) | translate: { count: hiddenPlaylists() } }}</span>
+          <span data-testid="substitution-playlists-more" class="tabular-nums text-(--text-muted)">{{ ('admin.substitutions.usedInMore.' + (hiddenPlaylists() === 1 ? 'one' : 'other')) | translate: { count: hiddenPlaylists() } }}</span>
         }
       </div>
     }

@@ -20,13 +20,13 @@ import { AuthPageComponent } from '../../ui/auth-page/auth-page.component';
   template: `
     <app-auth-page [heading]="'account.confirmEmail.title' | translate">
       @if (!token) {
-        <p class="text-sm" style="color:var(--text-muted)">{{ 'account.confirmEmail.missingToken' | translate }}</p>
+        <p class="text-sm text-(--text-muted)">{{ 'account.confirmEmail.missingToken' | translate }}</p>
       } @else if (store.isFulfilled()) {
-        <p class="text-sm" style="color:var(--text-muted)" data-testid="confirm-email-success">
+        <p class="text-sm text-(--text-muted)" data-testid="confirm-email-success">
           {{ 'account.confirmEmail.success' | translate: { email: store.confirmedEmail() } }}
         </p>
       } @else {
-        <p class="text-sm leading-relaxed" style="color:var(--text-muted)">{{ 'account.confirmEmail.subtitle' | translate }}</p>
+        <p class="text-sm leading-relaxed text-(--text-muted)">{{ 'account.confirmEmail.subtitle' | translate }}</p>
         @if (store.error(); as error) {
           <app-error-message [messageKey]="errorKey()" [traceId]="error.traceId" data-testid="confirm-email-error" [attr.data-message]="errorKey()" />
         }
@@ -34,7 +34,7 @@ import { AuthPageComponent } from '../../ui/auth-page/auth-page.component';
           {{ (store.isPending() ? 'account.confirmEmail.confirming' : 'account.confirmEmail.confirm') | translate }}
         </button>
       }
-      <a routerLink="/account/profile" class="inline-block text-sm" style="color:var(--text-accent)">
+      <a routerLink="/account/profile" class="inline-block text-sm text-(--text-accent)">
         {{ 'account.confirmEmail.backToProfile' | translate }}
       </a>
     </app-auth-page>
