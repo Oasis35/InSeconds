@@ -2179,6 +2179,30 @@
     "contact": "For any question:",
     "back": "Back to the game"
   },
+  "live": {
+    "title": "Live",
+    "entry": "Live (test)",
+    "loading": "The train is coming…",
+    "pitch": "5 tracks, the same sound for everyone at the same time",
+    "board": "Get on",
+    "resume": "Resume",
+    "leave": "Get off",
+    "parked": "Nobody on board: the first track starts as soon as you get on",
+    "nextAtMost": "Next track, at the latest",
+    "nextTrack": "Next track",
+    "late": "The next track is on its way…",
+    "total": "Total {{points}}",
+    "waitingOne": "Still waiting for 1 player",
+    "waitingMany": "Still waiting for {{n}} players",
+    "atMost": "{{duration}} at most",
+    "boardFailed": "Can't get on right now, try again",
+    "offline": "Connection lost, retrying…",
+    "home": "Back to home",
+    "end": {
+      "title": "Your trip",
+      "stay": "Stay on board"
+    }
+  },
   "playlists": {
     "sheet": {"options": "Options for {{title}}", "edit": "Edit the list", "delete": "Delete this playlist"},
     "delete": {

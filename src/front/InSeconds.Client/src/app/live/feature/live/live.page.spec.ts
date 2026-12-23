@@ -1,0 +1,93 @@
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
+import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
+import { flushMicrotasks } from '../../../core/testing/settle';
+import { AnswerSearchPort } from '../../../gameplay/data-access/answer-search.port';
+import { FakeAudioPort, provideFakeAudio } from '../../../gameplay/data-access/testing/fake-audio.port';
+import { FakeWaveformPort, provideFakeWaveform } from '../../../gameplay/data-access/testing/fake-waveform.port';
+import { FakeLiveApi, LIVE_ABOARD, LIVE_ANSWERED, LIVE_PLAYING, ok, provideFakeLiveApi } from '../../data-access/testing/fake-live-api';
+import { LiveState } from '../../domain/live-state';
+import { LivePage } from './live.page';
+
+describe('LivePage', () => {
+  let api: FakeLiveApi;
+
+  async function render(boarded?: LiveState) {
+    api = new FakeLiveApi();
+    TestBed.configureTestingModule({
+      providers: [
+        provideTranslateService(), provideRouter([]), provideFakeLiveApi(api), provideFakeAudio(new FakeAudioPort()), provideFakeWaveform(new FakeWaveformPort()),
+        { provide: AnswerSearchPort, useValue: { search: () => Promise.resolve([]) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(LivePage);
+    const settle = async () => { await flushMicrotasks(); await fixture.whenStable(); fixture.detectChanges(); };
+    const el = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    await settle();
+    if (boarded) {
+      api.boarded = ok(boarded);
+      el.querySelector<HTMLButtonElement>('[data-testid="live-board-button"]')!.click();
+      await settle();
+    }
+    return { el, settle, q: (id: string) => el.querySelector<HTMLElement>(`[data-testid="${id}"]`) };
+  }
+
+  it('à quai : « Monter », la barre du bas reste', async () => {
+    const { q } = await render();
+    expect(q('live-board')).not.toBeNull();
+    expect(q('live-board-button')?.textContent?.trim()).toBe('live.board');
+    expect(TestBed.inject(ShellChromeStore).immersive()).toBe(false);
+  });
+
+  it('à bord : le compte à rebours, et « Descendre » ramène à l\'accueil', async () => {
+    const { q, settle } = await render(LIVE_ABOARD);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    expect(q('live-waiting')?.textContent).toContain('5');
+    expect(TestBed.inject(ShellChromeStore).immersive()).toBe(true);
+
+    q('live-leave')!.click();
+    await settle();
+    expect(api.calls).toContain('leave');
+    expect(navigate).toHaveBeenCalledWith('/');
+  });
+
+  it('en jeu : la manche avec son chrono, sans résultat', async () => {
+    const { q, el } = await render(LIVE_PLAYING);
+    expect(q('live-clock')).not.toBeNull();
+    expect(el.querySelector('app-track-round input')).not.toBeNull();
+    expect(q('live-after')).toBeNull();
+  });
+
+  it('répondu avant les autres : le résultat, et combien on en attend', async () => {
+    const { q } = await render(LIVE_ANSWERED);
+    expect(q('live-waiting-others')?.textContent).toContain('live.waitingMany');
+    expect(q('live-clock')).toBeNull();
+  });
+
+  it('tout le monde a répondu : le compte à rebours du morceau suivant', async () => {
+    const { q } = await render({ ...LIVE_ANSWERED, phase: 'countdown', nextInSeconds: 4, waitingForOthers: 0 });
+    expect(q('live-next')?.textContent).toContain('4');
+  });
+
+  it('cinquième morceau : « Voir le résultat », le total, puis « Rester à bord » repart', async () => {
+    const { q, el, settle } = await render({ ...LIVE_ANSWERED, trip: { ...LIVE_ANSWERED.trip!, completed: true } });
+    el.querySelector<HTMLButtonElement>('app-round-next button')!.click();
+    await settle();
+    expect(q('live-total')?.textContent?.trim()).toBe('850');
+
+    api.boarded = ok(LIVE_ABOARD);
+    q('live-stay')!.click();
+    await settle();
+    expect(q('live-waiting')).not.toBeNull();
+  });
+
+  it('mode fermé : la page le dit et ramène à l\'accueil', async () => {
+    const { q, settle } = await render();
+    api.current = { kind: 'closed' };
+    document.dispatchEvent(new Event('visibilitychange'));
+    await settle();
+    expect(q('live-closed')?.querySelector('a')?.getAttribute('href')).toBe('/');
+  });
+});

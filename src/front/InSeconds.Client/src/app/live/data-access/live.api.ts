@@ -1,0 +1,105 @@
+import { Injectable, inject } from '@angular/core';
+import { Observable, firstValueFrom, timeout } from 'rxjs';
+import { LiveClient, LiveStateResponse, LiveStopResponse } from '../../api/live/api.generated';
+import { toAppError } from '../../core/errors/app-error';
+import { retrySubmission } from '../../core/errors/retry-submission';
+import { RoundSubmission } from '../../gameplay/domain/track-round';
+import { LivePhase, LiveState, LiveStop } from '../domain/live-state';
+
+/** Une relecture restée sans réponse (veille, changement de réseau) est abandonnée : la suivante doit partir, c'est elle qui dit la présence. */
+export const STATE_TIMEOUT_MS = 5000;
+
+/** L'état du train, ou pourquoi on ne l'a pas : mode fermé, joueur sans le droit testeur, demande refusée (morceau fini, déjà répondu), panne. */
+export type LiveOutcome =
+  | { readonly kind: 'ok'; readonly state: LiveState }
+  | { readonly kind: 'closed' | 'not_allowed' | 'refused' | 'error' };
+
+/** Adaptateur de l'API du live : seule porte d'entrée vers le client généré ; il rend des types du domaine et des promesses qui n'échouent pas. */
+@Injectable()
+export class LiveApi {
+  private readonly client = inject(LiveClient);
+
+  /** Le bouton de l'accueil peut-il s'afficher ? Une panne le laisse caché. */
+  async isOpen(): Promise<boolean> {
+    try {
+      return (await firstValueFrom(this.client.getLiveAccess())).open;
+    } catch {
+      return false;
+    }
+  }
+
+  state(): Promise<LiveOutcome> {
+    return this.outcome(this.client.getLive().pipe(timeout(STATE_TIMEOUT_MS)));
+  }
+
+  board(): Promise<LiveOutcome> {
+    return this.outcome(this.client.boardLive().pipe(timeout(STATE_TIMEOUT_MS)));
+  }
+
+  /** Une coupure réseau ou une erreur serveur est retentée ; un refus applicatif (4xx) remonte tout de suite. */
+  answer(submission: RoundSubmission): Promise<LiveOutcome> {
+    const body = {
+      stopNumber: submission.trackId, listenedSeconds: submission.listenedSeconds, artist: submission.artist ?? undefined, title: submission.title ?? undefined,
+    };
+    return this.outcome(this.client.answerLive(body).pipe(retrySubmission()));
+  }
+
+  /** Pose le palier écouté : le serveur en fait le plancher (piège 35). */
+  async listened(stopNumber: number, listenedSeconds: number): Promise<void> {
+    await firstValueFrom(this.client.listenLive({ stopNumber, listenedSeconds }));
+  }
+
+  /** Descendre ; un échec est sans conséquence (le serveur n'attend plus un absent après quelques secondes). */
+  async leave(): Promise<void> {
+    try {
+      await firstValueFrom(this.client.leaveLive());
+    } catch {
+      // Rien à dire au joueur : il est parti.
+    }
+  }
+
+  private async outcome(request: Observable<LiveStateResponse>): Promise<LiveOutcome> {
+    try {
+      return { kind: 'ok', state: toState(await firstValueFrom(request)) };
+    } catch (error) {
+      const { code, status } = await toAppError(error);
+      if (code === 'live.closed') return { kind: 'closed' };
+      if (status === 401 || status === 403) return { kind: 'not_allowed' };
+      return { kind: code?.startsWith('live.') ? 'refused' : 'error' };
+    }
+  }
+}
+
+function toState(response: LiveStateResponse): LiveState {
+  const { trip } = response;
+  return {
+    phase: response.phase as LivePhase,
+    aboard: response.aboard,
+    nextInSeconds: response.nextInSeconds ?? null,
+    pauseSeconds: response.pauseSeconds,
+    waitingForOthers: response.waitingForOthers,
+    stop: response.stop ? toStop(response.stop) : null,
+    trip: trip
+      ? {
+          length: trip.length, totalScore: trip.totalScore, completed: trip.completed,
+          stops: trip.stops.map(s => ({ stopNumber: s.stopNumber, artistCorrect: s.artistCorrect, titleCorrect: s.titleCorrect, score: s.score })),
+        }
+      : null,
+    durationScores: response.durations.map(d => ({ seconds: d.seconds, score: d.score })),
+  };
+}
+
+function toStop(stop: LiveStopResponse): LiveStop {
+  const { reveal } = stop;
+  return {
+    number: stop.number, remainingSeconds: stop.remainingSeconds, totalSeconds: stop.totalSeconds, playing: stop.playing, previewUrl: stop.previewUrl ?? null, waveform: stop.waveform ?? null,
+    listenedSeconds: stop.listenedSeconds,
+    reveal: reveal
+      ? {
+          artistCorrect: reveal.artistCorrect, titleCorrect: reveal.titleCorrect, score: reveal.score, listenedSeconds: reveal.listenedSeconds,
+          answered: reveal.answered, correctArtist: reveal.correctArtist, correctTitle: reveal.correctTitle, coverUrl: reveal.coverUrl ?? null,
+          deezerTrackId: reveal.deezerTrackId,
+        }
+      : null,
+  };
+}

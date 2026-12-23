@@ -5,6 +5,7 @@ using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Api.Modules.Daily.Application;
 using InSeconds.Api.Modules.Daily.Domain;
+using InSeconds.Api.Modules.Live.Application;
 using InSeconds.Api.Modules.Players.Application;
 using InSeconds.Api.Modules.Players.Domain;
 using InSeconds.Api.Modules.Playlists.Domain;
@@ -132,6 +133,14 @@ public static class E2EEndpoints
             return Results.NoContent();
         });
 
+        // Ouvre ou ferme le live (fermé par défaut), avec un compte à rebours court pour que la spec n'attende pas.
+        e2e.MapPost("/live-settings", async (LiveSettingsRequest request, SettingsStore settings, CancellationToken ct) =>
+        {
+            await settings.SetAsync($"{LiveOptions.Section}:{nameof(LiveOptions.PauseSeconds)}", request.PauseSeconds, ct);
+            await settings.SetAsync($"{LiveOptions.Section}:{nameof(LiveOptions.Enabled)}", request.Enabled, ct);
+            return Results.NoContent();
+        });
+
         // Le journal des vérifications d'une playlist, avec des valeurs fictives : une lecture de la source (un titre de plus, un devenu muet), puis une vérification
         // des extraits (un redevenu jouable). Le défi de la playlist est créé par l'API des playlists, avec le faux Deezer.
         e2e.MapPost("/seed-playlist-journal", async (SeedPlaylistJournalRequest request, IRefreshJournal journal, TimeProvider time, CancellationToken ct) =>
@@ -186,6 +195,8 @@ public sealed record SeedCandidatesRequest(IReadOnlyList<SeedCandidateItem> Item
 
 /// <summary>Les interrupteurs de YouTube (<c>Catalogue:Youtube:Enabled</c> et <c>FindClipsEnabled</c>).</summary>
 public sealed record YoutubeSettingsRequest(bool Enabled, bool FindClipsEnabled);
+
+public sealed record LiveSettingsRequest(bool Enabled, int PauseSeconds);
 
 public sealed record SeedPlaylistJournalRequest(long PlaylistId);
 
