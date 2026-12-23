@@ -135,6 +135,31 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task LesAutresJoueurs_NArriventQuApresSaPropreReponse_SansTexteNiScore()
+    {
+        await BoardAsync(_lea);
+        await BoardAsync(_tom);
+        await DepartAsync(_lea, _tom);
+        var id = CurrentTrack();
+
+        await ListenAsync(_tom, 1, 1m);
+        var tom = await ReadAsync(AnswerRawAsync(_tom, 1, 1m, $"Artiste {id}", "Saisie reconnaissable"));
+        var searching = Assert.Single(tom.Stop!.Others);
+        Assert.Equal((false, false, false, 0m), (searching.Done, searching.ArtistCorrect, searching.TitleCorrect, searching.ListenedSeconds));
+
+        // Léa cherche encore : rien ne lui dit que Tom a trouvé, ni même son pseudo.
+        var before = await _lea.Client.GetStringAsync("/api/live", Ct);
+        Assert.DoesNotContain("Testeur", before, StringComparison.Ordinal);
+
+        var lea = await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, null, null));
+        var other = Assert.Single(lea.Stop!.Others);
+        Assert.StartsWith("Testeur", other.Pseudo, StringComparison.Ordinal);
+        Assert.Equal((true, true, false, 1m), (other.Done, other.ArtistCorrect, other.TitleCorrect, other.ListenedSeconds));
+        Assert.DoesNotContain("reconnaissable", await _lea.Client.GetStringAsync("/api/live", Ct), StringComparison.Ordinal);
+        Assert.DoesNotContain(_logs.Entries, e => e.Message.Contains(other.Pseudo, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task UneReponseEnRetard_OuEnDouble_EstRefusee()
     {
         await BoardAsync(_lea);

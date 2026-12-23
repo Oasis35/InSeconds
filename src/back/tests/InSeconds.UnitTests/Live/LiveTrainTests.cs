@@ -39,7 +39,7 @@ public class LiveTrainTests
     private void Board(params Guid[] players)
     {
         foreach (var player in players)
-            _train.Board(player, _now);
+            _train.Board(player, player == _lea ? "Léa" : "Tom", _now);
         Step();
     }
 
@@ -278,7 +278,7 @@ public class LiveTrainTests
     [Fact]
     public void DeezerNeRepondPas_LeTrainAttend_EtReessaiePlusTard()
     {
-        _train.Board(_lea, _now);
+        _train.Board(_lea, "Léa", _now);
         _train.Advance(_now, Timings);
         Assert.True(_train.TryBeginPreparation(_now));
         // Un second téléphone ne prépare pas le même morceau.
@@ -294,7 +294,7 @@ public class LiveTrainTests
     [Fact]
     public void UnMorceauPretEnRetard_LaisseToutLeTempsAuJoueur()
     {
-        _train.Board(_lea, _now);
+        _train.Board(_lea, "Léa", _now);
         _train.Advance(_now, Timings);
         _train.TryBeginPreparation(_now);
         _now = _now.AddSeconds(8);
@@ -344,7 +344,7 @@ public class LiveTrainTests
         _train.See(_lea, _now);
 
         Assert.Null(_train.Find(_lea));
-        _train.Board(_lea, _now);
+        _train.Board(_lea, "Léa", _now);
         Assert.Empty(_train.Find(_lea)!.Results);
         Step();
         Assert.Null(_train.Stop);
@@ -398,5 +398,95 @@ public class LiveTrainTests
             Run(5, _lea);
             Answer(_lea);
         }
+    }
+
+    [Fact]
+    public void LesAutresJoueurs_NeSeVoientQuUneFoisSonPropreResultatConnu()
+    {
+        Board(_tom, _lea);
+        Run(5, _lea, _tom);
+        var stop = _train.Stop!;
+
+        Answer(_tom);
+        Assert.Empty(_train.OthersAt(stop, _lea, _now, Timings));
+        Assert.Equal(["Léa"], _train.OthersAt(stop, _tom, _now, Timings).Select(p => p.Pseudo));
+
+        Answer(_lea, right: false);
+        Assert.Equal(["Tom"], _train.OthersAt(stop, _lea, _now, Timings).Select(p => p.Pseudo));
+    }
+
+    [Fact]
+    public void LesAutresJoueurs_SontCeuxDuMemeMorceau_ParOrdreAlphabetique()
+    {
+        var (zoe, max) = (Guid.NewGuid(), Guid.NewGuid());
+        _train.Board(zoe, "Zoé", _now);
+        _train.Board(max, "max", _now);
+        Board(_lea);
+        Run(5, _lea, zoe, max);
+        Board(_tom);
+
+        Answer(_lea);
+
+        Assert.Equal(["max", "Zoé"], _train.OthersAt(_train.Stop!, _lea, _now, Timings).Select(p => p.Pseudo));
+    }
+
+    [Fact]
+    public void LesAutresJoueurs_GardentLeurResultat_QuandIlsRepartentPourUnTrajet_PasQuandIlsDescendent()
+    {
+        Board(_tom);
+        for (var i = 0; i < 4; i++)
+        {
+            Run(5, _tom);
+            Answer(_tom);
+        }
+        Board(_lea);
+        Run(5, _lea, _tom);
+        var stop = _train.Stop!;
+        Answer(_tom);
+        Board(_tom);
+        Assert.Empty(_train.Find(_tom)!.Results);
+
+        Answer(_lea);
+        Assert.NotNull(Assert.Single(_train.OthersAt(stop, _lea, _now, Timings)).Result);
+
+        _train.Leave(_tom);
+        Assert.Empty(_train.OthersAt(stop, _lea, _now, Timings));
+    }
+
+    [Fact]
+    public void LesAutresJoueurs_SansLesAbsentsQuOnNAttendPlus()
+    {
+        var zoe = Guid.NewGuid();
+        _train.Board(zoe, "Zoé", _now);
+        Board(_lea, _tom);
+        Run(5, _lea, _tom, zoe);
+        Answer(_lea);
+
+        // Zoé s'est mise en veille, Tom cherche toujours : la liste et le compte disent la même chose.
+        Run(11, _lea, _tom);
+        var other = Assert.Single(_train.OthersAt(_train.Stop!, _lea, _now, Timings));
+        Assert.Equal(("Tom", null), (other.Pseudo, other.Result));
+        Assert.Equal(1, _train.WaitingForOthers(_lea, _now, Timings));
+    }
+
+    [Fact]
+    public void UnAutreJoueurSansReponseALaFinDuTemps_EstDitSansReponse()
+    {
+        Board(_lea, _tom);
+        Run(5, _lea, _tom);
+        var stop = _train.Stop!;
+        Answer(_lea);
+        Run(63, _lea, _tom);
+
+        Assert.False(Assert.Single(_train.OthersAt(stop, _lea, _now, Timings)).Result!.Answered);
+    }
+
+    [Fact]
+    public void RemonterPrendLePseudoDuMoment()
+    {
+        Board(_lea);
+        _train.Board(_lea, "Léa2", _now);
+
+        Assert.Equal("Léa2", _train.Find(_lea)!.Pseudo);
     }
 }

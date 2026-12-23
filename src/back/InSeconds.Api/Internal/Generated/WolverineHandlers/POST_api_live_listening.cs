@@ -46,9 +46,10 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
             var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
-            var liveGate = new InSeconds.Api.Modules.Live.Application.LiveGate(_liveRules, claimsCurrentPlayer, efPlayerPermissions, _liveStation);
+            var liveGate = new InSeconds.Api.Modules.Live.Application.LiveGate(_liveRules, claimsCurrentPlayer, efPlayerPermissions, efPlayerDirectory, _liveStation);
             var listenLiveValidator = new InSeconds.Api.Modules.Live.Application.ListenLiveValidator(_roundRules);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Live.Application.ListenLiveEndpoint").SetTag("http.route", "/api/live/listening").SetTag("http.request.method", "POST");
             // Reading the request body via JSON deserialization

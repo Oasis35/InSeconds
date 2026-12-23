@@ -54,8 +54,9 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
             var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
-            var liveGate = new InSeconds.Api.Modules.Live.Application.LiveGate(_liveRules, claimsCurrentPlayer, efPlayerPermissions, _liveStation1);
+            var liveGate = new InSeconds.Api.Modules.Live.Application.LiveGate(_liveRules, claimsCurrentPlayer, efPlayerPermissions, efPlayerDirectory, _liveStation1);
             var answerLiveValidator = new InSeconds.Api.Modules.Live.Application.AnswerLiveValidator(_roundRules);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Live.Application.AnswerLiveEndpoint").SetTag("http.route", "/api/live/answers").SetTag("http.request.method", "POST");
             // Reading the request body via JSON deserialization

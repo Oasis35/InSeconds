@@ -174,9 +174,9 @@ export class ApiTestClient {
   }
 
   /** Ouvre ou ferme le live (fermé par défaut), avec le plus court compte à rebours permis ; une spec qui l'ouvre le referme à la fin. */
-  async setLive(enabled: boolean): Promise<void> {
+  async setLive(enabled: boolean, pauseSeconds = 3): Promise<void> {
     const res = await fetch(`${BASE}/api/e2e/live-settings`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled, pauseSeconds: 3 }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled, pauseSeconds }),
     });
     if (!res.ok) throw new Error(`E2E live-settings failed: ${res.status}`);
   }

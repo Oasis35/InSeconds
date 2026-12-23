@@ -18,6 +18,16 @@ export interface LiveReveal {
   readonly deezerTrackId: number;
 }
 
+/** Un autre joueur du même morceau ; ni ce qu'il a tapé, ni son score. */
+export interface LiveOther {
+  readonly pseudo: string;
+  /** Faux : il cherche encore. */
+  readonly done: boolean;
+  readonly artistCorrect: boolean;
+  readonly titleCorrect: boolean;
+  readonly listenedSeconds: number;
+}
+
 /** Le morceau en cours, ou le dernier pendant le compte à rebours. */
 export interface LiveStop {
   readonly number: number;
@@ -30,6 +40,8 @@ export interface LiveStop {
   readonly waveform: string | null;
   readonly listenedSeconds: number;
   readonly reveal: LiveReveal | null;
+  /** Les autres joueurs de ce morceau ; vide tant que le joueur n'a pas son propre résultat. */
+  readonly others: readonly LiveOther[];
 }
 
 export interface LiveTripStop {
@@ -67,6 +79,13 @@ export const secondsLeft = (seconds: number, elapsedMs: number): number => Math.
 export function tripPosition(trip: LiveTrip | null, answered: boolean): number {
   if (!trip) return 1;
   return Math.max(1, Math.min(trip.length, trip.stops.length + (answered ? 0 : 1)));
+}
+
+/** Où en est un autre joueur : il cherche encore, il a tout trouvé, un seul des deux, ou rien (clé `live.others.*`). */
+export function otherOutcome(other: LiveOther): 'searching' | 'found' | 'artist' | 'title' | 'missed' {
+  if (!other.done) return 'searching';
+  if (other.artistCorrect) return other.titleCorrect ? 'found' : 'artist';
+  return other.titleCorrect ? 'title' : 'missed';
 }
 
 /** Le résultat du morceau tel que la carte de révélation du jeu l'affiche ; les autres joueurs n'y sont pas (aucune statistique dans le live). */

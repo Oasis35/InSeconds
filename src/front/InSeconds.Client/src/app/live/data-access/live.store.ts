@@ -8,7 +8,7 @@ import { answerSound } from '../../gameplay/domain/answer-sound';
 import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
 import { stakeAt } from '../../gameplay/domain/stake';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
-import { LiveReveal, LiveState, LiveStop, LiveTrip, secondsLeft, toRoundResult, tripPosition } from '../domain/live-state';
+import { LiveOther, LiveReveal, LiveState, LiveStop, LiveTrip, secondsLeft, toRoundResult, tripPosition } from '../domain/live-state';
 import { LiveApi, LiveOutcome } from './live.api';
 
 /** L'état du train se relit à ce rythme : c'est aussi le signe de présence du joueur (le serveur n'attend plus un absent après 10 s). */
@@ -40,13 +40,15 @@ interface LiveStoreState {
   startedStop: number;
   /** Le résultat de cet arrêt, gardé même si le train repart sans lui (son trajet est fini, les autres continuent). */
   reveal: LiveReveal | null;
+  /** Les autres joueurs de cet arrêt, une fois son résultat connu ; gardés comme lui. */
+  others: readonly LiveOther[];
   /** « Voir le résultat » : le trajet terminé à l'écran, gardé même si le serveur l'oublie. */
   ended: LiveTrip | null;
 }
 
 const initialState: LiveStoreState = {
   train: null, receivedAt: 0, now: 0, refusal: null, failures: 0, joined: false, boarding: false, boardFailed: false,
-  startedStop: 0, reveal: null, ended: null,
+  startedStop: 0, reveal: null, others: [], ended: null,
 };
 
 /**
@@ -97,7 +99,7 @@ export const LiveStore = signalStore(
     const listening = new ListeningReporter((stopNumber, seconds) => api.listened(stopNumber, seconds));
 
     const startRound = (stop: LiveStop, train: LiveState) => {
-      patchState(store, { startedStop: stop.number, reveal: null });
+      patchState(store, { startedStop: stop.number, reveal: null, others: [] });
       listening.forget(stop.number);
       round.start({
         trackId: stop.number,
@@ -131,7 +133,7 @@ export const LiveStore = signalStore(
       if (!train.aboard) {
         // Oublié par le serveur (longue absence, redémarrage de l'API) : on remonte par le bouton.
         round.reset();
-        patchState(store, { joined: false, startedStop: 0, reveal: null });
+        patchState(store, { joined: false, startedStop: 0, reveal: null, others: [] });
         return;
       }
       const stop = train.stop;
@@ -142,11 +144,15 @@ export const LiveStore = signalStore(
         if (stop.number !== store.startedStop() && store.startedStop() > 0 && !store.reveal()) {
           round.reset();
           patchState(store, { startedStop: 0, ended: train.trip?.completed ? train.trip : null });
+        } else if (stop.number !== store.startedStop() && store.others().some(o => !o.done)) {
+          // Ce morceau est fini pour tous : personne n'« écoute encore ».
+          patchState(store, { others: store.others().filter(o => o.done) });
         }
         return;
       }
       if (stop.number !== store.startedStop()) startRound(stop, train);
       showReveal(stop);
+      patchState(store, { others: stop.others });
     };
 
     const accept = (outcome: LiveOutcome): boolean => {
@@ -157,7 +163,7 @@ export const LiveStore = signalStore(
       }
       if (outcome.kind === 'closed' || outcome.kind === 'not_allowed') {
         round.reset();
-        patchState(store, { refusal: outcome.kind, joined: false, startedStop: 0, reveal: null, ended: null });
+        patchState(store, { refusal: outcome.kind, joined: false, startedStop: 0, reveal: null, others: [], ended: null });
       } else if (outcome.kind === 'error') {
         patchState(store, { failures: store.failures() + 1 });
       }
@@ -192,7 +198,7 @@ export const LiveStore = signalStore(
         patchState(store, { boarding: false, boardFailed: outcome.kind === 'error' });
         if (outcome.kind === 'ok') {
           round.reset();
-          patchState(store, { joined: true, ended: null, startedStop: 0, reveal: null });
+          patchState(store, { joined: true, ended: null, startedStop: 0, reveal: null, others: [] });
         }
         accept(outcome);
       },
@@ -221,7 +227,7 @@ export const LiveStore = signalStore(
       async leave(): Promise<void> {
         epoch++;
         round.reset();
-        patchState(store, { joined: false, ended: null, startedStop: 0, reveal: null });
+        patchState(store, { joined: false, ended: null, startedStop: 0, reveal: null, others: [] });
         await api.leave();
         epoch++;
       },

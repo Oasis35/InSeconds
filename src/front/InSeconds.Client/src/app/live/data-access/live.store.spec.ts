@@ -165,6 +165,8 @@ describe('LiveStore', () => {
 
     expect(store.screen()).toBe('round');
     expect(store.reveal()?.score).toBe(850);
+    // Celui qui cherchait encore n'est plus annoncé : ce morceau est fini.
+    expect(store.others().map(o => o.pseudo)).toEqual(['Tom']);
     expect(store.trip()?.completed).toBe(true);
     expect(round.phase()).toBe('revealed');
   });
@@ -200,6 +202,7 @@ describe('LiveStore', () => {
     await store.submit(SUBMISSION);
     expect(store.startedStop()).toBe(8);
     expect(store.reveal()).toBeNull();
+    expect(store.others()).toEqual([]);
   });
 
   it('« Monter » en panne le dit, et se réessaie', async () => {

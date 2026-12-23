@@ -1,5 +1,5 @@
 import { LIVE_ABOARD, LIVE_ANSWERED, LIVE_REVEAL } from '../data-access/testing/fake-live-api';
-import { secondsLeft, toRoundResult, tripPosition } from './live-state';
+import { otherOutcome, secondsLeft, toRoundResult, tripPosition } from './live-state';
 
 describe('live-state', () => {
   it('une durée reçue se décompte sur l\'appareil et ne passe jamais sous zéro', () => {
@@ -17,6 +17,15 @@ describe('live-state', () => {
   it('un trajet fini reste sur son dernier morceau', () => {
     const stops = [1, 2, 3, 4, 5].map(stopNumber => ({ stopNumber, artistCorrect: false, titleCorrect: false, score: 0 }));
     expect(tripPosition({ length: 5, totalScore: 0, completed: true, stops }, false)).toBe(5);
+  });
+
+  it('un autre joueur cherche encore, a tout trouvé, un seul des deux, ou rien', () => {
+    const other = { pseudo: 'Tom', done: true, artistCorrect: true, titleCorrect: true, listenedSeconds: 1 };
+    expect(otherOutcome({ ...other, done: false })).toBe('searching');
+    expect(otherOutcome(other)).toBe('found');
+    expect(otherOutcome({ ...other, titleCorrect: false })).toBe('artist');
+    expect(otherOutcome({ ...other, artistCorrect: false })).toBe('title');
+    expect(otherOutcome({ ...other, artistCorrect: false, titleCorrect: false })).toBe('missed');
   });
 
   it('le résultat ne dit rien des autres joueurs', () => {
