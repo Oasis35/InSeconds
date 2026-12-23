@@ -69,6 +69,9 @@ test.describe("Accueil : la carte amis", () => {
     const card = page.getByTestId('friends-card');
     await expect(card).toHaveAttribute('data-kind', 'pending');
     await expect(card.getByTestId('friends-card-title')).toHaveText('Les potes');
+    // Un seul groupe : son nom se lit en entier (la largeur d'un nom ne se mesure pas sur sa propre ligne).
+    const name = card.getByTestId(`friends-card-group-${group.id}`).locator('span').first();
+    expect(await name.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     await expect(card.getByTestId('friends-card-played')).toHaveText('TomAccueil a joué');
     await expect(card.getByTestId('friends-card-member')).toHaveCount(2);
     await expect(card.locator('[data-testid="friends-card-member"][data-played="true"]')).toHaveCount(1);

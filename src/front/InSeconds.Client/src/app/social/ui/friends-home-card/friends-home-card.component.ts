@@ -51,7 +51,7 @@ const SWIPE_DISTANCE = 40;
               <div class="-my-1 -ml-1 flex min-w-0 items-baseline gap-[18px] overflow-x-clip py-1 pl-1">
               @for (group of ordered(); track group.id) {
                 <button type="button" (click)="groupSelected.emit(group.id)" [attr.aria-pressed]="group.id === groupId()" [attr.data-testid]="'friends-card-group-' + group.id"
-                  [attr.title]="group.name" class="relative min-h-11 max-w-[75%] shrink-0 pb-2 font-(--font-display) font-extrabold leading-tight touch-manipulation"
+                  [attr.title]="group.name" class="relative min-h-11 max-w-[min(70vw,20rem)] shrink-0 pb-2 font-(--font-display) font-extrabold leading-tight touch-manipulation"
                   [class]="group.id === groupId() ? 'text-[22px] text-(--text-hi)' : 'text-base text-(--text-muted) opacity-70'">
                   <span class="block truncate" [class.slash-title]="group.id === groupId()" style="--mk:var(--color-violet)">{{ group.name }}</span>
                   @if (group.id === groupId() && ordered().length > 1) {
