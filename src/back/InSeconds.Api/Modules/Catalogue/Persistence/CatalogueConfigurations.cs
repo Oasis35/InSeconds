@@ -315,3 +315,15 @@ internal sealed class CandidateVoteHistoryConfiguration : IEntityTypeConfigurati
             .HasForeignKey(nameof(CandidateVoteHistory.PlayerId)).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+internal sealed class TrackReleaseYearConfiguration : IEntityTypeConfiguration<TrackReleaseYear>
+{
+    public void Configure(EntityTypeBuilder<TrackReleaseYear> builder)
+    {
+        builder.ToTable("track_release_years", DbSchemas.Catalogue);
+        // L'identifiant est celui de Deezer, jamais généré ici.
+        builder.HasKey(y => y.DeezerTrackId);
+        builder.Property(y => y.DeezerTrackId).ValueGeneratedNever();
+        builder.Property(y => y.Isrc).HasMaxLength(Track.IsrcLength);
+    }
+}

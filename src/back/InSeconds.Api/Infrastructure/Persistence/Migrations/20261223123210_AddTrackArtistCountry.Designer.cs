@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace InSeconds.Api.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(InSecondsDbContext))]
-[Migration("20261223103345_AddTrackArtistCountry")]
+[Migration("20261223123210_AddTrackArtistCountry")]
 partial class AddTrackArtistCountry
 {
     /// <inheritdoc />
@@ -873,6 +873,39 @@ partial class AddTrackArtistCountry
                     });
             });
 
+        modelBuilder.Entity("InSeconds.Api.Modules.Catalogue.Domain.TrackReleaseYear", b =>
+            {
+                b.Property<long>("DeezerTrackId")
+                    .HasColumnType("bigint")
+                    .HasColumnName("deezer_track_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<short?>("DeezerYear")
+                    .HasColumnType("smallint")
+                    .HasColumnName("deezer_year");
+
+                b.Property<string>("Isrc")
+                    .HasMaxLength(12)
+                    .HasColumnType("character varying(12)")
+                    .HasColumnName("isrc");
+
+                b.Property<DateTimeOffset?>("MusicBrainzCheckedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("music_brainz_checked_at");
+
+                b.Property<short?>("MusicBrainzYear")
+                    .HasColumnType("smallint")
+                    .HasColumnName("music_brainz_year");
+
+                b.HasKey("DeezerTrackId")
+                    .HasName("pk_track_release_years");
+
+                b.ToTable("track_release_years", "catalogue");
+            });
+
         modelBuilder.Entity("InSeconds.Api.Modules.Daily.Domain.ChallengeTrack", b =>
             {
                 b.Property<int>("ChallengeId")
@@ -1643,6 +1676,10 @@ partial class AddTrackArtistCountry
                     .HasColumnType("smallint")
                     .HasDefaultValue((short)0)
                     .HasColumnName("current_hint_level");
+
+                b.Property<short?>("CurrentHintYear")
+                    .HasColumnType("smallint")
+                    .HasColumnName("current_hint_year");
 
                 b.Property<decimal?>("CurrentListenedSeconds")
                     .HasPrecision(4, 2)
