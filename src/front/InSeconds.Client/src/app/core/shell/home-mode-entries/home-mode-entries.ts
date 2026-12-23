@@ -2,7 +2,7 @@ import { InjectionToken, Type } from '@angular/core';
 
 /**
  * L'entrée d'un domaine sur l'accueil, sous la carte du défi : un composant chargé à la demande, qui décide seul s'il
- * s'affiche. L'accueil n'importe ni les modes ni les groupes : chacun fournit la sienne (`provideSocial()` la carte amis, `provideDailyStatus()` « Hier »), l'accueil affiche ce qu'il reçoit, rangé par `order`.
+ * s'affiche. L'accueil n'importe ni les modes ni les groupes : chacun fournit la sienne (`provideSocial()` la carte amis), l'accueil affiche ce qu'il reçoit, rangé par `order`.
  */
 export interface HomeModeEntry {
   /** La place sous la carte du défi, la plus petite d'abord : `HOME_ENTRY_ORDER`. */
@@ -26,9 +26,9 @@ export const HOME_ENTRY_PLACEMENT = new InjectionToken<HomeEntryPlacement>('HOME
 
 /**
  * L'ordre des cartes sous celle du défi : « Tes défis » (les défis de groupe à jouer), la carte amis, la tuile des playlists, puis les cartes des autres modes. `groupsPitch` : la carte « Créer un groupe » d'un compte sans groupe, une fois le défi fait,
- * passe après la tuile des playlists (les groupes ont leur onglet dans la barre du bas, pas les playlists) ; la carte l'applique elle-même (`style.order`) quand elle sait qu'elle est ce pitch. `yesterday` (« Hier ») ferme la page, suivi du seul bouton du live (en test).
+ * passe après la tuile des playlists (les groupes ont leur onglet dans la barre du bas, pas les playlists) ; la carte l'applique elle-même (`style.order`) quand elle sait qu'elle est ce pitch. Le bouton du live (en test) ferme la page.
  */
-export const HOME_ENTRY_ORDER = { challenges: 5, friends: 10, playlists: 20, groupsPitch: 30, yesterday: 40, live: 50 } as const;
+export const HOME_ENTRY_ORDER = { challenges: 5, friends: 10, playlists: 20, groupsPitch: 30, live: 50 } as const;
 
 /** Jeton multiple : un `{ provide: HOME_MODE_ENTRIES, multi: true, useValue }` par domaine ; aucun, aucune entrée. */
 export const HOME_MODE_ENTRIES = new InjectionToken<readonly HomeModeEntry[]>('HOME_MODE_ENTRIES', { factory: () => [] });
