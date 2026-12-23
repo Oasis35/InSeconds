@@ -19,7 +19,7 @@ describe('PlayerHistoryComponent', () => {
     const element = render([game({}), game({ date: '2026-11-30', status: 'Abandoned', score: null })]);
     const rows = element.querySelectorAll('li');
 
-    expect(rows.length).toBe(2);
+    expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toContain('01/12/2026');
     expect(rows[0].textContent).toContain('640');
     expect(rows[1].textContent).toContain('admin.players.status.Abandoned');
@@ -29,7 +29,7 @@ describe('PlayerHistoryComponent', () => {
   it("montre l'icône d'un gel utilisé seulement sur les parties qui en ont pris", () => {
     const element = render([game({ freezesUsed: 1 }), game({ date: '2026-11-30' })]);
 
-    expect(element.querySelectorAll('app-player-icon').length).toBe(1);
+    expect(element.querySelectorAll('app-player-icon')).toHaveLength(1);
   });
 
   it("dit qu'il n'y a rien, charge ou échoue selon l'état, sans parties lues", () => {
@@ -41,6 +41,6 @@ describe('PlayerHistoryComponent', () => {
   });
 
   it("garde les parties déjà lues quand un rechargement échoue", () => {
-    expect(render([game({})], 'error').querySelectorAll('li').length).toBe(1);
+    expect(render([game({})], 'error').querySelectorAll('li')).toHaveLength(1);
   });
 });

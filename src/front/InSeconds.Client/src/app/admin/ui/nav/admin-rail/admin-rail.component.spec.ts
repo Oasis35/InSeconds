@@ -20,7 +20,7 @@ describe('AdminRailComponent', () => {
     const { element } = render({ page: 'joueurs' });
     const total = ADMIN_DOMAINS.reduce((sum, domain) => sum + domain.sections.length, 0);
 
-    expect(element.querySelectorAll('[data-testid^="rail-"][href]').length).toBe(total);
+    expect(element.querySelectorAll('[data-testid^="rail-"][href]')).toHaveLength(total);
     expect(element.querySelector('[data-testid="rail-joueurs"]')!.getAttribute('aria-current')).toBe('page');
     expect(element.querySelector('[data-testid="rail-audience"]')!.getAttribute('aria-current')).toBeNull();
   });

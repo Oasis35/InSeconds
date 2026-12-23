@@ -45,14 +45,14 @@ describe('GroupChallengesComponent', () => {
   it("coupe les défis terminés à la limite et propose l'historique complet", () => {
     const element = render([finished('END00001'), finished('END00002'), finished('END00003')], { endedLimit: 2 });
 
-    expect(element.querySelectorAll('[data-testid="group-row"]').length).toBe(2);
+    expect(element.querySelectorAll('[data-testid="group-row"]')).toHaveLength(2);
     expect(element.querySelector('[data-testid="group-history-link"]')!.getAttribute('href')).toBe('/history/groups');
   });
 
   it("sans limite, liste tout et n'offre pas le lien ; sans titres de blocs, ils disparaissent", () => {
     const element = render([finished('END00001'), finished('END00002')], { endedLimit: null, headings: false });
 
-    expect(element.querySelectorAll('[data-testid="group-row"]').length).toBe(2);
+    expect(element.querySelectorAll('[data-testid="group-row"]')).toHaveLength(2);
     expect(element.querySelector('[data-testid="group-history-link"]')).toBeNull();
     expect(element.querySelector('[data-testid="group-section"]')).toBeNull();
   });

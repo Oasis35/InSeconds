@@ -19,7 +19,7 @@ describe('AdminBottomNavComponent', () => {
     for (const domain of ADMIN_DOMAINS) {
       expect(element.querySelector(`[data-testid="domain-${domain.id}"]`)!.getAttribute('href')).toBe(`/admin/${domain.landing}`);
     }
-    expect(element.querySelectorAll('a').length).toBe(3);
+    expect(element.querySelectorAll('a')).toHaveLength(3);
   });
 
   it('allume le domaine ouvert, et lui seul', () => {

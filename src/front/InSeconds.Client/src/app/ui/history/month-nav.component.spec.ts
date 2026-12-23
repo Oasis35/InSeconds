@@ -26,6 +26,6 @@ describe('MonthNavComponent', () => {
     const element = render({ previous: null, next: null });
 
     expect(element.querySelector('a')).toBeNull();
-    expect(element.querySelectorAll('.arrow.off[aria-hidden="true"]').length).toBe(2);
+    expect(element.querySelectorAll('.arrow.off[aria-hidden="true"]')).toHaveLength(2);
   });
 });

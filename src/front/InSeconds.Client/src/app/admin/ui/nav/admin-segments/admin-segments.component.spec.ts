@@ -21,7 +21,7 @@ describe('AdminSegmentsComponent', () => {
   it('montre une cible tactile par page du domaine et marque seulement la page ouverte', () => {
     const element = render('themes');
 
-    expect(element.querySelectorAll('a').length).toBe(contenu.sections.length);
+    expect(element.querySelectorAll('a')).toHaveLength(contenu.sections.length);
     expect(element.querySelector('[data-testid="segment-themes"]')!.getAttribute('aria-current')).toBe('page');
     expect(element.querySelector('[data-testid="segment-catalogue"]')!.getAttribute('aria-current')).toBeNull();
     expect(element.querySelector('a')!.classList).toContain('min-h-11');
@@ -40,7 +40,7 @@ describe('AdminSegmentsComponent', () => {
 
     const alert = element.querySelector('[data-testid="segment-sources"] [data-testid="section-alert"]');
     expect(alert).not.toBeNull();
-    expect(element.querySelectorAll('[data-testid="section-alert"]').length).toBe(1);
+    expect(element.querySelectorAll('[data-testid="section-alert"]')).toHaveLength(1);
     expect(element.querySelector('[data-testid="segment-sources"] .sr-only')!.textContent).toContain('admin.nav.attention');
   });
 });

@@ -31,15 +31,15 @@ describe('GroupHistoryPage', () => {
   it('a un seul h1 et un lien de retour vers l\'historique du défi', async () => {
     const element = await render([]);
 
-    expect(element.querySelectorAll('h1').length).toBe(1);
+    expect(element.querySelectorAll('h1')).toHaveLength(1);
     expect(element.querySelector('a[data-testid="group-history-back"]')!.getAttribute('href')).toBe('/history/daily');
   });
 
   it('regroupe les défis terminés par mois, sans les défis encore ouverts', async () => {
     const element = await render([ended({}), ended({ code: 'WXYZ6789', endedAt: new Date('2026-10-05T00:00:00Z'), expiresAt: new Date('2026-10-05T00:00:00Z') }), ended({ code: 'OPEN2345', isActive: true, endedAt: null })]);
 
-    expect(element.querySelectorAll('[data-testid="group-history-month"]').length).toBe(2);
-    expect(element.querySelectorAll('[data-testid="group-row"]').length).toBe(2);
+    expect(element.querySelectorAll('[data-testid="group-history-month"]')).toHaveLength(2);
+    expect(element.querySelectorAll('[data-testid="group-row"]')).toHaveLength(2);
   });
 
   it("dit qu'il n'y a rien à montrer, y compris à qui n'est pas testeur", async () => {

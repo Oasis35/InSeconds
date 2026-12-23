@@ -10,7 +10,7 @@ describe('NotFoundPage', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.querySelectorAll('h1').length).toBe(1);
+    expect(element.querySelectorAll('h1')).toHaveLength(1);
     expect(element.textContent).toContain('404');
     expect(element.querySelector('a[href="/"]')).not.toBeNull();
   });

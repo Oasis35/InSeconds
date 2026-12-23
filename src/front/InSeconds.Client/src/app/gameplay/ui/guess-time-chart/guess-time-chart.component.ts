@@ -35,7 +35,7 @@ const FAINT = 'var(--text-faint)';
           <div class="flex-1 flex flex-col items-center justify-end gap-0.5 h-full"
                [attr.data-bucket]="bar.key" [attr.data-highlight]="bar.highlighted ? 'true' : null">
             @if (showCounts()) {
-              <span class="text-xs leading-none tabular-nums whitespace-nowrap" data-testid="bar-count"
+              <span class="text-[10px] leading-none tabular-nums whitespace-nowrap" data-testid="bar-count"
                     [style.color]="bar.labelColor">{{ bar.count }}{{ countSuffix() }}</span>
             }
             <div class="rounded-full" style="width:14px" [style.height]="bar.height" [style.background]="bar.barColor"></div>
@@ -44,7 +44,7 @@ const FAINT = 'var(--text-faint)';
       </div>
       <div class="flex gap-1 mt-0.5">
         @for (bar of bars(); track bar.key) {
-          <span class="flex-1 text-center text-xs leading-none whitespace-nowrap" [style.color]="bar.labelColor">{{ bar.label }}</span>
+          <span class="flex-1 text-center text-[10px] leading-none whitespace-nowrap" [style.color]="bar.labelColor">{{ bar.label }}</span>
         }
       </div>
     </div>
