@@ -31,7 +31,7 @@ import { Device } from '../../domain/device';
               {{ 'account.devices.lastSeen' | translate: { date: device.lastSeen } }}
             </p>
           </div>
-          <button appButton type="button" variant="neutral" size="sm" class="min-h-11" [disabled]="busyId() === device.id"
+          <button appButton type="button" variant="neutral" size="sm" class="min-h-11!" [disabled]="busyId() === device.id"
             (click)="revoke.emit(device.id)">
             {{ 'account.devices.revoke' | translate }}
           </button>

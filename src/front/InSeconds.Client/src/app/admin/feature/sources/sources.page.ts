@@ -75,7 +75,7 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
                   <span class="text-xs text-(--text-accent)" data-testid="deezer-fans-hint">{{ 'admin.sasSources.fans.summaryTodo' | translate: { count: sources.candidatesWithoutFans } }}</span>
                 }
               </span>
-              <button sourceActions type="button" appButton variant="neutral" size="sm" class="min-h-11" [disabled]="store.busy() || !sources.enabled" (click)="run()"
+              <button sourceActions type="button" appButton variant="neutral" size="sm" class="min-h-11!" [disabled]="store.busy() || !sources.enabled" (click)="run()"
                 [attr.aria-label]="'admin.sasSources.rhythm.run' | translate" data-testid="rhythm-run">{{ 'admin.sasSources.rhythm.runShort' | translate }}</button>
               <ng-container ngProjectAs="[sourceStatus]">
                 @if (!sources.enabled) {
@@ -109,7 +109,7 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
                             }
                           </span>
                         </span>
-                        <button type="button" appButton variant="ghost" size="sm" class="shrink-0 min-h-11 underline" [disabled]="store.busy()" (click)="unfollow(p.playlistId)"
+                        <button type="button" appButton variant="ghost" size="sm" class="shrink-0 min-h-11! underline" [disabled]="store.busy()" (click)="unfollow(p.playlistId)"
                           [attr.aria-label]="'admin.sasSources.playlists.unfollow' | translate: { title: p.title }" data-testid="playlist-unfollow">{{ 'admin.sasSources.playlists.unfollowShort' | translate }}</button>
                       </li>
                     }
@@ -135,8 +135,8 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
                         <p role="alert" class="mt-2 text-xs text-(--text-error)" data-testid="playlist-error">{{ key | translate }}</p>
                       }
                       <div class="mt-3 flex flex-wrap gap-2">
-                        <button type="button" appButton size="sm" class="min-h-11" [disabled]="store.busy() || input().trim() === ''" (click)="follow()" data-testid="playlist-follow">{{ 'admin.sasSources.playlists.follow' | translate }}</button>
-                        <button type="button" appButton variant="neutral" size="sm" class="min-h-11" [disabled]="store.busy() || input().trim() === ''" (click)="check()" data-testid="playlist-check">{{ 'admin.sasSources.playlists.check' | translate }}</button>
+                        <button type="button" appButton size="sm" class="min-h-11!" [disabled]="store.busy() || input().trim() === ''" (click)="follow()" data-testid="playlist-follow">{{ 'admin.sasSources.playlists.follow' | translate }}</button>
+                        <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" [disabled]="store.busy() || input().trim() === ''" (click)="check()" data-testid="playlist-check">{{ 'admin.sasSources.playlists.check' | translate }}</button>
                       </div>
                     }
                   </div>
@@ -147,7 +147,7 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
                       data-testid="sources-fans-summary">{{ fansSummaryKey(sources.candidatesWithoutFans) | translate: { count: store.fansQueued() ?? sources.candidatesWithoutFans } }}</p>
                     <p class="m-0 mt-2 text-sm text-(--text-muted)" data-testid="fans-help">{{ 'admin.sasSources.fans.help' | translate: { count: sources.candidatesWithoutFans } }}</p>
                     <div class="mt-3">
-                      <button type="button" appButton variant="neutral" size="sm" class="min-h-11" [disabled]="store.busy() || sources.candidatesWithoutFans === 0" (click)="rereadFans()" data-testid="fans-reread">{{ 'admin.sasSources.fans.reread' | translate }}</button>
+                      <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" [disabled]="store.busy() || sources.candidatesWithoutFans === 0" (click)="rereadFans()" data-testid="fans-reread">{{ 'admin.sasSources.fans.reread' | translate }}</button>
                     </div>
                     @if (store.fansQueued() !== null) {
                       <p class="mt-2 text-sm text-(--text-hi)" role="status" data-testid="fans-queued">{{ 'admin.sasSources.fans.queued' | translate: { count: store.fansQueued() } }}</p>
@@ -178,7 +178,7 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
                 }
               </span>
               @if (sources.youtube.configured) {
-                <button sourceActions type="button" appButton variant="neutral" size="sm" class="min-h-11" [disabled]="store.busy() || !sources.youtube.enabled || clipsQuotaClosed()"
+                <button sourceActions type="button" appButton variant="neutral" size="sm" class="min-h-11!" [disabled]="store.busy() || !sources.youtube.enabled || clipsQuotaClosed()"
                   [attr.aria-describedby]="clipsDisabledReason(sources.youtube)" [attr.aria-label]="'admin.sasSources.clips.find' | translate" (click)="findClips()" data-testid="clips-find">{{ 'admin.sasSources.clips.findShort' | translate }}</button>
               }
               <ng-container ngProjectAs="[sourceStatus]">

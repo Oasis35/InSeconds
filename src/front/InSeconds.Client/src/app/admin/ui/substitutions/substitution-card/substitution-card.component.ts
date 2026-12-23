@@ -95,14 +95,14 @@ export type SubstitutionPlayState = 'idle' | 'loading' | 'playing' | 'failed';
 
     <div class="flex flex-wrap items-center gap-2 pt-2">
       @if (substitution().rejected) {
-        <button type="button" appButton variant="neutral" size="sm" class="min-h-11 lg:min-h-8" data-testid="change-substitution" [disabled]="busy()" (click)="changeRequested.emit(substitution())">{{ 'admin.substitutions.change.button' | translate }}</button>
-        <button type="button" appButton variant="neutral" size="sm" class="min-h-11 lg:min-h-8" data-testid="restore-substitution" [disabled]="busy()" (click)="restore.emit(substitution())">{{ 'admin.substitutions.restore' | translate }}</button>
+        <button type="button" appButton variant="neutral" size="sm" class="min-h-11! lg:min-h-8!" data-testid="change-substitution" [disabled]="busy()" (click)="changeRequested.emit(substitution())">{{ 'admin.substitutions.change.button' | translate }}</button>
+        <button type="button" appButton variant="neutral" size="sm" class="min-h-11! lg:min-h-8!" data-testid="restore-substitution" [disabled]="busy()" (click)="restore.emit(substitution())">{{ 'admin.substitutions.restore' | translate }}</button>
       } @else {
-        <button type="button" appButton variant="neutral" size="sm" class="min-h-11 lg:min-h-8" data-testid="change-substitution" [disabled]="busy()" (click)="changeRequested.emit(substitution())">{{ 'admin.substitutions.change.button' | translate }}</button>
+        <button type="button" appButton variant="neutral" size="sm" class="min-h-11! lg:min-h-8!" data-testid="change-substitution" [disabled]="busy()" (click)="changeRequested.emit(substitution())">{{ 'admin.substitutions.change.button' | translate }}</button>
         @if (substitution().decision === 'unreviewed') {
-          <button type="button" appButton variant="secondary" size="sm" class="min-h-11 lg:min-h-8" data-testid="confirm-substitution" [disabled]="busy()" (click)="confirm.emit(substitution())">{{ 'admin.substitutions.confirm' | translate }}</button>
+          <button type="button" appButton variant="secondary" size="sm" class="min-h-11! lg:min-h-8!" data-testid="confirm-substitution" [disabled]="busy()" (click)="confirm.emit(substitution())">{{ 'admin.substitutions.confirm' | translate }}</button>
         }
-        <button type="button" appButton variant="neutral" size="sm" class="min-h-11 lg:min-h-8" data-testid="reject-substitution" [disabled]="busy()" (click)="reject.emit(substitution())">{{ 'admin.substitutions.reject' | translate }}</button>
+        <button type="button" appButton variant="neutral" size="sm" class="min-h-11! lg:min-h-8!" data-testid="reject-substitution" [disabled]="busy()" (click)="reject.emit(substitution())">{{ 'admin.substitutions.reject' | translate }}</button>
       }
     </div>
   `,

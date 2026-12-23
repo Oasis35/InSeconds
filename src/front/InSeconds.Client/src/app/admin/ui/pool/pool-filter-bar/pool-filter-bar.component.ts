@@ -21,11 +21,11 @@ const FIELD_STYLE = 'background:var(--bg-surface);color:var(--text-light)';
       <input id="pool-filter-text" type="text" [value]="filters().text"
         (input)="textChange.emit($any($event.target).value)"
         [placeholder]="'admin.pool.searchPlaceholder' | translate"
-        class="flex-1 min-w-36 text-sm rounded-lg px-3 py-1.5 outline-none bg-(--bg-surface) text-(--text-hi)"
+        class="flex-1 min-w-36 min-h-11 lg:min-h-0 text-sm rounded-lg px-3 py-1.5 outline-none bg-(--bg-surface) text-(--text-hi)"
         />
 
       <button type="button" (click)="open.set(!open())" [attr.aria-expanded]="open()" aria-controls="pool-filter-fields"
-        class="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-(--radius-button) text-sm hover:bg-(--bg-inactive)"
+        class="lg:hidden inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-(--radius-button) text-sm hover:bg-(--bg-inactive)"
         style="border:1px solid var(--border-neutral);color:var(--text-hi)" data-testid="pool-filters-toggle">
         {{ (fieldCount() > 0 ? 'admin.pool.filtersActive' : 'admin.pool.filters') | translate: { count: fieldCount() } }}
         <span aria-hidden="true">{{ open() ? '▴' : '▾' }}</span>

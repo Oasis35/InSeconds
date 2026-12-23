@@ -26,7 +26,7 @@ import { PoolTrack, trackLabel } from '../../../domain/pool-track';
             <h2 class="text-sm font-semibold text-(--text-hi)" data-testid="forced-count">
               {{ 'admin.pool.forced.title' | translate: { count: state.trackIds.length, required: state.required } }}
             </h2>
-            <button type="button" appButton variant="ghost" size="sm" class="min-h-11" [disabled]="saving()" (click)="clear.emit()" data-testid="forced-clear">
+            <button type="button" appButton variant="ghost" size="sm" class="min-h-11!" [disabled]="saving()" (click)="clear.emit()" data-testid="forced-clear">
               {{ 'admin.pool.forced.clear' | translate }}
             </button>
           </div>

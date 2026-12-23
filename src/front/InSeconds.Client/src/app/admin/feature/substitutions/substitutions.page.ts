@@ -77,7 +77,7 @@ const PLAYLIST_NOT_FOUND = 'catalogue.substitution_playlist_not_found';
               {{ 'admin.substitutions.closeOnly' | translate }} <span class="tabular-nums">· {{ store.counts().closeVersions }}</span>
             </button>
           }
-          <button type="button" appButton variant="neutral" size="sm" class="min-h-11 lg:min-h-8" data-testid="sample-button" (click)="store.sample()">
+          <button type="button" appButton variant="neutral" size="sm" class="min-h-11! lg:min-h-8!" data-testid="sample-button" (click)="store.sample()">
             {{ 'admin.substitutions.sample' | translate }}
           </button>
         </div>
@@ -97,11 +97,11 @@ const PLAYLIST_NOT_FOUND = 'catalogue.substitution_playlist_not_found';
           <div class="px-4 pb-4">
             @if (error.code === playlistNotFound) {
               <p class="text-sm pb-3 text-(--color-fail)" role="alert" data-testid="playlist-not-found">{{ messageKey(error.code) | translate }}</p>
-              <button type="button" appButton variant="secondary" size="sm" class="min-h-11 lg:min-h-8" data-testid="remove-playlist-filter" (click)="removePlaylist()">{{ 'admin.substitutions.playlist.remove' | translate }}</button>
+              <button type="button" appButton variant="secondary" size="sm" class="min-h-11! lg:min-h-8!" data-testid="remove-playlist-filter" (click)="removePlaylist()">{{ 'admin.substitutions.playlist.remove' | translate }}</button>
             } @else {
               <app-admin-load-error [messageKey]="messageKey(error.code)" [traceId]="error.traceId" (retry)="store.load()" />
               @if (store.filters().playlist !== null) {
-                <button type="button" appButton variant="neutral" size="sm" class="mt-3 min-h-11 lg:min-h-8" data-testid="remove-playlist-filter-retry" (click)="removePlaylist()">{{ 'admin.substitutions.playlist.remove' | translate }}</button>
+                <button type="button" appButton variant="neutral" size="sm" class="mt-3 min-h-11! lg:min-h-8!" data-testid="remove-playlist-filter-retry" (click)="removePlaylist()">{{ 'admin.substitutions.playlist.remove' | translate }}</button>
               }
             }
           </div>
@@ -122,11 +122,11 @@ const PLAYLIST_NOT_FOUND = 'catalogue.substitution_playlist_not_found';
           </ul>
           @if (store.pageCount() > 1) {
             <nav class="flex items-center justify-between gap-3 p-4" style="border-top:1px solid var(--border-subtle)" [attr.aria-label]="'admin.substitutions.pages' | translate">
-              <button type="button" appButton variant="neutral" size="sm" class="min-h-11 lg:min-h-8" data-testid="previous-page" [disabled]="store.page() <= 1" (click)="store.setPage(store.page() - 1)">
+              <button type="button" appButton variant="neutral" size="sm" class="min-h-11! lg:min-h-8!" data-testid="previous-page" [disabled]="store.page() <= 1" (click)="store.setPage(store.page() - 1)">
                 {{ 'admin.substitutions.previous' | translate }}
               </button>
               <span class="text-sm tabular-nums text-(--text-muted)" data-testid="page-indicator">{{ store.page() }} / {{ store.pageCount() }}</span>
-              <button type="button" appButton variant="neutral" size="sm" class="min-h-11 lg:min-h-8" data-testid="next-page" [disabled]="store.page() >= store.pageCount()" (click)="store.setPage(store.page() + 1)">
+              <button type="button" appButton variant="neutral" size="sm" class="min-h-11! lg:min-h-8!" data-testid="next-page" [disabled]="store.page() >= store.pageCount()" (click)="store.setPage(store.page() + 1)">
                 {{ 'admin.substitutions.next' | translate }}
               </button>
             </nav>

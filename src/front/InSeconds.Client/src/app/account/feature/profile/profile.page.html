@@ -24,7 +24,7 @@
             [placeholder]="'account.profile.pseudo.placeholder' | translate"
             (input)="profile.clearPseudo()"
           />
-          <button appButton type="submit" variant="accent" size="sm" class="min-h-11" [disabled]="pseudoSaveDisabled()">
+          <button appButton type="submit" variant="accent" size="sm" class="min-h-11!" [disabled]="pseudoSaveDisabled()">
             {{ (profile.pseudoStatus() === 'pending' ? 'account.profile.pseudo.saving' : profile.pseudoStatus() === 'done' ? 'account.profile.pseudo.saved' : 'account.profile.pseudo.save') | translate }}
           </button>
         </div>
@@ -46,7 +46,7 @@
             [placeholder]="'account.profile.email.placeholder' | translate"
             (input)="profile.clearEmailChange()"
           />
-          <button appButton type="submit" variant="accent" size="sm" class="min-h-11" [disabled]="emailSaveDisabled()">
+          <button appButton type="submit" variant="accent" size="sm" class="min-h-11!" [disabled]="emailSaveDisabled()">
             {{ (profile.emailStatus() === 'pending' ? 'account.profile.email.sending' : profile.emailStatus() === 'done' ? 'account.profile.email.sent' : 'account.profile.email.change') | translate }}
           </button>
         </div>
@@ -91,7 +91,7 @@
         <app-error-message [messageKey]="devicesActionKey()" [traceId]="error.traceId" />
       }
       @if (devices.others().length > 0) {
-        <button appButton type="button" variant="neutral" size="sm" class="min-h-11" [block]="true" [disabled]="devices.action() === 'pending'" (click)="revokeOthers()">
+        <button appButton type="button" variant="neutral" size="sm" class="min-h-11!" [block]="true" [disabled]="devices.action() === 'pending'" (click)="revokeOthers()">
           {{ 'account.devices.revokeOthers' | translate }}
         </button>
       }
@@ -145,7 +145,7 @@
       @if (exportError(); as error) {
         <app-error-message [messageKey]="'account.profile.data.exportError'" [traceId]="error.traceId" />
       }
-      <button appButton type="button" variant="neutral" size="sm" class="min-h-11" [block]="true" [disabled]="profile.exportStatus() === 'pending'" (click)="downloadData()">
+      <button appButton type="button" variant="neutral" size="sm" class="min-h-11!" [block]="true" [disabled]="profile.exportStatus() === 'pending'" (click)="downloadData()">
         {{ (profile.exportStatus() === 'pending' ? 'account.profile.data.exporting' : 'account.profile.data.export') | translate }}
       </button>
       <button type="button" class="min-h-11 self-center text-sm underline text-(--text-error)" data-testid="delete-account"

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, Injector, OnInit, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { FormField, FormRoot, form, validate } from '@angular/forms/signals';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { FileDownload } from '../../../core/download/file-download';
 import { AppError } from '../../../core/errors/app-error';
@@ -43,7 +43,7 @@ function errorOf(status: ActionStatus): AppError | null {
 @Component({
   selector: 'app-profile-page',
   imports: [
-    FormField, FormRoot, RouterLink, TranslatePipe, ButtonComponent, DecorBackgroundComponent, ErrorMessageComponent,
+    FormField, FormRoot, TranslatePipe, ButtonComponent, DecorBackgroundComponent, ErrorMessageComponent,
     DeviceListComponent, InstallStepsComponent, SoundToggleComponent,
   ],
   providers: [ProfileStore, DevicesStore],

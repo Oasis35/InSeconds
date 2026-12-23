@@ -51,7 +51,7 @@ import { RetryVerdict } from '../../domain/track-round';
 
       @if (query()) {
         <button type="button" (mousedown)="onClear($event)" [style.top]="verdict() ? '1.5rem' : '50%'" [title]="'gameplay.answer.clear' | translate"
-          class="absolute right-3 -translate-y-1/2 w-5 h-5 flex items-center justify-center rounded-full transition touch-manipulation hover:text-(--text-hi) text-(--text-muted) bg-(--border-subtle)"
+          class="absolute right-3 -translate-y-1/2 w-5 h-5 flex items-center justify-center rounded-full transition touch-manipulation before:absolute before:-inset-3.5 hover:text-(--text-hi) text-(--text-muted) bg-(--border-subtle)"
          >✕</button>
       }
 
