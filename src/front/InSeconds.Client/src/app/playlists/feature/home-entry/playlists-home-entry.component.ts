@@ -68,7 +68,7 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
           }
           <h2 class="slash-title font-(--font-display) text-[17px] font-extrabold text-(--text-hi)">{{ 'playlists.tile.title' | translate }}</h2>
           <!-- Cinq ronds à remplir, à la taille des pochettes : tous ouvrent le champ ; seul le premier est nommé (et le seul que lit un lecteur d'écran). -->
-          <div class="-mr-5 mt-3 flex items-start gap-3.5 overflow-hidden" data-testid="playlists-tile-slots">
+          <div class="-ml-1 -mr-5 mt-2 flex items-start gap-3.5 overflow-hidden py-1 pl-1" data-testid="playlists-tile-slots">
             @for (opacity of slots; track $index) {
               <button type="button" class="w-[72px] shrink-0 text-center touch-manipulation" [style.opacity]="opacity" [attr.data-testid]="$first ? 'playlists-tile-paste' : 'playlists-tile-slot'"
                       [attr.tabindex]="$first ? null : -1" [attr.aria-hidden]="$first ? null : 'true'" (click)="openAdd()">

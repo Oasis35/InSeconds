@@ -16,6 +16,19 @@ describe('FriendsHomeCardComponent', () => {
   const all = (element: HTMLElement, id: string) => [...element.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)];
   const one = (element: HTMLElement, id: string) => element.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 
+  it('qui a joué s\'accorde : un, deux, « 1 autre » à trois, « autres » au-delà', () => {
+    TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([])] });
+    const fixture = TestBed.createComponent(FriendsHomeCardComponent);
+    const key = (count: number) => {
+      const members = Array.from({ length: count }, (_, i) => ({ pseudo: `J${i}`, isMe: false, played: true }));
+      fixture.componentRef.setInput('view', { kind: 'pending', groupId: 1, name: 'Potes', played: count, total: count + 1, members: [...members, { pseudo: 'Moi', isMe: true, played: false }] });
+      fixture.detectChanges();
+      return one(fixture.nativeElement as HTMLElement, 'friends-card-played')?.textContent?.trim();
+    };
+
+    expect([1, 2, 3, 4].map(key)).toEqual(['social.home.playedOne', 'social.home.playedTwo', 'social.home.playedOneMore', 'social.home.playedMany']);
+  });
+
   it('la pastille « Nouveau » seulement si on la demande, pour un compte sans groupe', () => {
     TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([])] });
     const fixture = TestBed.createComponent(FriendsHomeCardComponent);

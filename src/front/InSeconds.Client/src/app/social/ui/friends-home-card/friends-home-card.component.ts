@@ -27,7 +27,7 @@ const SWIPE_DISTANCE = 40;
     .turn-fill { transform-origin: left; animation: turn-fill 6s linear forwards; }
     @keyframes turn-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
     :host-context(.no-anim) .turn-fill { animation: none; }
-    .swipe { touch-action: pan-y; }
+    .swipe { touch-action: pan-y pinch-zoom; }
   `,
   template: `
     <section class="flex flex-col gap-2.5" [class.swipe]="ordered().length > 1" data-testid="friends-card" [attr.data-kind]="view().kind"
@@ -46,7 +46,9 @@ const SWIPE_DISTANCE = 40;
         }
         @default {
           @if (showTabs()) {
-            <div class="-mr-5 flex items-baseline gap-[18px] overflow-x-clip whitespace-nowrap" role="group" [attr.aria-label]="'social.home.groups' | translate" data-testid="friends-card-groups">
+            <div class="flex items-center gap-[18px] whitespace-nowrap" role="group" [attr.aria-label]="'social.home.groups' | translate" data-testid="friends-card-groups">
+              <!-- Les noms sont coupés au bord ; le « + » reste hors de la coupe, toujours atteignable. -->
+              <div class="-my-1 -ml-1 flex min-w-0 items-baseline gap-[18px] overflow-x-clip py-1 pl-1">
               @for (group of ordered(); track group.id) {
                 <button type="button" (click)="groupSelected.emit(group.id)" [attr.aria-pressed]="group.id === groupId()" [attr.data-testid]="'friends-card-group-' + group.id"
                   [attr.title]="group.name" class="relative min-h-11 max-w-[75%] shrink-0 pb-2 font-(--font-display) font-extrabold leading-tight touch-manipulation"
@@ -54,11 +56,12 @@ const SWIPE_DISTANCE = 40;
                   <span class="block truncate" [class.slash-title]="group.id === groupId()" style="--mk:var(--color-violet)">{{ group.name }}</span>
                   @if (group.id === groupId() && ordered().length > 1) {
                     <span class="absolute inset-x-0 bottom-0.5 block h-[3px] overflow-hidden rounded-sm" style="background:rgb(var(--rgb-text) / 0.22)" aria-hidden="true">
-                      <span class="block h-full" style="background:var(--color-violet)" [class.turn-fill]="turning()" data-testid="friends-card-turn" (animationend)="advance()"></span>
+                      <span class="block h-full" style="background:var(--color-violet)" [class.turn-fill]="turning()" data-testid="friends-card-turn" (animationend)="advance($event)"></span>
                     </span>
                   }
                 </button>
               }
+              </div>
               @if (canCreate()) {
                 <a routerLink="/ranking/new" data-testid="friends-card-new-group" [attr.aria-label]="'social.home.newGroup' | translate" [attr.title]="'social.home.newGroup' | translate"
                   class="inline-flex shrink-0 items-center justify-center self-center min-h-11 min-w-11 text-xl leading-none touch-manipulation text-(--text-light)"
@@ -197,7 +200,8 @@ export class FriendsHomeCardComponent {
     const played = (this.pending()?.members ?? []).filter(member => member.played).map(member => member.pseudo);
     if (played.length === 1) return { key: 'social.home.playedOne', params: { a: played[0] } };
     if (played.length === 2) return { key: 'social.home.playedTwo', params: { a: played[0], b: played[1] } };
-    return { key: 'social.home.playedMany', params: { a: played[0], b: played[1], count: played.length - 2 } };
+    const count = played.length - 2;
+    return { key: count === 1 ? 'social.home.playedOneMore' : 'social.home.playedMany', params: { a: played[0], b: played[1], count } };
   });
 
   protected readonly members = computed(() =>
@@ -229,9 +233,15 @@ export class FriendsHomeCardComponent {
     this.stopped.emit();
   }
 
-  protected advance(): void {
+  protected advance(event: AnimationEvent): void {
     const next = this.ordered()[1];
-    if (this.turning() && next) this.autoAdvanced.emit(next.id);
+    if (!this.turning() || !next) return;
+    this.autoAdvanced.emit(next.id);
+    // Le trait repart : si la lecture du groupe suivant échoue, elle est retentée à la fin du tour d'après.
+    const bar = event.target as HTMLElement;
+    bar.style.animation = 'none';
+    void bar.offsetWidth;
+    bar.style.animation = '';
   }
 
   protected press(event: PointerEvent): void {

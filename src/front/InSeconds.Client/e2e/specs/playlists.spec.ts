@@ -135,7 +135,7 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('challenge-title')).toHaveText('Road trip E2E');
   });
 
-  test('avec une playlist, la tuile de l\'accueil ajoute un lien par « Ajouter » sous la bande, qui ouvre le champ sur place', async ({ page, api }) => {
+  test('avec une playlist, la tuile de l\'accueil ajoute un lien par « Ajouter » sous la bande, qui ouvre le champ dans un panneau bas', async ({ page, api }) => {
     await createChallenge(page, api);
     await page.goto('/');
 

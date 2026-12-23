@@ -2719,6 +2719,7 @@
       "invite": "Inviter",
       "playedOne": "{{ a }} a joué",
       "playedTwo": "{{ a }} et {{ b }} ont joué",
+      "playedOneMore": "{{ a }}, {{ b }} et 1 autre ont joué",
       "playedMany": "{{ a }}, {{ b }} et {{ count }} autres ont joué",
       "seeGroup": "Voir le groupe",
       "newGroup": "Créer un nouveau groupe",
