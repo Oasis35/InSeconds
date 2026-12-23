@@ -55,7 +55,6 @@
               <!-- Seul dans le groupe : rien à classer, l'invitation est la seule action. -->
               <section class="flex flex-col gap-3" data-testid="ranking-alone">
                 <h2 class="text-lg font-bold break-words" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'social.alone.title' | translate: { name: group.name } }}</h2>
-                <p class="text-sm leading-relaxed text-(--text-light)">{{ 'social.alone.body' | translate }}</p>
                 <button appButton type="button" [block]="true" (click)="share.invite(group)" data-testid="ranking-invite">
                   @if (share.copied()) { {{ 'social.invite.copied' | translate }} }
                   @else if (share.failed()) { {{ 'social.invite.failed' | translate }} }

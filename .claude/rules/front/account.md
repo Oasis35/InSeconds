@@ -26,7 +26,7 @@ Connexion par lien magique, vérification du lien, profil, appareils, confirmati
 - `domain/verify-flow.ts` est la machine à états de la vérification, enveloppée par `VerifyStore`. Une adresse sans compte passe par l'étape `new-account` avant le pseudo : « Créer mon compte » (`createAccount`, aucun appel, le pseudo ensuite) ou « J'ai déjà un compte » (`/account/login?hint=existing`, jeton ni consommé ni invalidé).
 - Correction d'un domaine mal tapé (`suggestEmail`, `domain/email.ts`, bibliothèque `@zootools/email-spell-checker` déclarée dans `allowedCommonJsDependencies`, chargée avec les routes du compte seulement) : liste fixe de domaines, **aucune requête**. Comparer à des adresses en base serait une énumération. Une faute avant le « @ » ne se voit pas, c'est voulu. Le front ne dit jamais à la saisie si une adresse a un compte.
 - « Renvoyer le lien » est grisé pendant `RESEND_DELAY_MS` (`domain/resend.ts`), la minute du serveur : avant, l'API répondrait 204 sans rien envoyer. `LoginStore` garde `sentTo`, `sentAt`, `resent`.
-- L'étape du pseudo prévient qu'il apparaîtra au classement général (`account.verify.rankingInfo`). Règles du pseudo dans `domain/pseudo.ts`, mêmes bornes et caractères que le back.
+- L'étape du pseudo dit sous le champ qu'il sera visible des autres joueurs (`account.verify.pseudoHint`). Règles du pseudo dans `domain/pseudo.ts`, mêmes bornes et caractères que le back.
 
 ## Profil et droits RGPD
 

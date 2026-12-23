@@ -400,7 +400,7 @@
     },
     "login": {
       "title": "Connexion ou inscription",
-      "subtitle": "On t'envoie un lien de connexion par e-mail, sans mot de passe. Ta série et tes scores te suivent sur tous tes appareils.",
+      "subtitle": "On t'envoie un lien de connexion par e-mail, sans mot de passe.",
       "emailLabel": "Adresse e-mail",
       "emailPlaceholder": "ton@email.com",
       "suggestion": "Tu voulais dire {{ email }} ?",
@@ -418,7 +418,6 @@
     },
     "verify": {
       "title": "Vérification",
-      "subtitle": "Confirme la connexion pour associer cet appareil à ton compte.",
       "alreadyConnected": "Tu es déjà connecté avec {{ email }}. Si ce lien a été envoyé à une autre adresse, confirmer te connectera à un autre compte. Ne confirme jamais un lien que quelqu'un d'autre t'a envoyé.",
       "newAccountTitle": "Nouveau compte",
       "noAccountFor": "Aucun compte n'existe pour",
@@ -433,7 +432,6 @@
       "pseudoLabel": "Pseudo",
       "pseudoPlaceholder": "Ton pseudo",
       "pseudoHint": "3 à 20 caractères. Visible par les autres joueurs.",
-      "rankingInfo": "Ton pseudo est visible des membres de tes groupes.",
       "pseudoSubmit": "Valider",
       "invalidPseudo": "Pseudo invalide (3 à 20 caractères autorisés).",
       "missingToken": "Lien de connexion incomplet.",
@@ -462,7 +460,7 @@
         "save": "Changer",
         "saving": "…",
         "saved": "OK",
-        "hint": "3 à 20 caractères. Visible par les autres joueurs.",
+        "hint": "3 à 20 caractères.",
         "tooShort": "Trois caractères minimum.",
         "tooLong": "Vingt caractères maximum.",
         "invalid": "Lettres, chiffres, espace, _, . ou - seulement.",
@@ -1984,7 +1982,6 @@
     "replay": {
       "title": "À réécouter",
       "entry": "Les morceaux qui t'ont échappé",
-      "intro": "Les morceaux qui t'ont échappé, du plus récent au plus ancien.",
       "filters": "Filtrer les morceaux",
       "filter": {
         "all": "Tous · {{ count }}",
@@ -2037,8 +2034,7 @@
         "title": "Titre trouvé"
       },
       "splitNote": "Le trait violet : la part des joueurs.",
-      "countriesTitle": "D'où viennent les artistes",
-      "countriesNote": "La part des morceaux où tu as trouvé l'artiste, pays par pays."
+      "countriesTitle": "D'où viennent les artistes"
     },
     "homeLine": {
       "default": "Commencer",
@@ -2758,9 +2754,7 @@
       "link": "Gérer le groupe",
       "title": "Gérer le groupe",
       "rename": "Renommer le groupe",
-      "renameHint": "Change le nom que voient les membres.",
       "transfer": "Changer de créateur",
-      "transferHint": "Passe la main à un autre membre, sans quitter le groupe.",
       "close": "Fermer"
     },
     "rename": {
@@ -2793,12 +2787,7 @@
     },
     "create": {
       "title": "Nouveau groupe",
-      "subtitle": "Un classement privé entre amis, famille ou collègues.",
       "label": "Nom du groupe",
-      "step1": "Tu crées le groupe",
-      "step2": "Tu envoies le lien à tes amis",
-      "step3": "Chacun apparaît avec ses points dès son premier défi du jour",
-      "privacy": "Seuls les membres voient ton pseudo. Tu peux quitter le groupe quand tu veux.",
       "submit": "Créer et inviter",
       "cancel": "Annuler",
       "tooMany": "Tu as atteint le nombre de groupes possible.",
@@ -2842,8 +2831,7 @@
     },
     "alone": {
       "title": "Tu es seul dans {{ name }}",
-      "invite": "Inviter un ami",
-      "body": "Envoie le lien à tes amis : chacun apparaît ici avec ses points du défi du jour."
+      "invite": "Inviter un ami"
     },
     "dayFriends": {
       "title": "Tes amis ce jour-là",
