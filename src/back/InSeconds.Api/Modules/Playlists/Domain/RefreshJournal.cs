@@ -101,8 +101,11 @@ public interface IRefreshJournal
     /// <summary>Écrit une ligne et ses changements.</summary>
     Task RecordAsync(RefreshRunEntry entry, CancellationToken ct);
 
-    /// <summary>Supprime les lignes plus anciennes que <paramref name="before"/>, puis celles d'une playlist dont plus aucun défi ne se sert. Rend le nombre de lignes supprimées.</summary>
+    /// <summary>Supprime les lignes plus anciennes que <paramref name="before"/>, puis celles d'une playlist dont plus aucun défi ne se sert (sauf une playlist supprimée par son créateur, que l'admin garde). Rend le nombre de lignes supprimées.</summary>
     Task<int> PurgeAsync(DateTimeOffset before, CancellationToken ct);
+
+    /// <summary>Supprime tout le journal d'une playlist (celle d'un créateur qui la supprime, faite à la main : elle n'est partagée avec personne). Écriture immédiate.</summary>
+    Task DeleteOfPlaylistAsync(long playlistId, CancellationToken ct);
 }
 
 /// <summary>Une ligne du journal d'une playlist, avec le nombre de morceaux dont l'état a changé.</summary>

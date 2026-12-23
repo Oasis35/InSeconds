@@ -19,6 +19,7 @@ describe('MyPlaylistsComponent', () => {
   let opened: unknown[];
   let sheets: unknown[];
   let answer: boolean | undefined;
+  let sheetResult: string | undefined;
 
   function render(playlists: MyPlaylist[], alerts: GroupAlert[] = [], initialTab: 'playlists' | 'groups' = 'playlists', seen: string | null = null) {
     api = new FakePlaylistsApi();
@@ -27,7 +28,8 @@ describe('MyPlaylistsComponent', () => {
     opened = [];
     sheets = [];
     answer = true;
-    TestBed.configureTestingModule({ providers: [provideTranslateService(), { provide: ModalService, useValue: { open: (_c: unknown, options: { data: unknown }) => { opened.push(options.data); return { closed: of(answer) }; }, openSheet: (_c: unknown, options: { data: unknown }) => { sheets.push(options.data); return { closed: of(undefined) }; } } }, provideRouter([]), provideFakePlaylistsApi(api), { provide: StoragePort, useValue: storage }] });
+    sheetResult = undefined;
+    TestBed.configureTestingModule({ providers: [provideTranslateService(), { provide: ModalService, useValue: { open: (_c: unknown, options: { data: unknown }) => { opened.push(options.data); return { closed: of(answer) }; }, openSheet: (_c: unknown, options: { data: unknown }) => { sheets.push(options.data); return { closed: of(sheetResult) }; } } }, provideRouter([]), provideFakePlaylistsApi(api), { provide: StoragePort, useValue: storage }] });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(MyPlaylistsComponent);
     fixture.componentRef.setInput('playlists', playlists);
@@ -49,40 +51,60 @@ describe('MyPlaylistsComponent', () => {
     expect(el.querySelector<HTMLButtonElement>('[data-testid="row-play"]')!.disabled).toBe(true);
   });
 
-  it('le « i » ouvre le panneau avec le nombre de titres déjà joués', async () => {
+  it('la ligne ouvre la fiche avec le nombre de titres déjà joués', async () => {
     const { click } = render([{ ...make(1), announcedTracks: 1500, seenTracks: 1200 }]);
 
-    await click('row-info');
+    await click('row-open');
 
-    expect(sheets).toEqual([{ code: 'C1', title: 'Playlist 1', seen: new Intl.NumberFormat('fr-FR').format(1200), all: false }]);
+    expect(sheets).toEqual([{ code: 'C1', title: 'Playlist 1', seen: new Intl.NumberFormat('fr-FR').format(1200), all: false, hand: false }]);
   });
 
-  it('le « i » dit « tout joué » quand tous les titres sont sortis', async () => {
+  it('« ⋮ » ouvre la même fiche', async () => {
     const { click } = render([{ ...make(1), announcedTracks: 12, seenTracks: 12 }]);
 
-    await click('row-info');
+    await click('row-menu');
 
-    expect(sheets).toEqual([{ code: 'C1', title: 'Playlist 1', seen: '12', all: true }]);
+    expect(sheets).toEqual([{ code: 'C1', title: 'Playlist 1', seen: '12', all: true, hand: false }]);
   });
 
   it('« tout joué » se juge sur les titres jouables, pas sur ceux que la playlist annonce', async () => {
     const { click } = render([{ ...make(1), announcedTracks: 30, currentPlayableTracks: 24, seenTracks: 24 }]);
 
-    await click('row-info');
+    await click('row-open');
 
-    expect(sheets).toEqual([{ code: 'C1', title: 'Playlist 1', seen: '24', all: true }]);
+    expect(sheets).toEqual([{ code: 'C1', title: 'Playlist 1', seen: '24', all: true, hand: false }]);
   });
 
-  it('le crayon n\'apparaît que sur une playlist faite à la main et ouvre son écran d\'édition', async () => {
-    const [deezer, hand] = many(2);
-    const { el, settle, navigate } = render([deezer, { ...hand, kind: 'hand', code: 'HAND1' }]);
+  it('la fiche d\'une playlist faite à la main le dit : sa liste se modifie', async () => {
+    const { click } = render([{ ...make(1), kind: 'hand' }]);
 
-    const pencils = el.querySelectorAll<HTMLElement>('[data-testid="row-edit"]');
-    expect(pencils).toHaveLength(1);
-    pencils[0].click();
-    await settle();
+    await click('row-open');
 
-    expect(navigate).toHaveBeenCalledWith(['/playlists', 'HAND1', 'edit']);
+    expect(sheets).toEqual([expect.objectContaining({ code: 'C1', hand: true })]);
+  });
+
+  it('une playlist supprimée depuis la fiche disparaît de la liste tout de suite, et la page est prévenue', async () => {
+    const { fixture, el, click, rows } = render(many(2));
+    const deleted = vi.fn();
+    fixture.componentInstance.deleted.subscribe(deleted);
+    sheetResult = 'deleted';
+
+    await click('row-open');
+
+    expect(deleted).toHaveBeenCalledOnce();
+    expect(rows()).toHaveLength(1);
+    expect(el.textContent).not.toContain('Playlist 1');
+  });
+
+  it('une fiche fermée sans suppression ne change rien', async () => {
+    const { fixture, rows, click } = render(many(2));
+    const deleted = vi.fn();
+    fixture.componentInstance.deleted.subscribe(deleted);
+
+    await click('row-open');
+
+    expect(deleted).not.toHaveBeenCalled();
+    expect(rows()).toHaveLength(2);
   });
 
   it('▶ tire 5 autres sur la playlist puis ouvre le jeu sur le nouveau lien, en démarrage direct', async () => {

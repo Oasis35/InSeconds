@@ -50,7 +50,7 @@
   <ul class="divide-y" style="border-color:var(--border-medium)">
     @for (playlist of visible(); track playlist.code; let first = $first) {
       <li data-testid="mine-row">
-        <app-playlist-row [title]="playlist.title" [coverUrl]="playlist.coverUrl" [kind]="playlist.kind" [ago]="agoOf(playlist)" [state]="stateOf(playlist)" [accent]="first && view() === 'all'" [announced]="playlist.announcedTracks" [seen]="playlist.seenTracks ?? 0" [fresh]="playlist.newTracks ?? null" [info]="true" [editable]="playlist.kind === 'hand'" [locale]="locale()" (played)="play(playlist)" (edited)="edit(playlist)" (infoAsked)="explain(playlist)" />
+        <app-playlist-row [title]="playlist.title" [coverUrl]="playlist.coverUrl" [kind]="playlist.kind" [ago]="agoOf(playlist)" [state]="stateOf(playlist)" [accent]="first && view() === 'all'" [announced]="playlist.announcedTracks" [fresh]="playlist.newTracks ?? null" [locale]="locale()" (played)="play(playlist)" (opened)="explain(playlist)" />
       </li>
     } @empty {
       <li class="py-3 text-sm text-(--text-muted)" data-testid="mine-empty">{{ 'playlists.mine.noMatch' | translate }}</li>

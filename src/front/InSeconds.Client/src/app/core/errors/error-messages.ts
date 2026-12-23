@@ -122,6 +122,7 @@ export const ERROR_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'playlists.not_a_hand_made_playlist': 'errors.playlists.not_a_hand_made_playlist',
   'playlists.track_not_playable': 'errors.playlists.track_not_playable',
   'playlists.additions_limit_reached': 'errors.playlists.additions_limit_reached',
+  'playlists.deleted_playlist_not_found': 'errors.playlists.deleted_playlist_not_found',
   'playlists.report_failed': 'errors.playlists.report_failed',
   'playlists.session_not_found': 'errors.playlists.session_not_found',
   'playlists.already_played': 'errors.playlists.already_played',

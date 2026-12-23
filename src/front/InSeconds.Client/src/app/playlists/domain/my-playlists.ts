@@ -30,6 +30,18 @@ export interface MyPlaylistsView {
 }
 
 /** Le dernier tirage a échoué : la playlist a disparu (ou devenue privée), ou sa source ne répond pas. */
+/** Ce qui s'arrêterait à la suppression d'une playlist : les liens déjà joués par des amis, les défis de groupe en cours, les parties d'amis effacées. */
+export interface DeletionImpact {
+  readonly linksPlayed: number;
+  readonly groupChallenges: number;
+  readonly friendSessions: number;
+}
+
+/** Rien de ce que les amis ont ne s'arrête : la confirmation simple suffit. */
+export function isHarmless(impact: DeletionImpact): boolean {
+  return impact.linksPlayed === 0 && impact.groupChallenges === 0 && impact.friendSessions === 0;
+}
+
 export type RepairState = 'gone' | 'down';
 
 /** Toutes les playlists, ou seulement celles à réparer. */

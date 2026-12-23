@@ -89,7 +89,7 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('mine-row')).toHaveCount(1);
     await expect(page.getByTestId('row-title')).toHaveText('Road trip E2E');
     // La ligne dit le total seul ; le « i » apparaît puisque cinq titres ont déjà été tirés.
-    await page.getByTestId('row-info').click();
+    await page.getByTestId('row-menu').click();
     await expect(page.getByTestId('info-body')).toContainText('5');
     // Un problème se signale de là : le mail part (faux expéditeur de l'hôte de test), le merci remplace le champ, et « Fermer » ramène au « i ».
     await page.getByTestId('info-report').click();
@@ -253,7 +253,8 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('challenge-ready')).toBeVisible();
 
     await page.goto('/playlists/new');
-    await page.getByTestId('row-edit').first().click();
+    await page.getByTestId('row-menu').first().click();
+    await page.getByTestId('info-edit').click();
     await expect(page.getByTestId('edit-track')).toHaveCount(6);
     await expect(page.getByTestId('edit-save')).toBeDisabled();
     await page.getByTestId('edit-remove').first().click();
@@ -262,7 +263,8 @@ test.describe('Blind test maison', () => {
     await page.getByTestId('edit-save').click();
 
     await expect(page).toHaveURL(/\/playlists\/new$/);
-    await page.getByTestId('row-edit').first().click();
+    await page.getByTestId('row-menu').first().click();
+    await page.getByTestId('info-edit').click();
     await expect(page.getByTestId('edit-track')).toHaveCount(5);
     await expect(page.getByTestId('edit-title')).toHaveValue('Modifiée E2E');
   });
@@ -283,7 +285,7 @@ test.describe('Blind test maison', () => {
     // Vingt morceaux sur vingt-six existent chez Deezer : le « i » liste les six autres, à chercher.
     await page.goto('/playlists/new');
     await expect(page.getByTestId('playlist-cover')).toHaveAttribute('src', 'https://i.scdn.co/image/e2e-cover');
-    await page.getByTestId('row-info').click();
+    await page.getByTestId('row-menu').click();
     await expect(page.getByTestId('info-body')).toBeVisible();
     await expect(page.getByTestId('unavailable-count')).toContainText('6 titres');
     await expect(page.getByTestId('unavailable-row')).toHaveCount(6);
@@ -295,7 +297,7 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('unavailable-row')).toHaveCount(5);
     await page.getByTestId('info-close').click();
     // Le serveur s'en souvient : rouvert, le « i » ne liste plus que les cinq autres.
-    await page.getByTestId('row-info').click();
+    await page.getByTestId('row-menu').click();
     await expect(page.getByTestId('unavailable-row')).toHaveCount(5);
   });
 

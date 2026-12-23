@@ -1,19 +1,22 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { provideTranslateService } from '@ngx-translate/core';
 import { flushMicrotasks } from '../../../core/testing/settle';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { FakePlaylistsApi, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
+import { DeletePlaylistSheetComponent } from '../delete-playlist-sheet/delete-playlist-sheet.component';
 import { ReportSheetComponent } from '../report-sheet/report-sheet.component';
 import { PlaylistInfoSheetComponent } from './playlist-info-sheet.component';
 
 describe('PlaylistInfoSheetComponent', () => {
-  async function render(api = new FakePlaylistsApi()) {
+  async function render(api = new FakePlaylistsApi(), hand = false, deleted = false) {
     const close = vi.fn();
-    const openSheet = vi.fn();
+    const openSheet = vi.fn(() => ({ closed: of(deleted) }));
     TestBed.configureTestingModule({
       providers: [
-        provideTranslateService(), provideFakePlaylistsApi(api), { provide: DIALOG_DATA, useValue: { code: 'C1', title: 'Road trip', seen: '12', all: false } },
+        provideTranslateService(), provideRouter([]), provideFakePlaylistsApi(api), { provide: DIALOG_DATA, useValue: { code: 'C1', title: 'Road trip', seen: '12', all: false, hand } },
         { provide: DialogRef, useValue: { close } }, { provide: ModalService, useValue: { openSheet } },
       ],
     });
@@ -21,7 +24,8 @@ describe('PlaylistInfoSheetComponent', () => {
     fixture.detectChanges();
     await flushMicrotasks();
     fixture.detectChanges();
-    return { el: fixture.nativeElement as HTMLElement, close, openSheet };
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    return { el: fixture.nativeElement as HTMLElement, close, openSheet, navigate };
   }
 
   it('dit le texte et se ferme sur « Fermer »', async () => {
@@ -54,5 +58,36 @@ describe('PlaylistInfoSheetComponent', () => {
     const failed = await render();
     expect(failed.el.querySelector('[data-testid="info-body"]')).not.toBeNull();
     expect(failed.el.querySelector('[data-testid="unavailable-row"]')).toBeNull();
+  });
+
+  it('« Modifier la liste » n\'est proposé que pour une playlist faite à la main, et ouvre l\'édition en fermant la fiche', async () => {
+    const other = await render();
+    expect(other.el.querySelector('[data-testid="info-edit"]')).toBeNull();
+
+    TestBed.resetTestingModule();
+    const { el, close, navigate } = await render(new FakePlaylistsApi(), true);
+    el.querySelector<HTMLButtonElement>('[data-testid="info-edit"]')!.click();
+
+    expect(close).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(['/playlists', 'C1', 'edit']);
+  });
+
+  it('« Supprimer cette playlist » ouvre la confirmation par-dessus ; annulée, la fiche reste', async () => {
+    const { el, close, openSheet } = await render();
+
+    el.querySelector<HTMLButtonElement>('[data-testid="info-delete"]')!.click();
+    await flushMicrotasks();
+
+    expect(openSheet).toHaveBeenCalledWith(DeletePlaylistSheetComponent, expect.objectContaining({ data: { code: 'C1', title: 'Road trip' } }));
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it('une suppression confirmée ferme la fiche sur `deleted`', async () => {
+    const { el, close } = await render(new FakePlaylistsApi(), false, true);
+
+    el.querySelector<HTMLButtonElement>('[data-testid="info-delete"]')!.click();
+    await flushMicrotasks();
+
+    expect(close).toHaveBeenCalledWith('deleted');
   });
 });

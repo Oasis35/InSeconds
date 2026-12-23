@@ -4,7 +4,7 @@ import { PlaylistsClient } from '../../api/playlists/api.generated';
 import { AdminPlaylistsApi } from './playlists.api';
 
 describe('AdminPlaylistsApi', () => {
-  const client = { listAdminPlaylists: vi.fn(), getAdminPlaylist: vi.fn(), refreshAdminPlaylist: vi.fn(), getAdminPlaylistHistory: vi.fn(), getAdminPlaylistRun: vi.fn() };
+  const client = { listAdminPlaylists: vi.fn(), getAdminPlaylist: vi.fn(), refreshAdminPlaylist: vi.fn(), getAdminPlaylistHistory: vi.fn(), getAdminPlaylistRun: vi.fn(), listAdminDeletedPlaylists: vi.fn(), deleteAdminDeletedPlaylist: vi.fn() };
   const raw = {
     id: 3, title: 'Rock', kind: 'spotify', creatorPseudo: undefined, createdAt: new Date('2026-12-01T10:00:00Z'), lastPlayedAt: undefined,
     lastActivityAt: new Date('2026-12-02T10:00:00Z'), challenges: 1, sessions: 0, finished: 0, abandoned: 0, announced: undefined, playable: 10,
@@ -75,5 +75,25 @@ describe('AdminPlaylistsApi', () => {
     client.getAdminPlaylistRun.mockReturnValue(of({ run, changes: [{ artist: 'A', title: 'T', kind: 'replaced', replacementArtist: 'B', replacementTitle: 'U' }] }));
     expect((await api.run(3, 9)).changes[0].replacement).toBe('B · U');
     expect(client.getAdminPlaylistRun).toHaveBeenCalledWith(3, 9);
+  });
+
+  it('convertit les playlists supprimées : dates en texte, valeurs absentes en null', async () => {
+    client.listAdminDeletedPlaylists.mockReturnValue(of({ playlists: [
+      { playlistId: -5, title: undefined, kind: 'spotify', deletedAt: new Date('2026-12-20T10:00:00Z'), purgeAt: new Date('2027-06-18T10:00:00Z'), announced: 40, playable: undefined, silent: undefined },
+    ] }));
+
+    const [deleted] = await create().deleted();
+
+    expect(deleted).toEqual({
+      playlistId: -5, title: null, kind: 'spotify', deletedAt: '2026-12-20T10:00:00.000Z', purgeAt: '2027-06-18T10:00:00.000Z', announced: 40, playable: null, silent: null,
+    });
+  });
+
+  it('efface pour de bon une playlist supprimée', async () => {
+    client.deleteAdminDeletedPlaylist.mockReturnValue(of(undefined));
+
+    await create().eraseDeleted(77);
+
+    expect(client.deleteAdminDeletedPlaylist).toHaveBeenCalledWith(77);
   });
 });

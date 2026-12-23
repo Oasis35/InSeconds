@@ -1,5 +1,5 @@
-import { Router } from '@angular/router';
 import { ChangeDetectionStrategy, Component, Injector, computed, effect, inject, input, linkedSignal, output, signal, untracked } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { ModalService } from '../../../ui/modal/modal.service';
@@ -10,7 +10,7 @@ import { ListView, MyPlaylist, PAGE_SIZE, RepairState, SEARCH_THRESHOLD, countIs
 import { PlaylistRowComponent, PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
 import { GroupChallengesComponent } from '../group-challenges/group-challenges.component';
 import { PlaylistLauncher } from '../launch/playlist-launcher';
-import { PlaylistInfoData, PlaylistInfoSheetComponent } from '../playlist-info-sheet/playlist-info-sheet.component';
+import { PlaylistInfoData, PlaylistInfoResult, PlaylistInfoSheetComponent } from '../playlist-info-sheet/playlist-info-sheet.component';
 
 /**
  * « Tes playlists » : les playlists déjà collées, pour rejouer dessus sans les recoller. ▶ demande un nouveau tirage (la playlist a pu changer depuis la
@@ -31,10 +31,11 @@ export class MyPlaylistsComponent {
   readonly initialTab = input<'playlists' | 'groups'>('playlists');
   /** Un défi envoyé vient d'être annulé : la page relit les défis. */
   readonly groupsChanged = output<void>();
+  /** Une playlist vient d'être supprimée : la page relit la liste (la ligne a déjà disparu d'ici). */
+  readonly deleted = output<void>();
 
   private readonly launcher = inject(PlaylistLauncher);
   private readonly modal = inject(ModalService);
-  private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly memory = inject(RepairMemory);
   private readonly language = inject(LanguageService);
@@ -62,9 +63,13 @@ export class MyPlaylistsComponent {
   /** Le message d'un refus qui n'est pas un état de la ligne (limite, trop de demandes, panne). */
   protected readonly error = signal<string | null>(null);
 
-  protected readonly issues = computed(() => countIssues(this.playlists(), this.repairs()));
-  protected readonly searchable = computed(() => this.playlists().length > SEARCH_THRESHOLD);
-  protected readonly filtered = computed(() => filterPlaylists(this.playlists(), this.repairs(), { view: this.view(), hideIssues: this.hideIssues(), query: this.query() }));
+  /** Les codes des lignes que le joueur vient de supprimer : elles disparaissent tout de suite, sans attendre la relecture de la page. */
+  private readonly removed = signal<ReadonlySet<string>>(new Set());
+  private readonly live = computed(() => this.playlists().filter(p => !this.removed().has(p.code)));
+
+  protected readonly issues = computed(() => countIssues(this.live(), this.repairs()));
+  protected readonly searchable = computed(() => this.live().length > SEARCH_THRESHOLD);
+  protected readonly filtered = computed(() => filterPlaylists(this.live(), this.repairs(), { view: this.view(), hideIssues: this.hideIssues(), query: this.query() }));
   protected readonly visible = computed(() => (this.expanded() || this.query() !== '' ? this.filtered() : this.filtered().slice(0, PAGE_SIZE)));
   protected readonly hidden = computed(() => this.filtered().length - this.visible().length);
 
@@ -112,19 +117,17 @@ export class MyPlaylistsComponent {
     return this.repairs()[playlist.code] ?? (playlist.gone ? 'gone' : 'ready');
   }
 
-  /** Le « i » : combien de titres de cette playlist sont déjà sortis dans ses défis, et ceux qui ne sortiront pas. « Tous » se juge sur les titres jouables : les autres ne sortiront jamais. */
-  protected explain(playlist: MyPlaylist): void {
+  /** La ligne (ou « ⋮ ») : la fiche de la playlist. Supprimée depuis la fiche, la ligne disparaît et la page relit la liste. */
+  protected async explain(playlist: MyPlaylist): Promise<void> {
     const seen = playlist.seenTracks ?? 0;
     const total = playlist.currentPlayableTracks ?? playlist.playableTracks ?? playlist.announcedTracks;
-    this.modal.openSheet<void, PlaylistInfoData, PlaylistInfoSheetComponent>(PlaylistInfoSheetComponent, {
-      data: { code: playlist.code, title: playlist.title, seen: new Intl.NumberFormat(this.locale()).format(seen), all: !!total && seen >= total },
+    const ref = this.modal.openSheet<PlaylistInfoResult, PlaylistInfoData, PlaylistInfoSheetComponent>(PlaylistInfoSheetComponent, {
+      data: { code: playlist.code, title: playlist.title, seen: new Intl.NumberFormat(this.locale()).format(seen), all: !!total && seen >= total, hand: playlist.kind === 'hand' },
       injector: this.injector,
     });
-  }
-
-  /** Le crayon : la liste d'une playlist faite à la main. */
-  protected edit(playlist: MyPlaylist): void {
-    void this.router.navigate(['/playlists', playlist.code, 'edit']);
+    if ((await firstValueFrom(ref.closed)) !== 'deleted') return;
+    this.removed.update(codes => new Set(codes).add(playlist.code));
+    this.deleted.emit();
   }
 
   /** ▶ : un nouveau tirage sur la playlist, puis le jeu sur son premier morceau. */
