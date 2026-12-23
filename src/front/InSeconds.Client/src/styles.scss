@@ -121,6 +121,10 @@
 html {
   touch-action: manipulation;
 }
+/* L'en-tête collant (`ui/brand`) : ce que le navigateur amène à l'écran (focus au clavier, champ touché) s'arrête dessous, jamais derrière. */
+html:has(app-brand) {
+  scroll-padding-top: calc(var(--env-banner-h) + 4rem);
+}
 
 body {
   font-family: var(--font-body);
@@ -139,8 +143,9 @@ h1, h2, h3, .font-display {
   to   { opacity: 1; transform: translateY(0); }
 }
 
+/* Sans `forwards` : un `transform` gardé après l'entrée ferait défiler le décor fixe (`.da-decor`) avec la page. */
 .screen-enter {
-  animation: fade-in 0.25s ease-out both;
+  animation: fade-in 0.25s ease-out backwards;
 }
 
 @keyframes slide-up {
@@ -174,10 +179,23 @@ h1, h2, h3, .font-display {
    Voir ui/decor-background/ pour le composant qui rend la grille+scanlines. */
 
 .da-bg {
+  background: var(--bg-page);
+  overflow-x: clip;
+  isolation: isolate; /* le décor (z-index -1) reste derrière tout le contenu, jamais derrière la page */
+}
+
+/* Le fond ne défile pas : il a la taille de la fenêtre, pas celle de la page. `100lvh` : sa hauteur ne change pas quand la barre
+   d'adresse du téléphone se replie. */
+.da-decor {
+  position: fixed;
+  inset: var(--env-banner-h) 0 auto;
+  z-index: -1;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
   background:
     radial-gradient(ellipse 120% 36% at 50% 0%, rgb(80 40 150 / 0.30), transparent 70%),
     linear-gradient(rgb(24 16 58), var(--bg-page) 55%, var(--bg-page));
-  overflow-x: clip;
 }
 
 .da-grid {
@@ -188,9 +206,10 @@ h1, h2, h3, .font-display {
   pointer-events: none;
 }
 
-/* Les écrans sans tuiles (l'accueil et les autres) : fond uni ; la grille est forte sous l'en-tête, puis effacée sur tout le reste de l'écran (`faded` de `ui/decor-background`). */
-.da-bg.da-bg--flat { background: var(--bg-page); }
-.da-grid--faded {
+/* Les écrans sans tuiles (l'accueil et les autres) et les longs textes : fond uni ; la grille est forte sous l'en-tête, puis effacée sur
+   tout le reste de l'écran. */
+.da-bg--flat .da-decor { background: var(--bg-page); }
+.da-bg--flat .da-grid {
   opacity: 0.7;
   -webkit-mask-image: linear-gradient(to bottom, #000 40px, rgb(0 0 0 / 0.2) 140px);
   mask-image: linear-gradient(to bottom, #000 40px, rgb(0 0 0 / 0.2) 140px);
@@ -230,6 +249,8 @@ h1, h2, h3, .font-display {
   background-image: repeating-linear-gradient(0deg, #fff 0 1px, transparent 1px 3px);
   animation: inseconds-scan 1s linear infinite;
 }
+/* Le décor de l'en-tête est masqué : l'animer ferait recalculer ce masque à chaque image. */
+.brand-veil .scanlines { animation: none; }
 
 /* Le flou suit le fond de tuile : tout élément qui prend `--bg-surface` (en style en ligne ou en classe Tailwind) floute ce qui passe derrière,
    la grille donc, au lieu de la laisser traverser le texte. `--bg-surface-2` (opaque) n'en a pas besoin. Un flou discret, jamais de lueur. */

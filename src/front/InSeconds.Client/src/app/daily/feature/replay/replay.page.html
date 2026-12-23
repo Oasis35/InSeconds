@@ -2,10 +2,10 @@
   <app-decor-background />
 
   <main class="relative flex-1 flex flex-col gap-4 px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip">
+    <app-brand class="-mb-2" [homeLink]="true">
+      <app-account-link brandRight />
+    </app-brand>
     <header class="flex flex-col gap-2">
-      <app-brand [homeLink]="true">
-        <app-account-link brandRight />
-      </app-brand>
       <a routerLink="/history/daily" data-testid="replay-back"
          class="self-start inline-flex items-center gap-1.5 min-h-11 pr-2 text-sm touch-manipulation text-(--text-light)">
         <span aria-hidden="true" class="text-xl">‹</span> {{ 'daily.archive.back' | translate }}

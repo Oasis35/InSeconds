@@ -30,23 +30,21 @@ import { HOME_CHALLENGE } from '../../data-access/home-challenge';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="da-bg da-bg--flat min-h-app flex flex-col relative text-(--text-body)">
-      <app-decor-background [snow]="true" [faded]="true" />
+      <app-decor-background [snow]="true" />
 
       <main class="relative flex-1 flex flex-col px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip" data-testid="home">
-        <header class="pb-6">
-          <app-brand [lively]="true" [bursts]="newYearBurst">
-            @if (phase() !== 'loading') {
-              <div brandRight class="flex min-w-0 flex-wrap items-center justify-end gap-2">
-                <app-header-bell-slot />
-                <app-account-link />
-                @if (sounds.available) {
-                  <app-sound-link />
-                }
-                <app-instagram-link />
-              </div>
-            }
-          </app-brand>
-        </header>
+        <app-brand class="mb-6" [lively]="true" [bursts]="newYearBurst">
+          @if (phase() !== 'loading') {
+            <div brandRight class="flex min-w-0 flex-wrap items-center justify-end gap-2">
+              <app-header-bell-slot />
+              <app-account-link />
+              @if (sounds.available) {
+                <app-sound-link />
+              }
+              <app-instagram-link />
+            </div>
+          }
+        </app-brand>
 
         @if (phase() === 'play' || phase() === 'done') {
           <app-home-announce-slot />

@@ -25,17 +25,11 @@ describe('DecorBackgroundComponent', () => {
     expect(render(true).querySelector('[data-testid="snowfall"]')).toBeNull();
   });
 
-  it('ne pose jamais qu’une grille, effacée sous l’en-tête quand l’écran le demande (l’accueil)', () => {
-    const fixture = TestBed.createComponent(DecorBackgroundComponent);
-    fixture.detectChanges();
-    const grids = () => (fixture.nativeElement as HTMLElement).querySelectorAll('.da-grid');
-    expect(grids()).toHaveLength(1);
-    expect(grids()[0].classList.contains('da-grid--faded')).toBe(false);
-
-    fixture.componentRef.setInput('faded', true);
-    fixture.detectChanges();
-
-    expect(grids()).toHaveLength(1);
-    expect(grids()[0].classList.contains('da-grid--faded')).toBe(true);
+  it('ne pose qu’une grille, dans un décor fixe de la hauteur de la fenêtre', () => {
+    const host = render(false);
+    expect(host.querySelectorAll('.da-grid')).toHaveLength(1);
+    expect(getComputedStyle(host).position).toBe('fixed');
+    expect(host.getBoundingClientRect().height).toBe(window.innerHeight);
+    expect(host.getAttribute('aria-hidden')).toBe('true');
   });
 });

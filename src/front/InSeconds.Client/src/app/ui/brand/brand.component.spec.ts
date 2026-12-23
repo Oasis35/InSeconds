@@ -75,11 +75,30 @@ describe('BrandComponent', () => {
     expect(fixture.nativeElement.querySelector('.brand-slash')?.textContent).toBe('//');
   });
 
-  it('défile avec la page : ni barre collante ni fond flouté', () => {
+  it('reste en haut au défilement, sans fond flouté', () => {
     const fixture = TestBed.createComponent(BrandComponent);
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
-    expect(getComputedStyle(host).position).not.toBe('sticky');
+    expect(getComputedStyle(host).position).toBe('sticky');
     expect(host.innerHTML).not.toContain('backdrop-filter');
+  });
+
+  it('cache le contenu qui passe dessous par un exemplaire du décor, sans gêner les touchers', () => {
+    const fixture = TestBed.createComponent(BrandComponent);
+    fixture.detectChanges();
+    const veil = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.brand-veil')!;
+    expect(veil.querySelectorAll('.da-grid')).toHaveLength(1);
+    expect(getComputedStyle(veil).maskImage).toContain('linear-gradient');
+    expect(getComputedStyle(veil).pointerEvents).toBe('none');
+  });
+
+  it('fait neiger dans l\'en-tête comme dans le fond, sur l\'accueil seulement', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-17T10:00:00') });
+    const fixture = TestBed.createComponent(BrandComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="snowfall"]')).toBeNull();
+    fixture.componentRef.setInput('lively', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="snowfall"]')).not.toBeNull();
   });
 });
