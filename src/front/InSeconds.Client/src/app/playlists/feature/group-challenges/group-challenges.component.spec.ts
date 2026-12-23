@@ -7,7 +7,7 @@ import { GroupChallengesComponent } from './group-challenges.component';
 describe('GroupChallengesComponent', () => {
   const alert = (over: Partial<GroupAlert>): GroupAlert => ({
     code: 'ABCD2345', title: 'Soirée 90s', creatorPseudo: 'Léa', groupName: 'Les Bleus', memberCount: 3, playedCount: 1, myScore: null, myRank: null, groupId: 7,
-    isMine: false, isActive: true, expiresAt: new Date('2026-12-30T00:00:00Z'), endedAt: null, ...over,
+    isMine: false, isActive: true, expiresAt: new Date('2026-12-30T00:00:00Z'), endedAt: null, playedBy: [], ...over,
   });
 
   function render(alerts: readonly GroupAlert[], inputs: { endedLimit?: number | null; headings?: boolean; seen?: Record<string, { played: number; ended: boolean }> } = {}) {

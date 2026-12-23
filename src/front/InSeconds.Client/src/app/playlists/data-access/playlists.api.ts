@@ -120,7 +120,7 @@ export class PlaylistsApi {
       const response = await firstValueFrom(this.client.getPlaylistGroupChallenges());
       return response.challenges.map(c => ({
         code: c.code, title: c.title, creatorPseudo: c.creatorPseudo ?? null, groupName: c.groupName, memberCount: c.memberCount, playedCount: c.playedCount,
-        myScore: c.myScore ?? null, myRank: c.myRank ?? null, groupId: c.groupId, isMine: c.isMine, isActive: c.isActive, expiresAt: new Date(c.expiresAt), endedAt: c.endedAt ? new Date(c.endedAt) : null,
+        myScore: c.myScore ?? null, myRank: c.myRank ?? null, groupId: c.groupId, isMine: c.isMine, isActive: c.isActive, expiresAt: new Date(c.expiresAt), endedAt: c.endedAt ? new Date(c.endedAt) : null, playedBy: c.playedBy,
       }));
     } catch {
       return null;

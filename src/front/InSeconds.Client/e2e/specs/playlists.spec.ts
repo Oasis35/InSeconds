@@ -353,4 +353,55 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('group-sheet-member')).toHaveCount(1);
     await expect(page.getByTestId('group-sheet-cancel')).toHaveCount(0);
   });
+
+  test('un ami voit « Tes défis » sur l\'accueil et dans la cloche, le joue, et la cloche du créateur le dit', async ({ page, api, browser }) => {
+    await page.clock.install({ time: Date.now() });
+    await createChallenge(page, api);
+    await page.goto('/ranking/new');
+    await page.getByTestId('new-group-name').fill('Les copains');
+    await page.getByTestId('new-group-submit').click();
+    await expect(page).toHaveURL(/\/ranking\?group=\d+$/);
+    const groups = (await (await page.request.get('/api/social/groups')).json()) as { groups: { inviteCode: string }[] };
+
+    // L'ami rejoint le groupe avant que le défi parte.
+    const context = await browser.newContext({ locale: 'fr-FR' });
+    const friend = await context.newPage();
+    const friendId = await loginAsPlayer(friend, 'ami-defi@e2e.test', 'AmiDefi');
+    await api.grantPermission(friendId, 'players.tester');
+    await friend.goto(`/ranking/join/${groups.groups[0].inviteCode}`);
+    await friend.getByTestId('join-submit').click();
+    await expect(friend).toHaveURL(/\/ranking\?group=\d+$/);
+
+    await page.goto('/playlists/new');
+    await page.getByTestId('row-play').click();
+    await playTracks(new BlindRoundPage(page), 5);
+    await page.getByTestId('play-group-challenge').click();
+    await expect(page.getByTestId('play-group-sent')).toBeVisible();
+
+    // Personne d'autre n'a joué : pas de cloche chez le créateur, un défi à jouer chez l'ami, à l'écran et dans sa cloche.
+    await page.goto('/');
+    await expect(page.getByTestId('playlists-tile')).toBeVisible();
+    await expect(page.getByTestId('home-bell')).toHaveCount(0);
+    await friend.goto('/');
+    await expect(friend.getByTestId('home-challenge-title')).toContainText('TesteurPlaylists te défie');
+    await expect(friend.getByTestId('home-bell-count')).toHaveText('1');
+    await friend.getByTestId('home-bell').click();
+    await expect(friend.getByTestId('notification-row')).toContainText('TesteurPlaylists te défie');
+    await friend.getByTestId('notification-row').click();
+    await friend.getByTestId('play-start').click();
+    await playTracks(new BlindRoundPage(friend), 5);
+    await friend.goto('/');
+    await expect(friend.getByTestId('playlists-tile')).toBeVisible();
+    await expect(friend.getByTestId('home-challenges')).toHaveCount(0);
+    // Tout le groupe a joué : le défi est terminé, il ne reste dans la cloche que chez son créateur (chez l'ami, il est dans l'Historique).
+    await expect(friend.getByTestId('home-bell')).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.getByTestId('home-bell-count')).toHaveText('1');
+    await page.getByTestId('home-bell').click();
+    await expect(page.getByTestId('notification-row')).toContainText('AmiDefi a joué ton défi');
+    await page.getByTestId('notification-row').click();
+    await expect(page.getByTestId('group-sheet-member')).toHaveCount(2);
+    await context.close();
+  });
 });
