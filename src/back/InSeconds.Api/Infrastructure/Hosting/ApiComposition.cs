@@ -11,6 +11,7 @@ using InSeconds.Api.Infrastructure.Time;
 using InSeconds.Api.Modules.Catalogue;
 using InSeconds.Api.Modules.Daily;
 using InSeconds.Api.Modules.Gameplay;
+using InSeconds.Api.Modules.Live;
 using InSeconds.Api.Modules.Players;
 using InSeconds.Api.Modules.Players.Auth;
 using InSeconds.Api.Modules.Playlists;
@@ -74,6 +75,7 @@ public static class ApiComposition
         builder.Services.AddDaily();
         builder.Services.AddSocial();
         builder.Services.AddPlaylists();
+        builder.Services.AddLive();
         builder.Services.AddPlayerDataContributors();
         return builder;
     }

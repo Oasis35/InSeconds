@@ -1328,6 +1328,7 @@
         "game": "Game",
         "social": "Social",
         "playlists": "Playlists",
+        "live": "Live",
         "other": "Other"
       },
       "group": {
@@ -1343,6 +1344,7 @@
         "suggestions": "Suggestions",
         "votes": "Votes",
         "playlists": "Home blind test",
+        "live": "Live",
         "social": "Groups",
         "deezer": "Deezer"
       }
@@ -2643,6 +2645,24 @@
           "label": "Minimum votes for a result",
           "help": "Below this, the admin screen shows no result. The vote is only a hint: nothing enters the pool without the admin's click."
         }
+      }
+    },
+    "Live": {
+      "Enabled": {
+        "label": "Live open",
+        "help": "Opens the live mode to testers: the home button and the \"/live\" screen."
+      },
+      "TrackSeconds": {
+        "label": "Time per track (seconds)",
+        "help": "Time to answer before the train moves on (20 to 180). A track already started keeps its own."
+      },
+      "PauseSeconds": {
+        "label": "Break between tracks (seconds)",
+        "help": "The countdown after the last answer (3 to 30)."
+      },
+      "AbsenceSeconds": {
+        "label": "Player away after (seconds)",
+        "help": "With no sign of life for this long, a player is no longer waited for (6 to 60)."
       }
     },
     "Playlists": {

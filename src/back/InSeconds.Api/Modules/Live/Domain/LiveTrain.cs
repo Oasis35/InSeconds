@@ -1,0 +1,222 @@
+using InSeconds.Api.Modules.Gameplay.Contracts;
+
+namespace InSeconds.Api.Modules.Live.Domain;
+
+/// <summary>Où en est le train.</summary>
+public enum LivePhase
+{
+    /// <summary>Personne à emmener : rien ne part, rien n'est demandé à Deezer.</summary>
+    Parked,
+
+    /// <summary>Un morceau va partir.</summary>
+    Countdown,
+
+    /// <summary>Un morceau se joue.</summary>
+    Playing,
+}
+
+/// <summary>Pourquoi une action du joueur est refusée.</summary>
+public enum LiveRefusal
+{
+    None,
+
+    /// <summary>Il n'est pas à bord, ou ce n'est pas le morceau qu'il joue.</summary>
+    NotPlaying,
+
+    /// <summary>Le temps de ce morceau est écoulé.</summary>
+    TrackOver,
+
+    AlreadyAnswered,
+
+    /// <summary>Le palier annoncé est sous ce que le serveur a vu écouter (piège 35).</summary>
+    BelowFloor,
+}
+
+/// <summary>
+/// Le train du live : le même morceau pour tous ceux qui sont à bord, l'un après l'autre. Un morceau dure le temps réglé au plus ; dès que plus
+/// personne n'est attendu, le suivant part après un court compte à rebours. Qui monte en cours de morceau attend le suivant.
+/// <para>
+/// Aucune horloge ni tâche de fond : le train avance quand un téléphone demande où il en est (<see cref="Advance"/>), avec l'heure qu'on lui donne.
+/// Sans joueur il s'arrête. **Pas protégé contre les accès simultanés** : l'appelant tient le verrou (<c>LiveStation</c>).
+/// </para>
+/// </summary>
+public sealed class LiveTrain
+{
+    /// <summary>Le nombre de morceaux d'un trajet : le record se compare à nombre égal.</summary>
+    public const int StopsPerTrip = 5;
+
+    /// <summary>Une réponse envoyée à la dernière seconde met un instant à arriver : elle est encore acceptée.</summary>
+    public static readonly TimeSpan AnswerGrace = TimeSpan.FromSeconds(2);
+
+    /// <summary>Au-delà, le trajet d'un joueur sans signe de vie est oublié.</summary>
+    public static readonly TimeSpan ForgottenAfter = TimeSpan.FromMinutes(10);
+
+    /// <summary>Après un échec (Deezer ne répond pas), le prochain essai attend ce délai.</summary>
+    public static readonly TimeSpan PreparationRetry = TimeSpan.FromSeconds(3);
+
+    private readonly Dictionary<Guid, LivePassenger> _passengers = [];
+    private LiveTrack? _nextTrack;
+    private bool _preparing;
+    private DateTimeOffset _prepareFrom = DateTimeOffset.MinValue;
+    private int _stopCount;
+
+    /// <summary>L'arrêt en cours, ou le dernier : son résultat reste lisible pendant le compte à rebours.</summary>
+    public LiveStop? Stop { get; private set; }
+
+    /// <summary>Le départ prévu du prochain morceau ; vide pendant un morceau, ou train à l'arrêt.</summary>
+    public DateTimeOffset? NextStartsAt { get; private set; }
+
+    public LivePhase Phase =>
+        Stop is { IsOpen: true } ? LivePhase.Playing : NextStartsAt is not null ? LivePhase.Countdown : LivePhase.Parked;
+
+    public LivePassenger? Find(Guid playerId) => _passengers.GetValueOrDefault(playerId);
+
+    /// <summary>
+    /// Le joueur monte. Déjà en route (page rechargée, double toucher) : son trajet continue ; trajet terminé : il en commence un nouveau.
+    /// </summary>
+    public void Board(Guid playerId, DateTimeOffset now)
+    {
+        if (!_passengers.TryGetValue(playerId, out var passenger))
+            _passengers[playerId] = new LivePassenger(playerId, now);
+        else if (passenger.TripCompleted)
+            passenger.NewTrip();
+        See(playerId, now);
+    }
+
+    public void Leave(Guid playerId) => _passengers.Remove(playerId);
+
+    /// <summary>Un signe de vie du joueur ; sans effet s'il n'est pas à bord.</summary>
+    public void See(Guid playerId, DateTimeOffset now)
+    {
+        if (_passengers.TryGetValue(playerId, out var passenger))
+            passenger.LastSeenAt = now;
+    }
+
+    /// <summary>Note un palier écouté : le plancher d'écoute du morceau en cours (piège 35).</summary>
+    public LiveRefusal Listen(Guid playerId, int stopNumber, decimal seconds, DateTimeOffset now)
+    {
+        var refusal = RefusalFor(playerId, stopNumber, now);
+        if (refusal == LiveRefusal.None)
+            _passengers[playerId].Listen(seconds);
+        return refusal;
+    }
+
+    /// <summary>Corrige et note la réponse du joueur, définitive : ni seconde tentative, ni indice dans le live.</summary>
+    /// <param name="claimedSeconds">Le palier annoncé, comparé à ce que le serveur a vu (piège 35).</param>
+    public LiveRefusal Answer(
+        Guid playerId, int stopNumber, decimal claimedSeconds, string? artist, string? title, IAnswerMatcher matcher, IScoringPolicy scoring, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(scoring);
+
+        var refusal = RefusalFor(playerId, stopNumber, now);
+        if (refusal != LiveRefusal.None)
+            return refusal;
+
+        var passenger = _passengers[playerId];
+        if (passenger.Round.Answer(claimedSeconds, artist, title, Stop!.Track.Names, matcher).Outcome is not { } outcome)
+            return LiveRefusal.BelowFloor;
+
+        passenger.Record(new StopResult(stopNumber, outcome.ArtistCorrect, outcome.TitleCorrect, scoring.Score(outcome), outcome.ListenedSeconds, true));
+        return LiveRefusal.None;
+    }
+
+    /// <summary>Combien d'autres joueurs cherchent encore le morceau en cours.</summary>
+    public int WaitingForOthers(Guid playerId, DateTimeOffset now, LiveTimings timings) =>
+        Awaited(now, timings).Count(p => p.PlayerId != playerId);
+
+    /// <summary>Fait avancer le train jusqu'à maintenant : fin d'un morceau, compte à rebours, départ du suivant, ou arrêt sans joueur.</summary>
+    public void Advance(DateTimeOffset now, LiveTimings timings)
+    {
+        ArgumentNullException.ThrowIfNull(timings);
+
+        foreach (var gone in _passengers.Values.Where(p => now - p.LastSeenAt >= ForgottenAfter).ToList())
+            _passengers.Remove(gone.PlayerId);
+
+        if (Stop is { IsOpen: true } stop)
+        {
+            var deadline = stop.EndsAt + AnswerGrace;
+            if (now >= deadline)
+                Close(stop, deadline);
+            else if (!Awaited(now, timings).Any())
+                Close(stop, now);
+            else
+                return;
+
+            // Personne n'a regardé depuis la fin (tous en veille) : le compte à rebours repart du retour du premier.
+            var planned = stop.ClosedAt!.Value + timings.Pause;
+            NextStartsAt = planned > now ? planned : now + timings.Pause;
+        }
+
+        if (!Riders(now, timings).Any())
+        {
+            // L'extrait préparé expire (piège 14) : on ne le garde pas pour un départ sans date.
+            NextStartsAt = null;
+            _nextTrack = null;
+            return;
+        }
+
+        NextStartsAt ??= now + timings.Pause;
+        if (now >= NextStartsAt && _nextTrack is { } track)
+            Start(track, now, timings);
+    }
+
+    /// <summary>
+    /// Un morceau est à préparer, et c'est à l'appelant de le faire (un seul à la fois) : il rend ensuite <see cref="Load"/> ou
+    /// <see cref="PreparationFailed"/>, quoi qu'il arrive.
+    /// </summary>
+    public bool TryBeginPreparation(DateTimeOffset now)
+    {
+        if (_preparing || Phase != LivePhase.Countdown || _nextTrack is not null || now < _prepareFrom)
+            return false;
+        _preparing = true;
+        return true;
+    }
+
+    /// <summary>Le morceau préparé pour le prochain départ.</summary>
+    public void Load(LiveTrack track)
+    {
+        _preparing = false;
+        _nextTrack = track;
+    }
+
+    /// <summary>Aucun morceau n'a pu être préparé : on réessaiera un peu plus tard, le train attend.</summary>
+    public void PreparationFailed(DateTimeOffset now)
+    {
+        _preparing = false;
+        _prepareFrom = now + PreparationRetry;
+    }
+
+    private LiveRefusal RefusalFor(Guid playerId, int stopNumber, DateTimeOffset now)
+    {
+        if (Find(playerId) is not { } passenger || Stop is not { } stop || stop.Number != stopNumber || passenger.StopNumber != stopNumber)
+            return LiveRefusal.NotPlaying;
+        if (passenger.ResultAt(stopNumber) is { } result)
+            return result.Answered ? LiveRefusal.AlreadyAnswered : LiveRefusal.TrackOver;
+        return stop.IsOpen && now < stop.EndsAt + AnswerGrace ? LiveRefusal.None : LiveRefusal.TrackOver;
+    }
+
+    /// <summary>Ceux qu'on attend : ils jouent le morceau, n'ont pas répondu et donnent signe de vie.</summary>
+    private IEnumerable<LivePassenger> Awaited(DateTimeOffset now, LiveTimings timings) =>
+        Stop is { IsOpen: true } stop ? _passengers.Values.Where(p => p.IsPlaying(stop) && p.IsPresent(now, timings.Absence)) : [];
+
+    /// <summary>Ceux que le prochain morceau emmène : présents, et leur trajet n'est pas terminé.</summary>
+    private IEnumerable<LivePassenger> Riders(DateTimeOffset now, LiveTimings timings) =>
+        _passengers.Values.Where(p => p.IsPresent(now, timings.Absence) && !p.TripCompleted);
+
+    private void Close(LiveStop stop, DateTimeOffset at)
+    {
+        stop.ClosedAt = at;
+        foreach (var passenger in _passengers.Values.Where(p => p.IsPlaying(stop)))
+            passenger.Record(StopResult.Missed(stop.Number, passenger.Round.ListenedSeconds));
+    }
+
+    /// <summary>Le morceau part maintenant, pas à l'heure prévue : personne ne perd les secondes d'un extrait arrivé en retard.</summary>
+    private void Start(LiveTrack track, DateTimeOffset now, LiveTimings timings)
+    {
+        Stop = new LiveStop(++_stopCount, track, now, timings.Track);
+        _nextTrack = null;
+        NextStartsAt = null;
+        foreach (var rider in Riders(now, timings).ToList())
+            rider.Enter(Stop);
+    }
+}
