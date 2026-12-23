@@ -23,7 +23,7 @@ import { pluralKey } from '../../domain/streak';
     <section class="flex flex-col gap-3" [attr.data-testid]="compact() ? 'week-review-compact' : 'week-review-card'">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
-          <h2 class="slash-title" [class]="compact() ? 'text-base font-semibold' : 'text-xl font-extrabold'" style="font-family:var(--font-display);color:var(--text-hi)">
+          <h2 class="slash-title font-extrabold" [class]="compact() ? 'text-lg' : 'text-xl'" style="font-family:var(--font-display);color:var(--text-hi)">
             {{ (compact() ? 'daily.weekReview.title' : 'daily.weekReview.cardTitle') | translate }}
           </h2>
           @if (!compact()) {

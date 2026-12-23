@@ -27,13 +27,13 @@ import { FriendsHomeCardComponent } from '../../ui/friends-home-card/friends-hom
   host: { class: 'block', '[style.order]': 'order()' },
   template: `
     @if (shownView(); as view) {
-      <div class="pt-7">
+      <div class="pt-14">
         <app-friends-home-card [view]="view" [lang]="lang()" [showNew]="announce.chip()" [groups]="groups()" [canCreate]="canCreate() && !announce.card()"
           [inviteState]="inviteState()" (groupSelected)="select($event)" (autoAdvanced)="advance($event)" (stopped)="stopAdvance()" (invite)="invite($event)" />
       </div>
     } @else if (reserving() && view() === null) {
       <!-- La place de la carte pendant sa lecture : les cartes qui suivent ne sautent pas quand celle-ci arrive au-dessus. -->
-      <div class="pt-7 min-h-44" aria-hidden="true" data-testid="friends-card-placeholder"></div>
+      <div class="pt-14 min-h-51" aria-hidden="true" data-testid="friends-card-placeholder"></div>
     }
   `,
 })

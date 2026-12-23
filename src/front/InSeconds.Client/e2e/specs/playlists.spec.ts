@@ -135,23 +135,47 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('challenge-title')).toHaveText('Road trip E2E');
   });
 
-  test('avec une playlist, la tuile de l\'accueil ajoute un lien par « Ajouter » sous la bande, qui ouvre le champ dans un panneau bas', async ({ page, api }) => {
+  test('avec une playlist, la tuile de l\'accueil ajoute un lien par le rond « Ajouter » au bout de la bande, qui ouvre le champ dans un panneau bas', async ({ page, api }) => {
     await createChallenge(page, api);
     await page.goto('/');
 
     const tile = page.getByTestId('playlists-tile');
     await expect(page.getByTestId('playlists-tile-input')).toHaveCount(0);
-    await tile.getByTestId('playlists-tile-add').click();
+    // Le rond tient dans la bande : la ligne du bas ne répète pas « Ajouter ».
+    await expect(tile.getByTestId('playlists-tile-add')).toBeHidden();
+    await tile.getByTestId('playlists-tile-add-circle').click();
     await expect(page.getByTestId('playlists-tile-input')).toBeVisible();
 
     await page.getByTestId('playlists-tile-cancel').click();
     await expect(page.getByTestId('playlists-tile-input')).toHaveCount(0);
-    await tile.getByTestId('playlists-tile-add').click();
+    await tile.getByTestId('playlists-tile-add-circle').click();
     await page.getByTestId('playlists-tile-input').fill(PLAYLIST_LINK);
     await page.getByTestId('playlists-tile-submit').click();
 
     await expect(page).toHaveURL(/\/playlists\/new$/);
     await expect(page.getByTestId('challenge-ready')).toBeVisible();
+  });
+
+  test('le rond « Ajouter » ne finit la bande que s\'il s\'y voit sans défiler, sinon « Ajouter » est sous la bande', async ({ page, api }) => {
+    await createChallenge(page, api);
+    // Trois playlists : la même, rendue trois fois sous d'autres codes.
+    await page.route(/\/api\/playlists\/mine/, async route => {
+      const response = await route.fetch();
+      const view = await response.json();
+      await route.fulfill({ response, json: { ...view, playlists: ['A', 'B', 'C'].map(code => ({ ...view.playlists[0], code })) } });
+    });
+    const circle = page.getByTestId('playlists-tile-add-circle');
+    const line = page.getByTestId('playlists-tile-add');
+
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/');
+    await expect(page.getByTestId('cover-play')).toHaveCount(3);
+    await expect(line).toBeVisible();
+    await expect(circle).toBeHidden();
+
+    await page.setViewportSize({ width: 412, height: 800 });
+    await expect(circle).toBeInViewport({ ratio: 1 });
+    await expect(line).toBeHidden();
   });
 
   test('« Abandonner » demande une confirmation, close la partie et le lien rouvert rend la fin', async ({ page, api }) => {

@@ -30,7 +30,7 @@ import { HOME_CHALLENGE } from '../../data-access/home-challenge';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="da-bg da-bg--flat min-h-app flex flex-col relative text-(--text-body)">
-      <app-decor-background [snow]="true" [horizon]="true" />
+      <app-decor-background [snow]="true" [faded]="true" />
 
       <main class="relative flex-1 flex flex-col px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip" data-testid="home">
         <header class="pb-6">
@@ -60,13 +60,13 @@ import { HOME_CHALLENGE } from '../../data-access/home-challenge';
         @switch (phase()) {
           @case ('play') {
             @if (newcomer()) {
-              <app-how-it-works-tile class="mt-6" />
+              <app-how-it-works-tile class="mt-1" />
             }
             <app-home-mode-entries />
           }
           @case ('done') {
             <app-home-mode-entries placement="rest" />
-            <app-install-line class="mt-3" [gamesPlayed]="challenge.gamesPlayed()" />
+            <app-install-line [gamesPlayed]="challenge.gamesPlayed()" />
           }
         }
       </main>
@@ -80,7 +80,7 @@ export class HomePage {
   /** Les gerbes du Nouvel An : à chaque affichage de l'accueil les 1er et 2 janvier, décidé à l'ouverture (jamais au prérendu, rien de gardé). */
   protected readonly newYearBurst = newYearNow()?.phase === 'year' && burstsAllowed(new Date());
   protected readonly phase = this.challenge.phase;
-  /** Aucune partie terminée (invité compris) : la tuile « Comment ça marche ? » est proposée ; `null` tant que l'état du joueur n'est pas lu. */
+  /** Aucune partie terminée (invité compris) : le lien « Comment ça marche ? » est proposé ; `null` tant que l'état du joueur n'est pas lu. */
   protected readonly newcomer = computed(() => this.challenge.gamesPlayed() === 0);
   private readonly lead = viewChild<HomeModeEntriesComponent>('lead');
   /** Une carte de tête d'un autre mode est posée : le résultat du défi n'est plus la tuile du moment. */

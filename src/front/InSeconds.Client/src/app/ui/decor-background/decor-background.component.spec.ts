@@ -24,4 +24,18 @@ describe('DecorBackgroundComponent', () => {
     vi.useFakeTimers({ now: new Date('2026-12-26T00:00:00') });
     expect(render(true).querySelector('[data-testid="snowfall"]')).toBeNull();
   });
+
+  it('ne pose jamais qu’une grille, effacée sous l’en-tête quand l’écran le demande (l’accueil)', () => {
+    const fixture = TestBed.createComponent(DecorBackgroundComponent);
+    fixture.detectChanges();
+    const grids = () => (fixture.nativeElement as HTMLElement).querySelectorAll('.da-grid');
+    expect(grids()).toHaveLength(1);
+    expect(grids()[0].classList.contains('da-grid--faded')).toBe(false);
+
+    fixture.componentRef.setInput('faded', true);
+    fixture.detectChanges();
+
+    expect(grids()).toHaveLength(1);
+    expect(grids()[0].classList.contains('da-grid--faded')).toBe(true);
+  });
 });

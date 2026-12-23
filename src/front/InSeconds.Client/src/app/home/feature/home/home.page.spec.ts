@@ -22,7 +22,7 @@ class FakeBrand {
 @Component({ selector: 'app-decor-background', template: '' })
 class FakeDecor {
   readonly snow = input(false);
-  readonly horizon = input(false);
+  readonly faded = input(false);
 }
 @Component({ selector: 'app-account-link', template: '<i data-testid="account-link"></i>' })
 class FakeAccountLink {}
