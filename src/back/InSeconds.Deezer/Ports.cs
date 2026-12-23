@@ -19,7 +19,6 @@ public sealed record DeezerGenre(long Id, string Name);
 /// </summary>
 public closed record PreviewLookup
 {
-
     /// <summary>Extrait trouvé : <paramref name="Url"/> est signée et expire (piège 14).</summary>
     public sealed record Found(string Url) : PreviewLookup;
 
@@ -33,7 +32,6 @@ public closed record PreviewLookup
 /// <summary>Résultat de la lecture d'un morceau chez Deezer, avec les mêmes trois cas que <see cref="PreviewLookup"/>.</summary>
 public closed record TrackMetadataLookup
 {
-
     public sealed record Found(DeezerTrack Track) : TrackMetadataLookup;
 
     /// <summary>Réponse déterminée : ce morceau n'existe pas (ou plus) chez Deezer.</summary>
@@ -51,7 +49,6 @@ public interface IPreviewProvider
 /// <summary>Résultat du téléchargement d'un extrait : le son, ou rien d'exploitable.</summary>
 public closed record PreviewDownload
 {
-
     /// <summary>Le fichier de l'extrait, tel que le CDN l'a servi (un MP3 d'environ 480 Ko), en mémoire : jamais écrit sur disque.</summary>
     public sealed record Downloaded(byte[] Content) : PreviewDownload;
 
@@ -75,7 +72,6 @@ public interface IPreviewAudioSource
 /// </summary>
 public closed record SearchLookup
 {
-
     /// <summary>Les morceaux trouvés, dans l'ordre de pertinence de Deezer (liste vide si rien ne correspond).</summary>
     public sealed record Found(IReadOnlyList<DeezerTrack> Tracks) : SearchLookup;
 
@@ -98,7 +94,6 @@ public interface ITrackMetadataSource
 /// <summary>Résultat de la lecture d'un album chez Deezer, avec les mêmes trois cas que <see cref="PreviewLookup"/>.</summary>
 public closed record AlbumLookup
 {
-
     /// <summary>Les genres de l'album, dans l'ordre de Deezer (liste vide si l'album n'en a aucun).</summary>
     public sealed record Found(IReadOnlyList<DeezerGenre> Genres) : AlbumLookup;
 
@@ -120,7 +115,6 @@ public interface IAlbumSource
 /// </summary>
 public closed record TrackListLookup
 {
-
     /// <summary>Les morceaux de la liste, dans l'ordre de Deezer. L'année n'est pas connue (Deezer ne la donne pas dans une liste) ; le rang et l'extrait le sont.</summary>
     public sealed record Found(IReadOnlyList<DeezerTrack> Tracks) : TrackListLookup;
 
@@ -140,7 +134,6 @@ public sealed record DeezerPlaylistInfo(long PlaylistId, string Title, int Track
 /// <summary>Résultat de la lecture d'une playlist (sans ses morceaux), avec les trois cas de <see cref="TrackListLookup"/>.</summary>
 public closed record PlaylistInfoLookup
 {
-
     public sealed record Found(DeezerPlaylistInfo Playlist) : PlaylistInfoLookup;
 
     /// <summary>Réponse déterminée : cette playlist n'existe pas (ou plus) chez Deezer.</summary>
@@ -166,7 +159,6 @@ public interface ITrackListSource
 /// </summary>
 public closed record ArtistLookup
 {
-
     /// <summary>Les fans de l'artiste (le champ <c>nb_fan</c> de Deezer, zéro compris : zéro fan est une réponse).</summary>
     public sealed record Found(long ArtistId, int Fans) : ArtistLookup;
 
@@ -185,7 +177,6 @@ public interface IArtistLookup
 /// <summary>Résultat de la résolution d'un lien court Deezer (<c>link.deezer.com/s/…</c>) vers une playlist, avec les trois cas de <see cref="PlaylistInfoLookup"/>.</summary>
 public closed record ShortLinkLookup
 {
-
     /// <summary>Le lien mène à une playlist : son identifiant.</summary>
     public sealed record Found(long PlaylistId) : ShortLinkLookup;
 
@@ -237,7 +228,6 @@ public enum SearchStep
 /// <summary>Résultat de la recherche d'une version jouable : « il n'y en a pas » (<see cref="NoneFound"/>) n'est pas « Deezer n'a pas répondu » (<see cref="Unavailable"/>, piège 16).</summary>
 public closed record PlayableVersionLookup
 {
-
     /// <summary>Une version jouable (extrait présent) : <paramref name="Track"/> porte son identifiant, son extrait, son album et son ISRC.</summary>
     /// <param name="Step">Quelle étape l'a trouvée (vide : non relevée).</param>
     public sealed record Found(DeezerTrack Track, SubstitutionKind Kind, SearchStep? Step = null) : PlayableVersionLookup;

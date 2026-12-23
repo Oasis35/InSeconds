@@ -18,7 +18,6 @@ public sealed record SpotifyPlaylist(string Id, string Title, IReadOnlyList<Spot
 /// <summary>Le résultat de la lecture d'une playlist Spotify : trouvée, introuvable (ou privée), ou pas de réponse exploitable.</summary>
 public closed record SpotifyLookup
 {
-
     public sealed record Found(SpotifyPlaylist Playlist) : SpotifyLookup;
 
     /// <summary>Spotify répond, mais il n'y a pas de playlist lisible publiquement à cette adresse.</summary>

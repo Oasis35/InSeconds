@@ -67,7 +67,6 @@ public interface IPlaylistSource
 /// <summary>Le résultat de <see cref="IPlaylistSource.CheckAsync"/> : trois cas, jamais un <c>null</c> ambigu (piège 16).</summary>
 public closed record PlaylistCheck
 {
-
     /// <summary>La playlist existe : le nombre de morceaux que Deezer annonce et son empreinte (qui change quand elle est modifiée, même à taille égale ; <c>null</c> si Deezer n'en donne pas).</summary>
     public sealed record Found(int AnnouncedTracks, string? Checksum = null) : PlaylistCheck;
 
@@ -84,7 +83,6 @@ public sealed record PlaylistSearchHit(long DeezerTrackId, string Artist, string
 /// <summary>Le résultat d'une recherche : des morceaux jouables (une liste vide est une réponse), ou pas de réponse de Deezer (<see cref="Unavailable"/>, rien ne s'en conclut, piège 16).</summary>
 public closed record PlaylistSearch
 {
-
     public sealed record Found(IReadOnlyList<PlaylistSearchHit> Hits) : PlaylistSearch;
 
     public sealed record Unavailable : PlaylistSearch;
@@ -93,7 +91,6 @@ public closed record PlaylistSearch
 /// <summary>Un morceau lu chez Deezer : jouable, ou réponse déterminée qu'il ne l'est pas (inconnu, sans extrait), ou pas de réponse.</summary>
 public closed record PlaylistTrackLookup
 {
-
     public sealed record Found(PlaylistTrack Track) : PlaylistTrackLookup;
 
     /// <summary>Réponse déterminée : le morceau n'existe pas, ou n'a pas d'extrait.</summary>
@@ -152,7 +149,6 @@ public sealed record PlaylistContent(
 /// </summary>
 public closed record PlaylistReading
 {
-
     public sealed record Found(PlaylistContent Playlist) : PlaylistReading;
 
     /// <summary>Le texte collé n'est ni un identifiant de playlist ni un lien de playlist Deezer.</summary>
