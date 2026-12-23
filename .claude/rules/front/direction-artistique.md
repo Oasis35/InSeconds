@@ -69,7 +69,7 @@ Tokens dans `:root` de `src/front/InSeconds.Client/src/styles.scss`. Jamais de h
 
 ## Animations
 
-- GSAP passe **uniquement** par la façade `ui/motion/motion.ts`, seul fichier qui importe `gsap` (`enterRow`, `settleLine`, `fillBarsInTurn`, `enterHomeCard`, `lightLadder`, `finishSequence`, `pop`…). Une animation nouvelle s'y ajoute.
+- GSAP passe **uniquement** par la façade `ui/motion/motion.ts`, seul fichier qui importe `gsap` (`enterRow`, `settleLine`, `fillBarsInTurn`, `enterHomeCard`, `lightLadder`, `finishSequence`, `pop`, `onEachFrame`…). Une animation nouvelle s'y ajoute.
 - Entrées courtes et amorties, sans rebond ni lueur ; rien en mouvement réduit (`motionReduced()`).
 - `clearProps` limité aux propriétés animées, **jamais `clearProps: 'all'`** : il effacerait les styles posés par Angular.
 - Éléments ciblés par `data-motion="…"`. Les animations CSS (`.screen-enter`, `.toast-enter`, `[data-anim]`) tombent en fondu en mouvement réduit et s'arrêtent sous `.no-anim` (E2E).
