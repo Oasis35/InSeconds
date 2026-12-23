@@ -59,7 +59,7 @@ import { injectNestedDetailParam } from '../detail/detail-param';
             @if (store.deleted().length > 0) {
               <button type="button" data-testid="deleted-chip" (click)="showDeleted.set(!showDeleted())" [attr.aria-pressed]="showDeleted()"
                 class="min-h-11 px-3 rounded-(--radius-button) text-sm cursor-pointer"
-                [style.border]="showDeleted() ? '1px solid var(--color-accent-3)' : '1px solid var(--border-neutral)'" [style.color]="showDeleted() ? 'var(--color-accent-3)' : 'var(--text-muted)'">
+                [style.border]="chipBorder(showDeleted())" [style.color]="chipColor(showDeleted())">
                 {{ 'admin.playlists.deleted.chip' | translate }}<span class="tabular-nums"> · {{ store.deleted().length }}</span>
               </button>
             }
@@ -195,7 +195,7 @@ export class PlaylistsPage {
       title: this.translate.instant('admin.playlists.deleted.confirm.title', { title: playlist.title ?? this.translate.instant('admin.playlists.deleted.untitled') }),
       body: this.translate.instant('admin.playlists.deleted.confirm.body'),
       confirmLabel: this.translate.instant('admin.playlists.deleted.erase.action'),
-      cancelLabel: this.translate.instant('admin.common.cancel'),
+      cancelLabel: this.translate.instant('admin.playlists.deleted.confirm.cancel'),
       tone: 'danger',
     });
     if (confirmed) await this.store.eraseDeleted(playlist.playlistId);

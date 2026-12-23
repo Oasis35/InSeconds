@@ -41,20 +41,20 @@ export type PlaylistInfoResult = 'deleted' | undefined;
     <app-modal-frame [title]="data.title">
       <p data-testid="info-body">{{ (data.all ? 'playlists.info.allSeen' : 'playlists.info.seen') | translate: { seen: data.seen } }}</p>
       <app-unavailable-tracks [code]="data.code" />
-      <ul class="mt-3 flex flex-col" style="border-top:1px solid var(--border-subtle)">
+      <ul class="mt-3 flex flex-col border-t border-(--border-subtle)">
         @if (data.hand) {
-          <li style="border-bottom:1px solid var(--border-subtle)">
+          <li class="border-b border-(--border-subtle)">
             <button type="button" class="flex min-h-12 w-full items-center justify-between gap-3 text-left text-(--text-hi)" data-testid="info-edit" (click)="edit()">
               {{ 'playlists.sheet.edit' | translate }}<span aria-hidden="true" class="text-(--text-muted)">›</span>
             </button>
           </li>
         }
-        <li style="border-bottom:1px solid var(--border-subtle)">
+        <li class="border-b border-(--border-subtle)">
           <button type="button" class="flex min-h-12 w-full items-center justify-between gap-3 text-left text-(--text-hi)" data-testid="info-report" (click)="report()">
             {{ 'playlists.report.title' | translate }}<span aria-hidden="true" class="text-(--text-muted)">›</span>
           </button>
         </li>
-        <li style="border-bottom:1px solid var(--border-subtle)">
+        <li class="border-b border-(--border-subtle)">
           <button type="button" class="flex min-h-12 w-full items-center justify-between gap-3 text-left text-(--text-error)" data-testid="info-delete" (click)="remove()">
             {{ 'playlists.sheet.delete' | translate }}<span aria-hidden="true">›</span>
           </button>
