@@ -33,7 +33,7 @@ public class LiveTrainTests
     {
         _train.Advance(_now, Timings);
         if (_train.TryBeginPreparation(_now))
-            _train.Load(Track(++_loaded));
+            _train.Load(Track(++_loaded), _now);
     }
 
     private void Board(params Guid[] players)
@@ -300,7 +300,7 @@ public class LiveTrainTests
         _now = _now.AddSeconds(8);
         _train.See(_lea, _now);
 
-        _train.Load(Track(1));
+        _train.Load(Track(1), _now);
         _train.Advance(_now, Timings);
 
         Assert.Equal(_now.AddSeconds(60), _train.Stop!.EndsAt);
@@ -331,6 +331,63 @@ public class LiveTrainTests
         Step();
 
         Assert.Null(_train.Find(_lea));
+    }
+
+    [Fact]
+    public void LeDernierJoueur_QuiRevientApresDixMinutes_NeRetrouvePasSonTrajet()
+    {
+        Board(_lea);
+        Run(5, _lea);
+        Answer(_lea);
+
+        _now = _now.AddMinutes(11);
+        _train.See(_lea, _now);
+
+        Assert.Null(_train.Find(_lea));
+        _train.Board(_lea, _now);
+        Assert.Empty(_train.Find(_lea)!.Results);
+        Step();
+        Assert.Null(_train.Stop);
+    }
+
+    [Fact]
+    public void UneVeillePendantLeCompteARebours_RelanceUnCompteARebours_EtJetteLExtraitPerime()
+    {
+        Board(_lea);
+        Run(1, _lea);
+
+        // Deux minutes de veille : l'extrait préparé est jeté (piège 14), un autre est demandé, et Léa a son compte à rebours.
+        _now = _now.AddMinutes(2);
+        _train.See(_lea, _now);
+        Step();
+        Assert.Equal((LivePhase.Countdown, _now.AddSeconds(5), 2), (_train.Phase, _train.NextStartsAt, _loaded));
+
+        Run(5, _lea);
+        Assert.Equal(2, _train.Stop!.Track.TrackId);
+    }
+
+    [Fact]
+    public void Piege31_UnMorceauPrepareAvantMinuit_NePartPasLeLendemain()
+    {
+        _now = new DateTimeOffset(2026, 12, 23, 23, 59, 57, TimeSpan.Zero);
+        Board(_lea);
+        Assert.Equal(1, _loaded);
+
+        Run(6, _lea);
+
+        Assert.Equal(2, _train.Stop!.Track.TrackId);
+    }
+
+    [Fact]
+    public void LesMorceauxPartis_OuSansExtrait_SontMisDeCote_JusquAuProchainTour()
+    {
+        Board(_lea);
+        Run(5, _lea);
+        _train.Exclude(42);
+        Assert.Equal([1, 42], _train.SetAside.Order());
+
+        _train.StartNewRound();
+        Assert.Empty(_train.SetAside);
     }
 
     private void PlayTrip()

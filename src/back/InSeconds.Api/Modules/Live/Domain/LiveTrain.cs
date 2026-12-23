@@ -54,8 +54,13 @@ public sealed class LiveTrain
     /// <summary>Après un échec (Deezer ne répond pas), le prochain essai attend ce délai.</summary>
     public static readonly TimeSpan PreparationRetry = TimeSpan.FromSeconds(3);
 
+    /// <summary>Un morceau préparé qui n'est pas parti dans ce délai est jeté : l'adresse de son extrait expire (piège 14).</summary>
+    public static readonly TimeSpan PreparedTrackLifetime = TimeSpan.FromMinutes(2);
+
     private readonly Dictionary<Guid, LivePassenger> _passengers = [];
+    private readonly HashSet<int> _played = [];
     private LiveTrack? _nextTrack;
+    private DateTimeOffset _loadedAt;
     private bool _preparing;
     private DateTimeOffset _prepareFrom = DateTimeOffset.MinValue;
     private int _stopCount;
@@ -69,6 +74,15 @@ public sealed class LiveTrain
     public LivePhase Phase =>
         Stop is { IsOpen: true } ? LivePhase.Playing : NextStartsAt is not null ? LivePhase.Countdown : LivePhase.Parked;
 
+    /// <summary>Les morceaux à ne pas tirer : déjà partis, ou sans extrait chez Deezer, depuis le dernier tour du pool.</summary>
+    public IReadOnlySet<int> SetAside => _played;
+
+    /// <summary>Écarte un morceau que Deezer dit sans extrait, jusqu'au prochain tour du pool.</summary>
+    public void Exclude(int trackId) => _played.Add(trackId);
+
+    /// <summary>Le pool a fait le tour : tout peut repasser.</summary>
+    public void StartNewRound() => _played.Clear();
+
     public LivePassenger? Find(Guid playerId) => _passengers.GetValueOrDefault(playerId);
 
     /// <summary>
@@ -76,6 +90,7 @@ public sealed class LiveTrain
     /// </summary>
     public void Board(Guid playerId, DateTimeOffset now)
     {
+        ForgetIfGone(playerId, now);
         if (!_passengers.TryGetValue(playerId, out var passenger))
             _passengers[playerId] = new LivePassenger(playerId, now);
         else if (passenger.TripCompleted)
@@ -85,9 +100,10 @@ public sealed class LiveTrain
 
     public void Leave(Guid playerId) => _passengers.Remove(playerId);
 
-    /// <summary>Un signe de vie du joueur ; sans effet s'il n'est pas à bord.</summary>
+    /// <summary>Un signe de vie du joueur ; sans effet s'il n'est pas à bord, ou s'il revient après <see cref="ForgottenAfter"/> : son trajet est oublié.</summary>
     public void See(Guid playerId, DateTimeOffset now)
     {
+        ForgetIfGone(playerId, now);
         if (_passengers.TryGetValue(playerId, out var passenger))
             passenger.LastSeenAt = now;
     }
@@ -129,8 +145,12 @@ public sealed class LiveTrain
     {
         ArgumentNullException.ThrowIfNull(timings);
 
-        foreach (var gone in _passengers.Values.Where(p => now - p.LastSeenAt >= ForgottenAfter).ToList())
-            _passengers.Remove(gone.PlayerId);
+        foreach (var playerId in _passengers.Keys.ToList())
+            ForgetIfGone(playerId, now);
+        if (Stop?.ClosedAt is { } closedAt && now - closedAt >= ForgottenAfter)
+            Stop = null;
+        if (_nextTrack is not null && IsStale(now))
+            _nextTrack = null;
 
         if (Stop is { IsOpen: true } stop)
         {
@@ -143,8 +163,8 @@ public sealed class LiveTrain
                 return;
 
             // Personne n'a regardé depuis la fin (tous en veille) : le compte à rebours repart du retour du premier.
-            var planned = stop.ClosedAt!.Value + timings.Pause;
-            NextStartsAt = planned > now ? planned : now + timings.Pause;
+            var next = stop.ClosedAt!.Value + timings.Pause;
+            NextStartsAt = next > now ? next : now + timings.Pause;
         }
 
         if (!Riders(now, timings).Any())
@@ -155,7 +175,9 @@ public sealed class LiveTrain
             return;
         }
 
-        NextStartsAt ??= now + timings.Pause;
+        // Personne n'a regardé pendant le compte à rebours (tous en veille) : il repart, plutôt qu'un morceau qui part au nez du premier revenu.
+        if (NextStartsAt is not { } planned || (!_preparing && now - planned >= timings.Absence))
+            NextStartsAt = now + timings.Pause;
         if (now >= NextStartsAt && _nextTrack is { } track)
             Start(track, now, timings);
     }
@@ -173,8 +195,9 @@ public sealed class LiveTrain
     }
 
     /// <summary>Le morceau préparé pour le prochain départ.</summary>
-    public void Load(LiveTrack track)
+    public void Load(LiveTrack track, DateTimeOffset now)
     {
+        _loadedAt = now;
         _preparing = false;
         _nextTrack = track;
     }
@@ -185,6 +208,15 @@ public sealed class LiveTrain
         _preparing = false;
         _prepareFrom = now + PreparationRetry;
     }
+
+    private void ForgetIfGone(Guid playerId, DateTimeOffset now)
+    {
+        if (_passengers.TryGetValue(playerId, out var passenger) && now - passenger.LastSeenAt >= ForgottenAfter)
+            _passengers.Remove(playerId);
+    }
+
+    /// <summary>Préparé il y a trop longtemps, ou la veille : à minuit UTC il a pu entrer dans le nouveau Défi du jour (piège 31).</summary>
+    private bool IsStale(DateTimeOffset now) => now - _loadedAt >= PreparedTrackLifetime || now.UtcDateTime.Date != _loadedAt.UtcDateTime.Date;
 
     private LiveRefusal RefusalFor(Guid playerId, int stopNumber, DateTimeOffset now)
     {
@@ -213,6 +245,7 @@ public sealed class LiveTrain
     /// <summary>Le morceau part maintenant, pas à l'heure prévue : personne ne perd les secondes d'un extrait arrivé en retard.</summary>
     private void Start(LiveTrack track, DateTimeOffset now, LiveTimings timings)
     {
+        _played.Add(track.TrackId);
         Stop = new LiveStop(++_stopCount, track, now, timings.Track);
         _nextTrack = null;
         NextStartsAt = null;
