@@ -4,6 +4,12 @@ import { formatOrdinal } from '../../../ui/format/ordinal';
 import { avatarOf, initialOf } from '../../domain/group';
 import { ScoreRow } from '../../domain/group-scores';
 
+/** Sous le podium, le rang s'écrit en ordinal (« 2e ») ; dans les lignes, le chiffre seul ; sans rang, un tiret. */
+function placeOf(rank: number | null, onPodium: boolean, lang: 'fr' | 'en'): string {
+  if (rank === null) return '–';
+  return onPodium ? formatOrdinal(rank, lang) : `${rank}`;
+}
+
 /**
  * Le classement d'un groupe au Défi du jour, sans cadre. Avec au moins deux joueurs classés, les trois premiers forment un podium (le 1er au
  * milieu et en grand) ; les autres suivent en lignes : rang, pastille, pseudo, points (la semaine) ou score (le jour) et, pour la semaine,
@@ -66,13 +72,13 @@ export class ScoreListComponent {
 
   protected readonly view = computed(() => {
     const numbers = new Intl.NumberFormat(this.lang());
+    const lang = this.lang() === 'en' ? 'en' : 'fr';
     // Un podium seulement s'il y a au moins deux joueurs classés : les lignes arrivent dans l'ordre du classement.
     const podium = this.rows().filter(row => row.rank !== null).length >= 2;
     return this.rows().map((row, index) => ({
       ...row,
       podium: podium && index < 3 && row.rank !== null ? index + 1 : null,
-      // Sous le podium, le rang s'écrit en toutes lettres (« 2e ») ; dans les lignes, le chiffre seul.
-      place: row.rank === null ? '–' : podium && index < 3 ? formatOrdinal(row.rank, this.lang() === 'en' ? 'en' : 'fr') : `${row.rank}`,
+      place: placeOf(row.rank, podium && index < 3, lang),
       initial: initialOf(row.pseudo),
       avatar: avatarOf(row.pseudo),
       value: row.value === null ? null : numbers.format(row.value),

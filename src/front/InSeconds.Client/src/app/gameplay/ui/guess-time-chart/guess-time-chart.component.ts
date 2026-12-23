@@ -96,13 +96,14 @@ export class GuessTimeChartComponent {
     });
 
     const notFoundHighlighted = this.highlightNotFound();
+    const notFoundBar = wide ? WIDE_BAR : NOT_FOUND_BAR;
     bars.push({
       key: 'nf',
       label: '✗',
       count: notFound,
       highlighted: notFoundHighlighted,
       height: height(notFound),
-      barColor: notFoundHighlighted ? HIGHLIGHT : (wide ? WIDE_BAR : NOT_FOUND_BAR),
+      barColor: notFoundHighlighted ? HIGHLIGHT : notFoundBar,
       labelColor: notFoundHighlighted ? HIGHLIGHT : faint,
     });
     return bars;
