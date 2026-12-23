@@ -22,6 +22,13 @@ describe('EarProfileCardComponent', () => {
     expect(el.querySelector('[data-testid="ear-profile-chart"]')).not.toBeNull();
   });
 
+  it('montre trois ronds, dont la part trouvée au premier palier en anneau', () => {
+    const el = render();
+
+    expect(el.querySelectorAll('app-stat-ring')).toHaveLength(3);
+    expect(el.querySelector<HTMLElement>('[data-testid="ear-profile-card-first-step"] [data-testid="stat-ring"]')?.style.getPropertyValue('--ratio')).toBe('10%');
+  });
+
   it('sans tendance, pas de ligne de tendance', () => {
     const el = render(EAR_PROFILE({ trendPercent: null }));
 

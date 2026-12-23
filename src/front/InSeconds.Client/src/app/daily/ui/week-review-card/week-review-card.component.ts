@@ -20,12 +20,10 @@ import { pluralKey } from '../../domain/streak';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section class="flex flex-col gap-3" [attr.data-testid]="compact() ? 'week-review-compact' : 'week-review-card'" [class.p-4]="!compact()"
-      [style.background]="compact() ? null : 'var(--bg-surface)'" [style.border]="compact() ? null : '1px solid var(--border-medium)'"
-      [style.border-radius]="compact() ? null : 'var(--radius-card)'" [style.backdrop-filter]="compact() ? null : 'var(--blur-tile)'">
+    <section class="flex flex-col gap-3" [attr.data-testid]="compact() ? 'week-review-compact' : 'week-review-card'">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
-          <h2 class="text-base font-semibold" style="font-family:var(--font-display);color:var(--text-hi)" [class.slash-title]="compact()">
+          <h2 class="slash-title" [class]="compact() ? 'text-base font-semibold' : 'text-xl font-extrabold'" style="font-family:var(--font-display);color:var(--text-hi)">
             {{ (compact() ? 'daily.weekReview.title' : 'daily.weekReview.cardTitle') | translate }}
           </h2>
           @if (!compact()) {

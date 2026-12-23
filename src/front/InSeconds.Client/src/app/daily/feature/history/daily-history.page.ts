@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { map } from 'rxjs';
 import { ErrorReportingService } from '../../../core/errors/error-reporting.service';
+import { scoreVerdict } from '../../../gameplay/domain/verdict';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { AccountLinkComponent } from '../../../core/shell/account-link/account-link.component';
 import { HistoryEntriesComponent } from '../../../core/shell/history-entries/history-entries.component';
@@ -52,12 +53,14 @@ export class DailyHistoryPage {
 
   private readonly today = utcDayOf(new Date());
 
-  /** Le défi d'aujourd'hui, s'il est dans le mois affiché : à jouer (la tuile de focus) ou joué (son score). */
+  /** Le défi d'aujourd'hui, s'il est dans le mois affiché : à jouer (avec le bouton « Jouer ») ou joué (son score en grand et le mot qui va avec). */
   protected readonly todayDay = computed(() => {
     const day = this.store.history()?.days.find(d => d.date === this.today);
     if (!day) return null;
     const label = dayLabel(day.date, this.today, this.language.current());
-    return { label: label.text.toLowerCase(), done: day.state !== 'today' || this.chrome.challengePending(DAILY_CHALLENGE_ID) === false, score: day.score };
+    const max = day.maxPossibleScore;
+    return { label: label.text.toLowerCase(), done: day.state !== 'today' || this.chrome.challengePending(DAILY_CHALLENGE_ID) === false, score: day.score,
+      max, verdict: scoreVerdict(day.score, max) };
   });
 
   /** La carte du profil : seulement s'il a joué sur les 8 dernières semaines. */

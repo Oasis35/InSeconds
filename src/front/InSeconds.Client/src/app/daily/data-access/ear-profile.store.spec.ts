@@ -28,4 +28,20 @@ describe('EarProfileStore', () => {
 
     expect(store.status()).toBe('error');
   });
+
+  it('lit le maximum d\'un défi dans les réglages, et s\'en passe s\'ils échouent', async () => {
+    const { store, fake } = create();
+    const { tracksPerChallenge, durationScores } = fake.settings as Exclude<typeof fake.settings, Error>;
+    await store.loadMaxScore();
+    expect(store.maxScore()).toBe(tracksPerChallenge * Math.max(...durationScores.map(d => d.score)));
+    TestBed.resetTestingModule();
+
+    const failing = new FakeDailyApi();
+    failing.settings = new Error('panne');
+    const second = create(failing).store;
+    await second.loadMaxScore();
+    await second.load('8w');
+    expect(second.maxScore()).toBeNull();
+    expect(second.status()).toBe('ready');
+  });
 });
