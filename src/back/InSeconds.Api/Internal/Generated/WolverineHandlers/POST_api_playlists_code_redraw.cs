@@ -22,6 +22,7 @@ namespace Internal.Generated.WolverineHandlers
     public sealed class POST_api_playlists_code_redraw : Wolverine.Http.HttpHandler
     {
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
+        private readonly InSeconds.Api.Modules.Catalogue.Application.ReleaseYearRequests _releaseYearRequests;
         private readonly InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity _substitutionActivity1;
         private readonly InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity _substitutionActivity2;
         private readonly InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts _substitutionAttempts1;
@@ -41,9 +42,10 @@ namespace Internal.Generated.WolverineHandlers
         private readonly System.TimeProvider _timeProvider;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public POST_api_playlists_code_redraw(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity __substitutionActivity1, InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity __substitutionActivity2, InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts __substitutionAttempts1, InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts __substitutionAttempts2, InSeconds.Api.Modules.Gameplay.Contracts.ISeededShuffle seededShuffle, InSeconds.Api.Modules.Players.Contracts.IReservedNames reservedNames, InSeconds.Api.Modules.Playlists.Application.PlaylistRefreshBacklog playlistRefreshBacklog, InSeconds.Api.Modules.Playlists.Application.PlaylistsRules playlistsRules, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver> loggerOfSubstitutionResolver, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.TrackSubstitutions> loggerOfTrackSubstitutions, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Playlists.Domain.Challenge> loggerOfChallenge, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> __optionsMonitorOfSubstitutionOptions1, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> __optionsMonitorOfSubstitutionOptions2, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider timeProvider, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public POST_api_playlists_code_redraw(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Modules.Catalogue.Application.ReleaseYearRequests releaseYearRequests, InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity __substitutionActivity1, InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity __substitutionActivity2, InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts __substitutionAttempts1, InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts __substitutionAttempts2, InSeconds.Api.Modules.Gameplay.Contracts.ISeededShuffle seededShuffle, InSeconds.Api.Modules.Players.Contracts.IReservedNames reservedNames, InSeconds.Api.Modules.Playlists.Application.PlaylistRefreshBacklog playlistRefreshBacklog, InSeconds.Api.Modules.Playlists.Application.PlaylistsRules playlistsRules, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver> loggerOfSubstitutionResolver, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.TrackSubstitutions> loggerOfTrackSubstitutions, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Playlists.Domain.Challenge> loggerOfChallenge, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> __optionsMonitorOfSubstitutionOptions1, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> __optionsMonitorOfSubstitutionOptions2, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider timeProvider, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
+            _releaseYearRequests = releaseYearRequests;
             _substitutionActivity1 = __substitutionActivity1;
             _substitutionActivity2 = __substitutionActivity2;
             _substitutionAttempts1 = __substitutionAttempts1;
@@ -72,6 +74,8 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efReleaseYearStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfReleaseYearStore(inSecondsDbContext);
+            var trackReleaseYears = new InSeconds.Api.Modules.Catalogue.Application.TrackReleaseYears(efReleaseYearStore, ((Wolverine.IMessageBus)messageContext), _releaseYearRequests, _timeProvider);
             var efPlaylistSourceStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistSourceStore(inSecondsDbContext);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var playableVersionFinder = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Deezer.IPlayableVersionFinder>(serviceScope.ServiceProvider);
@@ -115,7 +119,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var playlistChallengeResponse_response = await InSeconds.Api.Modules.Playlists.Application.RedrawPlaylistChallengeEndpoint.Post(challengeCreation, efChallengeStore, _seededShuffle, _playlistsRules, _reservedNames, _timeProvider, _loggerOfChallenge, efPlaylistSourceStore, _playlistRefreshBacklog, messageContext, httpContext.RequestAborted).ConfigureAwait(false);
+                var playlistChallengeResponse_response = await InSeconds.Api.Modules.Playlists.Application.RedrawPlaylistChallengeEndpoint.Post(challengeCreation, efChallengeStore, _seededShuffle, _playlistsRules, _reservedNames, _timeProvider, _loggerOfChallenge, efPlaylistSourceStore, _playlistRefreshBacklog, messageContext, trackReleaseYears, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware
