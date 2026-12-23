@@ -9,7 +9,7 @@ export const GROUP_SEEN_KEY = 'inseconds.playlists.groupSeen';
 export const BELL_SEEN_KEY = 'inseconds.playlists.bellSeen';
 
 /**
- * Le « du neuf » des défis de groupe : la tuile de l'accueil et l'onglet « Défis de groupe » de « Tes playlists » le lisent ici. `sync` note l'état d'un défi vu pour la
+ * Le « du neuf » des défis de groupe : l'accueil et l'onglet « Défis de groupe » de « Tes playlists » le partagent ici. `sync` note l'état d'un défi vu pour la
  * première fois (ce qu'on découvre en arrivant n'est pas du neuf), `markSeen` quand le joueur ouvre l'onglet. À la racine : les deux écrans partagent le même état.
  * Il porte aussi ce que « Tes défis » a lu sur l'accueil (`alerts`), pour la cloche de l'en-tête, et ce que la cloche a déjà montré (`bellSeen`).
  */

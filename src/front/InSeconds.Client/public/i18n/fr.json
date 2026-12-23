@@ -2210,13 +2210,15 @@
     "bell": {
       "title": "Notifications",
       "open": "Notifications",
-      "openUnread": "Notifications : {{ count }} non lues",
+      "openUnread": "Notifications : {{ count }} à lire",
       "new": "Nouveau :",
       "one": "{{ first }} a joué ton défi",
       "two": "{{ first }} et {{ second }} ont joué ton défi",
       "many": "{{ first }} et {{ others }} autres ont joué ton défi",
       "meta": "{{ title }} · {{ group }}",
-      "metaRank": "{{ title }} · {{ group }} · tu es {{ rank }}"
+      "metaRank": "{{ title }} · {{ group }} · tu es {{ rank }}",
+      "from": "Défi de {{ pseudo }}",
+      "fromAnon": "Défi de groupe"
     },
     "groupAlert": {
       "one": "{{ pseudo }} te défie",

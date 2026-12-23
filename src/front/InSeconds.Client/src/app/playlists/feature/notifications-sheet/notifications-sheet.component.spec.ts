@@ -42,6 +42,13 @@ describe('NotificationsSheetComponent', () => {
     expect(rows[0].textContent).not.toContain('playlists.bell.metaRank');
   });
 
+  it('un défi reçu déjà joué dit de qui il vient et la place du joueur', () => {
+    const { el } = render({ alerts: [alert('J', { myScore: 4200, myRank: 2 })], unreadKeys: [] });
+
+    expect(el.querySelector('[data-testid="notification-row"]')!.textContent).toContain('playlists.bell.from');
+    expect(el.querySelector('[data-testid="notification-row"]')!.textContent).toContain('playlists.bell.metaRank');
+  });
+
   it('toucher une ligne rend le défi', () => {
     const chosen = sent('A', ['Julie']);
     const { el, close } = render({ alerts: [chosen], unreadKeys: [] });

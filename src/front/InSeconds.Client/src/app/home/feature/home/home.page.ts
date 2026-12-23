@@ -36,7 +36,7 @@ import { HOME_CHALLENGE } from '../../data-access/home-challenge';
         <header class="pb-6">
           <app-brand [lively]="true" [bursts]="newYearBurst">
             @if (phase() !== 'loading') {
-              <div brandRight class="flex items-center gap-2">
+              <div brandRight class="flex min-w-0 flex-wrap items-center justify-end gap-2">
                 <app-header-bell-slot />
                 <app-account-link />
                 @if (sounds.available) {

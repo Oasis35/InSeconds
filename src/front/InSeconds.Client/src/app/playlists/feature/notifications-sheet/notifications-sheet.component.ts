@@ -6,13 +6,13 @@ import { formatOrdinal } from '../../../ui/format/ordinal';
 import { ModalFrameComponent } from '../../../ui/modal/modal-frame.component';
 import { GroupAlert, alertKey } from '../../domain/group-alert';
 
-/** Ce que la cloche montre : les défis reçus à jouer et les défis envoyés que d'autres ont joués, et ceux qui n'étaient pas lus à l'ouverture. */
+/** Ce que la cloche montre (`bellAlerts`), et ce qui n'était pas lu à l'ouverture. */
 export interface NotificationsData {
   readonly alerts: readonly GroupAlert[];
   readonly unreadKeys: readonly string[];
 }
 
-/** La liste de la cloche : qui défie le joueur, puis qui a joué chaque défi envoyé. Toucher une ligne ferme la feuille en rendant le défi : l'appelant ouvre son jeu ou son détail. */
+/** La liste de la cloche : qui défie le joueur, qui a joué chaque défi envoyé, puis les défis reçus déjà joués. Toucher une ligne ferme la feuille en rendant le défi : l'appelant ouvre son jeu ou son détail. */
 @Component({
   selector: 'app-notifications-sheet',
   imports: [TranslatePipe, ModalFrameComponent],
@@ -32,7 +32,7 @@ export interface NotificationsData {
                   {{ whoKey(alert) | translate: who(alert) }}
                 </span>
                 <span class="block text-xs text-(--text-muted)">
-                  {{ (alert.isMine && alert.myRank !== null ? 'playlists.bell.metaRank' : 'playlists.bell.meta') | translate: { title: alert.title, group: alert.groupName, rank: rankOf(alert) } }}
+                  {{ (alert.myRank !== null ? 'playlists.bell.metaRank' : 'playlists.bell.meta') | translate: { title: alert.title, group: alert.groupName, rank: rankOf(alert) } }}
                 </span>
               </span>
               <span class="shrink-0 text-xl text-(--text-muted)" aria-hidden="true">›</span>
@@ -53,7 +53,10 @@ export class NotificationsSheetComponent {
   }
 
   protected whoKey(alert: GroupAlert): string {
-    if (!alert.isMine) return alert.creatorPseudo ? 'playlists.groupAlert.one' : 'playlists.groupAlert.anon';
+    if (!alert.isMine) {
+      if (alert.myScore === null) return alert.creatorPseudo ? 'playlists.groupAlert.one' : 'playlists.groupAlert.anon';
+      return alert.creatorPseudo ? 'playlists.bell.from' : 'playlists.bell.fromAnon';
+    }
     const count = alert.playedBy.length;
     return `playlists.bell.${count === 1 ? 'one' : count === 2 ? 'two' : 'many'}`;
   }

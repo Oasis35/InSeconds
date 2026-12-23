@@ -6,14 +6,14 @@ import { SessionStore } from '../../../core/session/session.store';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { GroupNews } from '../../data-access/group-news';
 import { providePlaylistsApi } from '../../data-access/playlists.providers';
-import { GroupAlert, alertKey, bellAlerts, isUnread } from '../../domain/group-alert';
+import { GroupAlert, alertKey, bellAlerts, isToPlay, isUnread } from '../../domain/group-alert';
 import { PLAYLISTS_TESTER_PERMISSION } from '../../domain/tester';
 import { GroupChallengeSheetComponent, GroupChallengeSheetData } from '../group-challenge-sheet/group-challenge-sheet.component';
 import { NotificationsData, NotificationsSheetComponent } from '../notifications-sheet/notifications-sheet.component';
 
 /**
- * La cloche de l'en-tête de l'accueil (`HEADER_BELL`) : « Léa te défie » et « ils ont joué ton défi ». Elle n'existe que s'il y a un défi reçu à jouer ou un défi envoyé qu'un autre membre a terminé ; tant qu'il y a du neuf,
- * elle gigote et porte le nombre de défis pas lus. La toucher ouvre la liste (tout est alors lu) ; un défi reçu mène à son jeu, un défi envoyé ouvre son détail.
+ * La cloche de l'en-tête de l'accueil (`HEADER_BELL`) : « Léa te défie » et « ils ont joué ton défi ». Elle n'existe que s'il y a quelque chose à lister (`bellAlerts`) ; tant qu'il y a du neuf,
+ * elle gigote et porte le nombre de défis pas lus. La toucher ouvre la liste (tout est alors lu) ; un défi reçu à jouer mène à son jeu, les autres ouvrent leur détail.
  */
 @Component({
   selector: 'app-challenge-bell',
@@ -56,7 +56,7 @@ export class ChallengeBellComponent {
     this.news.markBellRead();
     const chosen = await firstValueFrom(list.closed);
     if (!chosen) return;
-    if (!chosen.isMine) {
+    if (isToPlay(chosen)) {
       await this.router.navigate(['/p', chosen.code]);
       return;
     }

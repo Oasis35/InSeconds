@@ -393,6 +393,7 @@ test.describe('Blind test maison', () => {
     await friend.goto('/');
     await expect(friend.getByTestId('playlists-tile')).toBeVisible();
     await expect(friend.getByTestId('home-challenges')).toHaveCount(0);
+    // Tout le groupe a joué : le défi est terminé, il ne reste dans la cloche que chez son créateur (chez l'ami, il est dans l'Historique).
     await expect(friend.getByTestId('home-bell')).toHaveCount(0);
 
     await page.reload();

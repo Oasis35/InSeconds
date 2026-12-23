@@ -1,5 +1,5 @@
 /**
- * Un défi de groupe du joueur : à jouer ou joué (ligne du bloc « Défi de groupe » de la tuile des playlists), ou à suivre (l'onglet « Défis de groupe » de « Tes playlists » :
+ * Un défi de groupe du joueur : à jouer (« Tes défis » sur l'accueil), à lire dans la cloche, ou à suivre (l'onglet « Défis de groupe » de « Tes playlists » :
  * ceux qu'il a envoyés, et ceux terminés ; l'historique va jusqu'à la purge des défis, 90 jours après leur dernière partie).
  */
 export interface GroupAlert {
@@ -30,7 +30,7 @@ export function isToPlay(alert: GroupAlert): boolean {
   return !alert.isMine && alert.isActive && alert.myScore === null;
 }
 
-/** Ce que l'icône de suivi couvre : tout sauf ce qui attend d'être joué (le bloc s'en charge). */
+/** Ce que le suivi « du neuf » de l'onglet couvre : tout sauf ce qui attend d'être joué. */
 export function followedAlerts(alerts: readonly GroupAlert[]): readonly GroupAlert[] {
   return alerts.filter(alert => !isToPlay(alert));
 }
@@ -48,7 +48,7 @@ export function hasNews(alert: GroupAlert, seen: GroupSeen): boolean {
   return entry !== undefined && (alert.playedCount > entry.played || (!alert.isActive && !entry.ended));
 }
 
-/** Du neuf sur au moins un des défis suivis (l'icône de la tuile, la puce « Défis de groupe »). */
+/** Du neuf sur au moins un des défis suivis (la puce « Défis de groupe »). */
 export function hasAnyNews(alerts: readonly GroupAlert[], seen: GroupSeen): boolean {
   return followedAlerts(alerts).some(alert => hasNews(alert, seen));
 }
@@ -82,17 +82,39 @@ export function pendingAlerts(alerts: readonly GroupAlert[]): readonly GroupAler
   return alerts.filter(isToPlay);
 }
 
-/** Ce que la cloche de l'accueil liste : d'abord les défis reçus à jouer, puis les défis envoyés par le joueur qu'au moins un autre membre a terminés. */
-export function bellAlerts(alerts: readonly GroupAlert[]): readonly GroupAlert[] {
-  return [...alerts.filter(isToPlay), ...alerts.filter(alert => alert.isMine && alert.playedBy.length > 0)];
+/** Combien de temps un défi envoyé et terminé reste dans la cloche. */
+export const BELL_ENDED_DAYS = 7;
+
+/**
+ * Ce que la cloche de l'accueil liste : d'abord les défis reçus à jouer, puis les défis envoyés qu'au moins un autre membre a terminés (encore ouverts, ou terminés depuis moins de
+ * `BELL_ENDED_DAYS` jours), puis les défis reçus déjà joués et encore ouverts (leur détail se rouvre d'ici).
+ */
+export function bellAlerts(alerts: readonly GroupAlert[], now: Date = new Date()): readonly GroupAlert[] {
+  const recent = (alert: GroupAlert) => alert.isActive || now.getTime() - endOf(alert, now).getTime() < BELL_ENDED_DAYS * 86_400_000;
+  return [
+    ...alerts.filter(isToPlay),
+    ...alerts.filter(alert => alert.isMine && alert.playedBy.length > 0 && recent(alert)),
+    ...playedReceived(alerts),
+  ];
+}
+
+/** Les défis reçus, joués et encore ouverts. */
+function playedReceived(alerts: readonly GroupAlert[]): readonly GroupAlert[] {
+  return alerts.filter(alert => !alert.isMine && alert.isActive && alert.myScore !== null);
+}
+
+/** La date de fin d'un défi terminé ; terminé d'office (tout le groupe a joué avant l'échéance), il n'en a pas : `now`. */
+function endOf(alert: GroupAlert, now: Date): Date {
+  return alert.endedAt ?? (alert.expiresAt < now ? alert.expiresAt : now);
 }
 
 /** Les défis que la cloche a déjà montrés, par `code:groupe` : combien d'autres les avaient joués à sa dernière ouverture (0 pour un défi reçu). Gardé dans le navigateur, jamais envoyé. */
 export type BellSeen = Readonly<Record<string, number>>;
 
-/** Un défi jamais montré par la cloche (c'est la notification), ou un défi envoyé que quelqu'un de plus a joué depuis sa dernière ouverture. */
+/** Du neuf dans la cloche : un défi reçu à jouer jamais montré, ou un défi envoyé que quelqu'un de plus a joué depuis sa dernière ouverture. Un défi reçu déjà joué n'est jamais du neuf. */
 export function isUnread(alert: GroupAlert, seen: BellSeen): boolean {
   const count = seen[alertKey(alert)];
+  if (!alert.isMine) return alert.myScore === null && count === undefined;
   return count === undefined || alert.playedBy.length > count;
 }
 
@@ -147,7 +169,7 @@ export interface GroupMonth {
 export function groupByMonth(alerts: readonly GroupAlert[], now: Date = new Date()): readonly GroupMonth[] {
   const months: { key: string; date: Date; alerts: GroupAlert[] }[] = [];
   for (const alert of alerts) {
-    const ended = alert.endedAt ?? (alert.expiresAt < now ? alert.expiresAt : now);
+    const ended = endOf(alert, now);
     const key = `${ended.getUTCFullYear()}-${String(ended.getUTCMonth() + 1).padStart(2, '0')}`;
     const month = months.find(m => m.key === key);
     if (month) month.alerts.push(alert);

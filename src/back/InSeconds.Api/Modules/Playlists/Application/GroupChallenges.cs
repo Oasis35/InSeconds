@@ -228,7 +228,7 @@ public static class GetCreatorGroupsEndpoint
 }
 
 /// <summary>
-/// Un défi de groupe que ce joueur peut jouer ou suivre, tel que la tuile de l'accueil le dit : le lien, le titre, qui défie (le pseudo du créateur), le groupe, combien ont
+/// Un défi de groupe que ce joueur peut jouer ou suivre, tel que l'accueil le dit : le lien, le titre, qui défie (le pseudo du créateur), le groupe, combien ont
 /// joué, la fin, et la partie du joueur (score et place parmi le groupe) une fois terminée. Sert aussi au suivi : <c>IsMine</c> (c'est le défi qu'il a envoyé), <c>GroupId</c> (pour
 /// le détail et l'annulation), <c>EndedAt</c> (clos ou arrivé à sa date de fin : rendu seulement pour les <see cref="GroupChallenge.FollowedEndedDays"/> derniers jours) et <c>IsActive</c>.
 /// <c>PlayedBy</c> : sur un défi qu'il a envoyé, une fois sa propre partie terminée (comme le détail), les pseudos des **autres** membres qui l'ont fini, par ordre alphabétique, sans aucun score
@@ -297,7 +297,7 @@ public static class GetGroupChallengeAlertsEndpoint
     public static ProblemDetails Validate(GroupChallengeAlertsLoad load) => load.Allowed ? WolverineContinue.NoProblems : PlaylistsProblems.NotAllowed();
 
     /// <summary>
-    /// <c>GET /api/playlists/group-challenges</c> : les défis de groupe que ce joueur peut jouer ou suivre, du plus récent au plus ancien (la tuile « Défi de groupe » de l'accueil,
+    /// <c>GET /api/playlists/group-challenges</c> : les défis de groupe que ce joueur peut jouer ou suivre, du plus récent au plus ancien (« Tes défis » et la cloche de l'accueil,
     /// l'onglet « Défis de groupe » de « Tes playlists » et le point de l'onglet Groupes). Seuls ses groupes comptent ; rien n'est rendu d'un groupe dont il n'est pas membre.
     /// Droit testeur (403 sinon).
     /// </summary>

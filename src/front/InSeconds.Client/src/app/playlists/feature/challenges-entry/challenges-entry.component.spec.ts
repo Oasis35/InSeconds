@@ -56,6 +56,13 @@ describe('ChallengesEntryComponent', () => {
     expect(pending()).toBe(false);
   });
 
+  it('note les défis découverts pour le « du neuf » de « Tes playlists »', async () => {
+    const { settle } = render(['players.tester'], [alert('S', { isMine: true })]);
+    await settle();
+
+    expect(TestBed.inject(GroupNews).seen()).toEqual({ 'S:1': { played: 2, ended: false } });
+  });
+
   it('garde les lignes quand la relecture du battement échoue', async () => {
     const { el, settle } = render(['players.tester'], [alert('A')]);
     await settle();

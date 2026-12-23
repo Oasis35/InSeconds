@@ -2216,7 +2216,9 @@
       "two": "{{ first }} and {{ second }} played your challenge",
       "many": "{{ first }} and {{ others }} others played your challenge",
       "meta": "{{ title }} · {{ group }}",
-      "metaRank": "{{ title }} · {{ group }} · you are {{ rank }}"
+      "metaRank": "{{ title }} · {{ group }} · you are {{ rank }}",
+      "from": "{{ pseudo }}'s challenge",
+      "fromAnon": "Group challenge"
     },
     "groupAlert": {
       "one": "{{ pseudo }} challenges you",

@@ -39,7 +39,7 @@ describe('ChallengeBellComponent', () => {
   }
 
   it('n\'existe pas sans défi à jouer ni réponse à un défi envoyé', async () => {
-    const { settle, bell } = render([alert('J', { myScore: 4200, myRank: 1 }), alert('M', { isMine: true })]);
+    const { settle, bell } = render([alert('J', { myScore: 4200, myRank: 1, isActive: false }), alert('M', { isMine: true })]);
     await settle();
 
     expect(bell()).toBeNull();
@@ -89,6 +89,18 @@ describe('ChallengeBellComponent', () => {
 
     expect(navigate).toHaveBeenCalledWith(['/p', 'A']);
     expect(openSheet).toHaveBeenCalledTimes(1);
+  });
+
+  it('un défi reçu déjà joué reste lisible, sans pastille, et ouvre son détail', async () => {
+    const played = alert('J', { myScore: 4200, myRank: 2 });
+    const { settle, bell, count, openSheet } = render([played], played);
+    await settle();
+    expect(count()).toBeUndefined();
+
+    bell()!.click();
+    await settle();
+
+    expect(openSheet).toHaveBeenCalledWith(GroupChallengeSheetComponent, expect.objectContaining({ data: { code: 'J', groupId: 1, groupName: 'Les Bleus', title: 'Soirée 90' } }));
   });
 
   it('rien pour un compte sans le droit testeur', async () => {

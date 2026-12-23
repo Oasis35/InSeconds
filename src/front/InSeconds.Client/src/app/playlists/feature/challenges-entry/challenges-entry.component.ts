@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SessionStore } from '../../../core/session/session.store';
@@ -51,8 +51,8 @@ export class ChallengesEntryComponent {
   private readonly news = inject(GroupNews);
 
   private readonly visible = computed(() => this.session.has(PLAYLISTS_TESTER_PERMISSION) && this.session.isLinked());
-  private readonly alerts = signal<readonly GroupAlert[]>([]);
-  protected readonly pending = computed(() => (this.visible() ? pendingAlerts(this.alerts()) : []));
+  /** Ceux de la dernière lecture, gardés d'une visite à l'autre : la section ne pousse pas l'accueil à chaque retour. */
+  protected readonly pending = computed(() => (this.visible() ? pendingAlerts(this.news.alerts()) : []));
 
   constructor() {
     effect(() => {
@@ -75,7 +75,6 @@ export class ChallengesEntryComponent {
     const alerts = await this.api.groupChallenges();
     // Une lecture qui échoue (le battement) garde ce qui est affiché.
     if (alerts === null) return;
-    this.alerts.set(alerts);
     this.news.publish(alerts);
     this.news.sync(alerts);
   }
