@@ -1,9 +1,9 @@
 import { CreatedChallenge, HandMadePool, LostTrack, SearchHit } from '../../domain/challenge';
-import { MyPlaylist, MyPlaylistsView } from '../../domain/my-playlists';
+import { DeletionImpact, MyPlaylist, MyPlaylistsView } from '../../domain/my-playlists';
 import { UnavailableTracks } from '../../domain/unavailable';
 import { GroupAlert, GroupChallengeDetail } from '../../domain/group-alert';
 import { CreatorGroup } from '../../domain/play';
-import { AddOutcome, CreateOutcome, EditOutcome, PlaylistsApi, PrepareOutcome, ReportOutcome, SearchOutcome } from '../playlists.api';
+import { AddOutcome, CreateOutcome, DeleteOutcome, EditOutcome, PlaylistsApi, PrepareOutcome, ReportOutcome, SearchOutcome } from '../playlists.api';
 
 export const CHALLENGE: CreatedChallenge = {
   code: 'ABCD2345', title: 'Road trip été 2019', coverUrl: 'https://cdn-images.dzcdn.net/images/playlist/abc/250x250-000000-80-0-0.jpg',
@@ -135,6 +135,21 @@ export class FakePlaylistsApi {
   editHandMadePool(code: string, title: string, deezerTrackIds: readonly number[]): Promise<EditOutcome> {
     this.calls.push(`edit:${code}:${title.trim()}:${deezerTrackIds.join(',')}`);
     return Promise.resolve(this.editOutcome);
+  }
+
+  /** Ce que la suppression arrêterait (`null` simule une lecture en échec) et le résultat de la suppression. */
+  impactOutcome: DeletionImpact | null = { linksPlayed: 0, groupChallenges: 0, friendSessions: 0 };
+  deleteOutcome: DeleteOutcome = { kind: 'ok' };
+
+  deletionImpact(code: string): Promise<DeletionImpact | null> {
+    this.calls.push(`impact:${code}`);
+    return Promise.resolve(this.impactOutcome);
+  }
+
+  async deletePlaylist(code: string): Promise<DeleteOutcome> {
+    this.calls.push(`delete:${code}`);
+    if (this.hold) await this.hold;
+    return this.deleteOutcome;
   }
 
   /** Le résultat du prochain signalement. */

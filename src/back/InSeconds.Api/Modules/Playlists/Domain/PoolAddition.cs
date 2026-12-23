@@ -141,6 +141,9 @@ public interface IPoolAdditionStore
     /// <summary>Supprime les morceaux de ce créateur sur cette playlist qui ne sont pas dans <paramref name="keep"/> (l'édition d'une playlist à la main). Écriture immédiate.</summary>
     Task DeleteExceptAsync(Guid creatorId, long playlistId, IReadOnlyCollection<long> keep, CancellationToken ct);
 
+    /// <summary>Supprime tous les ajouts de ce créateur sur cette playlist (il la supprime). Écriture immédiate.</summary>
+    Task DeleteOfCreatorAsync(Guid creatorId, long playlistId, CancellationToken ct);
+
     /// <summary>Supprime les ajouts dont plus aucun défi du même créateur ne porte la playlist (purge). Rend leur nombre.</summary>
     Task<int> DeleteOrphansAsync(CancellationToken ct);
 }

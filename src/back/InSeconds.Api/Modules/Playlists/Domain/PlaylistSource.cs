@@ -45,7 +45,23 @@ public sealed class PlaylistSource
     /// <see cref="PlaylistsRules.RefreshAfter"/>.
     /// </summary>
     public DateTimeOffset? RefreshClaimedAt { get; private set; }
+
+    /// <summary>
+    /// Le nom de la playlist, gardé au moment où son dernier créateur l'a supprimée (l'écran « Supprimées » de l'admin le montre) ; <c>null</c> sur une playlist qui sert encore. Un titre de playlist
+    /// publique, sans lien avec un joueur.
+    /// </summary>
+    public string? Title { get; private set; }
+
+    /// <summary>
+    /// Quand le dernier créateur a supprimé cette playlist : plus aucun défi ne s'en sert, la ligne est gardée pour l'admin (taille, muets, journal des vérifications) jusqu'à sa suppression
+    /// définitive ou <see cref="PlaylistsRules.DeletedRetentionDays"/> jours. Une nouvelle création sur cette playlist efface la marque. <c>null</c> : la playlist sert, ou n'a jamais été supprimée.
+    /// </summary>
+    public DateTimeOffset? DeletedAt { get; private set; }
 }
+
+/// <summary>Une playlist supprimée par son dernier créateur, telle que l'admin la liste : ce que l'on en savait, sans aucun joueur ni code de lien.</summary>
+public sealed record DeletedPlaylistInfo(
+    long PlaylistId, string? Title, string Kind, DateTimeOffset DeletedAt, int? AnnouncedTracks, int? PlayableTracks, int? SilentTracks);
 
 /// <summary>Ce que la liste montre d'une playlist Deezer.</summary>
 public sealed record PlaylistSourceInfo(
@@ -90,6 +106,27 @@ public interface IPlaylistSourceStore
     /// </summary>
     Task<bool> ForceClaimAsync(long playlistId, DateTimeOffset now, DateTimeOffset notAfter, CancellationToken ct);
 
-    /// <summary>Supprime les lignes dont plus aucun défi ne se sert (la purge des défis les laisse sans objet). Rend le nombre de lignes supprimées.</summary>
+    /// <summary>
+    /// Supprime les lignes dont plus aucun défi ne se sert (la purge des défis les laisse sans objet), **sauf** celles qu'un créateur a supprimées (<see cref="PlaylistSource.DeletedAt"/>) : l'admin les garde jusqu'à
+    /// <see cref="PurgeDeletedBeforeAsync"/> ou à sa propre suppression. Rend le nombre de lignes supprimées.
+    /// </summary>
     Task<int> DeleteOrphansAsync(CancellationToken ct);
+
+    /// <summary>
+    /// Un créateur vient de supprimer ses défis sur cette playlist : si plus aucun défi (d'aucun créateur) ne s'en sert, la ligne est marquée supprimée à <paramref name="now"/> et garde le nom
+    /// (<paramref name="title"/>) pour l'admin ; sinon, ou sans ligne (playlist faite à la main), rien ne change. Écriture immédiate.
+    /// </summary>
+    Task MarkDeletedAsync(long playlistId, string title, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>Les playlists supprimées par leur dernier créateur, la plus récemment supprimée d'abord (aucune ne sert plus à un défi).</summary>
+    Task<IReadOnlyList<DeletedPlaylistInfo>> ListDeletedAsync(CancellationToken ct);
+
+    /// <summary>
+    /// Efface pour de bon une playlist supprimée : sa ligne et son journal des vérifications. Refusé (<c>false</c>) si elle n'est pas marquée supprimée ou si un défi s'en sert de nouveau (la création
+    /// qui la reprend efface la marque, mais un défi n'est jamais emporté ici).
+    /// </summary>
+    Task<bool> DeleteDeletedAsync(long playlistId, CancellationToken ct);
+
+    /// <summary>Efface les playlists supprimées avant <paramref name="before"/> (ligne et journal), sans défi. Rend leur nombre.</summary>
+    Task<int> PurgeDeletedBeforeAsync(DateTimeOffset before, CancellationToken ct);
 }

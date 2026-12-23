@@ -106,6 +106,20 @@ export interface AdminPlaylistDetail {
 }
 
 /** Ce que la liste montre : tout, les playlists en problème, celles que personne n'a jouées, ou celles pas vérifiées depuis plus de 24 h. */
+/** Une playlist que son dernier créateur a supprimée et que l'on garde pour l'admin : aucun joueur, aucun code de lien. */
+export interface AdminDeletedPlaylist {
+  /** L'identifiant de la playlist chez sa source (négatif pour Spotify). */
+  playlistId: number;
+  title: string | null;
+  kind: 'deezer' | 'spotify';
+  deletedAt: string;
+  /** Quand la purge de nuit l'effacera si l'admin ne l'a pas fait avant. */
+  purgeAt: string;
+  announced: number | null;
+  playable: number | null;
+  silent: number | null;
+}
+
 export type AdminPlaylistView = 'all' | 'problems' | 'neverPlayed' | 'stale';
 
 export interface AdminPlaylistFilters {

@@ -143,6 +143,7 @@
       "hint_limit_reached": "Tu as pris tous les indices de ce défi.",
       "spotify_unavailable": "Spotify ne répond pas pour le moment. Réessaie dans un instant.",
       "not_a_spotify_playlist": "Retrouver des morceaux n'a de sens que pour une playlist Spotify.",
+      "deleted_playlist_not_found": "Cette playlist a déjà été effacée.",
       "not_a_hand_made_playlist": "Seule une playlist composée à la main a une liste à modifier.",
       "track_not_playable": "Ce morceau n'a pas d'extrait chez Deezer : choisis-en un autre.",
       "additions_limit_reached": "Tu as déjà ajouté le maximum de morceaux à cette playlist."
@@ -953,6 +954,17 @@
       "ownersEmpty": "Aucun déposant.",
       "ownerPlaylists": { "one": "{{ count }} playlist", "other": "{{ count }} playlists" },
       "ownerProblems": { "one": "{{ count }} en problème", "other": "{{ count }} en problème" },
+      "deleted": {
+        "chip": "Supprimées",
+        "untitled": "Playlist sans titre",
+        "byCreator": "supprimée par son créateur",
+        "titles": "{{ count }} titres",
+        "today": "Supprimée aujourd'hui",
+        "ago": { "one": "Supprimée hier", "other": "Supprimée il y a {{ count }} jours" },
+        "erase": { "one": "effacement automatique demain", "other": "effacement automatique dans {{ count }} jours", "action": "Supprimer définitivement" },
+        "eraseLabel": "Supprimer définitivement {{ title }}",
+        "confirm": { "title": "Supprimer « {{ title }} » pour de bon ?", "body": "On efface la taille connue, le journal des vérifications et le titre. Il ne restera rien de cette playlist. Si un joueur la dépose de nouveau, elle repart de zéro.", "cancel": "Annuler" }
+      },
       "gone": "Disparue",
       "gamesCount": "Parties : {{ count }}",
       "playableCount": "{{ count }} jouables",
@@ -2155,6 +2167,20 @@
     "back": "Retour au jeu"
   },
   "playlists": {
+    "sheet": {"options": "Options de {{title}}", "edit": "Modifier la liste", "delete": "Supprimer cette playlist"},
+    "delete": {
+      "title": "Supprimer « {{ title }} » ?",
+      "body": "Ta playlist et tes défis dessus sont effacés, avec les parties jouées. Ça ne se défait pas.",
+      "confirm": "Supprimer",
+      "cancel": "Annuler",
+      "activeTitle": "Des liens sont encore actifs",
+      "activeIntro": "Si tu supprimes « {{ title }} », ça s'arrête pour tes amis :",
+      "links": {"one": "{{ count }} lien déjà joué par un ami ne marchera plus.", "other": "{{ count }} liens déjà joués par des amis ne marcheront plus."},
+      "groups": {"one": "{{ count }} défi de groupe en cours sera annulé.", "other": "{{ count }} défis de groupe en cours seront annulés."},
+      "sessions": {"one": "{{ count }} partie d'ami sera effacée avec son score.", "other": "{{ count }} parties d'amis seront effacées avec leurs scores."},
+      "confirmAnyway": "Supprimer quand même",
+      "failed": "La suppression a échoué, réessaie dans un instant."
+    },
     "info": {"seen": "Titres déjà sortis dans tes défis : {{ seen }}. Les prochains tirages prennent d'abord les autres.", "allSeen": "Tous les titres disponibles sont déjà sortis. Les prochains tirages reprennent ceux sortis il y a le plus longtemps.", "capped": "Spotify ne nous laisse lire que les 100 premiers morceaux d'une playlist."},
     "unavailable": {
       "many": "{{ count }} titres de ta playlist ne sont pas disponibles : ils ne sortiront pas dans le jeu.",
@@ -2167,8 +2193,6 @@
       "moreOne": "+ 1 autre"
     },
     "mine": {
-      "infoHelp": "Où tu en es sur {{title}}",
-      "edit": "Modifier la liste de {{title}}",
       "title": "Rejouer",
       "all": "Toutes",
       "issues": "À réparer ({{count}})",
@@ -2181,7 +2205,7 @@
       "gone": "Introuvable (supprimée ou privée)",
       "down": "Ne répond pas",
       "play": "Jouer {{title}}",
-      "fresh": { "one": "+1 nouveau titre", "other": "+{{ count }} nouveaux titres" },
+      "fresh": { "one": "+1 nouveau", "other": "+{{ count }} nouveaux" },
       "count": "{{ count }} titres"
     },
     "groupAlert": {

@@ -4,7 +4,7 @@ import { MyPlaylistResponse, PlaylistChallengeResponse, PlaylistsClient } from '
 import { ClientInfo } from '../../core/diagnostics/client-description';
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { CreatedChallenge, HandMadePool, LostTrack, SearchHit } from '../domain/challenge';
-import { MyPlaylist, MyPlaylistsView, PlaylistKind } from '../domain/my-playlists';
+import { DeletionImpact, MyPlaylist, MyPlaylistsView, PlaylistKind } from '../domain/my-playlists';
 import { UnavailableTracks } from '../domain/unavailable';
 import { GroupAlert, GroupChallengeDetail } from '../domain/group-alert';
 import { CreatorGroup } from '../domain/play';
@@ -32,6 +32,9 @@ export type SearchOutcome =
 
 /** L'enregistrement de la liste d'une playlist faite à la main : réussi, refusé pour une raison connue, ou en erreur. */
 export type EditOutcome = { readonly kind: 'ok' | PlaylistsRefusal | 'error' };
+
+/** La suppression d'une playlist : faite, refusée pour une raison connue (déjà supprimée : `challenge_not_found`), ou en erreur. */
+export type DeleteOutcome = { readonly kind: 'ok' | PlaylistsRefusal | 'error' };
 
 /** L'ajout d'un morceau retrouvé au pool : réussi, ou refusé pour une raison que l'écran dit. */
 export type AddOutcome = { readonly kind: 'ok' | 'track_not_playable' | 'additions_limit_reached' | 'deezer_unavailable' | 'too_many_requests' | 'error' };
@@ -85,6 +88,26 @@ export class PlaylistsApi {
     const name = title.trim();
     try {
       await firstValueFrom(this.client.editHandMadePool(code, { title: name === '' ? undefined : name, deezerTrackIds: [...deezerTrackIds] }));
+      return { kind: 'ok' };
+    } catch (error) {
+      return { kind: (await refusalOf(error)) ?? 'error' };
+    }
+  }
+
+  /** Ce qui s'arrêterait si le joueur supprimait cette playlist (liens déjà joués par des amis, défis de groupe en cours, parties d'amis) ; `null` si la lecture échoue. */
+  async deletionImpact(code: string): Promise<DeletionImpact | null> {
+    try {
+      const response = await firstValueFrom(this.client.getPlaylistDeletionImpact(code));
+      return { linksPlayed: response.linksPlayed, groupChallenges: response.groupChallenges, friendSessions: response.friendSessions };
+    } catch {
+      return null;
+    }
+  }
+
+  /** Supprime la playlist du joueur (ses défis, ses parties, ses ajouts) ; ce que la source garde sans joueur reste pour l'admin. */
+  async deletePlaylist(code: string): Promise<DeleteOutcome> {
+    try {
+      await firstValueFrom(this.client.deletePlaylist(code));
       return { kind: 'ok' };
     } catch (error) {
       return { kind: (await refusalOf(error)) ?? 'error' };

@@ -83,6 +83,7 @@
   "playlists.already_played",
   "playlists.challenge_not_found",
   "playlists.deezer_unavailable",
+  "playlists.deleted_playlist_not_found",
   "playlists.group_challenge_active",
   "playlists.group_challenge_not_found",
   "playlists.group_not_found",

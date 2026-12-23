@@ -143,6 +143,7 @@
       "hint_limit_reached": "You've used every hint for this challenge.",
       "spotify_unavailable": "Spotify isn't responding right now. Try again in a moment.",
       "not_a_spotify_playlist": "Finding tracks only makes sense for a Spotify playlist.",
+      "deleted_playlist_not_found": "This playlist has already been erased.",
       "not_a_hand_made_playlist": "Only a hand-made playlist has a list you can edit.",
       "track_not_playable": "This track has no preview on Deezer: pick another one.",
       "additions_limit_reached": "You've already added the maximum number of tracks to this playlist."
@@ -953,6 +954,17 @@
       "ownersEmpty": "No submitter.",
       "ownerPlaylists": { "one": "{{ count }} playlist", "other": "{{ count }} playlists" },
       "ownerProblems": { "one": "{{ count }} with problems", "other": "{{ count }} with problems" },
+      "deleted": {
+        "chip": "Deleted",
+        "untitled": "Untitled playlist",
+        "byCreator": "deleted by its creator",
+        "titles": "{{ count }} tracks",
+        "today": "Deleted today",
+        "ago": { "one": "Deleted yesterday", "other": "Deleted {{ count }} days ago" },
+        "erase": { "one": "automatic erasure tomorrow", "other": "automatic erasure in {{ count }} days", "action": "Delete for good" },
+        "eraseLabel": "Delete {{ title }} for good",
+        "confirm": { "title": "Delete \"{{ title }}\" for good?", "body": "The known size, the check journal and the title are erased. Nothing is left of this playlist. If a player adds it again, it starts from scratch.", "cancel": "Cancel" }
+      },
       "gone": "Gone",
       "gamesCount": "Games: {{ count }}",
       "playableCount": "{{ count }} playable",
@@ -2155,6 +2167,20 @@
     "back": "Back to the game"
   },
   "playlists": {
+    "sheet": {"options": "Options for {{title}}", "edit": "Edit the list", "delete": "Delete this playlist"},
+    "delete": {
+      "title": "Delete \"{{ title }}\"?",
+      "body": "Your playlist and your challenges on it are erased, with the games played. This can't be undone.",
+      "confirm": "Delete",
+      "cancel": "Cancel",
+      "activeTitle": "Some links are still active",
+      "activeIntro": "If you delete \"{{ title }}\", it stops for your friends:",
+      "links": {"one": "{{ count }} link already played by a friend will stop working.", "other": "{{ count }} links already played by friends will stop working."},
+      "groups": {"one": "{{ count }} ongoing group challenge will be cancelled.", "other": "{{ count }} ongoing group challenges will be cancelled."},
+      "sessions": {"one": "{{ count }} friend's game will be erased with its score.", "other": "{{ count }} friends' games will be erased with their scores."},
+      "confirmAnyway": "Delete anyway",
+      "failed": "The deletion failed, try again in a moment."
+    },
     "info": {"seen": "Tracks already in your challenges: {{ seen }}. The next draws pick the others first.", "allSeen": "Every available track has come up. The next draws start again with the ones drawn longest ago.", "capped": "Spotify only lets us read the first 100 tracks of a playlist."},
     "unavailable": {
       "many": "{{ count }} tracks of your playlist aren't available: they won't come up in the game.",
@@ -2167,8 +2193,6 @@
       "moreOne": "+ 1 more"
     },
     "mine": {
-      "infoHelp": "Where you are on {{title}}",
-      "edit": "Edit the list of {{title}}",
       "title": "Play again",
       "all": "All",
       "issues": "To fix ({{count}})",
@@ -2181,7 +2205,7 @@
       "gone": "Not found (deleted or private)",
       "down": "Not responding",
       "play": "Play {{title}}",
-      "fresh": { "one": "+1 new track", "other": "+{{ count }} new tracks" },
+      "fresh": { "one": "+1 new", "other": "+{{ count }} new" },
       "count": "{{ count }} tracks"
     },
     "groupAlert": {

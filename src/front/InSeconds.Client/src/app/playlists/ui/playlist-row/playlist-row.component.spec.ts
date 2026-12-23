@@ -22,34 +22,36 @@ describe('PlaylistRowComponent', () => {
   });
 
   it('dit le nombre total de titres, sans origine, barre ni pastille', () => {
-    const { el } = render({ kind: 'deezer', ago: 'hier', announced: 45, seen: 12 });
+    const { el } = render({ kind: 'deezer', ago: 'hier', announced: 45 });
 
     expect(el.querySelector('[data-testid="row-meta"]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('playlists.mine.count · hier');
-    expect(el.querySelector('[data-testid="row-info"]')).toBeNull();
   });
 
-  it('le « i » apparaît dès qu\'un titre a été joué et l\'écran sait l\'expliquer', () => {
-    const { fixture, el } = render({ announced: 1500, info: true });
-    expect(el.querySelector('[data-testid="row-info"]')).toBeNull();
+  it('la ligne entière et « ⋮ » ouvrent la fiche, le ▶ non', () => {
+    const { fixture, el, button } = render({ announced: 1500 });
+    const opened = vi.fn();
+    const played = vi.fn();
+    fixture.componentInstance.opened.subscribe(opened);
+    fixture.componentInstance.played.subscribe(played);
 
-    fixture.componentRef.setInput('seen', 40);
-    fixture.detectChanges();
-    const asked = vi.fn();
-    fixture.componentInstance.infoAsked.subscribe(asked);
-    el.querySelector<HTMLButtonElement>('[data-testid="row-info"]')!.click();
+    el.querySelector<HTMLButtonElement>('[data-testid="row-open"]')!.click();
+    el.querySelector<HTMLButtonElement>('[data-testid="row-menu"]')!.click();
 
-    expect(asked).toHaveBeenCalledOnce();
-    expect(el.querySelector<HTMLButtonElement>('[data-testid="row-play"]')!.disabled).toBe(false);
+    expect(opened).toHaveBeenCalledTimes(2);
+    expect(played).not.toHaveBeenCalled();
+    button.click();
+    expect(played).toHaveBeenCalledOnce();
+    expect(opened).toHaveBeenCalledTimes(2);
   });
 
-  it.each(['gone', 'down'])('le « i » reste sur une playlist à réparer (%s) : c\'est de là qu\'un problème se signale', state => {
-    const { el } = render({ announced: 45, seen: 12, info: true, state });
+  it.each(['loading', 'gone', 'down'])('« ⋮ » reste sur une playlist en état %s : c\'est de là qu\'elle se supprime ou qu\'un problème se signale', state => {
+    const { el } = render({ announced: 45, state });
 
-    expect(el.querySelector('[data-testid="row-info"]')).not.toBeNull();
+    expect(el.querySelector<HTMLButtonElement>('[data-testid="row-menu"]')!.disabled).toBe(false);
   });
 
   it('montre la pastille des nouveaux titres, au singulier et au pluriel', () => {
-    const { fixture, el } = render({ seen: 10, fresh: 12 });
+    const { fixture, el } = render({ fresh: 12 });
 
     expect(el.querySelector('[data-testid="row-fresh"]')?.textContent?.trim()).toBe('playlists.mine.fresh.other');
     fixture.componentRef.setInput('fresh', 1);
@@ -106,16 +108,9 @@ describe('PlaylistRowComponent', () => {
     expect(button.disabled).toBe(false);
   });
 
-  it('montre le crayon seulement si la liste se modifie, et l\'annonce à l\'appui', () => {
-    const { fixture, el } = render({ kind: 'hand' });
-    expect(el.querySelector('[data-testid="row-edit"]')).toBeNull();
+  it('la pastille des nouveaux titres tient sur une ligne', () => {
+    const { el } = render({ fresh: 3 });
 
-    fixture.componentRef.setInput('editable', true);
-    fixture.detectChanges();
-    let edited = 0;
-    fixture.componentInstance.edited.subscribe(() => edited++);
-    el.querySelector<HTMLButtonElement>('[data-testid="row-edit"]')!.click();
-
-    expect(edited).toBe(1);
+    expect(el.querySelector('[data-testid="row-fresh"]')?.classList.contains('whitespace-nowrap')).toBe(true);
   });
 });
