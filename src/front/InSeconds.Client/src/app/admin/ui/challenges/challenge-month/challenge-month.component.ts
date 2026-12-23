@@ -18,14 +18,14 @@ import { AdminEmptyStateComponent } from '../../load-state/admin-empty-state.com
   template: `
     <div class="rounded-(--radius-card) p-4 flex flex-col gap-3 bg-(--bg-surface)" data-testid="month-challenges">
       <div class="flex items-center justify-between gap-2">
-        <button type="button" appButton variant="neutral" size="sm" class="min-h-11 min-w-11" (click)="previous.emit()" [disabled]="!canGoToPrevious()"
+        <button type="button" appButton variant="neutral" size="sm" class="min-h-11! min-w-11" (click)="previous.emit()" [disabled]="!canGoToPrevious()"
           [attr.aria-label]="'admin.challenges.previousMonth' | translate" data-testid="month-previous">‹</button>
         <h2 class="text-sm font-semibold text-center text-(--text-hi)">
           <button #toggle type="button" class="min-h-11 px-2" (click)="monthsOpen.set(!monthsOpen())" [attr.aria-expanded]="monthsOpen()" aria-controls="history-months" data-testid="month-label">
             {{ 'admin.history.monthChallenges' | translate: { month: label() } }}&nbsp;<span aria-hidden="true">{{ monthsOpen() ? '▴' : '▾' }}</span>
           </button>
         </h2>
-        <button type="button" appButton variant="neutral" size="sm" class="min-h-11 min-w-11" (click)="next.emit()" [disabled]="!canGoToNext()"
+        <button type="button" appButton variant="neutral" size="sm" class="min-h-11! min-w-11" (click)="next.emit()" [disabled]="!canGoToNext()"
           [attr.aria-label]="'admin.challenges.nextMonth' | translate" data-testid="month-next">›</button>
       </div>
       @if (monthsOpen()) {

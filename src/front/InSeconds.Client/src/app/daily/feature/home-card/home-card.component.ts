@@ -22,6 +22,9 @@ import { StatusScreenComponent } from '../../ui/status-screen/status-screen.comp
 import { DailyLauncher } from '../daily-shell/daily-launcher';
 import { DailyResultView, DailyStartup, StreakSheetOpener } from '../daily-shell/daily-view';
 
+/** Le rythme de la relecture de l'état du jour quand le défi n'est pas encore prêt. */
+export const NO_CHALLENGE_REFRESH_MS = 60_000;
+
 /**
  * La carte du défi du jour sur l'accueil (`/`), posée par `HomePage` du domaine `home` (jeton `HOME_CHALLENGE`, fourni par `DailyShellComponent`) :
  * selon l'écran du jour, la carte du défi (ou de la pause), le résultat (« Détail » déplie les morceaux et les scores du jour dans la carte), la
@@ -148,7 +151,7 @@ import { DailyResultView, DailyStartup, StreakSheetOpener } from '../daily-shell
         </div>
       }
       @case ('no_challenge') {
-        <app-status-screen titleKey="daily.noChallenge.title" bodyKey="daily.noChallenge.body" (retry)="retryNoChallenge()" />
+        <app-status-screen titleKey="daily.noChallenge.title" bodyKey="daily.noChallenge.body" retryKey="daily.noChallenge.refresh" (retry)="retryNoChallenge()" />
       }
       @case ('error') {
         <app-status-screen titleKey="daily.error.title" bodyKey="daily.error.body" [errorCode]="errorReporting.lastErrorCode()" (retry)="startup.run()" />
@@ -209,6 +212,12 @@ export class DailyHomeCardComponent implements OnInit {
       const screen = this.store.screen();
       if (screen === 'welcome' || screen === 'resume_prompt') this.launcher.prefetch();
     });
+    // Sans défi, la carte relit l'état du jour toutes les minutes : le défi paraît dès qu'il est prêt, sans rien demander au joueur.
+    effect(onCleanup => {
+      if (this.store.screen() !== 'no_challenge' || !this.isBrowser) return;
+      const timer = setInterval(() => this.store.refresh(), NO_CHALLENGE_REFRESH_MS);
+      onCleanup(() => clearInterval(timer));
+    });
     // Le lundi, un compte lit le bilan de la semaine dernière (une fois) ; les autres jours, aucune requête.
     effect(() => {
       if (this.store.linked() && isMonday(todayUtc(new Date()))) void this.weekStore.load();
@@ -226,7 +235,7 @@ export class DailyHomeCardComponent implements OnInit {
     if (this.store.stale()) void this.store.init();
   }
 
-  /** « Réessayer » sans défi : relit l'état du jour ; si le défi manque encore, le démarrage de la partie le génère à la volée. */
+  /** « Actualiser » sans défi : relit l'état du jour ; si le défi manque encore, le démarrage de la partie le génère à la volée. */
   protected async retryNoChallenge(): Promise<void> {
     this.launcher.unlock();
     await this.store.init();

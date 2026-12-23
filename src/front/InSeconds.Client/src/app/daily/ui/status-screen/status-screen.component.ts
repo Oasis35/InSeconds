@@ -15,5 +15,7 @@ export class StatusScreenComponent {
   readonly bodyKey = input.required<string>();
   /** Code d'erreur (traceId renvoyé par l'API) que le joueur peut communiquer, masqué si absent. */
   readonly errorCode = input<string | null>(null);
+  /** Le libellé du bouton : « Réessayer » pour une erreur, autre chose quand rien n'a échoué. */
+  readonly retryKey = input<string>('common.retry');
   readonly retry = output<void>();
 }

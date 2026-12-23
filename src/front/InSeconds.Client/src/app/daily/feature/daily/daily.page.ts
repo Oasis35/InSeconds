@@ -10,7 +10,6 @@ import { ConfirmDialogData } from '../../../ui/modal/confirm-dialog.component';
 import { LeaveGuard } from '../../../gameplay/feature/leave-guard';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
-import { ButtonComponent } from '../../../ui/button/button.component';
 import { SessionStore } from '../../../core/session/session.store';
 import { DailyRoundStore, RoundExit } from '../../data-access/daily-round.store';
 import { BrandComponent } from '../../../ui/brand/brand.component';
@@ -34,7 +33,7 @@ import { HintBarComponent } from '../../../gameplay/ui/hint-bar/hint-bar.compone
   selector: 'app-daily-page',
   imports: [
     TranslatePipe, DecorBackgroundComponent, TrackRoundComponent, BrandComponent, DailyProgressComponent,
-    ScoreCountComponent, RoundScoreComponent, RoundNextComponent, ButtonComponent, SoundToggleComponent, HintBarComponent,
+    ScoreCountComponent, RoundScoreComponent, RoundNextComponent, SoundToggleComponent, HintBarComponent,
   ],
   providers: [DailyRoundStore, TrackRoundStore],
   changeDetection: ChangeDetectionStrategy.OnPush,

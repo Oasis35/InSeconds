@@ -178,6 +178,8 @@ export const HomeStore = signalStore(
       try {
         today = await api.today();
       } catch {
+        // Relecture automatique de « pas de défi » : une coupure passagère ne remplace pas l'écran d'attente par une erreur.
+        if (context === 'refocus' && store.screen() === 'no_challenge') return;
         patchState(store, { screen: 'error' });
         return;
       }

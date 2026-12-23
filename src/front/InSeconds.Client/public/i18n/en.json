@@ -89,7 +89,7 @@
       "already_played": "You've already played today's challenge.",
       "invalid_month": "Invalid month: the expected format is yyyy-mm.",
       "listened_duration_below_verified_minimum": "The announced step is shorter than what you listened to.",
-      "no_challenge": "There's no challenge today.",
+      "no_challenge": "Today's challenge isn't ready yet.",
       "session_not_found": "This game no longer exists.",
       "track_lock_not_released": "Answer the current track first.",
       "track_not_found": "This track isn't in today's challenge.",
@@ -1826,8 +1826,9 @@
       "cancel": "Keep playing"
     },
     "noChallenge": {
-      "title": "No challenge today",
-      "body": "Come back a little later,\nthe next challenge is on its way."
+      "title": "Today's challenge is on its way",
+      "body": "It isn't ready yet.\nCome back in a moment.",
+      "refresh": "Refresh"
     },
     "error": {
       "title": "Something went wrong",

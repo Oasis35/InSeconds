@@ -18,7 +18,7 @@ import { StatusScreenComponent } from '../../ui/status-screen/status-screen.comp
 import { WeekReviewCardComponent } from '../../ui/week-review-card/week-review-card.component';
 import { DailyLauncher } from '../daily-shell/daily-launcher';
 import { DailyResultView, DailyStartup, StreakSheetOpener } from '../daily-shell/daily-view';
-import { DailyHomeCardComponent } from './home-card.component';
+import { DailyHomeCardComponent, NO_CHALLENGE_REFRESH_MS } from './home-card.component';
 
 @Component({ selector: 'app-home-challenge-card', template: '<button data-testid="stub-start" (click)="startGame.emit()"></button>' })
 class StubChallengeCard {
@@ -110,6 +110,36 @@ describe('DailyHomeCardComponent', () => {
     const { fixture, el } = setup('error');
     fixture.detectChanges();
     expect(el.querySelector('[data-testid="stub-status"]')?.textContent).toBe('daily.error.title');
+  });
+
+  it("pas de défi : relit l'état du jour toutes les minutes, sans écran de chargement", () => {
+    vi.useFakeTimers();
+    try {
+      const refresh = vi.fn();
+      const { fixture } = setup('no_challenge', { refresh });
+      fixture.detectChanges();
+      vi.advanceTimersByTime(NO_CHALLENGE_REFRESH_MS - 1);
+      expect(refresh).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(refresh).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("pas de défi : la minuterie s'arrête quand l'écran change", () => {
+    vi.useFakeTimers();
+    try {
+      const refresh = vi.fn();
+      const { fixture, store } = setup('no_challenge', { refresh });
+      fixture.detectChanges();
+      (store.screen as ReturnType<typeof signal<DailyScreen>>).set('welcome');
+      fixture.detectChanges();
+      vi.advanceTimersByTime(NO_CHALLENGE_REFRESH_MS * 2);
+      expect(refresh).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('un invité à qui la tuile est due la voit sous la carte', () => {

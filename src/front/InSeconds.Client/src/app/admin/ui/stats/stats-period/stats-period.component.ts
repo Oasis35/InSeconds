@@ -11,7 +11,7 @@ import { STATS_PERIODS } from '../../../domain/stats';
   template: `
     <div class="flex gap-2" role="group" [attr.aria-label]="'admin.stats.period' | translate">
       @for (days of periods(); track days) {
-        <button type="button" appButton size="sm" class="min-h-11 px-4" [variant]="period() === days ? 'accent' : 'neutral'"
+        <button type="button" appButton size="sm" class="min-h-11! px-4" [variant]="period() === days ? 'accent' : 'neutral'"
           [attr.data-testid]="'period-' + days" [attr.aria-pressed]="period() === days" (click)="periodSelected.emit(days)">
           {{ 'admin.stats.periodDays' | translate: { days } }}
         </button>

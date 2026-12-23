@@ -32,7 +32,7 @@ type SearchStatus = 'loading' | 'ready' | 'error';
         <label for="change-substitution-query" class="sr-only">{{ 'admin.substitutions.change.search' | translate }}</label>
         <input id="change-substitution-query" type="search" name="query" [value]="query()" (input)="query.set($any($event.target).value)"
           class="app-input flex-1 min-w-0 px-3 py-2 rounded-lg text-sm outline-none" data-testid="change-query" />
-        <button type="submit" appButton variant="secondary" size="sm" class="min-h-11 lg:min-h-8" data-testid="change-search" [disabled]="query().trim() === ''">{{ 'admin.substitutions.change.searchButton' | translate }}</button>
+        <button type="submit" appButton variant="secondary" size="sm" class="min-h-11! lg:min-h-8!" data-testid="change-search" [disabled]="query().trim() === ''">{{ 'admin.substitutions.change.searchButton' | translate }}</button>
       </form>
 
       @switch (status()) {
@@ -61,7 +61,7 @@ type SearchStatus = 'loading' | 'ready' | 'error';
                     <p class="text-sm font-semibold wrap-anywhere text-(--text-hi)">{{ result.title }}</p>
                     <p class="text-xs wrap-anywhere text-(--text-muted)">{{ result.artist }}</p>
                   </div>
-                  <button type="button" appButton variant="secondary" size="sm" class="min-h-11 lg:min-h-8" data-testid="change-choose" [disabled]="saving()" (click)="choose(result)">
+                  <button type="button" appButton variant="secondary" size="sm" class="min-h-11! lg:min-h-8!" data-testid="change-choose" [disabled]="saving()" (click)="choose(result)">
                     {{ 'admin.substitutions.change.choose' | translate }}
                   </button>
                 </li>

@@ -92,7 +92,7 @@ export interface CiLine {
         }
         <!-- Le verdict seul ; les commits se déplient au clic (dépliés d'office quand le déploiement est en retard ou désaligné). -->
         <button type="button" (click)="commitsToggled.set(!commitsOpen())" [attr.aria-expanded]="commitsOpen()" aria-controls="tech-commits"
-          class="mt-0.5 py-1.5 -my-1.5 text-left hover:opacity-80" [style.color]="verdictColor()" data-testid="deployment-verdict">
+          class="mt-0.5 py-3 -my-3 text-left hover:opacity-80" [style.color]="verdictColor()" data-testid="deployment-verdict">
           <span role="status">{{ 'admin.system.verdict.' + verdict() | translate }}</span>
           <span aria-hidden="true" style="color:var(--text-muted)"> {{ commitsOpen() ? '▴' : '▾' }}</span>
         </button>

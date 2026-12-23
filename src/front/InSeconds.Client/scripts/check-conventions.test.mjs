@@ -55,3 +55,12 @@ test('le Dialog du CDK ne s\'importe que dans ModalService et le service de vers
   assert.deepEqual(findViolations([{ path: 'ui/modal/modal.service.ts', text }, { path: 'core/version/version.service.ts', text }], []), []);
   assert.deepEqual(findViolations([{ path: 'a.ts', text: "import { DialogRef, DIALOG_DATA } from '@angular/cdk/dialog';" }], []), []);
 });
+
+test('un texte sous 12 px est refusé, sauf dans le graphique des temps ; 12 px et plus passent', () => {
+  assert.equal(findViolations([{ path: 'a/x.html', text: '<span class="text-[11px]">a</span>' }], []).length, 1);
+  assert.equal(findViolations([{ path: 'a/x.html', text: '<span style="font-size:10px">a</span>' }], []).length, 1);
+  assert.equal(findViolations([{ path: 'a/x.html', text: '<span class="text-[9.5px]">a</span>' }], []).length, 1);
+  assert.deepEqual(findViolations([{ path: 'a/x.html', text: '<span class="text-xs text-[12px] text-[13px]" style="font-size:12px">a</span>' }], []), []);
+  const chart = { path: 'gameplay/ui/guess-time-chart/guess-time-chart.component.ts', text: component('class="text-[10px]"') };
+  assert.deepEqual(findViolations([chart, { path: chart.path.replace('.ts', '.spec.ts'), text: '' }], []), []);
+});

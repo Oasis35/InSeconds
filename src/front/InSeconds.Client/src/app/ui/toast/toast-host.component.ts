@@ -25,7 +25,7 @@ const TONE_COLORS: Record<ToastTone, string> = {
           [style.border]="'1px solid ' + color(toast.tone)">
           <span class="flex-1">{{ toast.messageKey | translate: toast.params }}</span>
           <button type="button" (click)="toasts.dismiss(toast.id)" [attr.aria-label]="'common.close' | translate"
-            class="shrink-0 w-6 h-6 rounded-full flex items-center justify-center hover:bg-white/10 text-(--text-muted)">
+            class="relative shrink-0 w-6 h-6 rounded-full flex items-center justify-center before:absolute before:-inset-3 hover:bg-white/10 text-(--text-muted)">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
               stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
           </button>

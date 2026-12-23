@@ -2,7 +2,6 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, input, output, signal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
-import { CompactPipe } from '../../../../ui/format/compact.pipe';
 import { Candidate, hasIndicatorDetail, isAddable, isVotable, togglesFromTitle } from '../../../domain/candidates';
 import { VideoDetail, VideoFlow } from '../../../domain/videos';
 import { CandidateIndicatorsComponent } from '../candidate-indicators/candidate-indicators.component';
@@ -21,7 +20,7 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
  */
 @Component({
   selector: 'app-candidate-list',
-  imports: [NgTemplateOutlet, TranslatePipe, ButtonComponent, CandidateIndicatorsComponent, CandidateRowMenuComponent, CompactPipe],
+  imports: [NgTemplateOutlet, TranslatePipe, ButtonComponent, CandidateIndicatorsComponent, CandidateRowMenuComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul class="flex flex-col" data-testid="candidates-list">

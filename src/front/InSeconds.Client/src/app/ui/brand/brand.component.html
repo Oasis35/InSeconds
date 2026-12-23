@@ -6,7 +6,7 @@
 <div class="flex items-center justify-between gap-3 min-h-11">
   <div class="flex items-center gap-2 min-w-0">
     @if (homeLink()) {
-      <a routerLink="/" class="brand-title font-extrabold uppercase whitespace-nowrap" style="font-family:var(--font-display);color:var(--text-hi)">
+      <a routerLink="/" class="brand-title inline-flex min-h-11 items-center font-extrabold uppercase whitespace-nowrap" style="font-family:var(--font-display);color:var(--text-hi)">
         <ng-container *ngTemplateOutlet="title" />
       </a>
     } @else {

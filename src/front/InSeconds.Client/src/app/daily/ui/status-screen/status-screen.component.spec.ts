@@ -22,6 +22,14 @@ describe('StatusScreenComponent', () => {
     expect(render(null).el.querySelector('[data-testid="error-code"]')).toBeNull();
   });
 
+  it('le bouton prend le libellé demandé, « Réessayer » par défaut', () => {
+    const { fixture, el } = render(null);
+    expect(el.querySelector('button')!.textContent).toContain('common.retry');
+    fixture.componentRef.setInput('retryKey', 'daily.noChallenge.refresh');
+    fixture.detectChanges();
+    expect(el.querySelector('button')!.textContent).toContain('daily.noChallenge.refresh');
+  });
+
   it('émet retry au clic', () => {
     const { fixture, el } = render(null);
     const spy = vi.fn();
