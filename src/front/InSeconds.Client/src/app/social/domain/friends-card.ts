@@ -7,7 +7,7 @@ export interface FriendPresence {
   readonly played: boolean;
 }
 
-/** Les lignes de la carte amis une fois le défi fait. */
+/** Les lignes de la carte amis, avant comme après le défi. */
 export const FRIENDS_TOP_SIZE = 3;
 
 /**
@@ -37,7 +37,7 @@ export function groupCardView(scores: GroupScores): FriendsCardView | null {
   const daily = scores.modes[0];
   if (!daily) return null;
   const { played, total } = crewOf(daily.today);
-  // Le joueur d'abord, puis ceux qui ont joué : la rangée se lit « moi, et qui m'attend ».
+  // Le joueur d'abord, puis ceux qui ont joué : la liste se lit « moi, et qui m'attend ».
   const members = [...daily.today]
     .sort((a, b) => Number(b.isMe) - Number(a.isMe) || Number(b.played) - Number(a.played))
     .map(({ pseudo, isMe, played: done }) => ({ pseudo, isMe, played: done }));

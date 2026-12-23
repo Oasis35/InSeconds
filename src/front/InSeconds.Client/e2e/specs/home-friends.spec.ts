@@ -62,7 +62,7 @@ test.describe("Accueil : la carte amis", () => {
     await new GamePage(friendPage).playFullGame(new BlindRoundPage(friendPage));
     await friendPage.context().close();
 
-    // Avant son défi : le groupe, « TomAccueil a joué », la tuile « 1/2 », un rond nommé par membre, aucun score.
+    // Avant son défi : le groupe, « TomAccueil a joué », la tuile « 1/2 », une ligne par membre, aucun score.
     const game = new GamePage(page);
     await game.goto();
     await game.waitForWelcome();
@@ -73,8 +73,8 @@ test.describe("Accueil : la carte amis", () => {
     expect(await card.getByTestId('friends-card-title').evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
     await expect(card.getByTestId('friends-card-played')).toHaveText('TomAccueil a joué');
     await expect(card.getByTestId('friends-card-tile')).toHaveAccessibleName('1 sur 2 a joué');
-    await expect(card.getByTestId('friends-card-member')).toHaveCount(2);
-    await expect(card.locator('[data-testid="friends-card-member"][data-played="true"]')).toHaveCount(1);
+    await expect(card.getByTestId('friends-card-row')).toHaveCount(2);
+    await expect(card.locator('[data-testid="friends-card-row"][data-played="true"]')).toHaveCount(1);
     await expect(card.getByTestId('friends-card-score')).toHaveCount(0);
 
     // Son défi fini, la carte suit : les deux lignes du classement du jour, la sienne marquée.
@@ -82,7 +82,7 @@ test.describe("Accueil : la carte amis", () => {
     await game.playFullGame(new BlindRoundPage(page));
     await expect(card).toHaveAttribute('data-kind', 'revealed');
     await expect(card.getByTestId('friends-card-title')).toHaveText('Les potes');
-    await expect(card.getByTestId('friends-card-ranking')).toHaveAccessibleName('Voir tout le classement');
+    await expect(card.getByTestId('friends-card-ranking')).toHaveAccessibleName('Classement du jour de Les potes');
     await expect(card.getByTestId('friends-card-row')).toHaveCount(2);
     await expect(card.locator('[data-testid="friends-card-row"][data-me="true"]')).toHaveCount(1);
 

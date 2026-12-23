@@ -12,15 +12,13 @@ import { FRIENDS_TOP_SIZE, FriendPresence, FriendsCardView, playedCountKey, play
 /** Les segments de la barre d'une ligne du classement, et la longueur d'un balayage qui compte. */
 const BAR_SEGMENTS = 14;
 const SWIPE_DISTANCE = 40;
-/** Les places de la rangée de membres. */
-const PLACES = 5;
 
 /**
  * La carte amis de l'accueil, sous la carte du défi, sans cadre. Une petite tuile violette (« joué 2/5 ») ouvre le bloc, à côté du nom du groupe et de « Julie et Max ont joué » ;
  * avec plusieurs groupes, leurs noms gardent leur ordre et le trait violet glisse de l'un à l'autre : le groupe suivant arrive quand il est plein (`autoAdvanced`, sans le mémoriser), on
- * passe aussi d'un doigt (balayage) ou en touchant un nom. Le défilement s'arrête pour de bon au premier toucher, et ne démarre pas en mouvement réduit. Le podium, au bout du titre, mène au classement du groupe, comme la liste et « +N ».
- * Tant que le défi du jour reste à faire : un rond nommé par membre, **jamais un score**. Défi fait : les trois premiers du jour, une barre
- * par joueur à la mesure du premier, la ligne du joueur en ambre. « Inviter » seulement dans une place libre, jamais une ligne de plus. Sans groupe : « Créer un groupe » ; on en crée un autre depuis l'écran Groupes.
+ * passe aussi d'un doigt (balayage) ou en touchant un nom. Le défilement s'arrête pour de bon au premier toucher, et ne démarre pas en mouvement réduit. Le podium, au bout du titre, mène au classement du groupe, comme la liste.
+ * Tant que le défi du jour reste à faire : trois lignes, le joueur puis ceux qui ont joué, barre éteinte et « ? ? ? », **jamais un score**. Défi fait : les trois premiers du jour, une barre
+ * par joueur à la mesure du premier, la ligne du joueur en ambre. « Inviter » seulement quand il manque une ligne (moins de trois membres). Sans groupe : « Créer un groupe » ; on en crée un autre depuis l'écran Groupes.
  */
 @Component({
   selector: 'app-friends-home-card',
@@ -29,8 +27,6 @@ const PLACES = 5;
   host: { class: 'block' },
   styles: `
     .swipe { touch-action: pan-y pinch-zoom; }
-    .round { display: flex; align-items: center; justify-content: center; width: min(60px, 100%); aspect-ratio: 1; margin-inline: auto; border-radius: 50%; }
-    .round-name { display: block; margin-top: 6px; font-size: 13px; font-weight: 700; line-height: 1.25; color: var(--text-hi); overflow: hidden; text-overflow: ellipsis; }
   `,
   template: `
     <section class="flex flex-col gap-(--space-inner)" [class.swipe]="groups().length > 1" data-testid="friends-card" [attr.data-kind]="view().kind"
@@ -59,9 +55,9 @@ const PLACES = 5;
                 <h2 class="min-w-0 flex-1 line-clamp-2 break-words font-(--font-display) text-xl font-extrabold leading-tight text-(--text-hi)" [attr.title]="title()" data-testid="friends-card-title">{{ title() }}</h2>
               }
               <!-- Un podium : le classement de ce groupe-là, sans prendre la largeur de son nom. -->
-              <a #ranking routerLink="/ranking" [queryParams]="rankingParams(crew.groupId)" data-testid="friends-card-ranking" [attr.aria-label]="(view().kind === 'revealed' ? 'social.home.seeRankingToday' : 'social.home.seeGroup') | translate"
-                class="-my-2 -mr-1 flex h-11 w-11 shrink-0 items-center justify-center touch-manipulation text-(--color-violet)">
-                <span class="flex h-9 w-9 items-center justify-center rounded-full" style="border:1px solid rgb(var(--rgb-violet) / 0.6);background:rgb(var(--rgb-violet) / 0.1)">
+              <a #ranking routerLink="/ranking" [queryParams]="rankingParams(crew.groupId)" data-testid="friends-card-ranking" [attr.aria-label]="rankingKey() | translate: { name: title() }" [attr.title]="rankingKey() | translate: { name: title() }"
+                class="-my-2 -mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full touch-manipulation text-(--color-violet)">
+                <span class="flex h-8 w-8 min-[375px]:h-9 min-[375px]:w-9 items-center justify-center rounded-full" style="border:1px solid rgb(var(--rgb-violet) / 0.6);background:rgb(var(--rgb-violet) / 0.1)">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 20V6h6v14M9 11H3v9h18v-6h-6" /></svg>
                 </span>
               </a>
@@ -72,69 +68,49 @@ const PLACES = 5;
           </div>
         </div>
 
-        @if (view().kind === 'pending') {
-          <!-- Cinq places, d'un bord à l'autre : un rond nommé par membre, plein (violet, les autres joueurs) s'il a fini son défi, éteint sinon ; celui du joueur en contour ambre. -->
-          <ul class="grid grid-cols-5 gap-x-3" data-testid="friends-card-members">
-            @for (member of members(); track $index) {
-              <li class="min-w-0 text-center" data-testid="friends-card-member" [attr.data-played]="member.played" [attr.data-me]="member.isMe ? 'true' : null" [attr.title]="member.isMe ? null : member.pseudo">
-                <span class="round text-xl font-extrabold" aria-hidden="true"
-                  [style.background]="member.played ? 'var(--avatar-' + member.avatar + ')' : 'transparent'"
-                  [style.color]="member.played ? 'var(--bg-page)' : 'var(--text-light)'"
-                  [style.border]="member.isMe ? '1px solid var(--color-accent-3)' : member.played ? null : '1px solid var(--border-neutral)'">{{ member.initial }}</span>
-                <span class="round-name" aria-hidden="true">@if (member.isMe) { {{ 'social.ranking.me' | translate }} } @else { {{ member.pseudo }} }</span>
-                <span class="sr-only">{{ member.label | translate: { name: member.pseudo } }}</span>
-              </li>
-            }
-            @if (hidden() > 0) {
-              <li class="min-w-0 text-center" data-testid="friends-card-more">
-                <button type="button" class="w-full touch-manipulation" (click)="open(ranking)" [attr.aria-label]="'social.home.moreMembers' | translate: { count: hidden() }">
-                  <span class="round text-base font-bold text-(--text-light)" style="border:1px solid var(--border-neutral)" aria-hidden="true">+{{ hidden() }}</span>
-                </button>
-              </li>
-            }
-            @if (inviteRound()) {
-              <!-- « Inviter » : la dernière place, un rond en pointillé (hors appButton) ; le même partage que la page des classements. -->
-              <li class="min-w-0 text-center">
-                <button type="button" class="w-full touch-manipulation" (click)="invite.emit(crew.groupId)" data-testid="friends-card-invite">
-                  <span class="round text-3xl leading-none" style="border:1px dashed var(--color-violet);color:var(--color-violet);background:rgb(var(--rgb-violet) / 0.05)" aria-hidden="true">+</span>
-                  <span class="round-name">{{ inviteKey() | translate }}</span>
-                </button>
-              </li>
-            }
-          </ul>
-        }
-
         @if (rows(); as rows) {
           <div class="flex flex-col">
             @if (rows.length === 0) {
               <p class="text-sm leading-snug text-(--text-light)" data-testid="friends-card-nobody">{{ 'social.home.nobodyFinished' | translate }}</p>
             } @else {
               <div class="relative">
-                <ol class="flex flex-col" data-testid="friends-card-top">
+                <!-- Les mêmes lignes avant et après le défi : la barre reste éteinte et le score « ? ? ? » tant que le joueur n'a pas fini. -->
+                <ul class="flex flex-col" data-testid="friends-card-top">
                   @for (row of rows; track $index) {
-                    <li class="flex min-h-11 items-center gap-3" data-testid="friends-card-row" [attr.data-me]="row.isMe ? 'true' : null">
-                      <span class="w-5 shrink-0 text-center text-sm tabular-nums" [style.color]="row.isMe ? 'var(--color-accent-3)' : 'var(--text-muted)'">{{ row.rank }}</span>
+                    <li class="flex min-h-11 items-center gap-3" data-testid="friends-card-row" [attr.data-me]="row.isMe ? 'true' : null" [attr.data-played]="row.played">
+                      @if (row.rank !== null) {
+                        <span class="w-5 shrink-0 text-center text-sm tabular-nums" [style.color]="row.isMe ? 'var(--color-accent-3)' : 'var(--text-muted)'">{{ row.rank }}</span>
+                      }
                       <span class="flex items-center justify-center w-[30px] h-[30px] shrink-0 rounded-full text-[13px] font-bold" aria-hidden="true"
-                        [style.background]="row.isMe ? 'var(--color-accent-3)' : 'var(--avatar-' + row.avatar + ')'" style="color:var(--bg-page)">{{ row.initial }}</span>
-                      <span class="w-16 shrink-0 truncate text-[15px] font-bold" [style.color]="row.isMe ? 'var(--color-accent-3)' : 'var(--text-hi)'">
+                        [style.background]="row.played ? row.color : 'transparent'" [style.color]="row.played ? 'var(--bg-page)' : 'var(--text-light)'"
+                        [style.border]="row.played ? null : '1px solid ' + (row.isMe ? 'var(--color-accent-3)' : 'var(--border-neutral)')">{{ row.initial }}</span>
+                      <!-- Sans rang, le nom prend sa place : la barre commence au même endroit avant et après. -->
+                      <span class="shrink-0 truncate text-[15px] font-bold" [class]="row.rank === null ? 'w-24' : 'w-16'" [attr.aria-hidden]="row.presence ? 'true' : null" [style.color]="row.isMe ? 'var(--color-accent-3)' : 'var(--text-hi)'">
                         @if (row.isMe) { {{ 'social.ranking.me' | translate }} } @else { {{ row.pseudo }} }
                       </span>
                       <span class="flex h-2 min-w-0 flex-1 gap-0.5" aria-hidden="true">
                         @for (lit of row.bar; track $index) {
-                          <i class="flex-1 rounded-[1px]" [style.background]="lit ? (row.isMe ? 'var(--color-accent-3)' : 'var(--avatar-' + row.avatar + ')') : 'rgb(var(--rgb-text) / 0.08)'"></i>
+                          <i class="flex-1 rounded-[1px]" [style.background]="lit ? row.color : 'rgb(var(--rgb-text) / 0.08)'"></i>
                         }
                       </span>
-                      <span class="w-12 text-right text-base font-bold tabular-nums" style="font-family:var(--font-score)" [style.color]="row.isMe ? 'var(--color-accent-3)' : 'var(--text-hi)'"
-                        data-testid="friends-card-score">{{ row.score }}</span>
+                      @if (row.presence; as presence) {
+                        <span class="w-12 text-right text-base font-bold" aria-hidden="true" style="font-family:var(--font-score)" [style.color]="row.played ? 'var(--text-hi)' : 'var(--text-muted)'"
+                          data-testid="friends-card-hidden-score">{{ row.played ? '? ? ?' : '–' }}</span>
+                        <span class="sr-only">{{ presence | translate: { name: row.pseudo } }}</span>
+                      } @else {
+                        <span class="w-12 text-right text-base font-bold tabular-nums" style="font-family:var(--font-score)" [style.color]="row.isMe ? 'var(--color-accent-3)' : 'var(--text-hi)'"
+                          data-testid="friends-card-score">{{ row.score }}</span>
+                      }
                     </li>
                   }
-                </ol>
+                </ul>
                 <!-- Toucher la liste ouvre le même classement que le podium, seul des deux à se lire et à se tabuler. -->
-                <button type="button" tabindex="-1" aria-hidden="true" class="absolute inset-0 w-full touch-manipulation" (click)="open(ranking)" data-testid="friends-card-open"></button>
+                <button type="button" tabindex="-1" aria-hidden="true" class="absolute inset-0 w-full touch-manipulation" (click)="open(ranking, $event)" data-testid="friends-card-open"></button>
               </div>
             }
             @if (inviteRow()) {
-              <button type="button" class="flex min-h-11 items-center gap-3 self-start whitespace-nowrap pl-8 text-[15px] font-bold touch-manipulation text-(--text-muted)"
+              <button type="button" class="flex min-h-11 items-center gap-3 self-start whitespace-nowrap text-[15px] font-bold touch-manipulation text-(--text-muted)"
+                [class.pl-8]="view().kind === 'revealed'"
                 (click)="invite.emit(crew.groupId)" data-testid="friends-card-invite">
                 <span aria-hidden="true" class="flex w-[30px] h-[30px] shrink-0 items-center justify-center rounded-full text-lg" style="border:1px dashed var(--color-violet);color:var(--color-violet)">+</span>
                 {{ inviteKey() | translate }}
@@ -209,32 +185,23 @@ export class FriendsHomeCardComponent {
   protected readonly names = computed(() => playedPhrase(this.crew()?.members ?? []));
   protected readonly playedCountKey = playedCountKey;
 
-  /** Les membres montrés : tous s'ils tiennent dans la rangée, sinon la dernière place dit combien il en reste. */
-  protected readonly members = computed(() => {
-    const all = this.crew()?.members ?? [];
-    return (all.length > PLACES ? all.slice(0, PLACES - 1) : all)
-      .map(member => ({ ...member, initial: initialOf(member.pseudo), avatar: avatarOf(member.pseudo), label: presenceLabel(member) }));
-  });
-  protected readonly hidden = computed(() => (this.crew()?.members.length ?? 0) - this.members().length);
-  /** « Inviter » ne prend jamais de hauteur : la place libre de la rangée, ou la ligne qui manque au classement d'un tout petit groupe. Ailleurs, il est sur l'écran Groupes. */
-  protected readonly inviteRound = computed(() => this.view().kind === 'pending' && (this.crew()?.members.length ?? 0) < PLACES);
+  /** « Inviter » ne prend jamais de hauteur : seulement la ligne qui manque à un tout petit groupe. Ailleurs, il est sur l'écran Groupes. */
   protected readonly inviteRow = computed(() => (this.crew()?.total ?? 0) < FRIENDS_TOP_SIZE);
   protected readonly inviteKey = computed(() => {
     if (this.inviteState() === 'copied') return 'social.invite.copied';
     return this.inviteState() === 'failed' ? 'social.home.inviteFailed' : 'social.home.invite';
   });
 
-  protected readonly rows = computed(() => {
+  /** Les lignes : le haut du classement du jour, ou, défi à faire, le joueur puis ceux qui ont joué, **sans aucun score**. */
+  protected readonly rows = computed((): readonly FriendRow[] | null => {
     const view = this.view();
-    if (view.kind !== 'revealed') return null;
+    if (view.kind === 'no_group') return null;
+    if (view.kind === 'pending')
+      return view.members.slice(0, FRIENDS_TOP_SIZE).map(member => ({ ...rowOf(member, 0), rank: null, score: '', presence: presenceLabel(member) }));
     const numbers = this.numbers();
     // La barre se mesure au premier du classement : c'est lui qui la remplit.
     const best = Math.max(1, ...view.top.map(row => row.score ?? 0));
-    return view.top.map(row => ({
-      bar: Array.from({ length: BAR_SEGMENTS }, (_, at) => at < Math.round(((row.score ?? 0) / best) * BAR_SEGMENTS)),
-      rank: row.rank, pseudo: row.pseudo, isMe: row.isMe, initial: initialOf(row.pseudo), avatar: avatarOf(row.pseudo),
-      score: row.score === null ? '' : numbers.format(row.score),
-    }));
+    return view.top.map(row => ({ ...rowOf(row, (row.score ?? 0) / best), rank: row.rank, score: row.score === null ? '' : numbers.format(row.score), presence: null }));
   });
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -274,15 +241,18 @@ export class FriendsHomeCardComponent {
     if (next) this.groupSelected.emit(next.id);
   }
 
-  /** La liste ou « +N » touché : suit le lien du podium. */
-  protected open(ranking: HTMLAnchorElement): void {
-    if (!this.swiped) ranking.click();
+  /** La liste touchée : suit le lien du podium. */
+  protected open(ranking: HTMLAnchorElement, event: MouseEvent): void {
+    // `detail` à 0 : le clavier ou une aide technique, jamais la suite d'un balayage.
+    if (!this.swiped || event.detail === 0) ranking.click();
   }
 
   /** Le lien du classement ouvre le groupe ; une fois le défi fait, directement sur « Aujourd'hui », le classement que la carte résume. */
   protected rankingParams(groupId: number): Record<string, string | number> {
     return this.view().kind === 'revealed' ? { group: groupId, period: 'today' } : { group: groupId };
   }
+
+  protected readonly rankingKey = computed(() => (this.view().kind === 'revealed' ? 'social.home.seeRankingToday' : 'social.home.seeGroup'));
 
   /** Le nom du groupe. */
   protected title(): string {
@@ -291,7 +261,27 @@ export class FriendsHomeCardComponent {
   }
 }
 
-/** Ce qu'un lecteur d'écran dit d'une pastille : une phrase accordée par cas (« Léa a joué », « Tu n'as pas encore joué »). */
+/** Une ligne de la carte. `presence` : la phrase du lecteur d'écran tant que les scores sont cachés, `null` une fois le classement montré. */
+interface FriendRow {
+  readonly pseudo: string;
+  readonly isMe: boolean;
+  readonly played: boolean;
+  readonly initial: string;
+  readonly color: string;
+  readonly bar: readonly boolean[];
+  readonly rank: number | null;
+  readonly score: string;
+  readonly presence: string | null;
+}
+
+function rowOf({ pseudo, isMe, played }: FriendPresence, share: number): Omit<FriendRow, 'rank' | 'score' | 'presence'> {
+  return {
+    pseudo, isMe, played, initial: initialOf(pseudo), color: isMe ? 'var(--color-accent-3)' : `var(--avatar-${avatarOf(pseudo)})`,
+    bar: Array.from({ length: BAR_SEGMENTS }, (_, at) => at < Math.round(share * BAR_SEGMENTS)),
+  };
+}
+
+/** Ce qu'un lecteur d'écran dit d'une ligne sans score : une phrase accordée par cas (« Léa a joué », « Tu n'as pas encore joué »). */
 function presenceLabel(member: FriendPresence): string {
   if (member.isMe) return member.played ? 'social.home.mePlayed' : 'social.home.meWaiting';
   return member.played ? 'social.home.memberPlayed' : 'social.home.memberWaiting';

@@ -49,7 +49,7 @@ describe('FriendsHomeCardComponent', () => {
     expect(one(element, 'friends-card-login')).toBeNull();
   });
 
-  it('défi à faire : le groupe, combien ont joué et une pastille par membre, aucun score', () => {
+  it('défi à faire : le groupe, combien ont joué et une ligne par membre, « ? ? ? » à la place du score', () => {
     const element = render({
       kind: 'pending', groupId: 4, name: 'Potes', played: 2, total: 3,
       members: [{ pseudo: 'Léa', isMe: false, played: true }, { pseudo: 'Théo', isMe: false, played: true }, { pseudo: 'Moi', isMe: true, played: false }],
@@ -58,19 +58,20 @@ describe('FriendsHomeCardComponent', () => {
     expect(one(element, 'friends-card-title')?.textContent?.trim()).toBe('Potes');
     expect(one(element, 'friends-card-title')?.classList.contains('sr-only')).toBe(false);
     expect(one(element, 'friends-card-played')?.textContent?.trim()).toBe('social.home.playedTwo');
-    const members = all(element, 'friends-card-member');
+    const members = all(element, 'friends-card-row');
     expect(members.map(member => member.dataset['played'])).toEqual(['true', 'true', 'false']);
     expect(members[2].dataset['me']).toBe('true');
     expect(all(element, 'friends-card-score')).toHaveLength(0);
+    expect(all(element, 'friends-card-hidden-score').map(score => score.textContent?.trim())).toEqual(['? ? ?', '? ? ?', '–']);
     expect(one(element, 'friends-card-ranking')?.getAttribute('href')).toBe('/ranking?group=4');
   });
 
-  it("défi à faire, seul dans le groupe : son rond, « Inviter » à côté", () => {
+  it("défi à faire, seul dans le groupe : sa ligne, « Inviter » dessous", () => {
     const element = render({ kind: 'pending', groupId: 4, name: 'Potes', played: 0, total: 1, members: [{ pseudo: 'Moi', isMe: true, played: false }] });
 
     expect(one(element, 'friends-card-played')?.textContent?.trim()).toBe('social.home.alone');
-    expect(all(element, 'friends-card-member')).toHaveLength(1);
-    expect(one(element, 'friends-card-invite')?.closest('[data-testid="friends-card-members"]')).not.toBeNull();
+    expect(all(element, 'friends-card-row')).toHaveLength(1);
+    expect(one(element, 'friends-card-invite')).not.toBeNull();
   });
 
   it("défi à faire, personne n'a encore joué", () => {
@@ -92,28 +93,21 @@ describe('FriendsHomeCardComponent', () => {
     expect(one(element, 'friends-card-tile')?.getAttribute('aria-label')).toBe('social.scores.playedCount');
   });
 
-  it('cinq places : « Inviter » dans la place libre seulement, et « +N » quand la rangée déborde, qui ouvre le groupe', () => {
+  it('défi à faire : trois lignes au plus, « Inviter » seulement quand il en manque une', () => {
     const crew = (count: number): FriendsCardView => ({
       kind: 'pending', groupId: 4, name: 'Potes', played: 0, total: count,
       members: Array.from({ length: count }, (_, i) => ({ pseudo: `J${i}`, isMe: i === 0, played: false })),
     });
 
-    const four = render(crew(4));
-    expect(all(four, 'friends-card-member')).toHaveLength(4);
-    expect(one(four, 'friends-card-invite')?.closest('[data-testid="friends-card-members"]')).not.toBeNull();
-    TestBed.resetTestingModule();
-    const five = render(crew(5));
-    expect(all(five, 'friends-card-member')).toHaveLength(5);
-    expect(one(five, 'friends-card-invite')).toBeNull();
-    expect(one(five, 'friends-card-more')).toBeNull();
+    const two = render(crew(2));
+    expect(all(two, 'friends-card-row')).toHaveLength(2);
+    expect(one(two, 'friends-card-invite')).not.toBeNull();
     TestBed.resetTestingModule();
     const seven = render(crew(7));
-    expect(all(seven, 'friends-card-member')).toHaveLength(4);
+    expect(all(seven, 'friends-card-row')).toHaveLength(3);
     expect(one(seven, 'friends-card-invite')).toBeNull();
-    const more = one(seven, 'friends-card-more')?.querySelector('button');
-    expect(more?.textContent).toContain('+3');
     const followed = vi.spyOn(one(seven, 'friends-card-ranking') as HTMLAnchorElement, 'click').mockImplementation(() => undefined);
-    more?.click();
+    one(seven, 'friends-card-open')?.click();
     expect(followed).toHaveBeenCalledTimes(1);
   });
 
@@ -142,7 +136,7 @@ describe('FriendsHomeCardComponent', () => {
     expect(all(element, 'friends-card-score').map(score => score.textContent?.trim())).toEqual([
       new Intl.NumberFormat('fr').format(1910), new Intl.NumberFormat('fr').format(1380),
     ]);
-    expect(one(element, 'friends-card-members')).toBeNull();
+    expect(all(element, 'friends-card-hidden-score')).toHaveLength(0);
   });
 
   it("défi fait mais personne de classé (abandon sans score) : une phrase plutôt qu'une liste vide", () => {
@@ -221,13 +215,13 @@ describe('FriendsHomeCardComponent', () => {
     });
   });
 
-  it("une pastille dit qui a joué au lecteur d'écran, phrase accordée", () => {
+  it("une ligne sans score dit qui a joué au lecteur d'écran, phrase accordée", () => {
     const element = render({
       kind: 'pending', groupId: 4, name: 'Potes', played: 1, total: 2,
       members: [{ pseudo: 'Léa', isMe: false, played: true }, { pseudo: 'Moi', isMe: true, played: false }],
     });
 
-    expect(all(element, 'friends-card-member').map(member => member.querySelector('.sr-only')?.textContent?.trim())).toEqual([
+    expect(all(element, 'friends-card-row').map(member => member.querySelector('.sr-only')?.textContent?.trim())).toEqual([
       'social.home.memberPlayed', 'social.home.meWaiting',
     ]);
   });
@@ -284,17 +278,21 @@ describe('FriendsHomeCardComponent', () => {
       fixture.componentRef.setInput('view', { kind: 'revealed', groupId: 7, name: 'G7', played: 1, total: 4, members: [], top: [{ rank: 1, pseudo: 'Moi', isMe: true, played: true, score: 900 }] });
       fixture.detectChanges();
       const followed = vi.spyOn(one(element, 'friends-card-ranking') as HTMLAnchorElement, 'click').mockImplementation(() => undefined);
+      const tap = (detail: number) => one(element, 'friends-card-open')?.dispatchEvent(new MouseEvent('click', { detail, bubbles: true }));
 
       pointer('pointerdown', 200);
       pointer('pointerup', 100);
-      one(element, 'friends-card-open')?.click();
+      tap(1);
       expect(seen.chosen).toEqual([9]);
       expect(followed).not.toHaveBeenCalled();
+      // Au clavier juste après le balayage : le classement s'ouvre.
+      tap(0);
+      expect(followed).toHaveBeenCalledTimes(1);
 
       pointer('pointerdown', 100);
       pointer('pointerup', 100);
-      one(element, 'friends-card-open')?.click();
-      expect(followed).toHaveBeenCalledTimes(1);
+      tap(1);
+      expect(followed).toHaveBeenCalledTimes(2);
     });
 
     it('le premier toucher arrête le défilement pour de bon', () => {
