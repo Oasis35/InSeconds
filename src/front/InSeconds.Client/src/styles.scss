@@ -67,8 +67,7 @@
   --avatar-4: rgb(150 115 235);
 
   /* Waveform du lecteur : couleurs pleines (des couches se superposent, une couleur translucide donnerait deux teintes au pied) */
-  --wave-locked:   rgb(var(--rgb-text) / 0.16);                                          /* pas encore débloqué */
-  --wave-listened: color-mix(in srgb, rgb(var(--rgb-accent-2)) 34%, rgb(var(--rgb-bg))); /* débloqué, ou déjà écouté (lecteur de manche) */
+  --wave-listened: color-mix(in srgb, rgb(var(--rgb-accent-2)) 34%, rgb(var(--rgb-bg))); /* déjà écouté (lecteur de manche) */
   --wave-trail:    color-mix(in srgb, rgb(var(--rgb-accent-2)) 30%, white);              /* traîne derrière la tête de lecture */
   --wave-listened-retry: color-mix(in srgb, rgb(var(--rgb-accent-3)) 34%, rgb(var(--rgb-bg))); /* la même, à la seconde tentative : l'ambre du joueur */
   --wave-trail-retry:    color-mix(in srgb, rgb(var(--rgb-accent-3)) 30%, white);

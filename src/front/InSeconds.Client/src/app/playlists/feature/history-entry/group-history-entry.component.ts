@@ -18,16 +18,12 @@ import { PLAYLISTS_TESTER_PERMISSION } from '../../domain/tester';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (alerts().length > 0) {
-      <a routerLink="/history/groups" class="flex min-h-16 touch-manipulation items-center gap-3.5 px-4" data-testid="history-groups"
-         style="background:var(--bg-surface);border:1px solid var(--border-medium);border-radius:var(--radius-card)">
-        <span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded-full" style="border:1.5px solid var(--color-violet);color:var(--color-violet)">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M21 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
-        </span>
+      <a routerLink="/history/groups" class="flex min-h-16 touch-manipulation items-center gap-3.5" data-testid="history-groups">
         <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span class="text-[15px] font-semibold text-(--text-hi)">{{ 'playlists.history.title' | translate }}</span>
-          <span class="text-xs text-(--text-muted)" data-testid="history-groups-meta">{{ 'playlists.history.entryMeta' | translate: { ended: ended(), toPlay: toPlay() } }}</span>
+          <span class="slash-title text-xl font-extrabold text-(--text-hi)" style="font-family:var(--font-display);--mk:var(--color-violet)">{{ 'playlists.history.title' | translate }}</span>
+          <span class="text-sm text-(--text-muted)" data-testid="history-groups-meta">{{ 'playlists.history.entryMeta' | translate: { ended: ended(), toPlay: toPlay() } }}</span>
         </span>
-        <span aria-hidden="true" style="color:var(--text-muted)">›</span>
+        <span aria-hidden="true" class="text-2xl text-(--color-violet)">›</span>
       </a>
     }
   `,

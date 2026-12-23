@@ -14,11 +14,10 @@ describe('EarProfilePage', () => {
     return { fixture, fake, el: fixture.nativeElement as HTMLElement };
   }
 
-  it('montre sa moyenne en tuile de focus, ses chiffres, ses paliers et artiste ou titre', async () => {
+  it('montre sa moyenne en grand, ses chiffres, ses paliers et artiste ou titre', async () => {
     const { el, fake } = await render();
 
     expect(fake.calls).toEqual(['earProfile 8w']);
-    expect(el.querySelector('[data-testid="profile-average"]')?.classList).toContain('tube-amber');
     expect(el.querySelector('[data-testid="profile-trend"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="profile-first-step"]')?.textContent?.trim()).toBe('11');
     expect(el.querySelector('[data-testid="profile-steps"]')).not.toBeNull();

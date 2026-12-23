@@ -44,18 +44,18 @@ describe('DailyHistoryPage', () => {
     expect(fake.calls).toContain('history 2026-09');
   });
 
-  it("le défi d'aujourd'hui à jouer est la tuile de focus ; joué, il montre son score", async () => {
+  it("le défi d'aujourd'hui à jouer est le bouton ; joué, il montre son score", async () => {
     const toPlay = new FakeDailyApi();
     toPlay.history = withToday('today');
     const first = await render('/history/daily', toPlay);
-    expect(first.el.querySelector('[data-testid="history-today"]')?.classList).toContain('tube-amber');
+    expect(first.el.querySelector('[data-testid="history-today"]')?.textContent).toContain('daily.history.play');
     TestBed.resetTestingModule();
 
     const played = new FakeDailyApi();
     played.history = withToday('played', 2400);
     const second = await render('/history/daily', played, { dailyDone: true });
     const tile = second.el.querySelector('[data-testid="history-today"]');
-    expect(tile?.classList).not.toContain('tube-amber');
+    expect(tile?.textContent).not.toContain('daily.history.play');
     expect(tile?.textContent?.replace(/\s/g, '')).toContain('2400');
   });
 

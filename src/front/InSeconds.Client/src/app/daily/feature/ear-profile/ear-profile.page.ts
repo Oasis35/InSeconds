@@ -15,11 +15,12 @@ import { ProfilePeriod, favouriteStep, playersFavouriteStep } from '../../domain
 import { EarProfileChartComponent } from '../../ui/ear-profile-chart/ear-profile-chart.component';
 import { StatusScreenComponent } from '../../ui/status-screen/status-screen.component';
 
+const SEGMENTS = 14;
 const PERIODS: readonly ProfilePeriod[] = ['8w', '6m', 'all'];
 
 /**
  * Le profil d'oreille (`/history/daily/profil`) : sur 8 semaines, 6 mois ou depuis le début, sa moyenne et sa tendance avec la courbe face aux
- * joueurs (la tuile de focus), quatre chiffres, « Quand tu trouves » (ses parts par palier, en ambre, face aux joueurs, en violet) et « Artiste
+ * joueurs (en grand, sans cadre), quatre chiffres, « Quand tu trouves » (ses parts par palier, en ambre, face aux joueurs, en violet) et « Artiste
  * ou titre ? », puis « D'où viennent les artistes » (les pays qu'il reconnaît le mieux). Les comparaisons n'existent qu'au-dessus des seuils du serveur ; jamais un autre joueur nommé.
  */
 @Component({
@@ -50,8 +51,14 @@ export class EarProfilePage {
       { seconds: null, mine: profile.notFoundPercent ?? 0, players: profile.playersNotFoundPercent },
     ];
     const max = Math.max(1, ...columns.flatMap(c => [c.mine, c.players ?? 0]));
-    return columns.map(c => ({ ...c, mineHeight: Math.round((c.mine / max) * 76), playersHeight: c.players === null ? 0 : Math.round((c.players / max) * 76) }));
+    return columns.map(c => ({ ...c, mineHeight: Math.round((c.mine / max) * 108), playersHeight: c.players === null ? 0 : Math.round((c.players / max) * 108) }));
   });
+
+  /** Une part en pourcentage sur quatorze segments. */
+  protected segments(percent: number): readonly boolean[] {
+    const lit = Math.round((percent / 100) * SEGMENTS);
+    return Array.from({ length: SEGMENTS }, (_, i) => i < lit);
+  }
 
   protected readonly trend = computed(() => {
     const value = this.store.profile()?.trendPercent ?? 0;

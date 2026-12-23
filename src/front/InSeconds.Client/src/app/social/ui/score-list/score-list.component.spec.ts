@@ -25,7 +25,7 @@ describe('ScoreListComponent', () => {
     const rows = render(week);
 
     expect(rows).toHaveLength(3);
-    expect(text(rows[0], 'score-rank')).toBe('1');
+    expect(text(rows[0], 'score-rank')).toBe('1er');
     expect(text(rows[0], 'score-pseudo')).toBe('Théo');
     expect(text(rows[0], 'score-value')).toBe('980');
   });
@@ -56,6 +56,14 @@ describe('ScoreListComponent', () => {
     expect(text(rows[2], 'score-rank')).toBe('–');
     expect(rows[2].querySelector('[data-testid="score-value"]')).toBeNull();
     expect(text(rows[2], 'score-unplayed')).toBe('social.scores.notYet');
+  });
+
+  it('avec deux joueurs classés, un podium : les trois premiers, les autres en lignes ; seul classé, pas de podium', () => {
+    const rows = render(week);
+
+    expect(rows.map(row => row.getAttribute('data-podium'))).toEqual(['1', '2', null]);
+    TestBed.resetTestingModule();
+    expect(render([week[0], week[2]]).map(row => row.getAttribute('data-podium'))).toEqual([null, null]);
   });
 
   it('le jour : pas de points de semaine', () => {

@@ -89,6 +89,8 @@ export class RankingPage {
     const modes = this.store.selectedScores()?.modes ?? [];
     return modes.length > 0 ? modes : null;
   });
+  /** Les noms des groupes servent de titre : le titre de la page reste pour les lecteurs d'écran. */
+  protected readonly titled = computed(() => this.session.isLinked() && this.store.status() === 'ready' && this.store.selected() !== null);
   protected readonly weekRows = weekRows;
   protected readonly todayRows = todayRows;
   protected readonly playLinkOf = playLinkOf;

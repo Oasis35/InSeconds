@@ -20,8 +20,7 @@ const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
   imports: [RouterLink, TranslatePipe, MonthNavComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="flex flex-col gap-3 px-2.5 pt-2 pb-4" style="background:var(--bg-surface);border:1px solid var(--border-medium);border-radius:var(--radius-card)"
-             data-testid="history-calendar">
+    <section class="flex flex-col gap-3" data-testid="history-calendar">
       <app-month-nav [month]="history().month" [previous]="history().previousMonth" [next]="history().nextMonth" [lang]="lang()" />
 
       <div class="grid grid-cols-7 gap-1 text-center text-xs text-(--text-faint)" aria-hidden="true">
@@ -53,34 +52,34 @@ const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
         <span class="inline-flex items-center gap-1.5"><span class="swatch" style="border:1px dashed var(--border-neutral)"></span>{{ 'daily.history.calendar.legendMissed' | translate }}</span>
       </div>
 
-      <dl class="grid grid-cols-3 gap-3 pt-3" style="border-top:1px solid var(--border-medium)" data-testid="history-month-stats">
+      <dl class="flex flex-wrap gap-x-8 gap-y-2 pt-2 m-0" data-testid="history-month-stats">
         <div>
           <dt class="text-xs text-(--text-muted)">{{ 'daily.history.month.played' | translate }}</dt>
-          <dd class="text-lg font-bold tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)" data-testid="history-month-played">
+          <dd class="m-0 text-3xl font-extrabold tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)" data-testid="history-month-played">
             {{ history().monthPlayedCount }}<span class="text-sm font-semibold text-(--text-faint)"> / {{ history().monthPublishedCount }}</span>
           </dd>
         </div>
         <div>
           <dt class="text-xs text-(--text-muted)">{{ 'daily.history.month.average' | translate }}</dt>
-          <dd class="text-lg font-bold tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)" data-testid="history-month-average">{{ format(history().monthAverageScore) }}</dd>
+          <dd class="m-0 text-3xl font-extrabold tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)" data-testid="history-month-average">{{ format(history().monthAverageScore) }}</dd>
         </div>
         <div>
           <dt class="text-xs text-(--text-muted)">{{ 'daily.history.month.best' | translate }}</dt>
-          <dd class="text-lg font-bold tabular-nums" style="font-family:var(--font-score);color:var(--color-accent-3)" data-testid="history-month-best">{{ format(history().monthBestScore) }}</dd>
+          <dd class="m-0 text-3xl font-extrabold tabular-nums" style="font-family:var(--font-score);color:var(--color-accent-3)" data-testid="history-month-best">{{ format(history().monthBestScore) }}</dd>
         </div>
       </dl>
     </section>
   `,
   styles: `
     .day {
-      height: 44px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-button);
+      width: 100%; max-width: 44px; aspect-ratio: 1; justify-self: center; display: flex; align-items: center; justify-content: center; border-radius: 50%;
       font-family: var(--font-score); font-size: 14px; font-weight: 700; touch-action: manipulation;
     }
     .day[data-state='missed'] { border: 1px dashed var(--border-neutral); }
     .day[data-state='unfinished'] { border: 1px dashed rgb(var(--rgb-accent-3) / 0.7); }
     .day[data-state='today'] { border: 2px solid var(--color-accent-3); }
     .day--off { font-family: var(--font-body); font-size: 13px; font-weight: 400; color: var(--text-faint); opacity: 0.5; }
-    .swatch { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+    .swatch { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
   `,
 })
 export class HistoryCalendarComponent {

@@ -24,9 +24,9 @@ interface StepMark {
 }
 
 /**
- * Le lecteur de la manche : la waveform de l'extrait sur toute la largeur (échelle proportionnelle au temps, de 0 au dernier palier,
- * 60 barres ; la forme reste plate tant qu'elle n'est pas jouée et apparaît au balayage, en cyan vif jusqu'à la position avec une
- * traîne presque blanche derrière la tête, en cyan sombre jusqu'au plus loin déjà écouté ; le palier débloqué en cyan sombre plat ;
+ * Le lecteur de la manche, sans cadre : la waveform de l'extrait sur toute la largeur (échelle proportionnelle au temps, de 0 au dernier
+ * palier, 60 barres centrées sur une ligne ; rien n'est dessiné avant d'être joué, la forme apparaît au balayage, en cyan vif jusqu'à la
+ * position avec une traîne presque blanche derrière la tête, en cyan sombre jusqu'au plus loin déjà écouté ;
  * balayage continu sur la position lissée, `SmoothPlayhead`), un repère par palier où seuls le palier en cours et le dernier sont écrits, puis sur une
  * ligne les points en jeu (si le mode en a), le bouton ↺ qui danse avec les basses (`app-membrane`) et le rond « ▶ X s » pour écouter
  * plus. Remplace aussi la zone quand l'extrait manque ou que la lecture échoue : jamais de boucle silencieuse (piège 33), le joueur
@@ -40,13 +40,9 @@ interface StepMark {
   imports: [NgTemplateOutlet, SecondsPipe, TranslatePipe, ButtonComponent, MembraneComponent, RoundStakeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <!-- En ligne, le lecteur n'a pas de cadre : il est dans la carte du mode. -->
-    <div class="relative player-frame" [class.px-4]="!inline()" [class.py-5]="!inline()" [style.background]="inline() ? null : 'var(--bg-surface)'"
-      [style.border]="inline() ? null : '1.5px solid rgb(var(--rgb-accent-2) / 0.8)'" [style.box-shadow]="inline() ? null : (secondAttempt() ? 'none' : 'var(--tube-frame-soft)')" [style.border-radius]="inline() ? null : 'var(--radius-card)'">
-      @if (!inline()) {
-        <!-- Seconde tentative : le cadre passe du cyan à l'ambre du joueur par un fondu (un calque qui apparaît, jamais deux couleurs qui se mélangent). -->
-        <span class="retry-frame absolute pointer-events-none" aria-hidden="true" data-testid="round-retry-frame" [style.opacity]="secondAttempt() ? 1 : 0"></span>
-      }
+    <!-- Aucun cadre : le lecteur est posé sur le fond. La bordure transparente et les marges gardent la hauteur du bloc. En ligne, la carte
+      du mode l'entoure. -->
+    <div class="relative player-frame" [class.px-4]="!inline()" [class.py-5]="!inline()" [class.framed-space]="!inline()">
       @switch (phase()) {
         @case ('no-preview') {
           <div class="space-y-5">
@@ -147,17 +143,13 @@ interface StepMark {
         vif jusqu'à la position, et sa traîne presque blanche juste derrière la tête de lecture. La forme n'apparaît qu'au balayage.
         Chaque couche est découverte de gauche à droite par deux translations opposées (la couche glisse, ses barres restent en
         place) : une barre peut être à moitié jouée, et seul transform change pendant la lecture, quel que soit le nombre de barres. -->
-      <div #wave data-testid="waveform" class="relative w-full overflow-hidden" style="height:46px"
+      <div #wave data-testid="waveform" class="relative w-full overflow-hidden" [class.wave-tall]="!inline()" [class.wave-short]="inline()"
         role="progressbar" [attr.aria-valuenow]="heardTenths()" aria-valuemin="0" [attr.aria-valuemax]="maxStep()"
         [attr.aria-label]="'gameplay.round.waveform' | translate"
         [attr.aria-valuetext]="'gameplay.round.waveformValue' | translate: { heard: (heardTenths() | appSeconds: 1), max: (maxStep() | appSeconds) }">
-        <ng-container *ngTemplateOutlet="barRow; context: { color: 'var(--wave-locked)', shadow: 'none', heights: flatHeights }" />
-        <div data-testid="waveform-unlocked" class="absolute inset-0 overflow-hidden" [class.wave-sweep]="!reduced"
-          [style.transform]="layerShift(unlockedRatio(), waveWidth())">
-          <div class="absolute inset-0" [class.wave-sweep]="!reduced" [style.transform]="innerShift(unlockedRatio(), waveWidth())">
-            <ng-container *ngTemplateOutlet="barRow; context: { color: waveListened(), shadow: 'none', heights: flatHeights }" />
-          </div>
-        </div>
+        <!-- La ligne jusqu'au dernier palier : ce qui n'est pas encore joué n'a pas de forme. -->
+        <span data-testid="waveform-line" class="absolute left-0 right-0 pointer-events-none" aria-hidden="true"
+          style="top:calc(50% - 1px);height:2px;border-radius:1px" [style.background]="waveLine()"></span>
         <div #seenLayer data-testid="waveform-seen" class="absolute inset-0 overflow-hidden" style="will-change:transform">
           <div #seenInner class="absolute inset-0" style="will-change:transform">
             <ng-container *ngTemplateOutlet="barRow; context: { color: waveListened(), shadow: 'none', heights: heights() }" />
@@ -168,8 +160,9 @@ interface StepMark {
             <ng-container *ngTemplateOutlet="barRow; context: { color: tone(), shadow: wavePlayedShadow(), heights: heights() }" />
           </div>
         </div>
-        <!-- La traîne : une fenêtre de 15 % calée à droite sur la tête de lecture, fondue de transparent à opaque. -->
+        <!-- La traîne : une fenêtre de 15 % calée à droite sur la tête de lecture, fondue de transparent à opaque, et la tête elle-même. -->
         <div #trailLayer data-testid="waveform-trail" class="absolute inset-0 pointer-events-none" style="will-change:transform">
+          <span data-testid="waveform-head" class="wave-head absolute top-0 bottom-0"></span>
           <div class="wave-trail absolute right-0 top-0 bottom-0 overflow-hidden" style="width:15%">
             <!-- 100 % / 0,15 : exactement la largeur de la waveform, sans arrondi (les barres restent sur celles des autres couches). -->
             <div #trailInner class="absolute right-0 top-0 bottom-0" style="width:calc(100% / 0.15);will-change:transform">
@@ -180,9 +173,9 @@ interface StepMark {
       </div>
     </ng-template>
     <ng-template #barRow let-color="color" let-shadow="shadow" let-heights="heights">
-      <div class="absolute inset-0 flex items-end" style="gap:2px" aria-hidden="true">
+      <div class="absolute inset-0 flex items-center" style="gap:2px" aria-hidden="true">
         @for (height of heights; track $index) {
-          <span class="flex-1" style="min-width:1px;border-radius:2px 2px 1px 1px" [style.height.%]="height * 100" [style.background]="color" [style.box-shadow]="shadow"></span>
+          <span class="flex-1" style="min-width:1px;border-radius:9px" [style.height.%]="height * 100" [style.background]="color" [style.box-shadow]="shadow"></span>
         }
       </div>
     </ng-template>
@@ -207,18 +200,12 @@ interface StepMark {
     </ng-template>
   `,
   styles: `
-    /* Le calque ambre de la seconde tentative, par-dessus le cadre cyan (qui a 1,5 px de bordure : le calque le recouvre exactement). */
-    .player-frame { transition: box-shadow 400ms ease-out; }
-    .retry-frame {
-      inset: -1.5px;
-      border: 1.5px solid rgb(var(--rgb-accent-3) / 0.8);
-      border-radius: var(--radius-card);
-      box-shadow: 0 0 6px rgb(var(--rgb-accent-3) / 0.35);
-      transition: opacity 400ms ease-out;
-    }
-    @media (prefers-reduced-motion: reduce) { .retry-frame, .player-frame { transition: none; } }
-    /* Le palier débloqué s'étend en douceur (rien en mouvement réduit). */
-    .wave-sweep { transition: transform 300ms ease-out; }
+    /* La place du cadre d'avant : la hauteur du lecteur ne change pas. */
+    .framed-space { border: 1.5px solid transparent; }
+    /* La forme déborde de 30 px sur la marge du haut : plus ample, sans grandir le bloc. */
+    .wave-tall { height: 76px; margin-top: -30px; }
+    .wave-short { height: 46px; }
+    .wave-head { right: 0; width: 3px; transform: translateX(50%); border-radius: 2px; background: var(--text-hi); box-shadow: 0 0 8px var(--text-hi); }
     /* La traîne se fond dans le cyan vif vers l'arrière. */
     .wave-trail {
       -webkit-mask-image: linear-gradient(to right, transparent, black);
@@ -239,7 +226,7 @@ export class RoundPlayerComponent {
   readonly bass = input(0);
   /** Les points en jeu ; `null` si le mode n'en a pas (rien à gauche du bouton). */
   readonly stake = input<number | null>(null);
-  /** Le joueur est à sa seconde tentative : le lecteur passe à l'ambre (cadre, forme d'onde, repères, chiffre des points en jeu, qui ont déjà baissé). */
+  /** Le joueur est à sa seconde tentative : le lecteur passe à l'ambre (forme d'onde et sa ligne, repères, chiffre des points en jeu, qui ont déjà baissé). */
   readonly secondAttempt = input(false);
   /**
    * `inline` : le bouton à gauche de la waveform, sans cadre, sans repères ni « écouter plus » (la carte d'un mode à écoute fixe) ;
@@ -263,6 +250,8 @@ export class RoundPlayerComponent {
     this.secondAttempt() ? 'var(--wave-listened-retry)' : 'var(--wave-listened)');
   protected readonly waveTrail = computed(() =>
     this.secondAttempt() ? 'var(--wave-trail-retry)' : 'var(--wave-trail)');
+  protected readonly waveLine = computed(() =>
+    this.secondAttempt() ? 'rgb(var(--rgb-accent-3) / 0.35)' : 'rgb(var(--rgb-accent-2) / 0.35)');
   protected readonly wavePlayedShadow = computed(() =>
     this.secondAttempt() ? 'var(--tube-wave-played-retry)' : 'var(--tube-wave-played)');
   protected readonly maxStep = computed(() => this.steps().at(-1) ?? 0);
@@ -278,14 +267,11 @@ export class RoundPlayerComponent {
   /** Le temps écouté au dixième (ce que montre le chrono lu par les lecteurs d'écran) : le gabarit ne change que dix fois par seconde. */
   protected readonly heardTenths = computed(() => Math.round(this.heard() * 10) / 10);
 
-  /** Les barres plates de ce qui n'est pas encore joué. */
+  /** Les barres plates de ce qui est joué tant que la forme n'est pas calculée. */
   protected readonly flatHeights: readonly number[] = Array.from({ length: WAVEFORM_BARS }, () => FLAT_PEAK);
 
-  /** La vraie forme, révélée au balayage : plate tant qu'elle n'est pas calculée. */
+  /** La vraie forme, révélée au balayage : en petits traits plats tant qu'elle n'est pas calculée. */
   protected readonly heights = computed<readonly number[]>(() => this.peaks() ?? this.flatHeights);
-
-  /** La part débloquée de la waveform, de 0 à 1, sur l'échelle du dernier palier. */
-  protected readonly unlockedRatio = computed(() => ratio(this.chosenSeconds(), this.maxStep()));
 
   protected readonly reduced = motionReduced();
 

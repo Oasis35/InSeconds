@@ -21,19 +21,21 @@ Tokens dans `:root` de `src/front/InSeconds.Client/src/styles.scss`. Jamais de h
 ## Néon : une tuile de focus par écran
 
 - Un tube = un cœur clair (`--core-orange`, `--core-cyan`) en filet et un halo serré de 4 à 12 px. Permis seulement sur : les ondes de la réponse (`--tube-wave-lit`) et du lecteur de manche (barres pleines sans filet clair, halo `--tube-wave-played` sur la seule partie jouée), l'onglet actif de la barre du bas, les barres « // » du logo (`.brand-slash`), le compte à rebours, et **une seule tuile de focus par écran**.
-- La tuile de focus prend la classe `tube-amber` (ou le cadre cyan du lecteur, `--tube-frame`, plus discret dans le lecteur de manche : `--tube-frame-soft`) : le cadre du lecteur, la carte du niveau de fin. Jamais de lueur ailleurs. Le tube de la tuile et le halo du bouton plein s'ajoutent.
+- La tuile de focus prend la classe `tube-amber` (ou le cadre cyan `--tube-frame` : le lecteur de « À réécouter », la carte d'un mode à écoute fixe) : la carte du niveau de fin. Le lecteur de manche et la révélation n'ont pas de cadre. Jamais de lueur ailleurs. Le tube de la tuile et le halo du bouton plein s'ajoutent.
 - Un écran de fin n'a qu'une tuile pleine. Un seul bouton plein par écran.
 
-## L'accueil, sans tuiles
+## Sans tuiles
 
-- Aucun cadre ni fond de carte sur l'accueil (décision du 23/12/2026) : des sections posées sur un fond uni (`.da-bg--flat`), la grille seulement sous l'en-tête et au-dessus du pied (`horizon` de `ui/decor-background`). La prochaine action n'est marquée que par le seul bouton plein (aucun `tube-amber`) ; seule autre forme pleine, le ▶ rond de chaque ligne de « Tes défis » (on t'attend).
-- Un titre de section est précédé du « // » de la marque (`.slash-title`, couleur par `--mk` : ambre le joueur, violet les autres). Une section à défilement horizontal (pochettes, noms des groupes) déborde jusqu'au bord de l'écran, sauf les noms de groupes quand le « + » les suit.
+- Aucun cadre ni fond de carte (décisions du 23/12/2026) sur l'accueil, la manche (lecteur et révélation), les groupes, l'historique, le profil d'oreille, le profil du compte et l'arrivée sur une playlist : des sections posées sur un fond uni (`.da-bg--flat`), la grille seulement sous l'en-tête et au-dessus du pied (`horizon` de `ui/decor-background`). La prochaine action n'est marquée que par le seul bouton plein (aucun `tube-amber`) ; sur l'accueil, seule autre forme pleine, le ▶ rond de chaque ligne de « Tes défis » (on t'attend).
+- Un écran sans cadre ne doit pas paraître vide : gros titres, gros chiffres, la couleur du sens (ambre le joueur, violet les autres, cyan le son). Les champs, boutons, onglets et fenêtres ne changent pas de forme.
+- Un titre de section est précédé du « // » de la marque (`.slash-title`, couleur par `--mk`). Une section à défilement horizontal (pochettes, noms des groupes) déborde jusqu'au bord de l'écran, sauf les noms de groupes quand le « + » les suit.
+- Le lecteur de manche ne dessine que ce qui est joué : une ligne jusqu'au dernier palier, la forme au balayage et sa traîne claire derrière la tête.
 
 ## Une couleur = un sens
 
 - **Ambre** (`--rgb-accent-3`, `--color-accent-3`, une seule famille : plein, contour ou texte) : le joueur et ce qu'il fait (son score, sa ligne dans un classement, le bouton principal, la série, le focus au clavier : filet d'un champ `.app-input`, anneau de 2 px de tout bouton ou lien, posé une fois pour toutes dans `styles.scss`).
 - **Cyan** (`--rgb-accent-2`) : le son et le temps (lecteur, extrait, chrono, compte à rebours), plus le gel (`--fill-ice`) et la grille.
-  - **Exception, seconde tentative du défi du jour** (décision du 27/11/2026) : le lecteur prend l'ambre du joueur (cadre, forme d'onde `--wave-listened-retry` / `--wave-trail-retry` / `--tube-wave-played-retry`, repères de palier, chiffre des points en jeu) ; le rond « ▶ X s » reste cyan.
+  - **Exception, seconde tentative du défi du jour** (décision du 27/11/2026) : le lecteur prend l'ambre du joueur (ligne, forme d'onde `--wave-listened-retry` / `--wave-trail-retry` / `--tube-wave-played-retry`, repères de palier, chiffre des points en jeu) ; le rond « ▶ X s » reste cyan.
 - **Violet** (`--rgb-violet`, `--avatar-1` à `--avatar-4`) : les autres joueurs (histogrammes, égaliseur, médiane, classement).
 - **Bleu glace** (`--rgb-sky`, `--color-sky`) : dans le sas « À valider » de l'admin seulement, ce qui vient de nos joueurs et contributeurs (le violet y est réservé à Deezer : sa pastille et le filet de sa tuile dans le détail déplié).
 - **Rouge YouTube** (`--rgb-youtube`, 255 0 0) : dans le sas « À valider » de l'admin seulement, la pastille de ce qui vient de YouTube (fond à 14 %, logo blanc officiel non modifié) et le filet de la carte du clip dans le détail déplié. Jamais `--color-fail` pour cela, et jamais ce rouge pour dire « faux ».

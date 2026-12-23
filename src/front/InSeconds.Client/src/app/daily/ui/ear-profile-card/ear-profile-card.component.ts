@@ -15,33 +15,32 @@ import { EarProfileChartComponent } from '../ear-profile-chart/ear-profile-chart
   imports: [RouterLink, TranslatePipe, PointsPipe, SecondsPipe, EarProfileChartComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a routerLink="/history/daily/profil" class="flex flex-col gap-3 p-4 touch-manipulation" data-testid="ear-profile-card"
-       style="background:var(--bg-surface);border:1px solid var(--border-medium);border-radius:var(--radius-card)">
+    <a routerLink="/history/daily/profil" class="flex flex-col gap-3 touch-manipulation" data-testid="ear-profile-card">
       <span class="flex items-center justify-between">
-        <span class="text-base font-semibold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'daily.profile.title' | translate }}</span>
+        <span class="slash-title text-xl font-extrabold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'daily.profile.title' | translate }}</span>
         <span class="text-[13px] text-(--text-light)">{{ 'daily.profile.seeAll' | translate }} <span aria-hidden="true">›</span></span>
       </span>
       <span class="flex items-end gap-3.5">
         <span class="flex flex-col gap-0.5 shrink-0">
           <span class="text-xs text-(--text-muted)">{{ 'daily.profile.averageEightWeeks' | translate }}</span>
-          <span class="text-[30px] font-extrabold leading-none tabular-nums" style="font-family:var(--font-score);color:var(--color-accent-3)" data-testid="ear-profile-card-average">{{ profile().averageScore | appPoints }}</span>
+          <span class="text-4xl font-extrabold leading-none tabular-nums" style="font-family:var(--font-score);color:var(--color-accent-3)" data-testid="ear-profile-card-average">{{ profile().averageScore | appPoints }}</span>
           @if (profile().trendPercent !== null) {
             <span class="text-xs font-semibold text-(--color-accent-3)" data-testid="ear-profile-card-trend">{{ 'daily.profile.trend' | translate: { value: trend() } }}</span>
           }
         </span>
         <app-ear-profile-chart class="flex-1 min-w-0" [points]="profile().points" [height]="64" [lang]="lang()" />
       </span>
-      <span class="grid grid-cols-3 gap-2 pt-3" style="border-top:1px solid var(--border-medium)">
+      <span class="grid grid-cols-3 gap-2 pt-1">
         <span class="flex flex-col gap-0.5">
-          <b class="text-lg tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)">{{ 'daily.profile.days' | translate: { count: profile().bestStreak } }}</b>
+          <b class="text-2xl tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)">{{ 'daily.profile.days' | translate: { count: profile().bestStreak } }}</b>
           <span class="text-xs text-(--text-muted)">{{ 'daily.profile.bestStreak' | translate }}</span>
         </span>
         <span class="flex flex-col gap-0.5">
-          <b class="text-lg tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)">{{ profile().firstStepFound }}</b>
+          <b class="text-2xl tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)">{{ profile().firstStepFound }}</b>
           <span class="text-xs text-(--text-muted)">{{ 'daily.profile.foundAt' | translate: { seconds: (profile().firstStepSeconds | appSeconds) } }}</span>
         </span>
         <span class="flex flex-col gap-0.5">
-          <b class="text-lg tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)">{{ favourite() === null ? '-' : (favourite()! | appSeconds) }}</b>
+          <b class="text-2xl tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)">{{ favourite() === null ? '-' : (favourite()! | appSeconds) }}</b>
           <span class="text-xs text-(--text-muted)">{{ 'daily.profile.favouriteStep' | translate }}</span>
         </span>
       </span>
