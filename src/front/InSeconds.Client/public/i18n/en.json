@@ -2722,8 +2722,7 @@
       "error": "The ranking is not responding.",
       "groupsLabel": "My groups",
       "me": "You",
-      "unplayed": "Not played yet",
-      "privacy": "Only the group's members see your username."
+      "unplayed": "Not played yet"
     },
     "empty": {
       "title": "Play against your friends",
@@ -2827,7 +2826,6 @@
       "periodLabel": "Ranking period",
       "week": "This week",
       "today": "Today",
-      "weekHint": "Total of the last {{ days }} days, one dot per day played. A missed day counts as 0.",
       "daysPlayed": "{{ count }} days played out of {{ total }}",
       "daysPlayedOne": "{{ count }} day played out of {{ total }}",
       "locked": "Today's scores show up once you've finished your challenge.",

@@ -61,7 +61,6 @@
                   @else if (share.failed()) { {{ 'social.invite.failed' | translate }} }
                   @else { {{ 'social.alone.invite' | translate }} }
                 </button>
-                <p class="text-xs text-center text-(--text-muted)">{{ 'social.ranking.privacy' | translate }}</p>
               </section>
             } @else {
               <nav class="flex gap-6" [attr.aria-label]="'social.scores.periodLabel' | translate">
@@ -85,10 +84,7 @@
                     <h3 class="text-sm font-semibold pt-1 text-(--text-light)" [attr.data-testid]="'ranking-mode-' + scores.mode">{{ 'social.modes.' + scores.mode | translate }}</h3>
                   }
                   @if (view() === 'week') {
-                    <div class="flex flex-col gap-2">
-                      <app-score-list [rows]="weekRows(scores)" [lang]="language.current()" unplayedKey="social.scores.notYet" />
-                      <p class="text-xs text-center text-(--text-muted)">{{ 'social.scores.weekHint' | translate: { days: scores.weekDays } }}</p>
-                    </div>
+                    <app-score-list [rows]="weekRows(scores)" [lang]="language.current()" unplayedKey="social.scores.notYet" />
                   } @else if (scores.todayRevealed) {
                     <app-score-list [rows]="todayRows(scores)" [lang]="language.current()" unplayedKey="social.scores.notYet" />
                   } @else {
@@ -104,23 +100,20 @@
                 <p class="text-sm text-center animate-pulse py-6 min-h-40 text-(--text-faint)" data-testid="ranking-loading">{{ 'social.ranking.loading' | translate }}</p>
               }
 
-              <div class="flex flex-col gap-2">
-                <div class="flex items-center justify-between gap-3">
-                  <button type="button" class="min-w-0 flex items-center gap-2.5 min-h-11 text-left font-bold cursor-pointer touch-manipulation text-(--text-light) [overflow-wrap:anywhere]"
-                    (click)="share.invite(group)" data-testid="ranking-invite">
-                    <span aria-hidden="true" class="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-xl border-[1.5px] border-dashed border-(--color-violet) text-(--color-violet)">+</span>
-                    <span>@if (share.copied()) { {{ 'social.invite.copied' | translate }} }
-                    @else if (share.failed()) { {{ 'social.invite.failed' | translate }} }
-                    @else { {{ 'social.invite.button' | translate: { name: group.name } }} }</span>
+              <div class="flex items-center justify-between gap-3">
+                <button type="button" class="min-w-0 flex items-center gap-2.5 min-h-11 text-left font-bold cursor-pointer touch-manipulation text-(--text-light) [overflow-wrap:anywhere]"
+                  (click)="share.invite(group)" data-testid="ranking-invite">
+                  <span aria-hidden="true" class="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-xl border-[1.5px] border-dashed border-(--color-violet) text-(--color-violet)">+</span>
+                  <span>@if (share.copied()) { {{ 'social.invite.copied' | translate }} }
+                  @else if (share.failed()) { {{ 'social.invite.failed' | translate }} }
+                  @else { {{ 'social.invite.button' | translate: { name: group.name } }} }</span>
+                </button>
+                @if (group.isOwner) {
+                  <!-- Ce que seul le créateur peut faire (renommer, changer de créateur) : un seul lien, une feuille. -->
+                  <button type="button" class="shrink-0 text-sm font-bold underline cursor-pointer min-h-11 px-1 text-(--text-muted)" (click)="manage()" data-testid="ranking-manage">
+                    {{ 'social.manage.link' | translate }}
                   </button>
-                  @if (group.isOwner) {
-                    <!-- Ce que seul le créateur peut faire (renommer, changer de créateur) : un seul lien, une feuille. -->
-                    <button type="button" class="shrink-0 text-sm font-bold underline cursor-pointer min-h-11 px-1 text-(--text-muted)" (click)="manage()" data-testid="ranking-manage">
-                      {{ 'social.manage.link' | translate }}
-                    </button>
-                  }
-                </div>
-                <p class="text-xs text-(--text-muted)">{{ 'social.ranking.privacy' | translate }}</p>
+                }
               </div>
             }
             @if (store.canCreate()) {

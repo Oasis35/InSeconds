@@ -2722,8 +2722,7 @@
       "error": "Le classement ne répond pas.",
       "groupsLabel": "Mes groupes",
       "me": "Toi",
-      "unplayed": "Pas encore joué",
-      "privacy": "Seuls les membres du groupe voient ton pseudo."
+      "unplayed": "Pas encore joué"
     },
     "empty": {
       "title": "Joue contre tes amis",
@@ -2827,7 +2826,6 @@
       "periodLabel": "Période du classement",
       "week": "Cette semaine",
       "today": "Aujourd'hui",
-      "weekHint": "La somme des {{ days }} derniers jours, un rond par jour joué. Un jour manqué vaut 0.",
       "daysPlayed": "{{ count }} jours joués sur {{ total }}",
       "daysPlayedOne": "{{ count }} jour joué sur {{ total }}",
       "locked": "Les scores du jour s'affichent quand tu as fini ton défi.",
