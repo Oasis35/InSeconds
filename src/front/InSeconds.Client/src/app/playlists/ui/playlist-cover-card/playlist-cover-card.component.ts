@@ -60,6 +60,9 @@ export class PlaylistCoverCardComponent {
   readonly played = output<void>();
 
   /** Le nom du bouton dit quoi jouer ; les nouveaux titres et l'état le complètent pour un lecteur d'écran. */
-  protected readonly describedBy = computed(() => (this.state() !== 'ready' ? this.metaId : this.fresh() ? this.freshId : null));
+  protected readonly describedBy = computed(() => {
+    if (this.state() !== 'ready') return this.metaId;
+    return this.fresh() ? this.freshId : null;
+  });
   protected readonly initial = computed(() => Array.from(this.title().trim())[0]?.toUpperCase() ?? '♪');
 }

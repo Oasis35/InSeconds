@@ -240,7 +240,8 @@ export class FriendsHomeCardComponent {
     // Le trait repart : si la lecture du groupe suivant échoue, elle est retentée à la fin du tour d'après.
     const bar = event.target as HTMLElement;
     bar.style.animation = 'none';
-    void bar.offsetWidth;
+    // Lire la géométrie oblige le navigateur à prendre en compte l'arrêt avant la relance.
+    bar.getBoundingClientRect();
     bar.style.animation = '';
   }
 
