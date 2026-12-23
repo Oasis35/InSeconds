@@ -125,7 +125,7 @@ Une plage par module, jamais un identifiant réutilisé (les tableaux Grafana et
 | 1240 à 1242 | `YouTubeLog` | client YouTube |
 | 1800 à 1812 | `SocialLog` | groupes, classement |
 
-Un nouvel identifiant prend le suivant de sa plage (le prochain du Catalogue : 1254) ; un nouveau module prend une centaine libre (15xx à 17xx).
+Un nouvel identifiant prend le suivant de sa plage (le prochain du Catalogue : 1256) ; un nouveau module prend une centaine libre (15xx à 17xx).
 
 ## Document OpenAPI
 

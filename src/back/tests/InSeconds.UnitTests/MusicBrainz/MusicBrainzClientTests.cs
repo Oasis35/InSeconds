@@ -46,9 +46,21 @@ public class MusicBrainzClientTests
 
     [Theory]
     [InlineData(HttpStatusCode.NotFound, typeof(RecordingLookup.NotFound))]
+    [InlineData(HttpStatusCode.BadRequest, typeof(RecordingLookup.NotFound))]
     [InlineData(HttpStatusCode.ServiceUnavailable, typeof(RecordingLookup.Unavailable))]
     public async Task UneErreur_EstUneAbsenceOuUnePanne(HttpStatusCode status, Type expected) =>
         Assert.IsType(expected, await Client(status, """{"error":"x"}""").LookupAsync("SEAYD7601020", Ct));
+
+    [Fact]
+    public async Task UneReponseIllisible_EstUnePanne_MaisLAnnulationDeLAppelantRemonte()
+    {
+        Assert.IsType<RecordingLookup.Unavailable>(await Client(HttpStatusCode.OK, "pas du JSON").LookupAsync("SEAYD7601020", Ct));
+
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => Client(HttpStatusCode.OK, "{}").LookupAsync("SEAYD7601020", cancelled.Token));
+    }
 
     private sealed class Handler(List<HttpRequestMessage> requests, HttpStatusCode status, string body) : HttpMessageHandler
     {

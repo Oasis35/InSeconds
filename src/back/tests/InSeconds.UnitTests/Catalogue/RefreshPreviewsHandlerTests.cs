@@ -1,4 +1,5 @@
 using InSeconds.Api.Modules.Catalogue.Application;
+using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Deezer;
 using InSeconds.MusicBrainz;
@@ -73,6 +74,7 @@ public class RefreshPreviewsHandlerTests
     private readonly CatalogueTelemetry _telemetry = new(new ServiceCollection().AddMetrics().BuildServiceProvider().GetRequiredService<IMeterFactory>());
     private readonly WaveformCalculator _calculator;
     private readonly FakeRecordingLookup _dates = new();
+    private readonly FakeUsage _usage = new();
 
     // Les formes d'onde ont leurs propres tests (région plus bas) : ici, le compte rendu du contrôle des extraits seul.
     private async Task<PreviewRefreshResult> RunAsync(int batchSize = 10, double delaySeconds = 0) =>
@@ -84,7 +86,7 @@ public class RefreshPreviewsHandlerTests
 
     private Task<PreviewRefreshResult> RunWithWaveformsAsync(IOptionsMonitor<RefreshOptions>? options = null, ILogger<RefreshPreviews>? logger = null) =>
         RefreshPreviewsHandler.Handle(
-            new RefreshPreviews(), _store, _deezer, _albums, _dates, _calculator, _lock, _telemetry, _time,
+            new RefreshPreviews(), _store, _deezer, _albums, _dates, _usage, _calculator, _lock, _telemetry, _time,
             options ?? new MutableMonitor(new RefreshOptions { BatchDelay = TimeSpan.Zero }), new YearMonitor(_yearOptions), logger ?? NullLogger<RefreshPreviews>.Instance, Ct);
 
     private readonly MusicBrainzOptions _yearOptions = new();
@@ -153,6 +155,32 @@ public class RefreshPreviewsHandlerTests
 
         _yearOptions.Enabled = true;
         _yearOptions.MaxTracksPerRun = 1;
+        await RunWithWaveformsAsync();
+        Assert.Single(_dates.Asked);
+    }
+
+    private sealed class FakeUsage : ITrackPoolUsage
+    {
+        public HashSet<int> InPlay { get; } = [];
+
+        public Task<IReadOnlyDictionary<int, TrackUsage>> GetAsync(IReadOnlyCollection<int> trackIds, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<int, TrackUsage>>(
+                InPlay.ToDictionary(id => id, _ => new TrackUsage(null, 1, null, true)));
+
+        public Task<IReadOnlyDictionary<int, IReadOnlyList<ModeUsage>>> GetByModeAsync(IReadOnlyCollection<int> trackIds, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<int, IReadOnlyList<ModeUsage>>>(new Dictionary<int, IReadOnlyList<ModeUsage>>());
+    }
+
+    [Fact]
+    public async Task Annee_UnMorceauDuDefiEnCours_AttendLePassageSuivant()
+    {
+        var track = AddDated(1, "SEAYD7601020");
+        _usage.InPlay.Add(track.Id);
+
+        await RunWithWaveformsAsync();
+        Assert.Empty(_dates.Asked);
+
+        _usage.InPlay.Clear();
         await RunWithWaveformsAsync();
         Assert.Single(_dates.Asked);
     }
@@ -504,7 +532,7 @@ public class RefreshPreviewsHandlerTests
         _deezer.ThrowOnCancel = true;
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => RefreshPreviewsHandler.Handle(
-            new RefreshPreviews(), _store, _deezer, _albums, _dates, _calculator, _lock, _telemetry, _time, new MutableMonitor(new RefreshOptions()),
+            new RefreshPreviews(), _store, _deezer, _albums, _dates, _usage, _calculator, _lock, _telemetry, _time, new MutableMonitor(new RefreshOptions()),
             new YearMonitor(_yearOptions), NullLogger<RefreshPreviews>.Instance, cts.Token));
     }
 
@@ -790,7 +818,7 @@ public class RefreshPreviewsHandlerTests
         public Task<int> CountThemeTracksAsync(int themeId, CancellationToken ct) => throw new NotSupportedException();
 
         // La forme : le faux garde le morceau, qui porte déjà ce que RecordWaveform y a écrit.
-        public Task<bool> SaveMusicBrainzAsync(Track track, CancellationToken ct) => Task.FromResult(!Vanished.Contains(track.Id));
+        public Task<bool> SaveMusicBrainzAsync(Track track, bool yearChanged, CancellationToken ct) => Task.FromResult(!Vanished.Contains(track.Id));
 
         public Task<bool> SaveWaveformAsync(Track track, CancellationToken ct) => Task.FromResult(!Vanished.Contains(track.Id));
 
