@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { errorMessageKey } from '../../../core/errors/error-messages';
 import { FileDownload } from '../../../core/download/file-download';
@@ -105,7 +106,7 @@ import { injectNestedDetailParam } from '../detail/detail-param';
 
     @if (selected(); as playlist) {
       <app-admin-detail [heading]="playlist.title" [mode]="wide() ? 'inline' : 'modal'" [contentKey]="playlist.id" (closed)="detail.close()">
-        <app-playlist-detail [wide]="wide()" [list]="detail.inner()" (listChosen)="showList($event)" [detail]="store.selectedDetail()?.detail ?? null" [errorKey]="detailErrorKey()" [traceId]="store.selectedDetail()?.error?.traceId ?? null" [refreshing]="store.selectedDetail()?.refreshing ?? false" [refreshErrorKey]="refreshErrorKey()" [refreshQueued]="store.selectedDetail()?.refreshQueued ?? false" (retry)="store.reloadDetail()" [history]="store.journal().runs" [historyErrorKey]="historyErrorKey()" [openRunId]="store.journal().openRunId" [runDetail]="store.journal().runDetail" [runErrorKey]="runErrorKey()" (historyRequested)="store.loadHistory()" (runChosen)="store.openRun($event)" (refresh)="store.refresh()" (reloadRequested)="reloadAfterRefresh()" (pollRequested)="store.poll()" (exportRequested)="exportMuted($event)" />
+        <app-playlist-detail [wide]="wide()" [list]="detail.inner()" (listChosen)="showList($event)" (replacementsRequested)="showReplacements($event)" [detail]="store.selectedDetail()?.detail ?? null" [errorKey]="detailErrorKey()" [traceId]="store.selectedDetail()?.error?.traceId ?? null" [refreshing]="store.selectedDetail()?.refreshing ?? false" [refreshErrorKey]="refreshErrorKey()" [refreshQueued]="store.selectedDetail()?.refreshQueued ?? false" (retry)="store.reloadDetail()" [history]="store.journal().runs" [historyErrorKey]="historyErrorKey()" [openRunId]="store.journal().openRunId" [runDetail]="store.journal().runDetail" [runErrorKey]="runErrorKey()" (historyRequested)="store.loadHistory()" (runChosen)="store.openRun($event)" (refresh)="store.refresh()" (reloadRequested)="reloadAfterRefresh()" (pollRequested)="store.poll()" (exportRequested)="exportMuted($event)" />
       </app-admin-detail>
     }
     </div>
@@ -115,6 +116,7 @@ export class PlaylistsPage {
   protected readonly store = inject(AdminPlaylistsStore);
   protected readonly messageKey = errorMessageKey;
   private readonly download = inject(FileDownload);
+  private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
   /** PC : la fiche en colonne à droite, la liste reste visible ; téléphone : la feuille plein écran. */
   protected readonly wide = inject(WIDE_SCREEN);
@@ -167,6 +169,11 @@ export class PlaylistsPage {
     });
 
     void this.store.load();
+  }
+
+  /** « Voir ses N remplacements » : la revue des remplacements, limitée à cette playlist. */
+  protected showReplacements(playlistId: number): void {
+    void this.router.navigate(['/admin/remplacements'], { queryParams: { playlist: playlistId } });
   }
 
   /** Quelques secondes après « Actualiser » : la fiche et la liste se relisent pour montrer ce que la vérification a trouvé. */

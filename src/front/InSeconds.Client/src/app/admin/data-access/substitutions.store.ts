@@ -3,7 +3,7 @@ import { patchState, signalStore, withComputed, withHooks, withMethods, withStat
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { setError, setFulfilled, setPending, withRequestStatus } from '../../core/store/with-request-status';
 import {
-  AdminSubstitution, NO_SUBSTITUTION_COUNTS, NO_SUBSTITUTION_FILTERS, SubstitutionCounts, SubstitutionFilters, SubstitutionView,
+  AdminSubstitution, NO_SUBSTITUTION_COUNTS, NO_SUBSTITUTION_FILTERS, SubstitutionCounts, SubstitutionFilters, SubstitutionPlaylistFilter, SubstitutionView, filtersForPlaylist,
 } from '../domain/admin-substitution';
 import { AdminSubstitutionsApi } from './substitutions.api';
 
@@ -16,6 +16,8 @@ interface SubstitutionsState {
   items: readonly AdminSubstitution[];
   total: number;
   counts: SubstitutionCounts;
+  /** La playlist à laquelle la liste est limitée, telle que le serveur l'a rendue ; `null` sans filtre (ou avant la première réponse). */
+  playlist: SubstitutionPlaylistFilter | null;
   filters: SubstitutionFilters;
   page: number;
   /** La ligne dont une décision est en cours (un seul clic à la fois). */
@@ -30,10 +32,10 @@ interface SubstitutionsState {
  */
 export const AdminSubstitutionsStore = signalStore(
   withRequestStatus(),
-  withState<SubstitutionsState>({ items: [], total: 0, counts: NO_SUBSTITUTION_COUNTS, filters: NO_SUBSTITUTION_FILTERS, page: 1, actingId: null, actionError: null }),
+  withState<SubstitutionsState>({ items: [], total: 0, counts: NO_SUBSTITUTION_COUNTS, playlist: null, filters: NO_SUBSTITUTION_FILTERS, page: 1, actingId: null, actionError: null }),
   withComputed(({ total, filters }) => ({
     pageCount: computed(() => (filters().sample ? 1 : Math.max(1, Math.ceil(total() / SUBSTITUTIONS_PAGE_SIZE)))),
-    hasFilters: computed(() => filters().closeOnly || filters().text.trim() !== '' || filters().view !== 'toReview' || filters().sample),
+    hasFilters: computed(() => filters().closeOnly || filters().text.trim() !== '' || filters().view !== (filters().playlist === null ? 'toReview' : 'all') || filters().sample),
   })),
   withMethods((store, api = inject(AdminSubstitutionsApi)) => {
     let latest = 0;
@@ -50,7 +52,7 @@ export const AdminSubstitutionsStore = signalStore(
           patchState(store, { page: Math.max(1, Math.ceil(result.total / SUBSTITUTIONS_PAGE_SIZE)) });
           return read();
         }
-        patchState(store, { items: result.items, total: result.total, counts: result.counts }, setFulfilled());
+        patchState(store, { items: result.items, total: result.total, counts: result.counts, playlist: result.playlist }, setFulfilled());
       } catch (error) {
         const appError = await toAppError(error);
         if (mine === latest) patchState(store, setError(appError));
@@ -76,6 +78,11 @@ export const AdminSubstitutionsStore = signalStore(
 
     return {
       load: read,
+      /** Ouvre la revue sur une playlist (l'identifiant de sa fiche) ou sur toutes (`null`), et relit : l'adresse `?playlist=` le dit. */
+      openPlaylist(playlist: number | null): Promise<void> {
+        patchState(store, { playlist: null });
+        return refilter(filtersForPlaylist(playlist));
+      },
       setView: (view: SubstitutionView) => refilter({ ...store.filters(), view, sample: false }),
       setCloseOnly: (closeOnly: boolean) => refilter({ ...store.filters(), closeOnly }),
       /** Le texte de la recherche : la liste est relue 300 ms après la dernière frappe. */
@@ -85,8 +92,9 @@ export const AdminSubstitutionsStore = signalStore(
         timer = setTimeout(() => { timer = null; void read(); }, TEXT_DEBOUNCE_MS);
       },
       /** L'échantillon à relire (les plus risqués d'abord, puis au hasard) ; il ne connaît ni le texte ni « versions proches », qu'il remet à zéro. Un second appel en tire un autre. */
-      sample: () => refilter({ view: 'toReview', closeOnly: false, text: '', sample: true }),
-      clearFilters: () => refilter(NO_SUBSTITUTION_FILTERS),
+      sample: () => refilter({ ...filtersForPlaylist(store.filters().playlist), view: 'toReview', sample: true }),
+      /** Retire les filtres de la liste ; la playlist, elle, se retire à part (son bandeau). */
+      clearFilters: () => refilter(filtersForPlaylist(store.filters().playlist)),
       setPage(page: number): Promise<void> {
         patchState(store, { page: Math.max(1, Math.min(page, store.pageCount())), actionError: null });
         return read();

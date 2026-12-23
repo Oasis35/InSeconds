@@ -1680,15 +1680,43 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "playlist",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         ],
         "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SubstitutionsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -3885,6 +3913,46 @@
           }
         }
       },
+      "SubstitutionPlaylistFilterResponse": {
+        "required": [
+          "id",
+          "title",
+          "announced"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "announced": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SubstitutionPlaylistResponse": {
+        "required": [
+          "id",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
       "SubstitutionResponse": {
         "required": [
           "id",
@@ -3906,7 +3974,8 @@
           "reasons",
           "createdAt",
           "decidedAt",
-          "rejectedAt"
+          "rejectedAt",
+          "playlists"
         ],
         "type": "object",
         "properties": {
@@ -4002,6 +4071,12 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "playlists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubstitutionPlaylistResponse"
+            }
           }
         }
       },
@@ -4046,6 +4121,16 @@
           "closeVersions": {
             "type": "integer",
             "format": "int32"
+          },
+          "playlist": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SubstitutionPlaylistFilterResponse"
+              }
+            ]
           }
         }
       },

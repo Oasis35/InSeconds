@@ -43,6 +43,7 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `ITrackDirectory` | Catalogue | `EfTrackDirectory` | Daily, commande `--export-player` |
 | `ITrackPreviews` | Catalogue | `DeezerTrackPreviews` | Daily (adresse de l'extrait) |
 | `ITrackSubstitutions` | Catalogue | `TrackSubstitutions` | Playlists (le pool stocké, l'écran de l'admin, les titres indisponibles, le réalignement des défis déjà tirés sur les couples refusés) |
+| `ISubstitutionUsage` | Catalogue | `PlaylistSubstitutionUsage` **dans Playlists** (les titres d'origine qu'une playlist utilise, les playlists qui utilisent un titre ; lecture seule, rien d'appelé chez Deezer ni Spotify, ni pseudo ni code de lien) | Catalogue, la revue des remplacements de l'admin (`?playlist=`, « Utilisé dans »), par `SubstitutionPlaylistLinks`, qui réunit les modes |
 | `IPlaylistSearchListener` | Catalogue | `PlaylistCountsAfterSearch` **dans Playlists** (recompte les jouables et les muets) | Catalogue, à la fin de la recherche en arrière-plan des versions jouables d'une playlist Deezer (`ResolveSubstitutionsHandler`) |
 | `IPlaylistSource` | Catalogue | `PlaylistSourceRouter` (Deezer, Spotify) | Playlists (lire et vérifier une playlist collée, chercher un morceau ; `PeekAsync` : ce que le cache garde, sans appel ni écriture, pour l'admin et les titres indisponibles) |
 | `ITrackWaveforms` | Catalogue | `EfTrackWaveforms`, enveloppé par `LoggedTrackWaveforms` | Daily (forme d'onde envoyée avec le morceau) |

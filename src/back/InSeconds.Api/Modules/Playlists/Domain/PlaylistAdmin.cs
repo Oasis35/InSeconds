@@ -28,9 +28,17 @@ public sealed record AdminPlaylistDetail(AdminPlaylistRow Row, IReadOnlyList<Adm
 /// <summary>Le pool d'un créateur sur une playlist : ses morceaux jouables et muets, et la dernière vérification de leurs extraits.</summary>
 public sealed record AdminPoolSnapshot(PoolMembers Members, DateTimeOffset? LastCheckedAt);
 
+/// <summary>Une playlist d'un créateur, par l'identifiant qui mène à sa fiche (son défi le plus récent) et son titre.</summary>
+public sealed record AdminPlaylistRef(int ChallengeId, string Title);
+
 /// <summary>Les lectures de l'écran Playlists de l'admin. Lecture seule : rien n'est écrit.</summary>
 public interface IPlaylistAdminQueries
 {
+    /// <summary>
+    /// Pour ces titres d'origine, les playlists qui les utilisent : celles dont le pool les garde muets, ou dont un défi tiré les a remplacés. Une ligne par créateur et playlist. Un titre sans playlist est absent.
+    /// </summary>
+    Task<IReadOnlyDictionary<long, IReadOnlyList<AdminPlaylistRef>>> UsedByAsync(IReadOnlyCollection<long> originals, CancellationToken ct);
+
     /// <summary>Une ligne par créateur et playlist, la plus récemment active d'abord, au plus <paramref name="max"/>.</summary>
     Task<IReadOnlyList<AdminPlaylistRow>> ListAsync(int max, CancellationToken ct);
 

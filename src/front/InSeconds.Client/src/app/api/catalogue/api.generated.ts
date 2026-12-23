@@ -2225,9 +2225,10 @@ export class CatalogueClient {
      * @param page (optional) 
      * @param pageSize (optional) 
      * @param sample (optional) 
+     * @param playlist (optional) 
      * @return OK
      */
-    listSubstitutions(view: string | undefined, kind: number | undefined, minGap: number | undefined, origin: number | undefined, text: string | undefined, sort: string | undefined, page: number | undefined, pageSize: number | undefined, sample: number | undefined): Observable<SubstitutionsResponse> {
+    listSubstitutions(view: string | undefined, kind: number | undefined, minGap: number | undefined, origin: number | undefined, text: string | undefined, sort: string | undefined, page: number | undefined, pageSize: number | undefined, sample: number | undefined, playlist: number | undefined): Observable<SubstitutionsResponse> {
         let url_ = this.baseUrl + "/api/admin/catalogue/substitutions?";
         if (view === null)
             throw new globalThis.Error("The parameter 'view' cannot be null.");
@@ -2265,6 +2266,10 @@ export class CatalogueClient {
             throw new globalThis.Error("The parameter 'sample' cannot be null.");
         else if (sample !== undefined)
             url_ += "sample=" + encodeURIComponent("" + sample) + "&";
+        if (playlist === null)
+            throw new globalThis.Error("The parameter 'playlist' cannot be null.");
+        else if (playlist !== undefined)
+            url_ += "playlist=" + encodeURIComponent("" + playlist) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -2301,6 +2306,18 @@ export class CatalogueClient {
             let result200: any = null;
             result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as SubstitutionsResponse;
             return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
             }));
         } else if (status !== 200 && status !== 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -3972,6 +3989,21 @@ export interface SubmitCandidatesToVoteResult {
     [key: string]: any;
 }
 
+export interface SubstitutionPlaylistFilterResponse {
+    id: number;
+    title: string;
+    announced: number | undefined;
+
+    [key: string]: any;
+}
+
+export interface SubstitutionPlaylistResponse {
+    id: number;
+    title: string;
+
+    [key: string]: any;
+}
+
 export interface SubstitutionResponse {
     id: number;
     originalDeezerTrackId: number;
@@ -3993,6 +4025,7 @@ export interface SubstitutionResponse {
     createdAt: Date;
     decidedAt: Date | undefined;
     rejectedAt: Date | undefined;
+    playlists: SubstitutionPlaylistResponse[];
 
     [key: string]: any;
 }
@@ -4005,6 +4038,7 @@ export interface SubstitutionsResponse {
     rejected: number;
     chosen: number;
     closeVersions: number;
+    playlist?: SubstitutionPlaylistFilterResponse | undefined;
 
     [key: string]: any;
 }

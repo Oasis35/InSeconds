@@ -12,6 +12,13 @@ public sealed class EfSubstitutionReview(InSecondsDbContext db) : ISubstitutionR
     public async Task<SubstitutionReviewPage> ListAsync(SubstitutionReviewQuery query, CancellationToken ct)
     {
         var all = db.Set<DeezerSubstitution>().AsNoTracking();
+        // Les titres d'une playlist : les compteurs, l'échantillon et la liste ne parlent plus que d'eux.
+        if (query.OriginalIds is { } scope)
+        {
+            var originals = scope.ToArray();
+            all = all.Where(s => originals.Contains(s.OriginalDeezerTrackId));
+        }
+
         var counts = new SubstitutionReviewCounts(
             await all.CountAsync(s => s.Status == SubstitutionStatus.Active && s.Decision == SubstitutionDecision.Unreviewed, ct),
             await all.CountAsync(s => s.Status == SubstitutionStatus.Active && s.Decision == SubstitutionDecision.Confirmed, ct),

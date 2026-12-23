@@ -12,6 +12,36 @@ public sealed class EfPlaylistAdminQueries(InSecondsDbContext db) : IPlaylistAdm
         return [.. rows.OrderByDescending(r => r.LastActivityAt).Take(max)];
     }
 
+    public async Task<IReadOnlyDictionary<long, IReadOnlyList<AdminPlaylistRef>>> UsedByAsync(IReadOnlyCollection<long> originals, CancellationToken ct)
+    {
+        long[] ids = [.. originals.Distinct()];
+        if (ids.Length == 0)
+            return new Dictionary<long, IReadOnlyList<AdminPlaylistRef>>();
+        long?[] nullable = [.. ids.Cast<long?>()];
+
+        var drawn = await (from t in db.Set<ChallengeTrack>().AsNoTracking()
+                           where nullable.Contains(t.SubstitutedFromTrackId)
+                           join c in db.Set<Challenge>().AsNoTracking() on t.ChallengeId equals c.Id
+                           select new { Original = t.SubstitutedFromTrackId!.Value, ChallengeId = c.Id, c.CreatorId, c.PlaylistId }).Distinct().ToListAsync(ct);
+        var pooled = await db.Set<PoolAddition>().AsNoTracking().Where(a => ids.Contains(a.DeezerTrackId) && a.PreviewState == PreviewState.Silent)
+            .Select(a => new { Original = a.DeezerTrackId, a.CreatorId, a.PlaylistId }).Distinct().ToListAsync(ct);
+        var playlistIds = drawn.Select(d => d.PlaylistId).Concat(pooled.Select(p => p.PlaylistId)).Distinct().ToArray();
+        if (playlistIds.Length == 0)
+            return new Dictionary<long, IReadOnlyList<AdminPlaylistRef>>();
+
+        // Le défi le plus récent de chaque (créateur, playlist) : l'identifiant de sa fiche et son titre, comme la liste de l'écran Playlists. La fiche (et son filtre) ne lit que ce défi :
+        // un titre remplacé dans un défi plus ancien seulement ne donne pas de puce, pour qu'une puce mène toujours à une revue qui contient le titre.
+        var latest = (await db.Set<Challenge>().AsNoTracking().Where(c => playlistIds.Contains(c.PlaylistId))
+                .Select(c => new { c.Id, c.CreatorId, c.PlaylistId, c.PlaylistTitle, c.CreatedAt }).ToListAsync(ct))
+            .GroupBy(c => (c.CreatorId, c.PlaylistId)).ToDictionary(g => g.Key, g => g.MaxBy(c => c.CreatedAt)!);
+        var uses = drawn.Where(d => latest.TryGetValue((d.CreatorId, d.PlaylistId), out var last) && last.Id == d.ChallengeId).Select(d => (d.Original, d.CreatorId, d.PlaylistId))
+            .Concat(pooled.Where(p => latest.ContainsKey((p.CreatorId, p.PlaylistId))).Select(p => (p.Original, p.CreatorId, p.PlaylistId)))
+            .Distinct().ToList();
+        return uses.GroupBy(u => u.Original).ToDictionary(
+            g => g.Key,
+            g => (IReadOnlyList<AdminPlaylistRef>)[.. g.Select(u => latest[(u.CreatorId, u.PlaylistId)]).DistinctBy(c => c.Id).OrderBy(c => c.PlaylistTitle).ThenBy(c => c.Id).Select(c => new AdminPlaylistRef(c.Id, c.PlaylistTitle))]);
+    }
+
     public async Task<long?> PlaylistIdOfAsync(int challengeId, CancellationToken ct) =>
         await db.Set<Challenge>().AsNoTracking().Where(c => c.Id == challengeId).Select(c => (long?)c.PlaylistId).FirstOrDefaultAsync(ct);
 

@@ -22,6 +22,7 @@ public static class CatalogueErrorCodes
     public const string CandidateNotFound = "catalogue.candidate_not_found";
     public const string SubstitutionNotFound = "catalogue.substitution_not_found";
     public const string SubstitutionNotActive = "catalogue.substitution_not_active";
+    public const string SubstitutionPlaylistNotFound = "catalogue.substitution_playlist_not_found";
     public const string SubstitutionOriginalTaken = "catalogue.substitution_original_taken";
     public const string SubstitutionReplacementUnplayable = "catalogue.substitution_replacement_unplayable";
     public const string CandidatePreviewMissing = "catalogue.candidate_preview_missing";
@@ -52,6 +53,10 @@ internal static class CatalogueProblems
 
     public static ProblemDetails SubstitutionNotFound() =>
         ApiProblem.Of(StatusCodes.Status404NotFound, CatalogueErrorCodes.SubstitutionNotFound, "Remplacement introuvable.");
+
+    /// <summary>Le filtre par playlist de la revue des remplacements vise une playlist qu'aucun mode ne connaît (supprimée, ou lien périmé).</summary>
+    public static ProblemDetails SubstitutionPlaylistNotFound() =>
+        ApiProblem.Of(StatusCodes.Status404NotFound, CatalogueErrorCodes.SubstitutionPlaylistNotFound, "Playlist introuvable.");
 
     /// <summary>Confirmer ou refuser un remplacement déjà refusé : rien à faire, l'écran se relit.</summary>
     public static ProblemDetails SubstitutionNotActive() =>

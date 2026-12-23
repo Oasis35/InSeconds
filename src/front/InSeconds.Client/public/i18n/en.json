@@ -73,6 +73,7 @@
       "substitution_not_found": "This replacement no longer exists: reload the list.",
       "substitution_not_active": "This replacement is already rejected: reload the list.",
       "substitution_original_taken": "This track already has another replacement: reject it first.",
+      "substitution_playlist_not_found": "This playlist no longer exists: remove the filter.",
       "substitution_replacement_unplayable": "Deezer has no preview for this version: pick another one.",
       "playlist_invalid": "Paste a Deezer playlist link (deezer.com/…/playlist/… or a link.deezer.com/s/… share link) or its id.",
       "playlist_not_found": "This playlist can't be found on Deezer.",
@@ -563,7 +564,18 @@
       "loading": "Loading replacements…",
       "empty": "No replacement to review for now.",
       "noMatch": "No replacement matches these filters.",
+      "usedIn": "Used in",
+      "usedInMore": { "one": "and {{ count }} more", "other": "and {{ count }} more" },
+      "playlist": {
+        "label": "Playlist",
+        "remove": "Remove the playlist filter",
+        "empty": "No track of this playlist has a replacement.",
+        "replaced": { "one": "{{ count }} replaced", "other": "{{ count }} replaced" },
+        "replacedOf": { "one": "{{ count }} replaced out of {{ announced }}", "other": "{{ count }} replaced out of {{ announced }}" },
+        "reviewed": { "one": "{{ count }} reviewed", "other": "{{ count }} reviewed" }
+      },
       "view": {
+        "all": "All",
         "toReview": "To review",
         "reviewed": "Reviewed",
         "rejected": "Rejected",
@@ -992,6 +1004,7 @@
         "silent": "silent",
         "missing": "missing",
         "replacedNote": { "one": "including {{ count }} replaced", "other": "including {{ count }} replaced" },
+        "viewReplacements": { "one": "See its replacement", "other": "See its {{ count }} replacements" },
         "gap": {
           "duplicates": { "one": "{{ count }} duplicate track, counted only once.", "other": "{{ count }} duplicate tracks, counted only once." },
           "overLimit": { "one": "{{ count }} track beyond the reading limit.", "other": "{{ count }} tracks beyond the reading limit." }

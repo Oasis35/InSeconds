@@ -6,7 +6,7 @@ import { SubstitutionCardComponent, SubstitutionPlayState } from './substitution
 
 @Component({
   imports: [SubstitutionCardComponent],
-  template: `<ul><li appSubstitutionCard [substitution]="item()" [playState]="play()" (listen)="events.push('listen')" (confirm)="events.push('confirm')" (reject)="events.push('reject')" (restore)="events.push('restore')" (changeRequested)="events.push('change')"></li></ul>`,
+  template: `<ul><li appSubstitutionCard [substitution]="item()" [playState]="play()" (listen)="events.push('listen')" (confirm)="events.push('confirm')" (reject)="events.push('reject')" (restore)="events.push('restore')" (changeRequested)="events.push('change')" (playlistRequested)="events.push('playlist ' + $event)"></li></ul>`,
 })
 class HostComponent {
   readonly item = signal(substitution());
@@ -43,6 +43,33 @@ describe('SubstitutionCardComponent', () => {
     (el.querySelector('[data-testid="change-substitution"]') as HTMLButtonElement).click();
 
     expect(host.events).toEqual(['listen', 'confirm', 'reject', 'change']);
+  });
+
+  it('« Utilisé dans » : une puce par playlist, qui demande la revue de cette playlist ; rien sans playlist', () => {
+    const { fixture, host, el } = create();
+    expect(el.querySelector('[data-testid="substitution-playlists"]')).toBeNull();
+
+    host.item.set(substitution({ playlists: [{ id: 4, title: 'Mes tubes' }, { id: 9, title: 'Rock' }] }));
+    fixture.detectChanges();
+    const chips = [...el.querySelectorAll<HTMLButtonElement>('[data-testid="substitution-playlist"]')];
+    expect(chips.map(c => c.textContent?.trim())).toEqual(['Mes tubes', 'Rock']);
+    expect(el.querySelector('[data-testid="substitution-playlists-more"]')).toBeNull();
+
+    chips[1].click();
+    expect(host.events).toEqual(['playlist 9']);
+  });
+
+  it('au-delà de six playlists, le reste se résume en « et N autres »', () => {
+    const { fixture, host, el } = create();
+    host.item.set(substitution({ playlists: Array.from({ length: 9 }, (_, i) => ({ id: i + 1, title: `Playlist ${i + 1}` })) }));
+    fixture.detectChanges();
+
+    expect(el.querySelectorAll('[data-testid="substitution-playlist"]')).toHaveLength(6);
+    expect(el.querySelector('[data-testid="substitution-playlists-more"]')?.textContent).toContain('admin.substitutions.usedInMore.other');
+
+    host.item.set(substitution({ playlists: Array.from({ length: 7 }, (_, i) => ({ id: i + 1, title: `Playlist ${i + 1}` })) }));
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="substitution-playlists-more"]')?.textContent).toContain('admin.substitutions.usedInMore.one');
   });
 
   it('une ligne relue n\'offre plus « c\'est bon », un refus offre « rétablir »', () => {

@@ -24,10 +24,28 @@ export interface AdminSubstitution {
   /** L'écart de durée en secondes (positif : le remplaçant dure plus) ; `null` quand l'une des durées est inconnue. */
   readonly gapSeconds: number | null;
   readonly reasons: readonly SubstitutionReason[];
+  /** Les playlists où ce titre est utilisé (muet de leur pool, ou remplacé dans un de leurs défis tirés) : le remplacement est commun, le corriger les corrige toutes. */
+  readonly playlists: readonly SubstitutionPlaylist[];
 }
 
-/** Les quatre files de la revue : les compteurs d'en-tête sont ces filtres. */
-export type SubstitutionView = 'toReview' | 'reviewed' | 'rejected' | 'chosen';
+/** Une playlist qui utilise un remplacement : l'identifiant de sa fiche dans l'écran Playlists, et son titre. Jamais le déposant ni un lien. */
+export interface SubstitutionPlaylist {
+  readonly id: number;
+  readonly title: string;
+}
+
+/** La playlist à laquelle la revue est limitée : son titre et sa taille annoncée (`null` si inconnue). */
+export interface SubstitutionPlaylistFilter extends SubstitutionPlaylist {
+  readonly announced: number | null;
+}
+
+/** Combien de lignes d'une playlist ont un remplacement actif (à relire, relus ou choisis), et combien ont été relus : le bandeau « 50 remplacés, 3 relus ». */
+export function playlistTally(counts: SubstitutionCounts): { readonly replaced: number; readonly reviewed: number } {
+  return { replaced: counts.toReview + counts.reviewed + counts.chosen, reviewed: counts.reviewed + counts.chosen };
+}
+
+/** Les files de la revue : les compteurs d'en-tête sont ces filtres ; `all` (toutes les lignes, refusées comprises) n'existe que pour une playlist. */
+export type SubstitutionView = 'toReview' | 'reviewed' | 'rejected' | 'chosen' | 'all';
 
 export interface SubstitutionFilters {
   readonly view: SubstitutionView;
@@ -36,9 +54,16 @@ export interface SubstitutionFilters {
   readonly text: string;
   /** L'échantillon à relire (les plus risqués d'abord, complétés au hasard) à la place de la liste paginée. */
   readonly sample: boolean;
+  /** Se limiter aux titres de cette playlist (l'identifiant de sa fiche), les compteurs aussi ; `null` : toutes. */
+  readonly playlist: number | null;
 }
 
-export const NO_SUBSTITUTION_FILTERS: SubstitutionFilters = { view: 'toReview', closeOnly: false, text: '', sample: false };
+export const NO_SUBSTITUTION_FILTERS: SubstitutionFilters = { view: 'toReview', closeOnly: false, text: '', sample: false, playlist: null };
+
+/** Les filtres d'une revue ouverte sur une playlist (ou sur toutes, avec `null`) : toutes ses lignes d'abord, pour voir ses 50 remplacements d'un coup. */
+export function filtersForPlaylist(playlist: number | null): SubstitutionFilters {
+  return { ...NO_SUBSTITUTION_FILTERS, playlist, view: playlist === null ? 'toReview' : 'all' };
+}
 
 /** La taille de l'échantillon que l'admin relit d'un coup. */
 export const SAMPLE_SIZE = 20;

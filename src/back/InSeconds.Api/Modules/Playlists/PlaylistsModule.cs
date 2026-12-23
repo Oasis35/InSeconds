@@ -27,6 +27,7 @@ public static class PlaylistsModule
         services.AddScoped<GroupChallengeViewer>();
         services.AddScoped<IPlaylistSourceStore, EfPlaylistSourceStore>();
         services.AddScoped<IPlaylistSearchListener, PlaylistCountsAfterSearch>();
+        services.AddScoped<ISubstitutionUsage, PlaylistSubstitutionUsage>();
         services.AddScoped<IRefreshJournal, EfRefreshJournal>();
         // Les vérifications de playlists en attente, comptées dans toute l'API (plafonnées par Playlists:RefreshQueueMax).
         services.AddSingleton<PlaylistRefreshBacklog>();

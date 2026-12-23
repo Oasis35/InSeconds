@@ -98,7 +98,50 @@ describe('AdminSubstitutionsStore', () => {
 
     await store.sample();
 
-    expect(store.filters()).toEqual({ view: 'toReview', closeOnly: false, text: '', sample: true });
+    expect(store.filters()).toEqual({ view: 'toReview', closeOnly: false, text: '', sample: true, playlist: null });
+  });
+
+  it('ouvrir une playlist relit sur « Tous » avec son filtre ; l\'en-tête rendu par le serveur se garde', async () => {
+    const store = create({ list: vi.fn(async () => substitutionPage([adminSubstitution({ id: 1 })], { playlist: { id: 4, title: 'Mes tubes', announced: 500 } })) });
+
+    await store.openPlaylist(4);
+
+    expect(api.list).toHaveBeenLastCalledWith(expect.objectContaining({ playlist: 4, view: 'all', closeOnly: false, text: '', sample: false }), 1, 30);
+    expect(store.playlist()).toEqual({ id: 4, title: 'Mes tubes', announced: 500 });
+    expect(store.hasFilters()).toBe(false);
+  });
+
+  it('dans une playlist, changer de vue, l\'échantillon et « Effacer les filtres » gardent la playlist ; la retirer revient à « À relire »', async () => {
+    const store = create();
+    await store.openPlaylist(4);
+
+    await store.setView('rejected');
+    expect(api.list).toHaveBeenLastCalledWith(expect.objectContaining({ playlist: 4, view: 'rejected' }), 1, 30);
+    expect(store.hasFilters()).toBe(true);
+
+    await store.sample();
+    expect(api.list).toHaveBeenLastCalledWith(expect.objectContaining({ playlist: 4, view: 'toReview', sample: true }), 1, 30);
+
+    await store.clearFilters();
+    expect(store.filters()).toMatchObject({ playlist: 4, view: 'all', sample: false });
+
+    await store.openPlaylist(null);
+    expect(store.filters()).toMatchObject({ playlist: null, view: 'toReview' });
+    expect(store.playlist()).toBeNull();
+  });
+
+  it('une playlist introuvable se garde en erreur avec son code, et on en sort en la retirant', async () => {
+    const list = vi.fn()
+      .mockRejectedValueOnce(problem(404, 'catalogue.substitution_playlist_not_found'))
+      .mockResolvedValue(substitutionPage([adminSubstitution({ id: 1 })]));
+    const store = create({ list });
+
+    await store.openPlaylist(99);
+    expect(store.error()?.code).toBe('catalogue.substitution_playlist_not_found');
+
+    await store.openPlaylist(null);
+    expect(store.error()).toBeNull();
+    expect(store.items()).toHaveLength(1);
   });
 
   it('« Changer » relit la liste et rend null ; un refus de l\'API est rendu pour la fenêtre', async () => {

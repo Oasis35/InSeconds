@@ -73,6 +73,7 @@
       "substitution_not_found": "Ce remplacement n'existe plus : recharge la liste.",
       "substitution_not_active": "Ce remplacement est déjà refusé : recharge la liste.",
       "substitution_original_taken": "Ce titre a déjà un autre remplacement : refuse-le d'abord.",
+      "substitution_playlist_not_found": "Cette playlist n'existe plus : retire le filtre.",
       "substitution_replacement_unplayable": "Cette version n'a pas d'extrait chez Deezer : choisis-en une autre.",
       "playlist_invalid": "Colle un lien de playlist Deezer (deezer.com/…/playlist/… ou lien de partage link.deezer.com/s/…) ou son identifiant.",
       "playlist_not_found": "Cette playlist est introuvable chez Deezer.",
@@ -563,8 +564,19 @@
       "loading": "Chargement des remplacements…",
       "empty": "Aucun remplacement à relire pour l'instant.",
       "noMatch": "Aucun remplacement ne correspond à ces filtres.",
+      "usedIn": "Utilisé dans",
+      "usedInMore": { "one": "et {{ count }} autre", "other": "et {{ count }} autres" },
+      "playlist": {
+        "label": "Playlist",
+        "remove": "Retirer le filtre par playlist",
+        "empty": "Aucun titre de cette playlist n'a de remplacement.",
+        "replaced": { "one": "{{ count }} remplacé", "other": "{{ count }} remplacés" },
+        "replacedOf": { "one": "{{ count }} remplacé sur {{ announced }}", "other": "{{ count }} remplacés sur {{ announced }}" },
+        "reviewed": { "one": "{{ count }} relu", "other": "{{ count }} relus" }
+      },
       "view": {
         "toReview": "À relire",
+        "all": "Tous",
         "reviewed": "Relus",
         "rejected": "Refusés",
         "chosen": "Choisis"
@@ -992,6 +1004,7 @@
         "silent": "muets",
         "missing": "absents",
         "replacedNote": { "one": "dont {{ count }} remplacé", "other": "dont {{ count }} remplacés" },
+        "viewReplacements": { "one": "Voir son remplacement", "other": "Voir ses {{ count }} remplacements" },
         "gap": {
           "duplicates": { "one": "{{ count }} titre en double, compté une seule fois.", "other": "{{ count }} titres en double, comptés une seule fois." },
           "overLimit": { "one": "{{ count }} titre au-delà de la limite de lecture.", "other": "{{ count }} titres au-delà de la limite de lecture." }
