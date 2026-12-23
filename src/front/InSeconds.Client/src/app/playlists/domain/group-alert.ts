@@ -21,14 +21,11 @@ export interface GroupAlert {
   readonly expiresAt: Date;
   /** Quand il s'est terminé (clos ou date de fin) ; `null` tant qu'il est ouvert, et quand il est terminé parce que tout le groupe a joué. */
   readonly endedAt: Date | null;
+  /** Sur un défi envoyé par le joueur, une fois sa propre partie terminée : les pseudos des autres membres qui l'ont terminé ; vide sinon. */
+  readonly playedBy: readonly string[];
 }
 
-/** Ce que le bloc de la tuile montre : les défis reçus encore ouverts, joués ou non (les défis envoyés et les terminés sont dans l'onglet « Défis de groupe »). */
-export function blockAlerts(alerts: readonly GroupAlert[]): readonly GroupAlert[] {
-  return alerts.filter(alert => !alert.isMine && alert.isActive);
-}
-
-/** Un défi reçu, encore ouvert, que le joueur n'a pas joué : ce que le bloc de la tuile lui propose (▶). */
+/** Un défi reçu, encore ouvert, que le joueur n'a pas joué : ce que « Tes défis » lui propose sur l'accueil (▶). */
 export function isToPlay(alert: GroupAlert): boolean {
   return !alert.isMine && alert.isActive && alert.myScore === null;
 }
@@ -85,14 +82,35 @@ export function pendingAlerts(alerts: readonly GroupAlert[]): readonly GroupAler
   return alerts.filter(isToPlay);
 }
 
-/** Le bloc est réduit : tous les défis affichés ont été réduits par le joueur (un défi neuf rouvre le bloc). */
-export function isCollapsed(alerts: readonly GroupAlert[], collapsedCodes: readonly string[]): boolean {
-  return alerts.length > 0 && alerts.every(alert => collapsedCodes.includes(alert.code));
+/** Ce que la cloche de l'accueil liste : d'abord les défis reçus à jouer, puis les défis envoyés par le joueur qu'au moins un autre membre a terminés. */
+export function bellAlerts(alerts: readonly GroupAlert[]): readonly GroupAlert[] {
+  return [...alerts.filter(isToPlay), ...alerts.filter(alert => alert.isMine && alert.playedBy.length > 0)];
 }
 
-/** Ce que le navigateur retient de la réduction : les derniers codes réduits, sans doublon, au plus 10. */
-export function withCollapsed(collapsedCodes: readonly string[], alerts: readonly GroupAlert[]): string[] {
-  return [...new Set([...collapsedCodes, ...alerts.map(alert => alert.code)])].slice(-10);
+/** Les défis que la cloche a déjà montrés, par `code:groupe` : combien d'autres les avaient joués à sa dernière ouverture (0 pour un défi reçu). Gardé dans le navigateur, jamais envoyé. */
+export type BellSeen = Readonly<Record<string, number>>;
+
+/** Un défi jamais montré par la cloche (c'est la notification), ou un défi envoyé que quelqu'un de plus a joué depuis sa dernière ouverture. */
+export function isUnread(alert: GroupAlert, seen: BellSeen): boolean {
+  const count = seen[alertKey(alert)];
+  return count === undefined || alert.playedBy.length > count;
+}
+
+/** La cloche vient d'être ouverte : tout ce qu'elle liste est lu, ce qu'elle ne liste plus est oublié. */
+export function withBellRead(alerts: readonly GroupAlert[]): BellSeen {
+  return Object.fromEntries(bellAlerts(alerts).map(alert => [alertKey(alert), alert.playedBy.length]));
+}
+
+/** Lit ce que le navigateur a retenu de la cloche ; tout ce qui est illisible donne une cloche jamais ouverte. */
+export function parseBellSeen(raw: string | null): BellSeen {
+  if (raw === null) return {};
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (typeof value !== 'object' || value === null) return {};
+    return Object.fromEntries(Object.entries(value).filter(([, count]) => Number.isFinite(count))) as BellSeen;
+  } catch {
+    return {};
+  }
 }
 
 /** Un membre dans le détail d'un défi : « a joué » (avec son score) ou « pas encore » ; jamais « en cours ». */

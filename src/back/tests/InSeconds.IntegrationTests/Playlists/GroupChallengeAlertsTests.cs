@@ -124,6 +124,20 @@ public class GroupChallengeAlertsTests(PostgresFixture postgres) : IAsyncLifetim
     }
 
     [Fact]
+    public async Task QuiAJoueMonDefi_NeSeDitQuASonCreateur_SansLeCompterLuiMeme()
+    {
+        await OpenAsync(Bleus);
+        await FinishAsync(_bob, 9102, 3000);
+        // Tant que le créateur n'a pas fini sa propre partie, il ne lit que le nombre (comme dans le détail).
+        Assert.Empty(Assert.Single(await ListAsync(_alice.Client)).PlayedBy);
+        await FinishAsync(_alice, 9101, 4200);
+
+        var mine = Assert.Single(await ListAsync(_alice.Client));
+        Assert.Equal(["Bob"], mine.PlayedBy);
+        Assert.Empty(Assert.Single(await ListAsync(_bob.Client)).PlayedBy);
+    }
+
+    [Fact]
     public async Task UnJoueurSansGroupe_RecoitUneListeVide()
     {
         await OpenAsync(Bleus);

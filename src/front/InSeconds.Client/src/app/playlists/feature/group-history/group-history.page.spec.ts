@@ -10,7 +10,7 @@ import { GroupHistoryPage } from './group-history.page';
 describe('GroupHistoryPage', () => {
   const ended = (over: Partial<GroupAlert>): GroupAlert => ({
     code: 'ABCD2345', title: 'Soirée 90s', creatorPseudo: 'Léa', groupName: 'Les Bleus', memberCount: 3, playedCount: 3, myScore: 900, myRank: 1, groupId: 7,
-    isMine: false, isActive: false, expiresAt: new Date('2026-11-20T00:00:00Z'), endedAt: new Date('2026-11-20T00:00:00Z'), ...over,
+    isMine: false, isActive: false, expiresAt: new Date('2026-11-20T00:00:00Z'), endedAt: new Date('2026-11-20T00:00:00Z'), playedBy: [], ...over,
   });
 
   async function render(alerts: readonly GroupAlert[] | null, tester = true) {

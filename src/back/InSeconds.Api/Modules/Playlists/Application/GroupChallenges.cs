@@ -231,10 +231,12 @@ public static class GetCreatorGroupsEndpoint
 /// Un défi de groupe que ce joueur peut jouer ou suivre, tel que la tuile de l'accueil le dit : le lien, le titre, qui défie (le pseudo du créateur), le groupe, combien ont
 /// joué, la fin, et la partie du joueur (score et place parmi le groupe) une fois terminée. Sert aussi au suivi : <c>IsMine</c> (c'est le défi qu'il a envoyé), <c>GroupId</c> (pour
 /// le détail et l'annulation), <c>EndedAt</c> (clos ou arrivé à sa date de fin : rendu seulement pour les <see cref="GroupChallenge.FollowedEndedDays"/> derniers jours) et <c>IsActive</c>.
+/// <c>PlayedBy</c> : sur un défi qu'il a envoyé, une fois sa propre partie terminée (comme le détail), les pseudos des **autres** membres qui l'ont fini, par ordre alphabétique, sans aucun score
+/// (la cloche de l'accueil) ; vide sinon.
 /// </summary>
 public sealed record GroupChallengeAlert(
     string Code, string Title, string? CreatorPseudo, string GroupName, int MemberCount, int PlayedCount, DateTimeOffset ExpiresAt, int? MyScore, int? MyRank,
-    int GroupId, bool IsMine, bool IsActive, DateTimeOffset? EndedAt);
+    int GroupId, bool IsMine, bool IsActive, DateTimeOffset? EndedAt, IReadOnlyList<string> PlayedBy);
 
 public sealed record GroupChallengeAlertsResponse(IReadOnlyList<GroupChallengeAlert> Challenges);
 
@@ -268,7 +270,9 @@ public static class GetGroupChallengeAlertsEndpoint
                 continue;
             found.Add((challenge, groupChallenge, group));
         }
-        var pseudos = await players.GetPseudosAsync([.. found.Select(f => f.Challenge.CreatorId).Distinct()], ct);
+        // Les créateurs, et les membres des groupes où ce joueur a envoyé un défi (leurs prénoms sont dits à lui seul).
+        var pseudos = await players.GetPseudosAsync(
+            [.. found.Select(f => f.Challenge.CreatorId).Concat(found.Where(f => f.Challenge.CreatorId == playerId).SelectMany(f => f.Group.MemberIds)).Distinct()], ct);
         var alerts = new List<GroupChallengeAlert>();
         foreach (var (challenge, groupChallenge, group) in found)
         {
@@ -278,9 +282,12 @@ public static class GetGroupChallengeAlertsEndpoint
             int? myRank = myScore is { } mineScore ? 1 + scores.Values.Count(v => v > mineScore) : null;
             // Le pseudo du créateur n'est dit qu'au groupe dont il est encore membre.
             var pseudo = group.MemberIds.Contains(challenge.CreatorId) ? pseudos.GetValueOrDefault(challenge.CreatorId) : null;
+            string[] playedBy = challenge.CreatorId == playerId && myScore is not null
+                ? [.. scores.Keys.Where(id => id != playerId && pseudos.ContainsKey(id)).Select(id => pseudos[id]).Order(StringComparer.OrdinalIgnoreCase)]
+                : [];
             alerts.Add(new GroupChallengeAlert(
                 challenge.Code, challenge.PlaylistTitle, pseudo, group.Name, group.MemberIds.Count, scores.Count, groupChallenge.ExpiresAt, myScore, myRank,
-                group.GroupId, challenge.CreatorId == playerId, groupChallenge.IsOpen(now, scores.Count, group.MemberIds.Count), groupChallenge.EndedOrExpiredAt(now)));
+                group.GroupId, challenge.CreatorId == playerId, groupChallenge.IsOpen(now, scores.Count, group.MemberIds.Count), groupChallenge.EndedOrExpiredAt(now), playedBy));
         }
         // Les défis ouverts, et les plus récents des terminés (l'historique) : le plus ancien au-delà du plafond n'est pas rendu.
         var endedKept = 0;

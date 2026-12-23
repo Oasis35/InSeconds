@@ -1,6 +1,7 @@
 import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, viewChild } from '@angular/core';
 import { AccountLinkComponent } from '../../../core/shell/account-link/account-link.component';
+import { HeaderBellSlotComponent } from '../../../core/shell/header-bell-slot/header-bell-slot.component';
 import { HomeAnnounceSlotComponent } from '../../../core/shell/home-announce-slot/home-announce-slot.component';
 import { HomeModeEntriesComponent } from '../../../core/shell/home-mode-entries/home-mode-entries.component';
 import { HowItWorksTileComponent } from '../../../core/shell/how-it-works-tile/how-it-works-tile.component';
@@ -23,7 +24,7 @@ import { HOME_CHALLENGE } from '../../data-access/home-challenge';
 @Component({
   selector: 'app-home-page',
   imports: [
-    NgComponentOutlet, BrandComponent, DecorBackgroundComponent, InstagramLinkComponent, SoundLinkComponent, AccountLinkComponent,
+    NgComponentOutlet, BrandComponent, DecorBackgroundComponent, InstagramLinkComponent, SoundLinkComponent, AccountLinkComponent, HeaderBellSlotComponent,
     HomeAnnounceSlotComponent, HomeModeEntriesComponent, InstallLineComponent, HomeLegalLineComponent, HowItWorksTileComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +37,7 @@ import { HOME_CHALLENGE } from '../../data-access/home-challenge';
           <app-brand [lively]="true" [bursts]="newYearBurst">
             @if (phase() !== 'loading') {
               <div brandRight class="flex items-center gap-2">
+                <app-header-bell-slot />
                 <app-account-link />
                 @if (sounds.available) {
                   <app-sound-link />
