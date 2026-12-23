@@ -1,5 +1,5 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { ModalFrameComponent } from '../../../ui/modal/modal-frame.component';
@@ -61,7 +61,7 @@ export interface DeletePlaylistData {
     </app-modal-frame>
   `,
 })
-export class DeletePlaylistSheetComponent {
+export class DeletePlaylistSheetComponent implements OnInit {
   protected readonly data = inject<DeletePlaylistData>(DIALOG_DATA);
   protected readonly ref = inject<DialogRef<boolean>>(DialogRef);
   private readonly api = inject(PlaylistsApi);
@@ -75,7 +75,7 @@ export class DeletePlaylistSheetComponent {
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
 
-  constructor() {
+  ngOnInit(): void {
     void this.read();
   }
 
