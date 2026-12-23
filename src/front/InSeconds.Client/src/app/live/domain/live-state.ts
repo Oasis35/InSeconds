@@ -56,6 +56,9 @@ export interface LiveTrip {
   readonly length: number;
   readonly totalScore: number;
   readonly completed: boolean;
+  /** Le temps moyen mis à répondre, puis passé à attendre les autres, en secondes entières ; `null` tant qu'on ne sait pas. */
+  readonly averageAnswerSeconds: number | null;
+  readonly averageWaitSeconds: number | null;
   readonly stops: readonly LiveTripStop[];
 }
 

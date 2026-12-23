@@ -16,6 +16,7 @@ import { SecondsPipe } from '../../../ui/format/seconds.pipe';
 import { LiveStore } from '../../data-access/live.store';
 import { LiveClockComponent } from '../../ui/live-clock/live-clock.component';
 import { LiveHeaderComponent } from '../../ui/live-header/live-header.component';
+import { LiveTripEndComponent } from '../../ui/live-trip-end/live-trip-end.component';
 import { LiveOthersComponent } from '../../ui/live-others/live-others.component';
 
 /**
@@ -26,7 +27,7 @@ import { LiveOthersComponent } from '../../ui/live-others/live-others.component'
   selector: 'app-live-page',
   imports: [
     TranslatePipe, RouterLink, PointsPipe, SecondsPipe, BrandComponent, ButtonComponent, DecorBackgroundComponent, TrackRoundComponent, RoundScoreComponent, RoundNextComponent,
-    LiveClockComponent, LiveHeaderComponent, LiveOthersComponent,
+    LiveClockComponent, LiveHeaderComponent, LiveOthersComponent, LiveTripEndComponent,
   ],
   providers: [LiveStore, TrackRoundStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,6 +40,7 @@ export class LivePage {
 
   /** Le temps avant le prochain départ : le compte à rebours, sinon la fin du morceau en cours ; `null` train à l'arrêt. */
   protected readonly nextDeparture = computed(() => this.store.nextIn() ?? (this.store.isPlaying() ? this.store.remaining() : null));
+  protected readonly nextTotal = computed(() => (this.store.isPlaying() ? this.store.trackSeconds() : this.store.pauseSeconds()));
 
   constructor() {
     const chrome = inject(ShellChromeStore);

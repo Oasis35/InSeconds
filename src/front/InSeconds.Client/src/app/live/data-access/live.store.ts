@@ -9,6 +9,8 @@ import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
 import { stakeAt } from '../../gameplay/domain/stake';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
 import { LiveOther, LiveReveal, LiveState, LiveStop, LiveTrip, secondsLeft, toRoundResult, tripPosition } from '../domain/live-state';
+import { RecordOutcome, recordOutcome } from '../domain/record-outcome';
+import { LiveRecord } from './live-record';
 import { LiveApi, LiveOutcome } from './live.api';
 
 /** L'état du train se relit à ce rythme : c'est aussi le signe de présence du joueur (le serveur n'attend plus un absent après 10 s). */
@@ -44,11 +46,15 @@ interface LiveStoreState {
   others: readonly LiveOther[];
   /** « Voir le résultat » : le trajet terminé à l'écran, gardé même si le serveur l'oublie. */
   ended: LiveTrip | null;
+  /** Le meilleur trajet sur cet appareil ; `null` avant le premier. */
+  record: number | null;
+  /** Le trajet terminé face au record d'avant lui. */
+  outcome: RecordOutcome | null;
 }
 
 const initialState: LiveStoreState = {
   train: null, receivedAt: 0, now: 0, refusal: null, failures: 0, joined: false, boarding: false, boardFailed: false,
-  startedStop: 0, reveal: null, others: [], ended: null,
+  startedStop: 0, reveal: null, others: [], ended: null, record: null, outcome: null,
 };
 
 /**
@@ -74,6 +80,8 @@ export const LiveStore = signalStore(
       remaining,
       /** Les durées pleines, pour l'anneau des chronos. */
       trackSeconds: computed(() => stop()?.totalSeconds ?? 0),
+      /** Les points d'un morceau entièrement trouvé au premier palier. */
+      maxScore: computed(() => Math.max(0, ...(store.train()?.durationScores ?? []).map(d => d.score))),
       pauseSeconds: computed(() => store.train()?.pauseSeconds ?? 0),
       /** Le compte à rebours avant le prochain morceau ; `null` hors compte à rebours. */
       nextIn: computed(() => {
@@ -92,10 +100,14 @@ export const LiveStore = signalStore(
       breakdown: computed(() => { const r = store.reveal(); return r ? scoreBreakdown({ durationScores: store.train()?.durationScores ?? [] }, r) : null; }),
     };
   }),
-  withMethods((store, api = inject(LiveApi), round = inject(TrackRoundStore), sounds = inject(SoundService)) => {
+  withMethods((store, api = inject(LiveApi), round = inject(TrackRoundStore), sounds = inject(SoundService), records = inject(LiveRecord)) => {
     let disposed = false;
     /** Monte à chaque demande : seule la réponse à la dernière compte, une plus ancienne arrivée en retard rendrait un état dépassé. */
     let epoch = 0;
+    /** Le trajet en cours a déjà été comparé au record. */
+    let settled = false;
+    /** Le numéro du trajet sur cette page : la réponse d'un envoi parti d'un trajet quitté ne compte plus. */
+    let ride = 0;
     const listening = new ListeningReporter((stopNumber, seconds) => api.listened(stopNumber, seconds));
 
     const startRound = (stop: LiveStop, train: LiveState) => {
@@ -126,10 +138,41 @@ export const LiveStore = signalStore(
       sounds.play(answerSound(stop.reveal.artistCorrect, stop.reveal.titleCorrect));
     };
 
+    /** Le trajet est fini : on le compare au record d'avant, une seule fois, et on garde le meilleur. */
+    const settle = (trip: LiveTrip) => {
+      if (settled) return;
+      settled = true;
+      // Relu sur l'appareil : un autre onglet a pu l'améliorer.
+      const record = records.read();
+      const best = Math.max(trip.totalScore, record ?? 0);
+      if (best > (record ?? 0)) records.save(best);
+      patchState(store, { outcome: recordOutcome(trip.totalScore, record), record: best > 0 ? best : null });
+    };
+
+    /** Le morceau en cours se joue sans lui. */
+    const watch = (stop: LiveStop, trip: LiveTrip | null) => {
+      if (stop.number === store.startedStop()) return;
+      if (store.startedStop() > 0 && !store.reveal()) {
+        // Le train est reparti sans lui en pleine manche (téléphone en veille) : elle ne se répond plus, il attend le suivant, ou son trajet est fini.
+        round.reset();
+        patchState(store, { startedStop: 0, ended: trip?.completed ? trip : null });
+      } else if (store.others().some(o => !o.done)) {
+        // Son morceau est fini pour tous : personne n'« écoute encore ».
+        patchState(store, { others: store.others().filter(o => o.done) });
+      }
+    };
+
     const receive = (train: LiveState) => {
       const now = performance.now();
       patchState(store, { train, receivedAt: now, now, failures: 0, refusal: null });
-      if (!store.joined() || store.ended()) return;
+      // Avant tout le reste : un trajet terminé pendant que la page était fermée compte aussi pour le record.
+      if (train.trip?.completed) settle(train.trip);
+      if (store.ended()) {
+        // L'attente du dernier morceau n'est connue qu'une fois celui-ci fini pour tous.
+        if (train.trip?.completed) patchState(store, { ended: train.trip });
+        return;
+      }
+      if (!store.joined()) return;
       if (!train.aboard) {
         // Oublié par le serveur (longue absence, redémarrage de l'API) : on remonte par le bouton.
         round.reset();
@@ -140,14 +183,7 @@ export const LiveStore = signalStore(
       // La réponse à un envoi peut arriver après le départ du morceau suivant : l'écran ne revient jamais en arrière.
       if (!stop || stop.number < store.startedStop()) return;
       if (!stop.playing) {
-        // Le train est reparti sans lui en pleine manche (téléphone en veille) : elle ne se répond plus, il attend le suivant, ou son trajet est fini.
-        if (stop.number !== store.startedStop() && store.startedStop() > 0 && !store.reveal()) {
-          round.reset();
-          patchState(store, { startedStop: 0, ended: train.trip?.completed ? train.trip : null });
-        } else if (stop.number !== store.startedStop() && store.others().some(o => !o.done)) {
-          // Ce morceau est fini pour tous : personne n'« écoute encore ».
-          patchState(store, { others: store.others().filter(o => o.done) });
-        }
+        watch(stop, train.trip);
         return;
       }
       if (stop.number !== store.startedStop()) startRound(stop, train);
@@ -178,6 +214,9 @@ export const LiveStore = signalStore(
 
     return {
       refresh,
+      loadRecord(): void {
+        patchState(store, { record: records.read() });
+      },
       tick(): void {
         patchState(store, { now: performance.now() });
       },
@@ -198,7 +237,9 @@ export const LiveStore = signalStore(
         patchState(store, { boarding: false, boardFailed: outcome.kind === 'error' });
         if (outcome.kind === 'ok') {
           round.reset();
-          patchState(store, { joined: true, ended: null, startedStop: 0, reveal: null, others: [] });
+          ride++;
+          settled = false;
+          patchState(store, { joined: true, outcome: null, ended: null, startedStop: 0, reveal: null, others: [] });
         }
         accept(outcome);
       },
@@ -206,7 +247,9 @@ export const LiveStore = signalStore(
       /** Envoie la réponse. Refusée (temps écoulé, déjà reçue) : l'état du serveur dit ce qu'il en est. En panne : le joueur garde sa saisie et « Réessayer ». */
       async submit(submission: RoundSubmission): Promise<void> {
         epoch++;
+        const from = ride;
         const outcome = await api.answer(submission);
+        if (from !== ride) return;
         epoch++;
         if (accept(outcome) || disposed) return;
         if (outcome.kind === 'refused') await refresh();
@@ -226,6 +269,7 @@ export const LiveStore = signalStore(
 
       async leave(): Promise<void> {
         epoch++;
+        ride++;
         round.reset();
         patchState(store, { joined: false, ended: null, startedStop: 0, reveal: null, others: [] });
         await api.leave();
@@ -236,6 +280,7 @@ export const LiveStore = signalStore(
   withHooks({
     onInit(store) {
       const doc = inject(DOCUMENT);
+      store.loadRecord();
       let timer: ReturnType<typeof setTimeout> | undefined;
       let stopped = false;
       // Une relecture à la fois : la suivante part deux secondes après la réponse de la précédente.

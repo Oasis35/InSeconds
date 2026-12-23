@@ -22,7 +22,7 @@ export const LIVE_PARKED: LiveState = {
 };
 
 /** À bord, le premier morceau va partir. */
-export const LIVE_ABOARD: LiveState = { ...LIVE_PARKED, phase: 'countdown', aboard: true, nextInSeconds: 5, trip: { length: 5, totalScore: 0, completed: false, stops: [] } };
+export const LIVE_ABOARD: LiveState = { ...LIVE_PARKED, phase: 'countdown', aboard: true, nextInSeconds: 5, trip: { length: 5, totalScore: 0, completed: false, averageAnswerSeconds: null, averageWaitSeconds: null, stops: [] } };
 
 /** Le joueur cherche le morceau en cours. */
 export const LIVE_PLAYING: LiveState = { ...LIVE_ABOARD, phase: 'playing', nextInSeconds: null, stop: LIVE_STOP };
@@ -30,7 +30,7 @@ export const LIVE_PLAYING: LiveState = { ...LIVE_ABOARD, phase: 'playing', nextI
 /** Il a répondu : 850 points, les autres cherchent encore. */
 export const LIVE_ANSWERED: LiveState = {
   ...LIVE_PLAYING, waitingForOthers: 2, stop: { ...LIVE_STOP, remainingSeconds: 21, reveal: LIVE_REVEAL, others: LIVE_OTHERS },
-  trip: { length: 5, totalScore: 850, completed: false, stops: [{ stopNumber: 7, artistCorrect: true, titleCorrect: true, score: 850 }] },
+  trip: { length: 5, totalScore: 850, completed: false, averageAnswerSeconds: null, averageWaitSeconds: null, stops: [{ stopNumber: 7, artistCorrect: true, titleCorrect: true, score: 850 }] },
 };
 
 export const ok = (state: LiveState): LiveOutcome => ({ kind: 'ok', state });

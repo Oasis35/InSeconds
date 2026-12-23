@@ -588,6 +588,8 @@ export interface LiveTripResponse {
     length: number;
     totalScore: number;
     completed: boolean;
+    averageAnswerSeconds: number | undefined;
+    averageWaitSeconds: number | undefined;
     stops: LiveTripStopResponse[];
 
     [key: string]: any;

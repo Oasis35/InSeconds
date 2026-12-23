@@ -181,6 +181,14 @@ export class ApiTestClient {
     if (!res.ok) throw new Error(`E2E live-settings failed: ${res.status}`);
   }
 
+  /** La réponse du morceau en cours du live (« Artiste - Titre »), tiré au hasard dans le pool. */
+  async liveAnswer(): Promise<string> {
+    const res = await fetch(`${BASE}/api/e2e/live-track`);
+    if (!res.ok) throw new Error(`E2E live-track failed: ${res.status}`);
+    const { artist, title } = (await res.json()) as { artist: string; title: string };
+    return `${artist} - ${title}`;
+  }
+
   /**
    * Met ces morceaux du faux Deezer au vote des contributeurs : ils entrent dans le sas, attendent leur lecture, puis l'admin les soumet au vote.
    */

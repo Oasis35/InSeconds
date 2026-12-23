@@ -141,6 +141,10 @@ public static class E2EEndpoints
             return Results.NoContent();
         });
 
+        // Le morceau en cours du live (tiré au hasard) : la spec ne peut pas en connaître la réponse autrement.
+        e2e.MapGet("/live-track", (LiveStation station) =>
+            station.Look((train, _, _) => train.Stop?.Track.Names) is { } names ? Results.Ok(new LiveTrackAnswer(names.Artist, names.Title)) : Results.NotFound());
+
         // Le journal des vérifications d'une playlist, avec des valeurs fictives : une lecture de la source (un titre de plus, un devenu muet), puis une vérification
         // des extraits (un redevenu jouable). Le défi de la playlist est créé par l'API des playlists, avec le faux Deezer.
         e2e.MapPost("/seed-playlist-journal", async (SeedPlaylistJournalRequest request, IRefreshJournal journal, TimeProvider time, CancellationToken ct) =>
@@ -195,6 +199,8 @@ public sealed record SeedCandidatesRequest(IReadOnlyList<SeedCandidateItem> Item
 
 /// <summary>Les interrupteurs de YouTube (<c>Catalogue:Youtube:Enabled</c> et <c>FindClipsEnabled</c>).</summary>
 public sealed record YoutubeSettingsRequest(bool Enabled, bool FindClipsEnabled);
+
+public sealed record LiveTrackAnswer(string Artist, string Title);
 
 public sealed record LiveSettingsRequest(bool Enabled, int PauseSeconds);
 

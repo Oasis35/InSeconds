@@ -4,11 +4,15 @@ namespace InSeconds.Api.Modules.Live.Domain;
 
 /// <summary>Ce qu'un joueur a fait à un arrêt : la correction et les points, jamais le texte qu'il a tapé.</summary>
 /// <param name="ListenedSeconds">Le palier écouté (0 : jamais écouté).</param>
+/// <param name="AnswerTime">Entre le départ du morceau et sa réponse ; tout le temps donné, sans réponse.</param>
 /// <param name="Answered">Faux si le temps s'est écoulé sans réponse.</param>
-public sealed record StopResult(int StopNumber, bool ArtistCorrect, bool TitleCorrect, int Score, decimal ListenedSeconds, bool Answered)
+public sealed record StopResult(int StopNumber, bool ArtistCorrect, bool TitleCorrect, int Score, decimal ListenedSeconds, bool Answered, TimeSpan AnswerTime)
 {
+    /// <summary>Ce qu'il a attendu les autres après sa réponse ; vide tant que le morceau n'est pas fini pour tous, ou s'il n'a pas répondu.</summary>
+    public TimeSpan? WaitTime { get; init; }
+
     /// <summary>Le temps écoulé sans réponse : rien de trouvé, aucun point.</summary>
-    public static StopResult Missed(int stopNumber, decimal listenedSeconds) => new(stopNumber, false, false, 0, listenedSeconds, false);
+    public static StopResult Missed(int stopNumber, decimal listenedSeconds, TimeSpan time) => new(stopNumber, false, false, 0, listenedSeconds, false, time);
 }
 
 /// <summary>Un autre joueur du même morceau, tel qu'on le montre.</summary>
@@ -39,6 +43,12 @@ public sealed class LivePassenger
     public IReadOnlyList<StopResult> Results => _results;
 
     public int TotalScore => _results.Sum(r => r.Score);
+
+    /// <summary>Le temps moyen mis à répondre sur ce trajet ; vide avant le premier résultat. Avec <see cref="AverageWait"/>, de quoi régler les durées du mode.</summary>
+    public TimeSpan? AverageAnswer => Average(_results.Select(r => r.AnswerTime));
+
+    /// <summary>Le temps moyen passé à attendre les autres après sa réponse, compte à rebours non compris ; vide si aucun morceau répondu n'est fini.</summary>
+    public TimeSpan? AverageWait => Average(_results.Where(r => r.WaitTime is not null).Select(r => r.WaitTime!.Value));
 
     public bool TripCompleted => _results.Count >= LiveTrain.StopsPerTrip;
 
@@ -76,6 +86,22 @@ public sealed class LivePassenger
     }
 
     internal void Listen(decimal seconds) => Round = Round.Listen(seconds);
+
+    /// <summary>L'arrêt est fini pour tous : ce qu'il a attendu depuis sa réponse est connu.</summary>
+    internal void Close(LiveStop stop, DateTimeOffset at)
+    {
+        var index = _results.FindLastIndex(r => r.StopNumber == stop.Number && r.Answered);
+        if (index < 0)
+            return;
+        var wait = at - stop.StartsAt - _results[index].AnswerTime;
+        _results[index] = _results[index] with { WaitTime = wait > TimeSpan.Zero ? wait : TimeSpan.Zero };
+    }
+
+    private static TimeSpan? Average(IEnumerable<TimeSpan> times)
+    {
+        var all = times.ToList();
+        return all.Count == 0 ? null : TimeSpan.FromSeconds(all.Average(t => t.TotalSeconds));
+    }
 
     internal void Record(StopResult result)
     {

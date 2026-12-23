@@ -16,7 +16,7 @@ describe('live-state', () => {
 
   it('un trajet fini reste sur son dernier morceau', () => {
     const stops = [1, 2, 3, 4, 5].map(stopNumber => ({ stopNumber, artistCorrect: false, titleCorrect: false, score: 0 }));
-    expect(tripPosition({ length: 5, totalScore: 0, completed: true, stops }, false)).toBe(5);
+    expect(tripPosition({ length: 5, totalScore: 0, completed: true, averageAnswerSeconds: 24, averageWaitSeconds: 11, stops }, false)).toBe(5);
   });
 
   it('un autre joueur cherche encore, a tout trouvé, un seul des deux, ou rien', () => {
