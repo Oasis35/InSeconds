@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { Router, RouterLink, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { SessionStore } from '../../../core/session/session.store';
@@ -59,7 +60,7 @@ describe('PlaylistsHomeEntryComponent', () => {
       await settle();
     };
     const submit = async () => { el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-submit"]')!.click(); await settle(); };
-    return { el, settle, type, submit };
+    return { el, fixture, settle, type, submit };
   }
 
   it('garde la tuile quand la relecture du battement échoue', async () => {
@@ -74,12 +75,15 @@ describe('PlaylistsHomeEntryComponent', () => {
   });
 
   it('montre la tuile à un testeur, avec « Coller un lien » qui ouvre le champ, et le lien vers la composition à la main', async () => {
-    const { el, settle } = render(['players.tester']);
+    const { el, fixture, settle } = render(['players.tester']);
     await settle();
 
     expect(el.querySelector('[data-testid="playlists-tile"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="playlists-tile-input"]')).toBeNull();
     expect(el.querySelector('[data-testid="playlists-tile-compose"]')?.getAttribute('href')).toBe('/playlists/new');
+    // Le lien d'une composition à la main dit à l'écran de l'ouvrir d'emblée.
+    const compose = fixture.debugElement.query(By.css('[data-testid="playlists-tile-compose"]')).injector.get(RouterLink);
+    expect(compose.state).toEqual({ compose: true });
     el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-paste"]')!.click();
     await settle();
     expect(el.querySelector('[data-testid="playlists-tile-input"]')).not.toBeNull();
@@ -176,7 +180,7 @@ describe('PlaylistsHomeEntryComponent', () => {
     expect(el.querySelector('[data-testid="playlists-tile-paste"]')).not.toBeNull();
   });
 
-  it('« Ajouter une playlist » ouvre le champ sur place, rempli d\'un lien copié, et « Annuler » le referme', async () => {
+  it('la case « Ajouter » ouvre le champ sur place, rempli d\'un lien copié, et « Annuler » le referme', async () => {
     Object.defineProperty(window.navigator, 'clipboard', { value: { readText: () => Promise.resolve('https://link.deezer.com/s/3xK9') }, configurable: true });
     const { el, settle } = render(['players.tester'], [make(1)]);
     await settle();

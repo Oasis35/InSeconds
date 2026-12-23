@@ -31,8 +31,8 @@ export const HOME_RECENT_COUNT = 8;
 export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collapsed';
 
 /**
- * La tuile « Blind test maison » de l'accueil (entrée `HOME_MODE_ENTRIES`, après la carte amis, ou avant le pitch « Créer un groupe » d'un compte sans groupe une fois le défi fait). Sans playlist : le champ
- * pour coller un lien. Avec : « Tes playlists » (les deux dernières, un ▶ chacune) et la ligne « Ajouter une playlist », qui ouvre le champ sur place. Elle ne prend jamais la tête de l'accueil : le défi, puis son
+ * La tuile « Blind test maison » de l'accueil (entrée `HOME_MODE_ENTRIES`, après la carte amis, ou avant le pitch « Créer un groupe » d'un compte sans groupe une fois le défi fait). Sans cadre. Sans playlist : un bouton
+ * « Coller un lien » qui ouvre le champ, et le lien vers la composition à la main. Avec : « Tes playlists », « Voir tout » et une bande de pochettes (un toucher = ▶) dont la dernière case, « Ajouter », ouvre le champ sur place. Elle ne prend jamais la tête de l'accueil : le défi, puis son
  * résultat, gardent le seul focus. Pour un membre d'un groupe qui a un défi de groupe ouvert, un bloc violet « Défi de groupe » prend le haut de la tuile (une ligne par défi : « Léa te défie », puis son score et sa place une fois joué) ; il se réduit en gélule violette à droite du titre (le choix reste dans le navigateur) et allume le point de l'onglet Groupes tant qu'un défi attend le joueur. Sa place est gardée pendant la lecture de « Tes playlists ». Au lancement, elle ne s'affiche qu'aux testeurs. Elle embarque son propre client d'API (la tuile est chargée à la demande).
  */
 @Component({
@@ -48,8 +48,8 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
   `,
   template: `
     @if (visible() && !loaded()) {
-      <!-- La place de la tuile pendant la lecture de « Tes playlists » : ce qui la suit ne saute pas quand elle arrive. -->
-      <div class="mt-3 min-h-56 rounded-(--radius-card) backdrop-blur" aria-hidden="true" style="background:var(--bg-surface);border:1px solid var(--border-medium)" data-testid="playlists-tile-placeholder"></div>
+      <!-- La place de la tuile (sans cadre, comme elle) pendant la lecture de « Tes playlists » : ce qui la suit ne saute pas quand elle arrive. -->
+      <div class="mt-3 min-h-56" aria-hidden="true" data-testid="playlists-tile-placeholder"></div>
     } @else if (visible()) {
       <section class="mt-3" data-testid="playlists-tile">
         @if (alerts().length > 0 && !collapsed()) {
@@ -87,7 +87,7 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
           }
         } @else {
           <div class="flex items-center justify-between gap-2">
-            <h2 class="text-xs font-semibold uppercase tracking-widest text-(--text-muted)">{{ 'playlists.tile.titleMine' | translate }}</h2>
+            <h2 class="text-sm text-(--text-muted)">{{ 'playlists.tile.titleMine' | translate }}</h2>
             <span class="flex min-w-0 items-center justify-end gap-2">
               @if (alerts().length > 0 && collapsed()) {
                 <ng-container *ngTemplateOutlet="alertPill" />
@@ -107,7 +107,7 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
                                        [announced]="playlist.announcedTracks" [fresh]="playlist.newTracks ?? null" [locale]="locale()" (played)="replay(playlist)" />
             }
             @if (!adding()) {
-              <button type="button" class="flex size-32 shrink-0 snap-start flex-col items-center justify-center gap-1 rounded-xl border-[1.5px] border-dashed border-(--color-accent-3) text-(--color-accent-3)"
+              <button type="button" class="flex size-32 shrink-0 snap-start flex-col items-center justify-center gap-1 rounded-(--radius-card) border-[1.5px] border-dashed border-(--color-accent-3) text-(--color-accent-3)"
                       data-testid="playlists-tile-add" (click)="openAdd()">
                 <span class="text-3xl leading-none" aria-hidden="true">+</span>
                 <span class="text-[13px] font-semibold">{{ 'playlists.tile.add' | translate }}</span>
@@ -228,7 +228,7 @@ export class PlaylistsHomeEntryComponent {
   /** La recherche des versions jouables (playlist sans assez de titres jouables), tant qu'elle court. */
   protected readonly preparing = computed(() => this.launcher.preparing());
   protected readonly error = signal<string | null>(null);
-  /** Le champ du lien est ouvert sous les playlists (un toucher sur « Ajouter une playlist ») ; sans playlist, il est toujours là. */
+  /** Le champ du lien est ouvert sous les playlists (un toucher sur la case « Ajouter » de la bande) ; sans playlist, il s'ouvre au toucher de « Coller un lien ». */
   protected readonly adding = signal(false);
   /** Les playlists déjà collées, la plus récemment active d'abord (vide tant que la lecture n'a pas répondu, ou si elle échoue : le champ suffit). */
   protected readonly all = signal<readonly MyPlaylist[]>([]);
@@ -272,7 +272,7 @@ export class PlaylistsHomeEntryComponent {
     });
   }
 
-  /** « Ajouter une playlist » : le champ s'ouvre à la place de la ligne, rempli si le presse-papiers contient déjà un lien (sinon il prend le focus). */
+  /** « Ajouter » (ou « Coller un lien » sans playlist) : le champ s'ouvre à la place de la case, rempli si le presse-papiers contient déjà un lien (sinon il prend le focus). */
   protected openAdd(): void {
     this.adding.set(true);
     afterNextRender(() => void this.field()?.paste(true), { injector: this.injector });

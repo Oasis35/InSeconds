@@ -17,7 +17,7 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
   template: `
     <button type="button" class="block w-full text-left disabled:opacity-60" [disabled]="state() === 'loading' || state() === 'gone'"
             [attr.aria-label]="'playlists.mine.play' | translate: { title: title() }" data-testid="cover-play" (click)="played.emit()">
-      <span class="relative block size-32 overflow-hidden rounded-xl border border-(--border-strong) bg-(--bg-surface-2)">
+      <span class="relative block size-32 overflow-hidden rounded-(--radius-card) border border-(--border-strong) bg-(--bg-surface-2)">
         <span class="absolute inset-0 flex items-center justify-center font-(--font-display) text-5xl text-(--text-muted)" aria-hidden="true">{{ initial() }}</span>
         @if (coverUrl()) {
           <app-playlist-cover class="absolute inset-0" [url]="coverUrl()" [size]="128" />
