@@ -27,15 +27,13 @@ import { FriendsHomeCardComponent } from '../../ui/friends-home-card/friends-hom
   host: { class: 'block', '[style.order]': 'order()' },
   template: `
     @if (shownView(); as view) {
-      <div class="pt-3">
+      <div class="pt-7">
         <app-friends-home-card [view]="view" [lang]="lang()" [showNew]="announce.chip()" [groups]="groups()" [canCreate]="canCreate() && !announce.card()"
-          [inviteState]="inviteState()" (groupSelected)="select($event)" (invite)="invite($event)" />
+          [inviteState]="inviteState()" (groupSelected)="select($event)" (autoAdvanced)="advance($event)" (stopped)="stopAdvance()" (invite)="invite($event)" />
       </div>
     } @else if (reserving() && view() === null) {
       <!-- La place de la carte pendant sa lecture : les cartes qui suivent ne sautent pas quand celle-ci arrive au-dessus. -->
-      <div class="pt-3" aria-hidden="true" data-testid="friends-card-placeholder">
-        <div class="rounded-(--radius-card) min-h-36" style="background:var(--bg-surface);border:1px solid var(--border-medium)"></div>
-      </div>
+      <div class="pt-7 min-h-44" aria-hidden="true" data-testid="friends-card-placeholder"></div>
     }
   `,
 })
@@ -80,6 +78,10 @@ export class SocialHomeEntryComponent {
   private selection = 0;
   /** Le groupe touché dont les scores arrivent, jamais montré avant : le chargement de la carte le suit au lieu de le défaire. */
   private chosen: number | null = null;
+  /** Les cartes déjà lues depuis le dernier chargement : le défilement ne redemande pas un groupe à chaque tour. */
+  private readonly seen = new Map<number, FriendsCardView>();
+  /** Un toucher de la carte périme le passage automatique en cours de lecture. */
+  private turn = 0;
   /** Les cartes posées par un chargement : une lecture de pastille commencée avant l'une d'elles est périmée. */
   private loaded = 0;
 
@@ -138,6 +140,7 @@ export class SocialHomeEntryComponent {
     }
     if (request !== this.latest) return;
     this.loaded++;
+    this.seen.clear();
     this.groups.set(mine);
     this.maxGroups.set(max);
     this.view.set(view);
@@ -150,6 +153,26 @@ export class SocialHomeEntryComponent {
     if (group) void this.share.invite(group);
   }
 
+  /** Le défilement de la carte : le groupe suivant, sans devenir « le dernier regardé ». Un échec ne change rien. */
+  protected async advance(groupId: number): Promise<void> {
+    if (this.chosen !== null) return;
+    const turn = ++this.turn;
+    const loaded = this.loaded;
+    let view = this.seen.get(groupId) ?? null;
+    try {
+      view ??= groupCardView(await this.api.scores(groupId));
+    } catch {
+      return;
+    }
+    if (view === null || turn !== this.turn || loaded !== this.loaded || this.chosen !== null) return;
+    this.seen.set(groupId, view);
+    this.view.set(view);
+  }
+
+  protected stopAdvance(): void {
+    this.turn++;
+  }
+
   /**
    * Une pastille touchée : les scores de ce groupe seulement (les autres ne se lisent pas), et il devient tout de suite celui que l'accueil et le
    * classement rouvrent, y compris pour un chargement de la carte en cours (le défi qui se termine). Plusieurs touchers de suite : le dernier
@@ -158,7 +181,10 @@ export class SocialHomeEntryComponent {
   protected async select(groupId: number): Promise<void> {
     const current = this.view();
     if (current === null || (current.kind !== 'pending' && current.kind !== 'revealed')) return;
-    if ((this.chosen ?? current.groupId) === groupId) return;
+    if ((this.chosen ?? current.groupId) === groupId) {
+      this.lastGroup.set(groupId);
+      return;
+    }
     const request = ++this.selection;
     const loaded = this.loaded;
     this.chosen = groupId;

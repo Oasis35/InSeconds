@@ -243,11 +243,6 @@
     "newYear": {
       "greeting": "Happy New Year"
     },
-    "pasteField": {
-      "paste": "Paste",
-      "clearShort": "✕",
-      "clear": "Clear the field"
-    },
     "sound": {
       "label": "Sounds",
       "hintTitle": "Sounds",
@@ -2261,13 +2256,12 @@
       "label": "Home blind test",
       "titleMine": "Your playlists",
       "add": "Add",
-      "paste": "Paste a link",
       "fresh": "+{{ count }} new",
       "cancel": "Cancel",
       "title": "Your playlist, as a challenge",
-      "bodyBefore": "Paste a Deezer or Spotify link: 5 tracks to recognise in",
-      "bodyAfter": ", with your friends.",
-    "all": "See all ({{count}})"
+      "sheetTitle": "Add a playlist",
+      "emptyBody": "Add your first playlist and challenge your friends",
+      "all": "All playlists ({{count}})"
     },
     "create": {
       "title": "Your playlist as a challenge",
@@ -2724,7 +2718,12 @@
     },
     "home": {
       "groups": "Your groups",
-      "seeRankingToday": "Today's ranking",
+      "seeRankingToday": "Full ranking",
+      "invite": "Invite",
+      "playedOne": "{{ a }} has played",
+      "playedTwo": "{{ a }} and {{ b }} have played",
+      "playedOneMore": "{{ a }}, {{ b }} and 1 other have played",
+      "playedMany": "{{ a }}, {{ b }} and {{ count }} others have played",
       "seeGroup": "See the group",
       "newGroup": "Create a new group",
       "alone": "You're alone in this group. Invite your friends below.",

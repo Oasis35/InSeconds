@@ -16,8 +16,8 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
 /**
  * La carte du défi du jour sur l'accueil une fois joué : « Ton score du jour » et le compte à rebours, la partie en petites barres avec
  * « Détail », qui déplie sur place les morceaux (réponses, écoute, stats) puis l'égaliseur « Les scores du jour » (rien de plus sans les stats,
- * piège 41), la série et les gels à droite de cette ligne (en nombres seuls, version `compact` de la pastille), puis l'événement de gel du jour (une ligne cyan, comptes seulement), la phrase du moment fort (sinon « mieux que X % »), « Partager mon score ». Tuile du moment (`focus`) tant que
- * rien d'autre n'attend le joueur : tube ambre et « Partager » plein ; quand une autre carte passe devant, une carte simple, « Partager » en contour.
+ * piège 41), la série et les gels à droite de cette ligne (en nombres seuls, version `compact` de la pastille), puis l'événement de gel du jour (une ligne cyan, comptes seulement), la phrase du moment fort (sinon « mieux que X % »), « Partager mon score ». Sans cadre. « Partager » est plein tant que rien d'autre n'attend le joueur (`focus`) ;
+ * quand une autre carte passe devant, il est en contour.
  */
 @Component({
   selector: 'app-home-done-card',
@@ -25,8 +25,7 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section class="@container rounded-(--radius-card) p-4 flex flex-col gap-2 bg-(--bg-surface)" data-testid="home-done" [class.tube-amber]="focus()"
-      [style.border]="focus() ? null : '1px solid var(--border-medium)'">
+    <section class="@container flex flex-col gap-2 pt-1" data-testid="home-done">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
           <h2 class="text-[13px] font-normal" style="font-family:var(--font-body);color:var(--text-muted)">{{ 'daily.result.yourScore' | translate }}</h2>
@@ -117,7 +116,7 @@ export class HomeDoneCardComponent {
   readonly betterThanPercent = input<number | null>(null);
   /** Ce que l'historique du joueur permet de dire quand les autres joueurs du jour ne suffisent pas. */
   readonly history = input<DayHistory | null>(null);
-  /** La carte est la tuile du moment (tube ambre, « Partager » plein) ; faux quand une autre carte passe devant (un seul focus par écran). */
+  /** La carte porte la prochaine action (« Partager » plein) ; faux quand une autre carte passe devant (un seul focus par écran). */
   readonly focus = input(true);
   /** Langue des badges Deezer de la liste des morceaux. */
   readonly lang = input<'fr' | 'en'>('fr');

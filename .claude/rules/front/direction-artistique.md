@@ -21,8 +21,13 @@ Tokens dans `:root` de `src/front/InSeconds.Client/src/styles.scss`. Jamais de h
 ## Néon : une tuile de focus par écran
 
 - Un tube = un cœur clair (`--core-orange`, `--core-cyan`) en filet et un halo serré de 4 à 12 px. Permis seulement sur : les ondes de la réponse (`--tube-wave-lit`) et du lecteur de manche (barres pleines sans filet clair, halo `--tube-wave-played` sur la seule partie jouée), l'onglet actif de la barre du bas, les barres « // » du logo (`.brand-slash`), le compte à rebours, et **une seule tuile de focus par écran**.
-- La tuile de focus prend la classe `tube-amber` (ou le cadre cyan du lecteur, `--tube-frame`, plus discret dans le lecteur de manche : `--tube-frame-soft`) : le cadre du lecteur, la carte du défi (et, le défi fait, la tuile des playlists de l'accueil, qui porte la prochaine action : le résultat lui cède le focus), la carte du niveau de fin. Jamais de lueur ailleurs. Le tube de la tuile et le halo du bouton plein s'ajoutent.
+- La tuile de focus prend la classe `tube-amber` (ou le cadre cyan du lecteur, `--tube-frame`, plus discret dans le lecteur de manche : `--tube-frame-soft`) : le cadre du lecteur, la carte du niveau de fin. Jamais de lueur ailleurs. Le tube de la tuile et le halo du bouton plein s'ajoutent.
 - Un écran de fin n'a qu'une tuile pleine. Un seul bouton plein par écran.
+
+## L'accueil, sans tuiles
+
+- Aucun cadre ni fond de carte sur l'accueil (décision du 23/12/2026) : des sections posées sur un fond uni (`.da-bg--flat`), la grille seulement sous l'en-tête et au-dessus du pied (`horizon` de `ui/decor-background`). La prochaine action n'est marquée que par le seul bouton plein (aucun `tube-amber`).
+- Un titre de section est précédé du « // » de la marque (`.slash-title`, couleur par `--mk` : ambre le joueur, violet les autres). Une section à défilement horizontal (pochettes, noms des groupes) déborde jusqu'au bord de l'écran, sauf les noms de groupes quand le « + » les suit.
 
 ## Une couleur = un sens
 

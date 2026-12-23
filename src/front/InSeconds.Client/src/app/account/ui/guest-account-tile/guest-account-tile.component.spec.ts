@@ -6,7 +6,7 @@ import { GuestAccountTileComponent } from './guest-account-tile.component';
 
 @Component({
   imports: [GuestAccountTileComponent],
-  template: `<app-guest-account-tile kind="demo" title="Un titre" body="Une phrase" [dismissible]="dismissible" (dismissed)="onDismissed()"><b tileIcon id="icon">i</b></app-guest-account-tile>`,
+  template: `<app-guest-account-tile kind="demo" title="Un titre" body="Une phrase" [dismissible]="dismissible" (dismissed)="onDismissed()"></app-guest-account-tile>`,
 })
 class Host {
   dismissible = true;
@@ -23,12 +23,11 @@ function render(dismissible = true) {
 describe('GuestAccountTileComponent', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([]), provideTranslateService()] }));
 
-  it('le titre, la phrase, l\'icône posée, « Créer un compte » et « J\'ai déjà un compte »', () => {
+  it('le titre, la phrase, « Créer un compte » et « J\'ai déjà un compte »', () => {
     const { el } = render();
     expect(el.querySelector('[data-testid="guest-tile"]')?.getAttribute('data-kind')).toBe('demo');
     expect(el.textContent).toContain('Un titre');
     expect(el.textContent).toContain('Une phrase');
-    expect(el.querySelector('#icon')).not.toBeNull();
     expect(el.querySelector('[data-testid="guest-tile-create"]')?.getAttribute('href')).toBe('/account/login');
     expect(el.querySelector('[data-testid="guest-tile-login"]')?.getAttribute('href')).toBe('/account/login');
   });

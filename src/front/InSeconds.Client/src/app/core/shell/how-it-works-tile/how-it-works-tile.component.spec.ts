@@ -4,7 +4,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { HowItWorksTileComponent } from './how-it-works-tile.component';
 
 describe('HowItWorksTileComponent', () => {
-  it('est un lien d\'une ligne vers la page des règles, en contour neutre', () => {
+  it('est un lien d\'une ligne vers la page des règles, sans cadre', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideTranslateService()] });
     const fixture = TestBed.createComponent(HowItWorksTileComponent);
     fixture.detectChanges();
@@ -12,6 +12,6 @@ describe('HowItWorksTileComponent', () => {
 
     expect(link.getAttribute('href')).toBe('/how-it-works');
     expect(link.textContent).toContain('shell.howItWorks.tile');
-    expect(link.style.border).toContain('--border-neutral');
+    expect(link.style.border).toBe('');
   });
 });
