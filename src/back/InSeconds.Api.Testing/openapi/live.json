@@ -498,6 +498,34 @@
           }
         }
       },
+      "LiveOtherResponse": {
+        "required": [
+          "pseudo",
+          "done",
+          "artistCorrect",
+          "titleCorrect",
+          "listenedSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "pseudo": {
+            "type": "string"
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "artistCorrect": {
+            "type": "boolean"
+          },
+          "titleCorrect": {
+            "type": "boolean"
+          },
+          "listenedSeconds": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "LiveRevealResponse": {
         "required": [
           "artistCorrect",
@@ -552,6 +580,7 @@
           "phase",
           "aboard",
           "nextInSeconds",
+          "pauseSeconds",
           "waitingForOthers",
           "stop",
           "trip",
@@ -571,6 +600,10 @@
               "number"
             ],
             "format": "double"
+          },
+          "pauseSeconds": {
+            "type": "integer",
+            "format": "int32"
           },
           "waitingForOthers": {
             "type": "integer",
@@ -608,11 +641,13 @@
         "required": [
           "number",
           "remainingSeconds",
+          "totalSeconds",
           "playing",
           "previewUrl",
           "waveform",
           "listenedSeconds",
-          "reveal"
+          "reveal",
+          "others"
         ],
         "type": "object",
         "properties": {
@@ -623,6 +658,10 @@
           "remainingSeconds": {
             "type": "number",
             "format": "double"
+          },
+          "totalSeconds": {
+            "type": "integer",
+            "format": "int32"
           },
           "playing": {
             "type": "boolean"
@@ -652,6 +691,12 @@
                 "$ref": "#/components/schemas/LiveRevealResponse"
               }
             ]
+          },
+          "others": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiveOtherResponse"
+            }
           }
         }
       },

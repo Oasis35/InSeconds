@@ -533,6 +533,16 @@ export interface LiveAccessResponse {
     [key: string]: any;
 }
 
+export interface LiveOtherResponse {
+    pseudo: string;
+    done: boolean;
+    artistCorrect: boolean;
+    titleCorrect: boolean;
+    listenedSeconds: number;
+
+    [key: string]: any;
+}
+
 export interface LiveRevealResponse {
     artistCorrect: boolean;
     titleCorrect: boolean;
@@ -551,6 +561,7 @@ export interface LiveStateResponse {
     phase: string;
     aboard: boolean;
     nextInSeconds: number | undefined;
+    pauseSeconds: number;
     waitingForOthers: number;
     stop: LiveStopResponse | undefined;
     trip: LiveTripResponse | undefined;
@@ -562,11 +573,13 @@ export interface LiveStateResponse {
 export interface LiveStopResponse {
     number: number;
     remainingSeconds: number;
+    totalSeconds: number;
     playing: boolean;
     previewUrl: string | undefined;
     waveform: string | undefined;
     listenedSeconds: number;
     reveal: LiveRevealResponse | undefined;
+    others: LiveOtherResponse[];
 
     [key: string]: any;
 }

@@ -1,3 +1,4 @@
+using InSeconds.Api.Modules.Live.Application;
 using System.Net;
 using System.Net.Http.Json;
 using InSeconds.Api.Modules.Catalogue.Application;
@@ -147,6 +148,21 @@ public class E2eHostTests(PostgresFixture postgres) : IAsyncLifetime
         // La lecture ne trouve plus rien en cache : elle redemande à YouTube (le faux n'a pas d'interception après la remise à zéro).
         var read = await after.ServiceProvider.GetRequiredService<VideoDetailsCache>().GetAsync(["abcdefghijk"], Ct);
         Assert.Equal("E2E Clip abcdefghijk", read.Videos["abcdefghijk"].Details.Title);
+    }
+
+    [Fact]
+    public async Task LiveSettings_OuvreEtFermeLeLive()
+    {
+        var client = _host.CreateClient();
+        var options = _host.Services.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<LiveOptions>>();
+        Assert.False(options.CurrentValue.Enabled);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync("/api/e2e/live-settings", new LiveSettingsRequest(true, 3), Ct)).StatusCode);
+        Assert.True(options.CurrentValue.Enabled);
+        Assert.Equal(3, options.CurrentValue.PauseSeconds);
+
+        await client.PostAsJsonAsync("/api/e2e/live-settings", new LiveSettingsRequest(false, LiveOptions.DefaultPauseSeconds), Ct);
+        Assert.False(options.CurrentValue.Enabled);
     }
 
     [Fact]

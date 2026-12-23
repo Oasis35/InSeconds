@@ -79,11 +79,7 @@ public static class GetLiveEndpoint
 
 public static class BoardLiveEndpoint
 {
-    public static Task<LiveTurn> LoadAsync(LiveGate gate, CancellationToken ct) => gate.EnterAsync((train, playerId, now) =>
-    {
-        train.Board(playerId, now);
-        return LiveRefusal.None;
-    }, ct);
+    public static Task<LiveTurn> LoadAsync(LiveGate gate, CancellationToken ct) => gate.BoardAsync(ct);
 
     public static ProblemDetails Validate(LiveTurn turn) => LiveProblems.For(turn);
 

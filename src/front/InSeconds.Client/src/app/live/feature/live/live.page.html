@@ -1,0 +1,103 @@
+<div class="da-bg da-bg--flat min-h-app flex flex-col relative text-(--text-body)">
+  <app-decor-background />
+
+  <main class="relative flex-1 flex flex-col px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip">
+    <app-brand [homeLink]="store.screen() !== 'round' && store.screen() !== 'waiting'" />
+    <header class="pb-2.5">
+      @if (store.screen() === 'round') {
+        <app-live-header [remaining]="store.reveal() ? null : store.remaining()" [trackSeconds]="store.trackSeconds()" [position]="store.position()" [length]="store.trip()?.length ?? 5" [total]="store.trip()?.totalScore ?? 0" />
+      }
+    </header>
+
+    @if (store.offline()) {
+      <output class="block pb-2 text-center text-sm text-(--text-error)" data-testid="live-offline">{{ 'live.offline' | translate }}</output>
+    }
+
+    @switch (store.screen()) {
+      @case ('loading') {
+        <div class="flex-1 flex items-center justify-center">
+          <p class="text-sm animate-pulse text-(--text-faint)">{{ 'live.loading' | translate }}</p>
+        </div>
+      }
+
+      @case ('round') {
+        <div class="screen-enter flex-1 flex flex-col justify-start pt-2.5">
+          <app-track-round [result]="store.roundResult()" [showStats]="false" [timeUp]="store.timeUp()" (answered)="onAnswered($event)">
+            <button roundLinks type="button" class="inline-flex items-center min-h-11 px-2 text-[15px] underline underline-offset-4 touch-manipulation text-(--text-light)" (click)="leave()" data-testid="live-leave">{{ 'live.leave' | translate }}</button>
+            <app-round-score roundScore [score]="store.reveal()?.score ?? 0" [breakdown]="store.breakdown()" [deezerTrackId]="store.reveal()?.deezerTrackId ?? null" [lang]="language.current()" />
+            <div roundNext class="w-full" data-testid="live-after">
+              @if (store.others().length) {
+                <app-live-others class="pt-3 pb-3" [others]="store.others()" />
+              }
+              @if (store.trip()?.completed) {
+                <app-round-next [last]="true" (next)="store.showEnd()" />
+              } @else if (store.nextIn(); as next) {
+                <p class="flex items-center justify-center gap-3.5 pt-2 text-lg font-semibold text-(--text-hi)" data-testid="live-next">
+                  <app-live-clock [seconds]="next" [total]="store.pauseSeconds()" [size]="64" /> {{ 'live.nextTrack' | translate }}
+                </p>
+              } @else if (store.isPlaying()) {
+                <p class="pt-2 text-center text-[15px] tabular-nums text-(--text-muted)" data-testid="live-waiting-others">
+                  {{ (store.waitingForOthers() === 1 ? 'live.waitingOne' : 'live.waitingMany') | translate: { n: store.waitingForOthers(), duration: (ceil(store.remaining()) | appSeconds) } }}
+                </p>
+              } @else {
+                <p class="pt-2 text-center text-base text-(--text-light)" data-testid="live-late">{{ 'live.late' | translate }}</p>
+              }
+              @if (!store.trip()?.completed) {
+                <p class="pt-4 text-center">
+                  <button type="button" class="inline-flex min-h-11 items-center px-2 text-[15px] underline underline-offset-4 touch-manipulation text-(--text-light)" (click)="leave()" data-testid="live-leave">{{ 'live.leave' | translate }}</button>
+                </p>
+              }
+            </div>
+          </app-track-round>
+        </div>
+      }
+
+      @case ('ended') {
+        <section class="screen-enter flex flex-col items-center gap-5 pt-8 text-center" data-testid="live-ended">
+          <h1 class="font-semibold text-(--text-muted)">{{ 'live.end.title' | translate }}</h1>
+          <p class="text-[76px] font-extrabold leading-none tabular-nums text-(--color-accent-3)" style="font-family:var(--font-score)" data-testid="live-total">{{ store.trip()?.totalScore ?? 0 | appPoints }}</p>
+          <button appButton type="button" size="lg" [block]="true" [disabled]="store.boarding()" (click)="store.board()" data-testid="live-stay">{{ 'live.end.stay' | translate }}</button>
+          <button type="button" class="inline-flex min-h-11 items-center px-2 text-[15px] underline underline-offset-4 touch-manipulation text-(--text-light)" (click)="leave()" data-testid="live-leave">{{ 'live.leave' | translate }}</button>
+        </section>
+      }
+
+      @case ('closed') {
+        <section class="flex flex-col gap-4 pt-10 text-center" data-testid="live-closed">
+          <p class="text-base text-(--text-light)">{{ 'errors.live.closed' | translate }}</p>
+          <a appButton routerLink="/" [block]="true">{{ 'live.home' | translate }}</a>
+        </section>
+      }
+
+      @case ('not_allowed') {
+        <section class="flex flex-col gap-4 pt-10 text-center" data-testid="live-not-allowed">
+          <p class="text-base text-(--text-light)">{{ 'errors.live.not_allowed' | translate }}</p>
+          <a appButton routerLink="/" [block]="true">{{ 'live.home' | translate }}</a>
+        </section>
+      }
+
+      @default {
+        <!-- Monter, puis attendre le départ : le même écran, seul le bas change. -->
+        <section class="screen-enter flex flex-col items-center gap-5 pt-8 text-center" [attr.data-testid]="store.screen() === 'board' ? 'live-board' : 'live-waiting'">
+          <h1 class="slash-title text-3xl font-extrabold text-(--text-hi)" style="font-family:var(--font-display)">{{ 'live.title' | translate }}</h1>
+          <p class="text-base font-semibold text-(--text-hi)">{{ 'live.pitch' | translate }}</p>
+          @if (nextDeparture() !== null) {
+            <app-live-clock [seconds]="nextDeparture()!" [total]="store.isPlaying() ? store.trackSeconds() : store.pauseSeconds()" [size]="150" />
+          }
+          <p class="text-(--text-light)" data-testid="live-departure">
+            {{ (nextDeparture() === null ? (store.screen() === 'board' ? 'live.parked' : 'live.late') : store.isPlaying() ? 'live.nextAtMost' : 'live.nextTrack') | translate }}
+          </p>
+          @if (store.screen() === 'board') {
+            <button appButton type="button" size="lg" [block]="true" [disabled]="store.boarding()" (click)="store.board()" data-testid="live-board-button">
+              {{ (store.canResume() ? 'live.resume' : 'live.board') | translate }}
+            </button>
+            @if (store.boardFailed()) {
+              <p class="text-[15px] text-(--text-error)" role="alert" data-testid="live-board-failed">{{ 'live.boardFailed' | translate }}</p>
+            }
+          } @else {
+            <button type="button" class="inline-flex min-h-11 items-center px-2 text-[15px] underline underline-offset-4 touch-manipulation text-(--text-light)" (click)="leave()" data-testid="live-leave">{{ 'live.leave' | translate }}</button>
+          }
+        </section>
+      }
+    }
+  </main>
+</div>

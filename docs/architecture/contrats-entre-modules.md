@@ -36,7 +36,7 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 |---|---|---|---|
 | `ICurrentPlayer` | Players | `ClaimsCurrentPlayer` (`Players/Auth`, claims du cookie) | Players, Daily, Social, Live |
 | `IPlayerSessions` | Players | `EfPlayerSessions` | l'authentification par cookie (`Players/Auth`) |
-| `IPlayerDirectory` | Players | `EfPlayerDirectory` | Daily, Social, Playlists (pseudos affichés) ; Playlists aussi pour l'adresse du joueur qui signale un problème (`FindContactAsync`) |
+| `IPlayerDirectory` | Players | `EfPlayerDirectory` | Daily, Social, Playlists, Live (pseudos affichés) ; Playlists aussi pour l'adresse du joueur qui signale un problème (`FindContactAsync`) |
 | `IPlayerPermissions`, `IPermissionDeclaration` | Players | `EfPlayerPermissions` ; chaque module déclare ses droits par `IPermissionDeclaration` (Players : `players.tester`, Catalogue : `catalogue.contribute`) | les modes en test, Playlists et Live (le droit `players.tester`) |
 | `PseudoRules` | Players | règle pure (caractères permis) | Players (pseudos), Social (noms de groupe) |
 | `IPlayerDataContributor` | Players | `DailyPlayerData`, `SocialPlayerData`, `CataloguePlayerData` (les propositions et votes des contributeurs), enregistrés en un seul endroit (`ApiComposition.AddPlayerDataContributors`, partagé par l'API et les commandes de secours) | Players (`PlayerDataExporter`, `AccountErasure` : export et effacement d'un compte), commandes `--export-player` / `--delete-player` |

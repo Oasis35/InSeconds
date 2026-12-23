@@ -25,10 +25,10 @@ export type HomeEntryPlacement = 'all' | 'lead' | 'rest';
 export const HOME_ENTRY_PLACEMENT = new InjectionToken<HomeEntryPlacement>('HOME_ENTRY_PLACEMENT', { factory: () => 'all' });
 
 /**
- * L'ordre des cartes sous celle du défi : « Tes défis » (les défis de groupe à jouer), la carte amis, la tuile des playlists, puis les cartes des autres modes. `groupsPitch` : la carte « Créer un groupe » d'un compte sans groupe, une fois le défi fait,
+ * L'ordre des cartes sous celle du défi : le bouton du live (en test), « Tes défis » (les défis de groupe à jouer), la carte amis, la tuile des playlists, puis les cartes des autres modes. `groupsPitch` : la carte « Créer un groupe » d'un compte sans groupe, une fois le défi fait,
  * passe après la tuile des playlists (les groupes ont leur onglet dans la barre du bas, pas les playlists) ; la carte l'applique elle-même (`style.order`) quand elle sait qu'elle est ce pitch. `yesterday` (« Hier ») ferme la page.
  */
-export const HOME_ENTRY_ORDER = { challenges: 5, friends: 10, playlists: 20, groupsPitch: 30, yesterday: 40 } as const;
+export const HOME_ENTRY_ORDER = { live: 1, challenges: 5, friends: 10, playlists: 20, groupsPitch: 30, yesterday: 40 } as const;
 
 /** Jeton multiple : un `{ provide: HOME_MODE_ENTRIES, multi: true, useValue }` par domaine ; aucun, aucune entrée. */
 export const HOME_MODE_ENTRIES = new InjectionToken<readonly HomeModeEntry[]>('HOME_MODE_ENTRIES', { factory: () => [] });
