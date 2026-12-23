@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { formatScore, utcDayOf } from '../../../ui/format/day-label';
 import { MonthNavComponent } from '../../../ui/history/month-nav.component';
 import { CalendarCell, DailyHistory, calendarWeeks, dayLink } from '../../domain/history';
+import { StatRingComponent } from '../stat-ring/stat-ring.component';
 
 const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
   fr: ['L', 'M', 'M', 'J', 'V', 'S', 'D'],
@@ -11,13 +12,13 @@ const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
 };
 
 /**
- * Le calendrier d'un mois de l'historique du défi du jour : ‹ mois ›, une case par jour (lundi en premier), puis les chiffres du mois. Une case
+ * Le calendrier d'un mois de l'historique du défi du jour : ‹ mois ›, une case par jour (lundi en premier), puis « Ton mois » en trois anneaux. Une case
  * jouée est teintée d'ambre selon son score (c'est le joueur), un jour manqué est en pointillé, un jour pas fini a un contour ambre en pointillé,
  * aujourd'hui est cerclé ; un jour sans défi est éteint et ne mène nulle part. Chaque case est un vrai lien : les réponses du jour, ou le défi.
  */
 @Component({
   selector: 'app-history-calendar',
-  imports: [RouterLink, TranslatePipe, MonthNavComponent],
+  imports: [RouterLink, TranslatePipe, MonthNavComponent, StatRingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="flex flex-col gap-3" data-testid="history-calendar">
@@ -52,24 +53,24 @@ const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
         <span class="inline-flex items-center gap-1.5"><span class="swatch" style="border:1px dashed var(--border-neutral)"></span>{{ 'daily.history.calendar.legendMissed' | translate }}</span>
       </div>
 
-      <dl class="flex flex-wrap gap-x-8 gap-y-2 pt-2 m-0" data-testid="history-month-stats">
-        <div>
-          <dt class="text-xs text-(--text-muted)">{{ 'daily.history.month.played' | translate }}</dt>
-          <dd class="m-0 text-3xl font-extrabold tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)" data-testid="history-month-played">
-            {{ history().monthPlayedCount }}<span class="text-sm font-semibold text-(--text-faint)"> / {{ history().monthPublishedCount }}</span>
-          </dd>
-        </div>
-        <div>
-          <dt class="text-xs text-(--text-muted)">{{ 'daily.history.month.average' | translate }}</dt>
-          <dd class="m-0 font-extrabold tabular-nums" [class]="history().monthAverageScore === null ? 'text-xl' : 'text-3xl'" style="font-family:var(--font-score)"
-            [style.color]="history().monthAverageScore === null ? 'var(--text-muted)' : 'var(--text-hi)'" data-testid="history-month-average">{{ format(history().monthAverageScore) }}</dd>
-        </div>
-        <div>
-          <dt class="text-xs text-(--text-muted)">{{ 'daily.history.month.best' | translate }}</dt>
-          <dd class="m-0 font-extrabold tabular-nums" [class]="history().monthBestScore === null ? 'text-xl' : 'text-3xl'" style="font-family:var(--font-score)"
-            [style.color]="history().monthBestScore === null ? 'var(--text-muted)' : 'var(--color-accent-3)'" data-testid="history-month-best">{{ format(history().monthBestScore) }}</dd>
-        </div>
-      </dl>
+      <section class="flex flex-col gap-5 pt-8" data-testid="history-month-stats">
+        <h2 class="slash-title text-xl font-extrabold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'daily.history.month.title' | translate }}</h2>
+        <ul class="grid grid-cols-3 gap-x-3 min-[375px]:gap-x-[18px] m-0 p-0 list-none">
+          <li>
+            <app-stat-ring data-testid="history-month-played" [value]="history().monthPlayedCount" [label]="'daily.history.month.played' | translate"
+              [sub]="'daily.profile.outOf' | translate: { max: history().monthPublishedCount }" [ratio]="playedRatio()" />
+          </li>
+          <li>
+            <app-stat-ring data-testid="history-month-average" [value]="format(history().monthAverageScore)" [label]="'daily.history.month.average' | translate"
+              [sub]="maxScore() ? ('daily.profile.outOf' | translate: { max: format(maxScore()) }) : null" [ratio]="scoreRatio(history().monthAverageScore)" />
+          </li>
+          <li>
+            <app-stat-ring data-testid="history-month-best" [value]="format(history().monthBestScore)" [label]="'daily.history.month.best' | translate"
+              [sub]="maxScore() ? ('daily.profile.outOf' | translate: { max: format(maxScore()) }) : null" [ratio]="scoreRatio(history().monthBestScore)"
+              [highlight]="history().monthBestScore !== null" />
+          </li>
+        </ul>
+      </section>
     </section>
   `,
   styles: `
@@ -100,6 +101,18 @@ export class HistoryCalendarComponent {
 
   protected readonly cells = computed(() =>
     calendarWeeks(this.history().month, this.history().days).flat().map(cell => (cell === null ? null : this.view(cell))));
+
+  /** Le maximum d'un défi du mois (le plus haut, si les réglages ont changé en cours de mois) ; 0 sans défi. */
+  protected readonly maxScore = computed(() => Math.max(0, ...this.history().days.map(d => d.maxPossibleScore)));
+
+  protected readonly playedRatio = computed(() => {
+    const { monthPlayedCount, monthPublishedCount } = this.history();
+    return monthPublishedCount > 0 ? monthPlayedCount / monthPublishedCount : 0;
+  });
+
+  protected scoreRatio(score: number | null): number {
+    return score === null || this.maxScore() <= 0 ? 0 : score / this.maxScore();
+  }
 
   protected format(score: number | null): string {
     return formatScore(score, this.lang());

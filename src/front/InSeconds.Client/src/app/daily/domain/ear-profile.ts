@@ -52,6 +52,11 @@ export function favouriteStep(steps: readonly ProfileStep[]): number | null {
   return best?.seconds ?? null;
 }
 
+/** La part de ses réponses trouvées au premier palier ; 0 sans réponse. */
+export function firstStepPercent(profile: Pick<EarProfile, 'steps' | 'firstStepSeconds'>): number {
+  return profile.steps.find(s => s.seconds === profile.firstStepSeconds)?.percent ?? 0;
+}
+
 /** La même chose chez les joueurs ; `null` sans comparaison. */
 export function playersFavouriteStep(steps: readonly ProfileStep[]): number | null {
   let best: ProfileStep | null = null;

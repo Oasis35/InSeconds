@@ -34,8 +34,10 @@ describe('HistoryCalendarComponent', () => {
   it('les chiffres du mois', () => {
     const el = render();
 
-    expect(el.querySelector('[data-testid="history-month-played"]')?.textContent).toContain('1');
-    expect(el.querySelector('[data-testid="history-month-played"]')?.textContent).toContain('/ 2');
-    expect(el.querySelector('[data-testid="history-month-best"]')?.textContent?.replace(/\s/g, '')).toBe('2140');
+    const value = (id: string) => el.querySelector(`[data-testid="${id}"] [data-testid="stat-value"]`)?.textContent?.replace(/\s/g, '');
+    expect(value('history-month-played')).toBe('1');
+    expect(el.querySelector('[data-testid="history-month-played"] [data-testid="stat-sub"]')?.textContent).toBe('daily.profile.outOf');
+    expect(el.querySelector<HTMLElement>('[data-testid="history-month-played"] [data-testid="stat-ring"]')?.style.getPropertyValue('--ratio')).toBe('50%');
+    expect(value('history-month-best')).toBe('2140');
   });
 });

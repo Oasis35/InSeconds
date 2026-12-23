@@ -17,9 +17,13 @@ describe('EarProfilePage', () => {
   it('montre sa moyenne en grand, ses chiffres, ses paliers et artiste ou titre', async () => {
     const { el, fake } = await render();
 
-    expect(fake.calls).toEqual(['earProfile 8w']);
+    expect(fake.calls).toContain('earProfile 8w');
+    expect(fake.calls).toContain('settings');
     expect(el.querySelector('[data-testid="profile-trend"]')).not.toBeNull();
-    expect(el.querySelector('[data-testid="profile-first-step"]')?.textContent?.trim()).toBe('11');
+    expect(el.querySelector('[data-testid="profile-first-step"] [data-testid="stat-value"]')?.textContent).toBe('11');
+    expect(el.querySelector<HTMLElement>('[data-testid="profile-first-step"] [data-testid="stat-ring"]')?.style.getPropertyValue('--ratio')).toBe('10%');
+    expect(el.querySelector('[data-testid="profile-best"] [data-testid="stat-sub"]')?.textContent).toBe('daily.profile.outOf');
+    expect(el.querySelector('[data-testid="profile-streak"] [data-testid="stat-ring"]')?.classList).toContain('stat-shape--count');
     expect(el.querySelector('[data-testid="profile-steps"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="profile-split"]')).not.toBeNull();
     const segments = [...el.querySelector('[data-testid="profile-country"]')!.querySelectorAll<HTMLElement>('[aria-hidden="true"] > span')];

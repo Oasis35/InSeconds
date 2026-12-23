@@ -1975,7 +1975,8 @@
         "legendMissed": "Not played"
       },
       "month": {
-        "played": "Played",
+        "title": "Your month",
+        "played": "Challenges played",
         "average": "Average",
         "best": "Best"
       }
@@ -2007,7 +2008,14 @@
       "days": "{{ count }} d",
       "bestStreak": "Best streak",
       "foundAt": "Found in {{ seconds }}",
-      "favouriteStep": "Your most frequent step",
+      "favouriteStep": "Favourite step",
+      "recordsTitle": "Your records",
+      "outOf": "out of {{ max }}",
+      "percent": "{{ value }}%",
+      "curveSoon": {
+        "week": "Your curve appears from your 2nd week of play.",
+        "month": "Your curve appears from your 2nd month of play."
+      },
       "chartLabel": "Your average, from {{ from }} to {{ to }} points",
       "periods": "Period",
       "period": {

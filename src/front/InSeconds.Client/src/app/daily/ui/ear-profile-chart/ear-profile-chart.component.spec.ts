@@ -18,6 +18,16 @@ describe('EarProfileChartComponent', () => {
     expect(el.querySelectorAll('polyline')).toHaveLength(3);
   });
 
+  it('avec une seule semaine jouée, dit quand la courbe se dessinera', () => {
+    const el = render([{ start: '2026-11-16', average: 500, playersAverage: null, games: 2 }]);
+
+    expect(el.querySelector('[data-testid="ear-profile-chart-soon"]')?.textContent).toBe('daily.profile.curveSoon.week');
+  });
+
+  it('avec deux semaines, pas de phrase', () => {
+    expect(render().querySelector('[data-testid="ear-profile-chart-soon"]')).toBeNull();
+  });
+
   it('sans aucune valeur, rien', () => {
     const el = render([{ start: '2026-11-16', average: null, playersAverage: null, games: 0 }]);
 

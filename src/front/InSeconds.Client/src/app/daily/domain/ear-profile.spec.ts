@@ -1,4 +1,4 @@
-import { chartBounds, chartLine, favouriteStep, playersFavouriteStep } from './ear-profile';
+import { chartBounds, chartLine, favouriteStep, playersFavouriteStep, firstStepPercent } from './ear-profile';
 
 describe("profil d'oreille", () => {
   const steps = [
@@ -25,5 +25,14 @@ describe("profil d'oreille", () => {
   it('les bornes prennent les deux courbes avec une marge', () => {
     expect(chartBounds([{ start: '2026-11-16', average: 2000, playersAverage: 1800, games: 1 }])).toEqual({ min: 1700, max: 2100 });
     expect(chartBounds([{ start: '2026-11-16', average: null, playersAverage: null, games: 0 }])).toBeNull();
+  });
+});
+
+describe('firstStepPercent', () => {
+  it('lit la part du premier palier, et 0 s’il manque', () => {
+    const steps = [{ seconds: 0.5, percent: 26, playersPercent: null }];
+
+    expect(firstStepPercent({ steps, firstStepSeconds: 0.5 })).toBe(26);
+    expect(firstStepPercent({ steps: [], firstStepSeconds: 0.5 })).toBe(0);
   });
 });

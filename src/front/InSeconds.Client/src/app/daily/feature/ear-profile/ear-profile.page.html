@@ -1,7 +1,7 @@
 <div class="da-bg da-bg--flat min-h-app flex flex-col relative text-(--text-body)">
   <app-decor-background [horizon]="true" />
 
-  <main class="relative flex-1 flex flex-col gap-7 px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip">
+  <main class="relative flex-1 flex flex-col gap-12 px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip">
     <header class="flex flex-col gap-2">
       <app-brand [homeLink]="true">
         <app-account-link brandRight />
@@ -39,31 +39,35 @@
               <span class="text-[13px] font-semibold text-(--color-accent-3)" data-testid="profile-trend">{{ 'daily.profile.trend' | translate: { value: trend() } }}</span>
             }
           </div>
-          <app-ear-profile-chart [points]="profile.points" [height]="110" [lang]="language.current()" />
+          <app-ear-profile-chart [points]="profile.points" [height]="110" [lang]="language.current()" [unit]="store.period() === '8w' ? 'week' : 'month'" />
           <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--text-faint)">
             <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="w-3 h-0.5 rounded bg-(--color-accent-3)"></span>{{ 'daily.profile.you' | translate }}</span>
             <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="w-3 h-0 border-t border-dashed" style="border-color:var(--color-violet)"></span>{{ 'daily.profile.players' | translate }}</span>
           </div>
         </section>
 
-        <dl class="grid grid-cols-2 gap-x-4 gap-y-6 m-0">
-          <div class="flex flex-col-reverse justify-end">
-            <dt class="mt-1 text-sm text-(--text-muted)">{{ 'daily.profile.bestStreak' | translate }}</dt>
-            <dd class="m-0 text-4xl font-extrabold leading-none tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)" data-testid="profile-streak">{{ 'daily.profile.days' | translate: { count: profile.bestStreak } }}</dd>
-          </div>
-          <div class="flex flex-col-reverse justify-end">
-            <dt class="mt-1 text-sm text-(--text-muted)">{{ 'daily.profile.foundAt' | translate: { seconds: (profile.firstStepSeconds | appSeconds) } }}</dt>
-            <dd class="m-0 text-4xl font-extrabold leading-none tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)" data-testid="profile-first-step">{{ profile.firstStepFound }}</dd>
-          </div>
-          <div class="flex flex-col-reverse justify-end">
-            <dt class="mt-1 text-sm text-(--text-muted)">{{ 'daily.profile.games' | translate }}</dt>
-            <dd class="m-0 text-4xl font-extrabold leading-none tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)">{{ profile.gamesPlayed }}</dd>
-          </div>
-          <div class="flex flex-col-reverse justify-end">
-            <dt class="mt-1 text-sm text-(--text-muted)">{{ 'daily.profile.bestScore' | translate }}</dt>
-            <dd class="m-0 text-4xl font-extrabold leading-none tabular-nums" style="font-family:var(--font-score);color:var(--color-accent-3)">{{ profile.bestScore | appPoints }}</dd>
-          </div>
-        </dl>
+        <section class="flex flex-col gap-5" data-testid="profile-records">
+          <h2 class="slash-title text-xl font-extrabold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'daily.profile.recordsTitle' | translate }}</h2>
+          <ul class="grid grid-cols-2 gap-x-6 gap-y-8 m-0 p-0 list-none">
+            <li>
+              <app-stat-ring data-testid="profile-streak" [size]="108" [value]="'daily.profile.days' | translate: { count: profile.bestStreak }"
+                [label]="'daily.profile.bestStreak' | translate" />
+            </li>
+            <li>
+              <app-stat-ring data-testid="profile-first-step" [size]="108" [value]="profile.firstStepFound"
+                [label]="'daily.profile.foundAt' | translate: { seconds: (profile.firstStepSeconds | appSeconds) }"
+                [sub]="'daily.profile.percent' | translate: { value: firstStepPercent() }" [ratio]="firstStepPercent() / 100" />
+            </li>
+            <li>
+              <app-stat-ring data-testid="profile-games" [size]="108" [value]="profile.gamesPlayed" [label]="'daily.profile.games' | translate" />
+            </li>
+            <li>
+              <app-stat-ring data-testid="profile-best" [size]="108" [value]="profile.bestScore | appPoints" [label]="'daily.profile.bestScore' | translate"
+                [sub]="store.maxScore() ? ('daily.profile.outOf' | translate: { max: (store.maxScore() | appPoints) }) : null"
+                [ratio]="bestRatio()" [highlight]="true" />
+            </li>
+          </ul>
+        </section>
 
         <section class="flex flex-col gap-2.5" data-testid="profile-steps">
           <h2 class="slash-title text-xl font-extrabold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'daily.profile.whenTitle' | translate }}</h2>

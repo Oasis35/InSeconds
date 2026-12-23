@@ -1975,7 +1975,8 @@
         "legendMissed": "Pas joué"
       },
       "month": {
-        "played": "Joués",
+        "title": "Ton mois",
+        "played": "Défis joués",
         "average": "Moyenne",
         "best": "Meilleur"
       }
@@ -2007,7 +2008,14 @@
       "days": "{{ count }} j",
       "bestStreak": "Meilleure série",
       "foundAt": "Trouvés en {{ seconds }}",
-      "favouriteStep": "Ton palier le plus fréquent",
+      "favouriteStep": "Palier préféré",
+      "recordsTitle": "Tes records",
+      "outOf": "sur {{ max }}",
+      "percent": "{{ value }} %",
+      "curveSoon": {
+        "week": "Ta courbe se dessine dès ta 2e semaine de jeu.",
+        "month": "Ta courbe se dessine dès ton 2e mois de jeu."
+      },
       "chartLabel": "Ta moyenne, de {{ from }} à {{ to }} points",
       "periods": "Période",
       "period": {

@@ -3,19 +3,20 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { SecondsPipe } from '../../../ui/format/seconds.pipe';
-import { EarProfile, favouriteStep } from '../../domain/ear-profile';
+import { EarProfile, favouriteStep, firstStepPercent } from '../../domain/ear-profile';
 import { EarProfileChartComponent } from '../ear-profile-chart/ear-profile-chart.component';
+import { StatRingComponent } from '../stat-ring/stat-ring.component';
 
 /**
  * La carte « Ton profil d'oreille » de l'historique : sa moyenne des 8 dernières semaines et sa tendance, la courbe face aux joueurs, puis trois
- * chiffres (meilleure série, trouvés au premier palier, palier le plus fréquent). Toute la carte mène à la page du profil.
+ * ronds (meilleure série, trouvés au premier palier, palier le plus fréquent). Toute la carte mène à la page du profil.
  */
 @Component({
   selector: 'app-ear-profile-card',
-  imports: [RouterLink, TranslatePipe, PointsPipe, SecondsPipe, EarProfileChartComponent],
+  imports: [RouterLink, TranslatePipe, PointsPipe, SecondsPipe, EarProfileChartComponent, StatRingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a routerLink="/history/daily/profil" class="flex flex-col gap-3 touch-manipulation" data-testid="ear-profile-card">
+    <a routerLink="/history/daily/profil" class="flex flex-col gap-5 touch-manipulation" data-testid="ear-profile-card">
       <span class="flex items-center justify-between">
         <span class="slash-title text-xl font-extrabold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'daily.profile.title' | translate }}</span>
         <span class="text-[13px] text-(--text-light)">{{ 'daily.profile.seeAll' | translate }} <span aria-hidden="true">›</span></span>
@@ -30,19 +31,12 @@ import { EarProfileChartComponent } from '../ear-profile-chart/ear-profile-chart
         </span>
         <app-ear-profile-chart class="flex-1 min-w-0" [points]="profile().points" [height]="64" [lang]="lang()" />
       </span>
-      <span class="grid grid-cols-3 gap-2 pt-1">
-        <span class="flex flex-col gap-0.5">
-          <b class="text-2xl tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)">{{ 'daily.profile.days' | translate: { count: profile().bestStreak } }}</b>
-          <span class="text-xs text-(--text-muted)">{{ 'daily.profile.bestStreak' | translate }}</span>
-        </span>
-        <span class="flex flex-col gap-0.5">
-          <b class="text-2xl tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)">{{ profile().firstStepFound }}</b>
-          <span class="text-xs text-(--text-muted)">{{ 'daily.profile.foundAt' | translate: { seconds: (profile().firstStepSeconds | appSeconds) } }}</span>
-        </span>
-        <span class="flex flex-col gap-0.5">
-          <b class="text-2xl tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)">{{ favourite() === null ? '-' : (favourite()! | appSeconds) }}</b>
-          <span class="text-xs text-(--text-muted)">{{ 'daily.profile.favouriteStep' | translate }}</span>
-        </span>
+      <span class="grid grid-cols-3 gap-x-3 min-[375px]:gap-x-[18px] pt-6">
+        <app-stat-ring [value]="'daily.profile.days' | translate: { count: profile().bestStreak }" [label]="'daily.profile.bestStreak' | translate" />
+        <app-stat-ring data-testid="ear-profile-card-first-step" [value]="profile().firstStepFound"
+          [label]="'daily.profile.foundAt' | translate: { seconds: (profile().firstStepSeconds | appSeconds) }"
+          [sub]="'daily.profile.percent' | translate: { value: firstStepPercent() }" [ratio]="firstStepPercent() / 100" />
+        <app-stat-ring [value]="favourite() === null ? '-' : (favourite()! | appSeconds)" [label]="'daily.profile.favouriteStep' | translate" />
       </span>
     </a>
   `,
@@ -52,6 +46,7 @@ export class EarProfileCardComponent {
   readonly lang = input<'fr' | 'en'>('fr');
 
   protected readonly favourite = computed(() => favouriteStep(this.profile().steps));
+  protected readonly firstStepPercent = computed(() => firstStepPercent(this.profile()));
 
   /** « +12 % » ou « -3 % ». */
   protected readonly trend = computed(() => {
