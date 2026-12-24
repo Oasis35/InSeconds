@@ -30,8 +30,8 @@ public sealed record AccountSignInPlan(
 }
 
 /// <param name="Outcome"><c>Found</c> (compte existant) ou <c>Linked</c> (compte créé), valeurs lues par les tableaux de bord.</param>
-/// <param name="DeviceLabel">Libellé de l'appareil qui vient d'ouvrir sa session.</param>
-public sealed record AccountSignInResult(Guid PlayerId, string Outcome, string? DeviceLabel);
+/// <param name="Alert">L'alerte à publier pour un compte qui existait déjà ; <c>null</c> à la création.</param>
+public sealed record AccountSignInResult(Guid PlayerId, string Outcome, SendNewSignInAlert? Alert);
 
 /// <summary>
 /// La connexion d'une adresse vérifiée, quel que soit le moyen de vérification (lien magique, dev-login
@@ -109,6 +109,8 @@ public sealed class AccountSignIn(
         }
 
         await signIn.SignInAsync(playerId, session.Id, isAdmin, permissions: []);
-        return new AccountSignInResult(playerId, outcome, session.UserAgentLabel);
+        // Décidée ici pour valoir quel que soit le moyen de vérification.
+        var alert = plan.ExistingAccount is null ? null : new SendNewSignInAlert(playerId, session.UserAgentLabel, now);
+        return new AccountSignInResult(playerId, outcome, alert);
     }
 }

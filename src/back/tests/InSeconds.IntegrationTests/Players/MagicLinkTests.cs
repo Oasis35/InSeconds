@@ -1,3 +1,5 @@
+using Wolverine;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
 using InSeconds.Api.Modules.Players.Application;
@@ -23,6 +25,17 @@ public class MagicLinkTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    [Fact]
+    public async Task Alerte_CompteEffaceEntreTemps_RienNePart()
+    {
+        using var scope = _app.Api.Services.CreateScope();
+
+        await scope.ServiceProvider.GetRequiredService<IMessageBus>()
+            .InvokeAsync(new SendNewSignInAlert(Guid.NewGuid(), "Chrome · Android", DateTimeOffset.UnixEpoch), Ct);
+
+        Assert.Empty(_app.Emails.Sent);
+    }
 
     [Fact]
     public async Task ConnexionAUnCompteExistant_AlerteParEmail_PasALaCreation()

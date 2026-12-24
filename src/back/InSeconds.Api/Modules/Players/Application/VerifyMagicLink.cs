@@ -86,13 +86,10 @@ public static class VerifyMagicLinkEndpoint
         if (plan.NeedsPseudo)
             return (new VerifyMagicLinkResponse(NeedsPseudo: true, Email: plan.Email), null);
 
-        var now = time.GetUtcNow();
-        attempt.Token!.Consume(now);
+        attempt.Token!.Consume(time.GetUtcNow());
         var result = await accountSignIn.ExecuteAsync(plan, ct);
         PlayersLog.SignedIn(logger, result.PlayerId, result.Outcome);
         metrics.SignedIn(result.Outcome);
-        // Alerte pour un compte qui existait déjà ; rien à signaler à la création.
-        var alert = plan.ExistingAccount is null ? null : new SendNewSignInAlert(result.PlayerId, result.DeviceLabel, now);
-        return (new VerifyMagicLinkResponse(NeedsPseudo: false), alert);
+        return (new VerifyMagicLinkResponse(NeedsPseudo: false), result.Alert);
     }
 }
