@@ -161,11 +161,6 @@
   },
   "shell": {
     "newBadge": "Nouveau",
-    "legacyUrl": {
-      "title": "L'adresse a changé",
-      "body": "InSeconds a maintenant sa propre adresse. Tu as été redirigé automatiquement, pense à mettre à jour ton favori.",
-      "cta": "J'ai compris"
-    },
     "notFound": {
       "title": "Page introuvable",
       "body": "Cette page n'existe pas ou a été déplacée.",

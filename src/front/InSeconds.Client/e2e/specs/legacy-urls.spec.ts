@@ -1,6 +1,5 @@
 import { test, expect } from '../fixtures/test';
 import { inSequence } from '../fixtures/sequence';
-import { GamePage } from '../pages/game.page';
 import { linkAccount } from '../pages/login.page';
 
 // Anciennes adresses : les routes vivent sous /daily, /history et /account, les liens
@@ -47,25 +46,5 @@ test.describe('Anciennes adresses', () => {
     await page.goto(`/profile${QUERY}`);
     await expect(page).toHaveURL(endsWith(`/account/profile${QUERY}`));
     await expect(page.getByPlaceholder('Ton pseudo')).toBeVisible();
-  });
-
-  test('l\'avis from=legacy s\'affiche une fois, puis le paramètre disparaît de l\'adresse', async ({ page }) => {
-    const game = new GamePage(page);
-    const notice = page.getByRole('heading', { name: "L'adresse a changé" });
-
-    await page.goto(`/${QUERY}&from=legacy`);
-    await expect(notice).toBeVisible();
-    // Le paramètre est retiré avant la première navigation : les autres restent, on reste sur l'accueil.
-    await expect(page).toHaveURL(endsWith(`/${QUERY}`));
-
-    await page.getByRole('button', { name: "J'ai compris" }).click();
-    await expect(notice).toBeHidden();
-    await expect(game.startButton).toBeVisible();
-
-    // Au rechargement, plus de from=legacy dans l'adresse : l'avis ne revient pas.
-    await page.reload();
-    await expect(game.startButton).toBeVisible();
-    await expect(notice).toBeHidden();
-    await expect(page).toHaveURL(endsWith(`/${QUERY}`));
   });
 });
