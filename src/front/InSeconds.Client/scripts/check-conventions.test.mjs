@@ -52,7 +52,7 @@ test('la liste se vide : un composant devenu testé ou disparu doit en sortir', 
 test('le Dialog du CDK ne s\'importe que dans ModalService et le service de version', () => {
   const text = "import { Dialog, DialogRef } from '@angular/cdk/dialog';";
   assert.equal(findViolations([{ path: 'admin/feature/x.ts', text }], []).length, 1);
-  assert.deepEqual(findViolations([{ path: 'ui/modal/modal.service.ts', text }, { path: 'core/version/version.service.ts', text }], []), []);
+  assert.deepEqual(findViolations([{ path: 'ui/modal/modal.service.ts', text }], []), []);
   assert.deepEqual(findViolations([{ path: 'a.ts', text: "import { DialogRef, DIALOG_DATA } from '@angular/cdk/dialog';" }], []), []);
 });
 

@@ -1,6 +1,6 @@
 import { DestroyRef, signal } from '@angular/core';
+import { ModalPresence } from '../../ui/modal/modal-presence';
 import { TestBed } from '@angular/core/testing';
-import { Dialog } from '@angular/cdk/dialog';
 import { NavigationEnd, Router } from '@angular/router';
 import { SwUpdate, VersionEvent } from '@angular/service-worker';
 import { Subject } from 'rxjs';
@@ -16,7 +16,6 @@ describe('VersionService', () => {
   let versionUpdates: Subject<VersionEvent>;
   let unrecoverable: Subject<unknown>;
   let routerEvents: Subject<unknown>;
-  let dialog: { afterOpened: Subject<unknown>; afterAllClosed: Subject<void>; openDialogs: unknown[] };
   let checkForUpdate: ReturnType<typeof vi.fn>;
   let activateUpdate: ReturnType<typeof vi.fn>;
   let reload: ReturnType<typeof vi.fn>;
@@ -41,7 +40,6 @@ describe('VersionService', () => {
     versionUpdates = new Subject();
     unrecoverable = new Subject();
     routerEvents = new Subject();
-    dialog = { afterOpened: new Subject(), afterAllClosed: new Subject(), openDialogs: [] };
     checkForUpdate = vi.fn().mockResolvedValue(false);
     activateUpdate = vi.fn().mockResolvedValue(true);
     reload = vi.fn();
@@ -57,7 +55,6 @@ describe('VersionService', () => {
         { provide: SwUpdate, useValue: { isEnabled, versionUpdates, unrecoverable, checkForUpdate, activateUpdate } },
         { provide: PAGE_RELOAD, useValue: reload },
         { provide: Router, useValue: { events: routerEvents } },
-        { provide: Dialog, useValue: dialog },
         { provide: SERVICE_WORKER_CONTAINER, useValue: workers },
         { provide: ErrorReportingService, useValue: { report: reportError } },
       ],
@@ -84,13 +81,11 @@ describe('VersionService', () => {
   }
 
   function openDialog(): void {
-    dialog.openDialogs.push({});
-    dialog.afterOpened.next({});
+    TestBed.inject(ModalPresence).set(true);
   }
 
   function closeDialogs(): void {
-    dialog.openDialogs.length = 0;
-    dialog.afterAllClosed.next();
+    TestBed.inject(ModalPresence).set(false);
   }
 
   it('recharge tout de suite une nouvelle version prête quand la page le permet, sans bandeau', async () => {
