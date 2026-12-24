@@ -10,7 +10,7 @@ import { CiLine, TechPanelComponent } from '../../ui/system/tech-panel/tech-pane
 /**
  * Système (`/admin/systeme`, domaine Pilotage) : une grille de cartes (une colonne sur téléphone, jusqu'à trois sur un écran large) avec les
  * alertes en tête, puis le panneau technique (déploiement, API, sauvegardes, catalogue, tâches de la nuit, CI), la carte « Demain » (téléphone
- * seulement : sur PC elle n'est nulle part). L'identifiant du navigateur et la déconnexion sont dans le pied de menu de la coque. Le `SystemStore` est celui de la coque, qui lit l'état une fois l'admin reconnu : la page ne lit rien d'elle-même.
+ * seulement : sur PC elle n'est nulle part). L'identifiant du navigateur et la déconnexion sont dans le pied de menu de la coque. Le `SystemStore` est celui de la coque, qui lit l'état une fois l'admin reconnu : la page ne lit rien d'elle-même, sauf une sonde `/health` à l'ouverture, pour la latence.
  */
 @Component({
   selector: 'app-system-page',
@@ -51,7 +51,6 @@ export class SystemPage {
   })));
 
   constructor() {
-    // La latence affichée date de l'ouverture de la page : la sonde ne tourne pas en boucle.
     this.system.health.check();
   }
 }

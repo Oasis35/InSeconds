@@ -142,6 +142,36 @@ describe('HealthService', () => {
     }
   });
 
+  it('ressonde après un succès quand une demande est arrivée pendant la sonde', async () => {
+    service.start();
+    await vi.advanceTimersByTimeAsync(0);
+    const request = httpMock.expectOne(url);
+
+    service.check();
+    request.flush({ status: 'Healthy' });
+
+    await probe(true);
+    await expectQuiet();
+  });
+
+  it('en pleine panne, se tait quand l\'onglet est caché et sonde dès son retour', async () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    try {
+      service.start();
+      await probe(false, true);
+
+      visibility.mockReturnValue('hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+      await expectQuiet();
+
+      visibility.mockReturnValue('visible');
+      document.dispatchEvent(new Event('visibilitychange'));
+      await probe(true, true);
+    } finally {
+      visibility.mockRestore();
+    }
+  });
+
   it('ne lance qu\'une série de sondes à la fois', async () => {
     service.start();
     service.start();

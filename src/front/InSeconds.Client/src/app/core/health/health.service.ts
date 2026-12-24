@@ -39,6 +39,8 @@ export class HealthService {
 
   private readonly checks = new Subject<void>();
   private consecutiveFailures = 0;
+  /** Une demande est arrivée depuis le départ de la dernière sonde : sa réponse peut dater d'avant la panne. */
+  private recheck = false;
   private started = false;
 
   start(): void {
@@ -46,6 +48,7 @@ export class HealthService {
     this.started = true;
 
     const probe = defer(() => {
+      this.recheck = false;
       const startedAt = performance.now();
       return this.http.get(`${environment.apiUrl}/health`).pipe(
         timeout(HEALTH_TIMEOUT_MS),
@@ -64,12 +67,12 @@ export class HealthService {
 
     this.checks
       .pipe(
-        // Une série de sondes à la fois : une demande pendant qu'elle tourne est déjà servie.
+        // Une série de sondes à la fois : une demande pendant qu'elle tourne la prolonge d'au moins une sonde.
         exhaustMap(() =>
           visible.pipe(
             switchMap(shown => (shown ? timer(0, HEALTH_POLL_MS).pipe(exhaustMap(() => probe)) : EMPTY)),
             tap(ok => this.record(ok)),
-            takeWhile(ok => !ok, true),
+            takeWhile(ok => !ok || this.recheck, true),
           ),
         ),
         takeUntilDestroyed(this.destroyRef),
@@ -80,6 +83,7 @@ export class HealthService {
 
   /** Demande à vérifier que l'API répond. Sans effet avant `start()` (tests E2E qui coupent la sonde). */
   check(): void {
+    this.recheck = true;
     this.checks.next();
   }
 

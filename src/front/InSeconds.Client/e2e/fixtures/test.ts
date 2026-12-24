@@ -13,9 +13,9 @@ export const test = base.extend<E2EFixtures>({
   // Flags de test posés avant le chargement de l'app, pour tous les specs :
   //  - __disableAnimations : coupe le count-up du score (requestAnimationFrame ne tourne
   //    pas sous une horloge figée par page.clock → le score final ne s'afficherait jamais).
-  //  - __disableHealthPolling : coupe le polling /health (les sauts d'horloge cumulent les
-  //    ticks et switchMap annule les requêtes en vol, ce qui déclencherait un faux overlay
-  //    "Service indisponible"). Le spec service-down.spec.ts le réactive explicitement.
+  //  - __disableHealthPolling : coupe la sonde /health (un saut d'horloge dépasse son délai
+  //    d'attente, ce qui pourrait déclencher un faux overlay "Service indisponible"). Le spec
+  //    service-down.spec.ts la réactive explicitement.
   //  - localStorage.lang = 'fr' : force la langue FR (les specs matchent du texte FR en dur),
   //    quelle que soit la locale du navigateur du runner CI.
   //  - api.github.com (l'état de la CI dans le panneau technique de l'admin) : répondu sans passage, pour ne dépendre ni du
