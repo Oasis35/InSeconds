@@ -58,6 +58,7 @@ describe('HealthService', () => {
     await probe(true, true);
 
     await expectQuiet();
+    expect(service.state()).toBe('ok');
   });
 
   it(`ne déclare l'API KO qu'après ${HEALTH_KO_THRESHOLD} échecs consécutifs`, async () => {
@@ -137,6 +138,7 @@ describe('HealthService', () => {
       visibility.mockReturnValue('visible');
       document.dispatchEvent(new Event('visibilitychange'));
       await probe(true, true);
+      expect(service.state()).toBe('ok');
     } finally {
       visibility.mockRestore();
     }
@@ -152,6 +154,7 @@ describe('HealthService', () => {
 
     await probe(true);
     await expectQuiet();
+    expect(service.state()).toBe('ok');
   });
 
   it('en pleine panne, se tait quand l\'onglet est caché et sonde dès son retour', async () => {
@@ -167,6 +170,7 @@ describe('HealthService', () => {
       visibility.mockReturnValue('visible');
       document.dispatchEvent(new Event('visibilitychange'));
       await probe(true, true);
+      expect(service.state()).toBe('ok');
     } finally {
       visibility.mockRestore();
     }
@@ -180,5 +184,6 @@ describe('HealthService', () => {
     await probe(true, true);
 
     await expectQuiet();
+    expect(service.state()).toBe('ok');
   });
 });
