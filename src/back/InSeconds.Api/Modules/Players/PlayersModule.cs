@@ -36,6 +36,7 @@ public static class PlayersModule
         services.AddSingleton<IEmailComposer<MagicLinkEmail>, MagicLinkEmailComposer>();
         services.AddSingleton<IEmailComposer<ConfirmEmailChangeEmail>, ConfirmEmailChangeEmailComposer>();
         services.AddSingleton<IEmailComposer<EmailChangedNoticeEmail>, EmailChangedNoticeEmailComposer>();
+        services.AddSingleton<IEmailComposer<NewSignInEmail>, NewSignInEmailComposer>();
         services.AddScheduledJob<PlayersPurgeJob>(PlayersPurgeJob.Id, PlayersPurgeJob.DefaultCron);
         services.AddExceptionHandler<AccountConflictExceptionHandler>();
         services.AddExceptionHandler<LastAdminExceptionHandler>();

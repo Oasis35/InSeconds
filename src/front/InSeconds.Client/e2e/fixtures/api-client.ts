@@ -78,21 +78,22 @@ export class ApiTestClient {
   // dernier email capturé par l'hôte de test (/api/e2e/last-email). L'email part de l'outbox, donc un
   // peu après la réponse 204 : on attend qu'un lien différent du précédent apparaisse.
   getLastMagicLinkUrl(email: string): Promise<string> {
-    return this.waitForNewLink(email, MAGIC_LINK);
+    return this.waitForNewLink(email, MAGIC_LINK, '/account/login/verify');
   }
 
   // Même principe que getLastMagicLinkUrl, pour le flux de changement d'email.
   getLastEmailChangeLinkUrl(email: string): Promise<string> {
-    return this.waitForNewLink(email, EMAIL_CHANGE_LINK);
+    return this.waitForNewLink(email, EMAIL_CHANGE_LINK, '/account/confirm-email');
   }
 
-  private async waitForNewLink(email: string, pattern: RegExp): Promise<string> {
+  // `containing` : ne regarder que les emails qui portent ce lien, l'alerte d'une connexion arrivant à la même adresse.
+  private async waitForNewLink(email: string, pattern: RegExp, containing: string): Promise<string> {
     const key = `${pattern.source}|${email.toLowerCase()}`;
     const previous = this.lastLinks.get(key);
     let found: string | undefined;
     await expect
       .poll(async () => {
-        const res = await fetch(`${BASE}/api/e2e/last-email?to=${encodeURIComponent(email)}`);
+        const res = await fetch(`${BASE}/api/e2e/last-email?to=${encodeURIComponent(email)}&containing=${encodeURIComponent(containing)}`);
         if (!res.ok) return undefined;
         const { htmlBody } = (await res.json()) as { htmlBody: string };
         const url = pattern.exec(htmlBody)?.[0];
