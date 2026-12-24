@@ -49,8 +49,9 @@ public static class SendMagicLinkEmailHandler
     public static readonly TimeSpan Throttle = TimeSpan.FromSeconds(60);
 
     /// <summary>
-    /// Au plus tant de liens de connexion envoyés par heure glissante, toutes adresses et IP confondues : la limite par IP ne borne pas
-    /// quelqu'un qui en a beaucoup, et le quota d'envoi de Brevo est partagé.
+    /// Au-delà de tant de liens de connexion par heure glissante, toutes adresses et IP confondues, une adresse sans compte n'en reçoit
+    /// plus : la limite par IP ne borne pas quelqu'un qui en a beaucoup, et le quota d'envoi de Brevo est partagé. Une adresse qui a un
+    /// compte n'est jamais bloquée, sinon un attaquant couperait la connexion à tout le monde.
     /// </summary>
     public const int HourlyCap = 100;
 
@@ -73,7 +74,8 @@ public static class SendMagicLinkEmailHandler
             return;
 
         // Ici et non sur la route : une requête refusée par la limite par IP ne doit rien consommer du plafond commun.
-        if (await store.CountTokensIssuedSinceAsync(AuthTokenPurpose.Login, now - TimeSpan.FromHours(1), ct) >= HourlyCap)
+        if (await store.CountTokensIssuedSinceAsync(AuthTokenPurpose.Login, now - TimeSpan.FromHours(1), ct) >= HourlyCap
+            && await store.FindAccountByEmailAsync(message.Email, ct) is null)
         {
             RequestMagicLinkLog.HourlyCapReached(logger, HourlyCap);
             return;

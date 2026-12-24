@@ -68,8 +68,14 @@ public class MagicLinkTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AuPlafondHoraire_PlusAucunLienNePart()
+    public async Task AuPlafondHoraire_UneAdresseSansCompteNeRecoitPlusRien_UnCompteSi()
     {
+        await _app.SignInAsync(_app.Browser(), "inscrite@example.com", "Inscrite");
+        await _app.Api.ScalarAsync<long>("""
+            WITH vieux AS (UPDATE players.auth_tokens SET created_at = now() - interval '2 minutes' RETURNING 1)
+            SELECT count(*) FROM vieux
+            """);
+        var alreadySent = _app.Emails.Sent.Count(e => e.To == "inscrite@example.com");
         await _app.Api.ScalarAsync<long>($"""
             WITH seed AS (
                 INSERT INTO players.auth_tokens (purpose, email, token_hash, created_at, expires_at)
@@ -84,6 +90,9 @@ public class MagicLinkTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.DoesNotContain(_app.Emails.Sent, e => e.To == "plafond@example.com");
+
+        await _app.Browser().PostAsJsonAsync("/api/players/auth/magic-link", new RequestMagicLink("inscrite@example.com"), Ct);
+        await _app.WaitForEmailAsync("inscrite@example.com", alreadySent);
     }
 
     [Fact]

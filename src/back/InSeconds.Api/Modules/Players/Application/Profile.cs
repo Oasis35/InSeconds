@@ -153,7 +153,7 @@ public sealed class ConfirmEmailChangeValidator : AbstractValidator<ConfirmEmail
     public ConfirmEmailChangeValidator() => RuleFor(x => x.Token).NotEmpty().MaximumLength(100);
 }
 
-/// <summary>Le jeton présenté, le compte qu'il concerne, et l'adresse convoitée déjà prise entre-temps.</summary>
+/// <summary>L'avis à l'ancienne adresse, par l'outbox : seule alerte si le changement vient de quelqu'un d'autre.</summary>
 [MessageIdentity("players.send-email-changed-notice")]
 public sealed record SendEmailChangedNotice(string OldEmail, string NewEmail);
 
@@ -167,6 +167,7 @@ public static class SendEmailChangedNoticeHandler
     }
 }
 
+/// <summary>Le jeton présenté, le compte qu'il concerne, et l'adresse convoitée déjà prise entre-temps.</summary>
 public sealed record EmailChangeAttempt(AuthToken? Token, Account? Account, bool EmailTaken);
 
 public static class ConfirmEmailChangeEndpoint
