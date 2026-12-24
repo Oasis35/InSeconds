@@ -58,6 +58,7 @@ public class CorsTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("true", Header(response, "Access-Control-Allow-Credentials"));
         Assert.Contains("POST", Header(response, "Access-Control-Allow-Methods"));
         Assert.Contains("content-type", Header(response, "Access-Control-Allow-Headers"), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("7200", Header(response, "Access-Control-Max-Age"));
     }
 
     [Fact]

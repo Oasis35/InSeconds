@@ -21,7 +21,10 @@ public static class CorsSetup
             .WithOrigins(origins)
             .AllowAnyHeader()
             .AllowAnyMethod()
-            .AllowCredentials()));
+            .AllowCredentials()
+            // Le navigateur garde la réponse préalable (deux heures, le maximum de Chromium) au lieu de la redemander
+            // toutes les cinq secondes.
+            .SetPreflightMaxAge(TimeSpan.FromHours(2))));
         return services;
     }
 
