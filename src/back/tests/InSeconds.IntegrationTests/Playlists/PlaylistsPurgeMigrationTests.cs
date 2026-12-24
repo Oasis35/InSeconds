@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using InSeconds.Api.Infrastructure.Persistence.Migrations;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Playlists.Application;

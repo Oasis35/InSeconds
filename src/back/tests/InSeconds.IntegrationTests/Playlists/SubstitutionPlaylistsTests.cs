@@ -1,11 +1,9 @@
 using System.Net;
-using System.Net.Http.Json;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Playlists.Application;
 using InSeconds.Api.Modules.Playlists.Domain;
 using InSeconds.Deezer;
 using InSeconds.IntegrationTests.Daily;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 

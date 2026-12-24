@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using InSeconds.Api.Modules.Daily.Application;
 using static InSeconds.IntegrationTests.Daily.DailyApi;
 

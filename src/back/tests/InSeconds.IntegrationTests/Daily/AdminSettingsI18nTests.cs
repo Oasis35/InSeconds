@@ -1,7 +1,5 @@
-using System.Net.Http.Json;
 using System.Text.Json;
 using InSeconds.Api.Infrastructure.Settings;
-using static InSeconds.IntegrationTests.Daily.DailyApi;
 
 namespace InSeconds.IntegrationTests.Daily;
 

@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Hosting;
-
 namespace InSeconds.Api.Infrastructure.Observability;
 
 /// <summary>

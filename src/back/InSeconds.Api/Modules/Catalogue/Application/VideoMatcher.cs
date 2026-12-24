@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.YouTube;
 

@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using InSeconds.Api.Testing.Deezer;
 using InSeconds.Api.Testing.E2E;
 using InSeconds.Api.Testing.Email;

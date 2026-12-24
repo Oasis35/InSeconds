@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using InSeconds.Api.Infrastructure.Settings;
 using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Daily.Application;

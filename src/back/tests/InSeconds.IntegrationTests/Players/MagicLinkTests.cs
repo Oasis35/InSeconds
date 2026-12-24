@@ -1,7 +1,6 @@
 using Wolverine;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
-using System.Net.Http.Json;
 using InSeconds.Api.Modules.Players.Application;
 using InSeconds.Api.Modules.Players.Domain;
 using InSeconds.Api.Modules.Players.Email;

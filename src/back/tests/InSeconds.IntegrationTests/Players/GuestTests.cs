@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text;
 using InSeconds.Api.Modules.Players.Application;
 using InSeconds.Api.Modules.Players.Auth;

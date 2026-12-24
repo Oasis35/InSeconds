@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Testing.Deezer;
 using static InSeconds.IntegrationTests.Catalogue.CatalogueApi;

@@ -4,7 +4,7 @@ import { AppError, toAppError } from '../../core/errors/app-error';
 import { setError, setFulfilled, setPending, withRequestStatus } from '../../core/store/with-request-status';
 import {
   HARDEST_FIRST, NO_FILTERS, PoolFilters, PoolSort, PreviewFilter, SortColumn,
-  StatusFilter, clampPage, filterTracks, nextSort, pageOf, sortTracks, statusOf, totalPages,
+  StatusFilter, clampPage, filterTracks, nextSort, pageOf, sortTracks, totalPages,
 } from '../domain/pool-filters';
 import {
   PoolTheme, PoolTrack, PreviewRecheckResult, RECHECK_MAX_PER_REQUEST, RecheckSummary, isUsed, summarizeRecheck,

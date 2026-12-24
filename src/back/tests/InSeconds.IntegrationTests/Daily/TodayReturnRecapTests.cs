@@ -1,4 +1,3 @@
-using InSeconds.Api.Modules.Daily.Application;
 using static InSeconds.IntegrationTests.Daily.DailyApi;
 
 namespace InSeconds.IntegrationTests.Daily;

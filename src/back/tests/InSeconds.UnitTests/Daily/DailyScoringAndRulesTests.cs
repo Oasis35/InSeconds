@@ -1,7 +1,5 @@
 using InSeconds.Api.Modules.Daily.Application;
-using InSeconds.Api.Modules.Daily.Domain;
 using InSeconds.Api.Modules.Gameplay.Contracts;
-using InSeconds.UnitTests.Support;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;

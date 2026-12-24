@@ -1,6 +1,5 @@
 using InSeconds.Api.Modules.Live.Application;
 using System.Net;
-using System.Net.Http.Json;
 using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Daily.Application;
 using InSeconds.Api.Modules.Players.Application;

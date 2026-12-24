@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using InSeconds.Api.Modules.Catalogue.Application;
 
 namespace InSeconds.IntegrationTests.Catalogue;

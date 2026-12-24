@@ -1,7 +1,6 @@
 using System.Diagnostics.Metrics;
 using InSeconds.Deezer;
 using InSeconds.UnitTests.Support;
-using Microsoft.Extensions.Options;
 
 namespace InSeconds.UnitTests.Deezer;
 

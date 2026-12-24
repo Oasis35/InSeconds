@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using InSeconds.Api.Modules.Playlists.Application;
 using InSeconds.Deezer;
 using InSeconds.IntegrationTests.Daily;

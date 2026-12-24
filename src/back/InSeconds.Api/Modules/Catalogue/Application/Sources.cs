@@ -5,7 +5,6 @@ using InSeconds.YouTube;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Wolverine;
-using Wolverine.Attributes;
 using Wolverine.Http;
 
 namespace InSeconds.Api.Modules.Catalogue.Application;

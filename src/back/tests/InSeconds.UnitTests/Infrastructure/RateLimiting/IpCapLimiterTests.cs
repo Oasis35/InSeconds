@@ -1,5 +1,4 @@
 using System.Net;
-using System.Threading.RateLimiting;
 using InSeconds.Infrastructure.RateLimiting;
 using Microsoft.AspNetCore.Http;
 

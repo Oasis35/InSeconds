@@ -1,5 +1,4 @@
 using InSeconds.Api.Modules.Catalogue.Application;
-using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Waveform;
 using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
