@@ -1,6 +1,5 @@
 using FluentValidation;
 using InSeconds.Api.Modules.Catalogue.Contracts;
-using InSeconds.Api.Modules.Gameplay.Contracts;
 using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Playlists.Domain;
 using InSeconds.Infrastructure.RateLimiting;

@@ -6,7 +6,6 @@ using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.MusicBrainz;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Wolverine;
 using static InSeconds.IntegrationTests.Catalogue.CatalogueApi;
 
 namespace InSeconds.IntegrationTests.Catalogue;

@@ -1,7 +1,6 @@
 using System.Net.Mail;
 using InSeconds.Api.Infrastructure.Errors;
 using InSeconds.Api.Modules.Gameplay.Contracts;
-using InSeconds.Api.Modules.Playlists.Domain;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using InSeconds.Api.Infrastructure.Settings;

@@ -1,6 +1,4 @@
 using FluentValidation;
-using Hangfire;
-using InSeconds.Api.Infrastructure.Jobs;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Api.Modules.Players.Contracts;

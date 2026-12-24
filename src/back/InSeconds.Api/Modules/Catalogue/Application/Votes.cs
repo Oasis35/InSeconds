@@ -1,12 +1,9 @@
 using FluentValidation;
-using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Deezer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
-using Wolverine.Attributes;
 using Wolverine.Http;
 using InSeconds.Api.Infrastructure.Settings;
 

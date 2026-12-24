@@ -5,7 +5,6 @@ using ITrackMetadataSource = InSeconds.Deezer.ITrackMetadataSource;
 using TrackMetadataLookup = InSeconds.Deezer.TrackMetadataLookup;
 using PlayableVersionFinder = InSeconds.Deezer.PlayableVersionFinder;
 using Microsoft.AspNetCore.Mvc;
-using Wolverine;
 using Wolverine.Http;
 
 namespace InSeconds.Api.Modules.Catalogue.Application;

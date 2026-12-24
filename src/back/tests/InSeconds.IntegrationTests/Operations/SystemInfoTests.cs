@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using InSeconds.Api.Infrastructure.Operations;
 
 namespace InSeconds.IntegrationTests.Operations;

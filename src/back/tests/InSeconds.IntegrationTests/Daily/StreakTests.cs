@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
 using InSeconds.IntegrationTests.Players;
 using static InSeconds.IntegrationTests.Daily.DailyApi;

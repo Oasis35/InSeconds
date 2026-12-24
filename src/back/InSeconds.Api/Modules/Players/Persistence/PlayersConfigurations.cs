@@ -1,6 +1,5 @@
 using InSeconds.Api.Infrastructure.Persistence;
 using InSeconds.Api.Modules.Players.Domain;
-using InSeconds.Infrastructure.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

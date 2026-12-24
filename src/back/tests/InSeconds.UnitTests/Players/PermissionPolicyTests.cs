@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using InSeconds.Api.Modules.Players.Application;
 using InSeconds.Api.Modules.Players.Auth;
 using InSeconds.Api.Modules.Players.Contracts;

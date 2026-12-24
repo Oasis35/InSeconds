@@ -1,5 +1,4 @@
 using System.Globalization;
-using InSeconds.Api.Infrastructure.Errors;
 using InSeconds.Api.Infrastructure.Time;
 using InSeconds.Api.Modules.Players.Contracts;
 using Microsoft.AspNetCore.Mvc;
