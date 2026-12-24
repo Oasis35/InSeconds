@@ -136,6 +136,10 @@ for path in / /i18n/fr.json /ngsw.json; do
     echo "FAIL $path: X-Content-Type-Options manquant"
     fail=1
   fi
+  if [[ "$(header "$path" strict-transport-security)" != "max-age=31536000" ]]; then
+    echo "FAIL $path: Strict-Transport-Security manquant"
+    fail=1
+  fi
 done
 if [[ -n "$js_file" && "$(header "/$js_file" x-frame-options)" != "DENY" ]]; then
   echo "FAIL /$js_file: X-Frame-Options manquant"
