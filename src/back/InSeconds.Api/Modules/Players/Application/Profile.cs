@@ -154,6 +154,19 @@ public sealed class ConfirmEmailChangeValidator : AbstractValidator<ConfirmEmail
 }
 
 /// <summary>Le jeton présenté, le compte qu'il concerne, et l'adresse convoitée déjà prise entre-temps.</summary>
+[MessageIdentity("players.send-email-changed-notice")]
+public sealed record SendEmailChangedNotice(string OldEmail, string NewEmail);
+
+public static class SendEmailChangedNoticeHandler
+{
+    public static Task Handle(
+        SendEmailChangedNotice message, IEmailComposer<EmailChangedNoticeEmail> composer, IEmailSender sender, CancellationToken ct)
+    {
+        var email = composer.Compose(new EmailChangedNoticeEmail(message.NewEmail));
+        return sender.SendAsync(message.OldEmail, email.Subject, email.HtmlBody, ct);
+    }
+}
+
 public sealed record EmailChangeAttempt(AuthToken? Token, Account? Account, bool EmailTaken);
 
 public static class ConfirmEmailChangeEndpoint
@@ -185,10 +198,12 @@ public static class ConfirmEmailChangeEndpoint
     /// </summary>
     [WolverinePost("/api/players/email-change/confirm", OperationId = "confirmEmailChange")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public static EmailChangedResponse Post(ConfirmEmailChange request, EmailChangeAttempt attempt, TimeProvider time)
+    public static (EmailChangedResponse, SendEmailChangedNotice) Post(ConfirmEmailChange request, EmailChangeAttempt attempt, TimeProvider time)
     {
         attempt.Token!.Consume(time.GetUtcNow());
-        attempt.Account!.ChangeEmail(attempt.Token.NewEmail!);
-        return new EmailChangedResponse(attempt.Account.Email);
+        var oldEmail = attempt.Account!.Email;
+        attempt.Account.ChangeEmail(attempt.Token.NewEmail!);
+        // L'ancienne adresse est prévenue : c'est la seule alerte si le changement vient de quelqu'un d'autre.
+        return (new EmailChangedResponse(attempt.Account.Email), new SendEmailChangedNotice(oldEmail, attempt.Account.Email));
     }
 }

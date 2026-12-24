@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
+using InSeconds.Api.Modules.Players.Email;
 using InSeconds.Api.Modules.Players.Application;
 using InSeconds.Api.Modules.Players.Domain;
 using Microsoft.AspNetCore.Mvc;
@@ -111,6 +112,11 @@ public partial class ProfileTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, confirm.StatusCode);
         Assert.Equal("nouvelle@example.com", (await confirm.Content.ReadFromJsonAsync<EmailChangedResponse>(Ct))!.Email);
+        // L'ancienne adresse est prévenue, sans lien à cliquer.
+        var notice = await _app.WaitForEmailAsync("ancienne@example.com", _app.Emails.Sent.Count(e => e.To == "ancienne@example.com" && e.Subject != EmailChangedNoticeEmailComposer.Subject));
+        Assert.Equal(EmailChangedNoticeEmailComposer.Subject, notice.Subject);
+        Assert.Contains("nouvelle@example.com", notice.HtmlBody, StringComparison.Ordinal);
+        Assert.DoesNotContain("confirm-email", notice.HtmlBody, StringComparison.Ordinal);
         Assert.Equal("nouvelle@example.com", (await MagicLinkApi.MeAsync(device.Client))!.Email);
         await AssertProblemAsync(await ConfirmAsync(_app.Api.CreateClient(), token), HttpStatusCode.BadRequest, PlayersErrorCodes.InvalidOrExpiredToken);
         // La connexion se fait désormais avec la nouvelle adresse, sur le même joueur.
