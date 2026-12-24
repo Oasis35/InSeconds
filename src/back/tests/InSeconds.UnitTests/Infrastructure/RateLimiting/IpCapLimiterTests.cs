@@ -40,6 +40,15 @@ public class IpCapLimiterTests
         Assert.True(other.IsAcquired);
     }
 
+    [Theory]
+    [InlineData("203.0.113.7", "203.0.113.7")]
+    [InlineData("::ffff:203.0.113.7", "203.0.113.7")]
+    [InlineData("2001:db8:1:2:aaaa:bbbb:cccc:dddd", "2001:db8:1:2::/64")]
+    [InlineData("2001:db8:1:2::1", "2001:db8:1:2::/64")]
+    [InlineData("2001:db8:1:3::1", "2001:db8:1:3::/64")]
+    public void EnIPv6_LesLimitesComptentLeBloc64(string ip, string expected) =>
+        Assert.Equal(expected, RateLimitingServiceCollectionExtensions.ClientIp(Context(ip)));
+
     [Fact]
     public void UneRouteSansPlafond_NEstJamaisLimitee()
     {

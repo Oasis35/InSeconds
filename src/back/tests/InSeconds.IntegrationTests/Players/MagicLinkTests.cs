@@ -68,6 +68,25 @@ public class MagicLinkTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AuPlafondHoraire_PlusAucunLienNePart()
+    {
+        await _app.Api.ScalarAsync<long>($"""
+            WITH seed AS (
+                INSERT INTO players.auth_tokens (purpose, email, token_hash, created_at, expires_at)
+                SELECT 1, 'masse' || n || '@example.com', sha256(convert_to('masse' || n, 'UTF8')), now() - interval '30 minutes', now() - interval '15 minutes'
+                FROM generate_series(1, {SendMagicLinkEmailHandler.HourlyCap}) n
+                RETURNING 1)
+            SELECT count(*) FROM seed
+            """);
+
+        var response = await _app.Browser().PostAsJsonAsync("/api/players/auth/magic-link", new RequestMagicLink("plafond@example.com"), Ct);
+        await Waiting.MessagesHandledAsync(_app.Api, Ct);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.DoesNotContain(_app.Emails.Sent, e => e.To == "plafond@example.com");
+    }
+
+    [Fact]
     public async Task Demande_AdresseInvalide_400()
     {
         var response = await _app.Browser().PostAsJsonAsync("/api/players/auth/magic-link", new RequestMagicLink("pas-une-adresse"), Ct);
