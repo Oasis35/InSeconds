@@ -8,7 +8,7 @@ import { maskLinkCodes } from '../errors/link-path';
 /**
  * Remonte les appels API en échec réseau (status 0) ou en erreur serveur (5xx), avec le code
  * d'erreur (traceId) du ProblemDetails quand il existe : front et back se retrouvent sur la même
- * trace. Les 4xx sont des réponses métier attendues : ignorées. `/health` est sondé en boucle et
+ * trace. Les 4xx sont des réponses métier attendues : ignorées. `/health` se répète après un échec et
  * peut légitimement échouer pendant un redéploiement : ignoré aussi, comme un échec réseau survenu
  * pendant le départ de la page (requête coupée par un rechargement). L'erreur est re-propagée.
  */

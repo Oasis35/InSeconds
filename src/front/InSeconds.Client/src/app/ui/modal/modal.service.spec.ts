@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { ModalFrameComponent } from './modal-frame.component';
+import { ModalPresence } from './modal-presence';
 import { ModalService } from './modal.service';
 
 @Component({
@@ -109,6 +110,24 @@ describe('ModalService', () => {
 
     await closed;
     expect(dialogElement()).toBeNull();
+  });
+
+  it('dit à ModalPresence qu\'une fenêtre est ouverte, jusqu\'à la fermeture de la dernière', async () => {
+    const presence = TestBed.inject(ModalPresence);
+    expect(presence.open()).toBe(false);
+
+    const first = modal.open(SampleContentComponent);
+    const second = modal.openSheet(SampleContentComponent);
+    await settle();
+    expect(presence.open()).toBe(true);
+
+    second.close();
+    await settle();
+    expect(presence.open()).toBe(true);
+
+    first.close();
+    await settle();
+    expect(presence.open()).toBe(false);
   });
 
   it('ouvre un panneau bas', async () => {

@@ -61,26 +61,4 @@ describe('App', () => {
 
     expect(document.documentElement.classList.contains('no-anim')).toBe(true);
   });
-
-  it('affiche l\'avis d\'ancienne adresse avec ?from=legacy, puis le ferme', async () => {
-    const original = window.location.pathname + window.location.search;
-    window.history.replaceState(window.history.state, '', `${window.location.pathname}?from=legacy`);
-    try {
-      const fixture = TestBed.createComponent(App);
-      await fixture.whenStable();
-
-      expect(window.location.search).toBe('');
-      // Ouvert par ModalService : rendu dans l'overlay du CDK, hors de l'élément de l'app.
-      const notice = document.querySelector('app-legacy-url-notice');
-      expect(notice).not.toBeNull();
-      expect(notice!.closest('[role="dialog"]')?.getAttribute('aria-labelledby')).toBeTruthy();
-
-      notice!.querySelector<HTMLButtonElement>('[modalActions] button')!.click();
-      await fixture.whenStable();
-
-      expect(document.querySelector('app-legacy-url-notice')).toBeNull();
-    } finally {
-      window.history.replaceState(window.history.state, '', original);
-    }
-  });
 });

@@ -3,7 +3,7 @@ import { RedirectFunction, Router, Routes } from '@angular/router';
 
 /**
  * Redirection qui garde la query string et le fragment : un lien magique
- * (`/login/verify?token=…`) ou l'avis d'ancienne adresse (`?from=legacy`) survivent au passage
+ * (`/login/verify?token=…`) ou un paramètre de campagne (`?utm_source=…`) survivent au passage
  * vers les routes actuelles.
  */
 export function redirectKeepingQuery(target: string): RedirectFunction {

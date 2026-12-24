@@ -28,11 +28,8 @@ test.describe('Service indisponible - backend KO', () => {
       }
     });
 
-    // Échec de la prochaine sonde /health. Chaque tick du polling est avancé séparément et
-    // attendu jusqu'à son échec : un runFor(15000) d'un bloc déclenchait les ticks quasi
-    // simultanément, et switchMap annulait la requête encore en vol à chaque nouveau tick.
-    // Une requête annulée n'est pas comptée comme échec : le seuil de 3 n'était atteint que
-    // si les abort de page.route gagnaient la course (test instable).
+    // Après un échec, la sonde se répète toutes les 5 s. Chaque tick est avancé séparément et attendu jusqu'à son échec :
+    // une sonde encore en vol quand le tick suivant arrive serait la seule comptée.
     const isHealth = (url: string) => new URL(url).pathname === '/health';
     const nextHealthFailure = () => page.waitForEvent('requestfailed', (r) => isHealth(r.url()));
 
@@ -63,6 +60,40 @@ test.describe('Service indisponible - backend KO', () => {
     await recovered;
 
     await expect(game.serviceDownHeading).not.toBeVisible();
+  });
+
+  test("affiche l'overlay quand l'API tombe en cours de visite et qu'un appel échoue", async ({ page }) => {
+    await page.clock.install({ time: Date.now() });
+
+    let down = false;
+    let probes = 0;
+    await page.route('**/health', async (route) => {
+      probes++;
+      if (down) await route.abort('failed');
+      else await route.fulfill({ json: { status: 'ok' } });
+    });
+    await page.route('**/api/**', async (route) => {
+      if (down) await route.abort('failed');
+      else await route.fallback();
+    });
+
+    const game = new GamePage(page);
+    await game.goto();
+    await expect(game.startButton).toBeVisible();
+    await expect.poll(() => probes).toBe(1);
+
+    down = true;
+    const nextHealthFailure = () => page.waitForEvent('requestfailed', (r) => new URL(r.url()).pathname === '/health');
+    let failure = nextHealthFailure();
+    await game.startButton.click();
+    await failure;
+    for (let i = 0; i < 2; i++) {
+      failure = nextHealthFailure();
+      await page.clock.runFor(5000);
+      await failure;
+    }
+
+    await expect(game.serviceDownHeading).toBeVisible();
   });
 
   test("ne montre pas l'overlay au démarrage tant que /health n'a pas répondu", async ({ page }) => {
