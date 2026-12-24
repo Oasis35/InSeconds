@@ -30,7 +30,8 @@ public sealed record AccountSignInPlan(
 }
 
 /// <param name="Outcome"><c>Found</c> (compte existant) ou <c>Linked</c> (compte créé), valeurs lues par les tableaux de bord.</param>
-public sealed record AccountSignInResult(Guid PlayerId, string Outcome);
+/// <param name="DeviceLabel">Libellé de l'appareil qui vient d'ouvrir sa session.</param>
+public sealed record AccountSignInResult(Guid PlayerId, string Outcome, string? DeviceLabel);
 
 /// <summary>
 /// La connexion d'une adresse vérifiée, quel que soit le moyen de vérification (lien magique, dev-login
@@ -108,6 +109,6 @@ public sealed class AccountSignIn(
         }
 
         await signIn.SignInAsync(playerId, session.Id, isAdmin, permissions: []);
-        return new AccountSignInResult(playerId, outcome);
+        return new AccountSignInResult(playerId, outcome, session.UserAgentLabel);
     }
 }

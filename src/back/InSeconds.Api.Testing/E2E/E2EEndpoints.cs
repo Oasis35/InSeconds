@@ -158,8 +158,8 @@ public static class E2EEndpoints
         });
 
         // Dernier email envoyé à une adresse (lien de connexion, confirmation de changement d'email).
-        e2e.MapGet("/last-email", (string to, CapturingEmailSender emails) =>
-            emails.LastTo(to) is { } email ? Results.Ok(email) : Results.NotFound());
+        e2e.MapGet("/last-email", (string to, string? containing, CapturingEmailSender emails) =>
+            emails.LastTo(to, containing) is { } email ? Results.Ok(email) : Results.NotFound());
 
         // Lève une exception non gérée : le gestionnaire d'erreurs de l'API doit répondre 500 avec un code d'erreur (traceId) lisible
         // (E2E `error-reporting`).

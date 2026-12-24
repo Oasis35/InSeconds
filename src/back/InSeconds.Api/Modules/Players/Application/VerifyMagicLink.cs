@@ -43,7 +43,8 @@ public sealed record MagicLinkAttempt(AuthToken? Token, AccountSignInPlan? Plan)
 /// <c>POST /api/players/auth/magic-link/verify</c>. Seul ce <c>POST</c>, déclenché par le bouton
 /// « Confirmer » du front, consomme le jeton : un scanner qui ouvre le lien de l'email ne le grille pas
 /// (piège 21). Origine vérifiée d'abord (piège 22). Le jeton n'est consommé qu'une fois la connexion
-/// faite : pas sur l'étape du pseudo, ni sur un pseudo déjà pris.
+/// faite : pas sur l'étape du pseudo, ni sur un pseudo déjà pris. Une connexion à un compte existant
+/// déclenche une alerte par email (<see cref="SendNewSignInAlert"/>).
 /// </summary>
 public static class VerifyMagicLinkEndpoint
 {
@@ -72,7 +73,7 @@ public static class VerifyMagicLinkEndpoint
     [WolverinePost("/api/players/auth/magic-link/verify", OperationId = "verifyMagicLink")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public static async Task<VerifyMagicLinkResponse> Post(
+    public static async Task<(VerifyMagicLinkResponse, SendNewSignInAlert?)> Post(
         VerifyMagicLink request,
         MagicLinkAttempt attempt,
         AccountSignIn accountSignIn,
@@ -83,12 +84,15 @@ public static class VerifyMagicLinkEndpoint
     {
         var plan = attempt.Plan!;
         if (plan.NeedsPseudo)
-            return new VerifyMagicLinkResponse(NeedsPseudo: true, Email: plan.Email);
+            return (new VerifyMagicLinkResponse(NeedsPseudo: true, Email: plan.Email), null);
 
-        attempt.Token!.Consume(time.GetUtcNow());
+        var now = time.GetUtcNow();
+        attempt.Token!.Consume(now);
         var result = await accountSignIn.ExecuteAsync(plan, ct);
         PlayersLog.SignedIn(logger, result.PlayerId, result.Outcome);
         metrics.SignedIn(result.Outcome);
-        return new VerifyMagicLinkResponse(NeedsPseudo: false);
+        // Alerte pour un compte qui existait déjà ; rien à signaler à la création.
+        var alert = plan.ExistingAccount is null ? null : new SendNewSignInAlert(result.PlayerId, result.DeviceLabel, now);
+        return (new VerifyMagicLinkResponse(NeedsPseudo: false), alert);
     }
 }

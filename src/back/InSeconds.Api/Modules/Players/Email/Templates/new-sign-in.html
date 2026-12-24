@@ -1,0 +1,47 @@
+<!-- Sections injectées dans _layout.html par EmailTemplateRenderer.
+     Jetons disponibles : {{SIGNED_IN_AT}}, {{DEVICE}}, {{PROFILE_URL}}. -->
+
+<!--#preheader-->
+Une connexion à ton compte vient d'avoir lieu.
+
+<!--#footer-->
+Le blind test musical quotidien.
+
+<!--#body-->
+          <tr>
+            <td class="px" style="padding:52px 48px 0 48px;">
+              <p style="margin:0 0 14px 0;font-family:Tahoma,Verdana,Arial,sans-serif;font-size:11px;font-weight:bold;letter-spacing:2.5px;text-transform:uppercase;color:#00e5ff;mso-line-height-rule:exactly;line-height:16px;">Sécurité</p>
+              <p class="h1" style="margin:0 0 20px 0;font-family:Tahoma,Verdana,Arial,sans-serif;font-size:30px;font-weight:bold;letter-spacing:-0.5px;color:#e8ecf4;mso-line-height-rule:exactly;line-height:36px;">Nouvelle connexion à ton compte</p>
+              <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:16px;color:#9aa3b8;mso-line-height-rule:exactly;line-height:28px;"><strong style="color:#e8ecf4;">{{DEVICE}}</strong><br>{{SIGNED_IN_AT}}</p>
+            </td>
+          </tr>
+          <tr><td height="36" style="height:36px;line-height:36px;font-size:0;">&nbsp;</td></tr>
+          <tr>
+            <td class="px" align="center" style="padding:8px 48px 0 48px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;">
+              <tr>
+                <td align="center" class="cta" bgcolor="#FF9500" style="border-radius:10px;background-color:#FF9500;border:1.5px solid #FFC46B;">
+                  <a href="{{PROFILE_URL}}" style="display:block;padding:18px 24px;font-family:Tahoma,Verdana,Arial,sans-serif;font-size:15px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:#2A1400;text-decoration:none;mso-line-height-rule:exactly;line-height:20px;">Voir mes appareils</a>
+                </td>
+              </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td class="px" style="padding:36px 48px 0 48px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;">
+              <tr><td height="1" class="hairline" bgcolor="#373b62" style="height:1px;line-height:1px;font-size:0;">&nbsp;</td></tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td class="px" style="padding:24px 48px 0 48px;">
+              <p style="margin:0 0 8px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#6f778c;mso-line-height-rule:exactly;line-height:20px;">Le bouton ne fonctionne pas&nbsp;? Copie ce lien dans ton navigateur&nbsp;:</p>
+              <p style="margin:0;font-family:'Courier New',Courier,monospace;font-size:12px;word-break:break-all;mso-line-height-rule:exactly;line-height:20px;"><a href="{{PROFILE_URL}}" style="color:#00e5ff;text-decoration:underline;">{{PROFILE_URL}}</a></p>
+            </td>
+          </tr>
+          <tr>
+            <td class="px" style="padding:24px 48px 52px 48px;">
+              <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#6f778c;mso-line-height-rule:exactly;line-height:22px;">Si c'est toi, rien à faire. Sinon, quelqu'un a accès à ta boîte mail&nbsp;: change son mot de passe, active la double authentification, puis dans ton profil touche «&nbsp;Déconnecter les autres appareils&nbsp;». En cas de doute, écris-nous à <a href="mailto:contact@inseconds.cc" style="color:#00e5ff;text-decoration:underline;">contact@inseconds.cc</a>.</p>
+            </td>
+          </tr>
