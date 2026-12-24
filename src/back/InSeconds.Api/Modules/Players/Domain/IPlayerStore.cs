@@ -36,6 +36,9 @@ public interface IPlayerStore
     /// <summary>Un jeton de cet usage, non consommé, a été émis pour cette adresse depuis <paramref name="since"/>.</summary>
     Task<bool> HasTokenIssuedSinceAsync(AuthTokenPurpose purpose, string email, DateTimeOffset since, CancellationToken ct);
 
+    /// <summary>Jetons de cette nature émis depuis cette date, utilisés ou non, toutes adresses confondues.</summary>
+    Task<int> CountTokensIssuedSinceAsync(AuthTokenPurpose purpose, DateTimeOffset since, CancellationToken ct);
+
     /// <summary>La session d'appareil, suivie pour être modifiée (révocation).</summary>
     Task<DeviceSession?> FindDeviceSessionAsync(int id, CancellationToken ct);
 

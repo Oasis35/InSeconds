@@ -50,6 +50,9 @@ public sealed class EfPlayerStore(InSecondsDbContext db) : IPlayerStore
         db.Set<AuthToken>().AnyAsync(
             t => t.Purpose == purpose && t.Email == email && t.ConsumedAt == null && t.CreatedAt > since, ct);
 
+    public Task<int> CountTokensIssuedSinceAsync(AuthTokenPurpose purpose, DateTimeOffset since, CancellationToken ct) =>
+        db.Set<AuthToken>().CountAsync(t => t.Purpose == purpose && t.CreatedAt > since, ct);
+
     public Task<DeviceSession?> FindDeviceSessionAsync(int id, CancellationToken ct) =>
         db.Set<DeviceSession>().FirstOrDefaultAsync(s => s.Id == id, ct);
 

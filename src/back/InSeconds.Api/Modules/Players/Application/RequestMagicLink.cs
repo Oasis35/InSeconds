@@ -49,6 +49,13 @@ public static class SendMagicLinkEmailHandler
     public static readonly TimeSpan Throttle = TimeSpan.FromSeconds(60);
 
     /// <summary>
+    /// Au-delà de tant de liens de connexion par heure glissante, toutes adresses et IP confondues, une adresse sans compte n'en reçoit
+    /// plus : la limite par IP ne borne pas quelqu'un qui en a beaucoup, et le quota d'envoi de Brevo est partagé. Une adresse qui a un
+    /// compte n'est jamais bloquée, sinon un attaquant couperait la connexion à tout le monde.
+    /// </summary>
+    public const int HourlyCap = 100;
+
+    /// <summary>
     /// Génère le jeton, enregistre son hash et envoie l'email (S1). Un réessai produit un nouveau jeton :
     /// sans danger, l'ancien n'a pas été enregistré si l'envoi a échoué.
     /// </summary>
@@ -59,11 +66,20 @@ public static class SendMagicLinkEmailHandler
         IEmailSender sender,
         IOptions<AppOptions> app,
         TimeProvider time,
+        ILogger<SendMagicLinkEmail> logger,
         CancellationToken ct)
     {
         var now = time.GetUtcNow();
         if (await store.HasTokenIssuedSinceAsync(AuthTokenPurpose.Login, message.Email, now - Throttle, ct))
             return;
+
+        // Ici et non sur la route : une requête refusée par la limite par IP ne doit rien consommer du plafond commun.
+        if (await store.CountTokensIssuedSinceAsync(AuthTokenPurpose.Login, now - TimeSpan.FromHours(1), ct) >= HourlyCap
+            && await store.FindAccountByEmailAsync(message.Email, ct) is null)
+        {
+            RequestMagicLinkLog.HourlyCapReached(logger, HourlyCap);
+            return;
+        }
 
         var rawToken = AuthTokenSecret.Generate();
         store.Add(AuthToken.IssueLogin(message.Email, AuthTokenSecret.Hash(rawToken), now));
@@ -71,4 +87,10 @@ public static class SendMagicLinkEmailHandler
         var email = composer.Compose(new MagicLinkEmail(app.Value.Link($"/account/login/verify?token={rawToken}")));
         await sender.SendAsync(message.Email, email.Subject, email.HtmlBody, ct);
     }
+}
+
+internal static partial class RequestMagicLinkLog
+{
+    [LoggerMessage(EventId = 1014, Level = LogLevel.Warning, Message = "Plafond de liens de connexion atteint ({Cap} par heure) : lien non envoyé.")]
+    internal static partial void HourlyCapReached(ILogger logger, int cap);
 }

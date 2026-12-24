@@ -82,7 +82,11 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var emailChangedResponse_response = InSeconds.Api.Modules.Players.Application.ConfirmEmailChangeEndpoint.Post(request, emailChangeAttempt, _timeProvider);
+                (var emailChangedResponse_response, var sendEmailChangedNotice) = InSeconds.Api.Modules.Players.Application.ConfirmEmailChangeEndpoint.Post(request, emailChangeAttempt, _timeProvider);
+
+                
+                // Outgoing, cascaded message
+                await messageContext.EnqueueCascadingAsync(sendEmailChangedNotice).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

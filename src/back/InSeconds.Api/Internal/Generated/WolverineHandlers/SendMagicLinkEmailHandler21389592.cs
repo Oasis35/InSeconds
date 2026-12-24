@@ -2,6 +2,7 @@
 #pragma warning disable
 using InSeconds.Api.Modules.Players.Email;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
@@ -14,14 +15,16 @@ namespace Internal.Generated.WolverineHandlers
     {
         private readonly InSeconds.Api.Modules.Players.Email.IEmailComposer<InSeconds.Api.Modules.Players.Email.MagicLinkEmail> _emailComposerOfMagicLinkEmail;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
+        private readonly Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Players.Application.SendMagicLinkEmail> _loggerForMessage;
         private readonly Microsoft.Extensions.Options.IOptions<InSeconds.Api.Infrastructure.Hosting.AppOptions> _optionsOfAppOptions;
         private readonly System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> _domainEventScraperIEnumerable;
         private readonly System.TimeProvider _timeProvider;
 
-        public SendMagicLinkEmailHandler21389592(InSeconds.Api.Modules.Players.Email.IEmailComposer<InSeconds.Api.Modules.Players.Email.MagicLinkEmail> emailComposerOfMagicLinkEmail, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptions<InSeconds.Api.Infrastructure.Hosting.AppOptions> optionsOfAppOptions, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider timeProvider)
+        public SendMagicLinkEmailHandler21389592(InSeconds.Api.Modules.Players.Email.IEmailComposer<InSeconds.Api.Modules.Players.Email.MagicLinkEmail> emailComposerOfMagicLinkEmail, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Players.Application.SendMagicLinkEmail> loggerForMessage, Microsoft.Extensions.Options.IOptions<InSeconds.Api.Infrastructure.Hosting.AppOptions> optionsOfAppOptions, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider timeProvider)
         {
             _emailComposerOfMagicLinkEmail = emailComposerOfMagicLinkEmail;
             _serviceScopeFactory = serviceScopeFactory;
+            _loggerForMessage = loggerForMessage;
             _optionsOfAppOptions = optionsOfAppOptions;
             _domainEventScraperIEnumerable = domainEventScraperIEnumerable;
             _timeProvider = timeProvider;
@@ -55,7 +58,7 @@ namespace Internal.Generated.WolverineHandlers
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "InSeconds.Api.Modules.Players.Application.SendMagicLinkEmailHandler");
                 
                 // The actual message execution
-                await InSeconds.Api.Modules.Players.Application.SendMagicLinkEmailHandler.Handle(sendMagicLinkEmail, efPlayerStore, _emailComposerOfMagicLinkEmail, emailSender, _optionsOfAppOptions, _timeProvider, cancellation).ConfigureAwait(false);
+                await InSeconds.Api.Modules.Players.Application.SendMagicLinkEmailHandler.Handle(sendMagicLinkEmail, efPlayerStore, _emailComposerOfMagicLinkEmail, emailSender, _optionsOfAppOptions, _timeProvider, _loggerForMessage, cancellation).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware
