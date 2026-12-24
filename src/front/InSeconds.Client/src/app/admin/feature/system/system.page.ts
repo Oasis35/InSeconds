@@ -49,4 +49,9 @@ export class SystemPage {
     run,
     url: ciRunsPage(branch),
   })));
+
+  constructor() {
+    // La latence affichée date de l'ouverture de la page : la sonde ne tourne pas en boucle.
+    this.system.health.check();
+  }
 }

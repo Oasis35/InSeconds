@@ -18,6 +18,7 @@ import { provideSocial } from './social/feature/provide-social';
 import { routes } from './app.routes';
 import { provideViewportReporting } from './core/diagnostics/viewport-reporter';
 import { GlobalErrorHandler } from './core/error-handler/global-error-handler';
+import { healthCheckInterceptor } from './core/health/health-check.interceptor';
 import { credentialsInterceptor } from './core/http/credentials.interceptor';
 import { httpErrorReportingInterceptor } from './core/http/http-error-reporting.interceptor';
 import { LanguageService } from './core/i18n/language.service';
@@ -33,7 +34,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'top' })),
     provideHttpClient(
       withFetch(),
-      withInterceptors([credentialsInterceptor, httpErrorReportingInterceptor]),
+      withInterceptors([credentialsInterceptor, httpErrorReportingInterceptor, healthCheckInterceptor]),
     ),
     provideTranslateService({
       loader: provideTranslateHttpLoader({ prefix: 'i18n/', suffix: '.json' }),

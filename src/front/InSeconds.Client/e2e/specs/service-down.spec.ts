@@ -28,11 +28,8 @@ test.describe('Service indisponible - backend KO', () => {
       }
     });
 
-    // Échec de la prochaine sonde /health. Chaque tick du polling est avancé séparément et
-    // attendu jusqu'à son échec : un runFor(15000) d'un bloc déclenchait les ticks quasi
-    // simultanément, et switchMap annulait la requête encore en vol à chaque nouveau tick.
-    // Une requête annulée n'est pas comptée comme échec : le seuil de 3 n'était atteint que
-    // si les abort de page.route gagnaient la course (test instable).
+    // Après un échec, la sonde se répète toutes les 5 s. Chaque tick est avancé séparément et attendu jusqu'à son échec :
+    // une sonde encore en vol quand le tick suivant arrive serait la seule comptée.
     const isHealth = (url: string) => new URL(url).pathname === '/health';
     const nextHealthFailure = () => page.waitForEvent('requestfailed', (r) => isHealth(r.url()));
 

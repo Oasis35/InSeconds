@@ -14,7 +14,7 @@ paths:
 
 ## Coque (`App`)
 
-- `HealthService` sonde `/health` toutes les `HEALTH_POLL_MS` ; l'overlay « Service indisponible » vient après `HEALTH_KO_THRESHOLD` échecs de suite et part au premier succès.
+- `HealthService` ne sonde pas `/health` en boucle tant que tout va bien : une sonde au démarrage, puis seulement quand un appel à `/api` échoue sans réponse de l'API (`healthCheckInterceptor` : réseau, 502 à 504, 520 à 524), et à l'ouverture de la page Système de l'admin. Après un échec, la sonde se répète toutes les `HEALTH_POLL_MS`, onglet visible seulement, jusqu'au premier succès ; une sonde sans réponse après `HEALTH_TIMEOUT_MS` compte comme un échec. L'overlay « Service indisponible » vient après `HEALTH_KO_THRESHOLD` échecs de suite et part au premier succès.
 - Drapeaux E2E : `window.__disableAnimations` (classe `no-anim`) et `window.__disableHealthPolling`.
 - `<app-account-link>` (`core/shell/account-link`) : les accès de l'en-tête (le mot « Admin » vers `/admin` seulement, dans un rectangle à contour neutre, précédé d'un point plein vert ou rouge (avec le nombre d'alertes) une fois l'état technique lu, `ShellChromeStore.adminAlerts` : le compte est dans la barre du bas), suivi, pour un compte qui a le droit `catalogue.contribute`, du bouton « Contribuer » (`HEADER_CONTRIBUTE`, `.claude/rules/front/contribution.md`) ; projetés par les pages du jeu, de l'historique et des classements, **avant** le rond Instagram pour que celui-ci reste au même endroit que chez les joueurs ; il n'y a pas d'en-tête global.
 - `PageMetaService` (`core/seo`) : canonique, `og:url`, `noindex`, titre et description à chaque navigation ; pas de `hreflang` (les deux langues partagent les adresses).
