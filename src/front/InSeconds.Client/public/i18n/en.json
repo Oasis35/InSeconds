@@ -2165,12 +2165,6 @@
       "done": "Daily challenge done · next in",
       "hours": "{{ n }} h left",
       "minutes": "{{ n }} min left"
-    },
-    "yesterday": {
-      "title": "Yesterday",
-      "hardest": "The hardest: {{ artist }}, {{ percent }}%",
-      "see": "See yesterday's answers",
-      "track": "{{ artist }}, {{ title }}: found by {{ percent }}% of players"
     }
   },
   "legal": {
