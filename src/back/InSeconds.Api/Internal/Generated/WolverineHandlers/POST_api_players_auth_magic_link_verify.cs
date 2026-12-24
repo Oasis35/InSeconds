@@ -104,7 +104,11 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var verifyMagicLinkResponse_response = await InSeconds.Api.Modules.Players.Application.VerifyMagicLinkEndpoint.Post(request, magicLinkAttempt, accountSignIn, _timeProvider, _playersMetrics, _loggerForMessage, httpContext.RequestAborted).ConfigureAwait(false);
+                (var verifyMagicLinkResponse_response, var sendNewSignInAlert) = await InSeconds.Api.Modules.Players.Application.VerifyMagicLinkEndpoint.Post(request, magicLinkAttempt, accountSignIn, _timeProvider, _playersMetrics, _loggerForMessage, httpContext.RequestAborted).ConfigureAwait(false);
+
+                
+                // Outgoing, cascaded message
+                await messageContext.EnqueueCascadingAsync(sendNewSignInAlert).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware
