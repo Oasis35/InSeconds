@@ -558,6 +558,23 @@ public class LiveTrainTests
     }
 
     [Fact]
+    public void LesFauxAdversaires_NAttendentPasUnJoueurEnVeille_EtNeCherchentPlusUneFoisLeMorceauFerme()
+    {
+        _simulated = [new("Nina (bot)", true, true, 2m, TimeSpan.FromSeconds(30))];
+        Board(_lea);
+        Run(5, _lea);
+        Answer(_lea);
+        Board(_tom);
+
+        Run(9, _tom);
+        Assert.Equal(LivePhase.Playing, _train.Phase);
+        Run(1, _tom);
+
+        Assert.Equal(LivePhase.Countdown, _train.Phase);
+        Assert.NotNull(Assert.Single(_train.OthersAt(_train.Stop!, _lea, _now, Timings)).Result);
+    }
+
+    [Fact]
     public void LesFauxAdversaires_SontTiresAuDepartDeChaqueMorceau()
     {
         Board(_lea);

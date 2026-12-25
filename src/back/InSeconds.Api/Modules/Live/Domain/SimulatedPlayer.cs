@@ -4,9 +4,9 @@ namespace InSeconds.Api.Modules.Live.Domain;
 /// <param name="AnswerTime">Entre le départ du morceau et sa réponse, toujours avant la fin du temps.</param>
 public sealed record SimulatedPlayer(string Pseudo, bool ArtistCorrect, bool TitleCorrect, decimal ListenedSeconds, TimeSpan AnswerTime)
 {
-    /// <summary>Son résultat une fois l'heure de sa réponse passée ; vide : il cherche encore.</summary>
+    /// <summary>Son résultat une fois l'heure de sa réponse passée, ou le morceau fermé sans l'attendre ; vide : il cherche encore.</summary>
     internal StopResult? ResultAt(LiveStop stop, DateTimeOffset now) =>
-        now - stop.StartsAt < AnswerTime ? null : new StopResult(stop.Number, ArtistCorrect, TitleCorrect, 0, ListenedSeconds, true, AnswerTime);
+        stop.IsOpen && now - stop.StartsAt < AnswerTime ? null : new StopResult(stop.Number, ArtistCorrect, TitleCorrect, 0, ListenedSeconds, true, AnswerTime);
 }
 
 /// <summary>Tire les faux adversaires d'un morceau : de quoi essayer le live seul.</summary>
