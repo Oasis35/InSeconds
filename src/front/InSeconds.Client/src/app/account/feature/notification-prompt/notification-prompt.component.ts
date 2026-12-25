@@ -8,7 +8,7 @@ import { parsePromptMemory, shouldPrompt } from '../../domain/notification-promp
 import { NotificationsApi } from '../../data-access/notifications.api';
 import { NotificationsStore } from '../../data-access/notifications.store';
 import { InstallFirstDialog } from '../install-first/install-first.dialog';
-import { NOTIFICATIONS_PERMISSION } from '../notification-button/notification-button.component';
+import { NOTIFICATIONS_PERMISSION } from '../../domain/tester';
 import { NotificationPromptData, NotificationPromptDialog } from './notification-prompt.dialog';
 
 export const PROMPT_STORAGE_KEY = 'inseconds.notifications-prompt';

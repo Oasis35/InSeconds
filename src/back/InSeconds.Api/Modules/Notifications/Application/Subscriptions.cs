@@ -78,6 +78,13 @@ public static class SaveSubscriptionEndpoint
         var deviceSessionId = current.DeviceSessionId!.Value;
         var byDevice = await store.FindByDeviceAsync(deviceSessionId, ct);
         var byEndpoint = await store.FindByEndpointAsync(request.Endpoint, ct);
+        // Sur un navigateur partagé, l'envoi automatique de l'abonnement (sans choix) ne l'inscrit pas au nom d'un autre compte : il le retire.
+        if (request.DisabledTypes is null && byEndpoint is not null && byEndpoint.PlayerId != playerId)
+        {
+            store.Remove(byEndpoint);
+            return;
+        }
+
         // La même adresse venue d'une ancienne connexion de ce navigateur garde ses choix : elle suit le nouvel appareil.
         var subscription = byEndpoint ?? byDevice;
         if (byDevice is not null && byDevice != subscription)

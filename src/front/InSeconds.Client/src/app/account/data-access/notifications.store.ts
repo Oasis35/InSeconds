@@ -66,7 +66,9 @@ export const NotificationsStore = signalStore(
         const support = push.support();
         if (support === 'none') return;
         try {
-          const [settings, subscription] = await Promise.all([api.getSettings(), push.current()]);
+          const settings = await api.getSettings();
+          // Sur un iPhone pas encore installé, le navigateur n'a rien à lire et lèverait une erreur.
+          const subscription = support === 'ready' ? await push.current(settings.publicKey) : null;
           patchState(store, { support, settings, permission: push.permission(), subscribed: subscription !== null && settings.disabledTypes !== null });
         } catch (error) {
           await toAppError(error);

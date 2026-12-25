@@ -98,9 +98,6 @@ public sealed class EfDailyStore(InSecondsDbContext db) : IDailyStore
             .Where(s => s.Status == SessionStatus.Pending && db.Set<DailyChallenge>().Any(c => c.Id == s.ChallengeId && c.Date < before))
             .ExecuteUpdateAsync(set => set.SetProperty(s => s.Status, SessionStatus.Expired).SetProperty(s => s.EndedAt, now), ct);
 
-    public async Task<IReadOnlyCollection<Guid>> ListPlayersWithSessionAsync(int challengeId, IReadOnlyCollection<Guid> playerIds, CancellationToken ct) =>
-        await db.Set<DailySession>().Where(s => s.ChallengeId == challengeId && playerIds.Contains(s.PlayerId)).Select(s => s.PlayerId).ToListAsync(ct);
-
     public Task<DailySession?> FindSessionAsync(Guid playerId, int challengeId, CancellationToken ct) =>
         db.Set<DailySession>().Include(s => s.Answers).FirstOrDefaultAsync(s => s.PlayerId == playerId && s.ChallengeId == challengeId, ct);
 

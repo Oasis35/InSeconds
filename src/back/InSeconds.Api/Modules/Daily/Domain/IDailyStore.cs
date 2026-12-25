@@ -58,9 +58,6 @@ public interface IDailyStore
     /// </summary>
     Task<int> ExpireAllStaleSessionsAsync(DateOnly before, DateTimeOffset now, CancellationToken ct);
 
-    /// <summary>Parmi ces joueurs, ceux qui ont une partie sur ce défi, quel que soit son état.</summary>
-    Task<IReadOnlyCollection<Guid>> ListPlayersWithSessionAsync(int challengeId, IReadOnlyCollection<Guid> playerIds, CancellationToken ct);
-
     /// <summary>La partie de ce joueur sur ce défi, avec ses réponses, suivie pour être modifiée.</summary>
     Task<DailySession?> FindSessionAsync(Guid playerId, int challengeId, CancellationToken ct);
 

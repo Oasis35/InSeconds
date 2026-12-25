@@ -1,3 +1,4 @@
+import { NOTIFICATIONS_PERMISSION } from '../domain/tester';
 import { isPlatformBrowser } from '@angular/common';
 import { EnvironmentProviders, Injector, PLATFORM_ID, effect, inject, makeEnvironmentProviders, provideAppInitializer, untracked } from '@angular/core';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -33,7 +34,7 @@ function syncNotifications(): void {
   const session = inject(SessionStore);
   const injector = inject(Injector);
   effect(() => {
-    if (!session.permissions().includes('players.tester')) return;
+    if (!session.permissions().includes(NOTIFICATIONS_PERMISSION)) return;
     const language = injector.get(LanguageService).current();
     untracked(() => void import('../data-access/notification-sync').then(({ NotificationSync }) => injector.get(NotificationSync).sync(language)));
   });

@@ -19,7 +19,7 @@ public class ScheduledJobsTests(PostgresFixture postgres)
         ["catalogue-youtube-clips"] = "15 8 * * *",
         ["daily-close-day"] = "5 0 * * *",
         ["daily-generate-challenge"] = "0 0 * * *",
-        ["notifications-send"] = "0 9 * * *",
+        ["notifications-send"] = "0 9,20 * * *",
         ["players-purge-expired-tokens"] = "35 3 * * *",
         ["playlists-purge-challenges"] = "40 3 * * *",
     };

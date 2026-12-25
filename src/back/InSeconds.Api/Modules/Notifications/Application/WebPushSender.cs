@@ -8,7 +8,7 @@ namespace InSeconds.Api.Modules.Notifications.Application;
 /// Envoie par la bibliothèque Lib.Net.Http.WebPush (chiffrement et signature VAPID). L'adresse d'un abonnement est un secret : ce client HTTP
 /// n'a ni journal ni trace (voir <c>NotificationsModule</c>), et un échec ne se journalise que par son code.
 /// </summary>
-public sealed partial class WebPushSender(HttpClient http, ILogger<WebPushSender> logger) : IPushSender
+public sealed class WebPushSender(HttpClient http, ILogger<WebPushSender> logger) : IPushSender
 {
     /// <summary>Le contact que les services de notifications peuvent joindre.</summary>
     private const string Subject = "mailto:contact@inseconds.cc";
@@ -34,28 +34,19 @@ public sealed partial class WebPushSender(HttpClient http, ILogger<WebPushSender
         }
         catch (PushServiceClientException exception)
         {
-            LogRefused(logger, (int)exception.StatusCode);
+            NotificationsLog.Refused(logger, (int)exception.StatusCode);
             return PushResult.Failed;
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {
-            LogUnreachable(logger, exception.GetType().Name);
+            NotificationsLog.Unreachable(logger, exception.GetType().Name);
             return PushResult.Failed;
         }
         catch (Exception exception) when (exception is FormatException or ArgumentException or System.Security.Cryptography.CryptographicException)
         {
-            // Des clés d'abonnement illisibles ne se répareront pas.
-            LogUnreadable(logger, exception.GetType().Name);
-            return PushResult.Gone;
+            // La faute peut venir de notre clé de signature autant que de l'abonnement : ne rien supprimer.
+            NotificationsLog.Unreadable(logger, exception.GetType().Name);
+            return PushResult.Failed;
         }
     }
-
-    [LoggerMessage(EventId = 1400, Level = LogLevel.Warning, Message = "Notification refused by the push service with status {StatusCode}")]
-    private static partial void LogRefused(ILogger logger, int statusCode);
-
-    [LoggerMessage(EventId = 1401, Level = LogLevel.Warning, Message = "Push service unreachable ({Error})")]
-    private static partial void LogUnreachable(ILogger logger, string error);
-
-    [LoggerMessage(EventId = 1402, Level = LogLevel.Warning, Message = "Unreadable push subscription keys ({Error})")]
-    private static partial void LogUnreadable(ILogger logger, string error);
 }

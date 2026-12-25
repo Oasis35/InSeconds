@@ -124,6 +124,18 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UnEnvoiSansChoix_NInscritPasUnAutreCompteSurUnNavigateurPartage()
+    {
+        var first = await NewPlayerAsync();
+        var second = await NewPlayerAsync();
+        await SaveAsync(first, Subscription("navigateur", []));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(second, Subscription("navigateur"))).StatusCode);
+
+        Assert.Equal(0, await CountAsync());
+    }
+
+    [Fact]
     public async Task SeDesabonner_ResteOuvertSansLeDroit()
     {
         var gamer = await NewPlayerAsync();
@@ -162,7 +174,7 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
         var muted = await NewPlayerAsync();
         var gone = await NewPlayerAsync();
         await SaveAsync(on, Subscription("on"));
-        await SaveAsync(muted, Subscription("muted", ["daily.reminder"]));
+        await SaveAsync(muted, Subscription("muted", ["daily.reminder", "daily.streak"]));
         await SaveAsync(gone, Subscription("gone"));
         (await gone.Client.PostAsync("/api/players/auth/logout", null, Ct)).EnsureSuccessStatusCode();
 
@@ -170,7 +182,7 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
 
         var subscriber = Assert.Single(response!.Subscribers);
         Assert.Equal(on.Id, subscriber.PlayerId);
-        Assert.Equal(["daily.reminder"], subscriber.Types);
+        Assert.Equal(["daily.reminder", "daily.streak"], subscriber.Types);
         Assert.Equal(HttpStatusCode.Forbidden, (await on.Client.GetAsync("/api/admin/notifications", Ct)).StatusCode);
     }
 
