@@ -72,6 +72,7 @@ export const AdminPlayersStore = signalStore(
     }),
     testerCount: computed(() => players().filter(p => hasPermission(p, TESTER_PERMISSION)).length),
     contributorCount: computed(() => players().filter(p => hasPermission(p, CONTRIBUTE_PERMISSION)).length),
+    notifiedCount: computed(() => players().filter(p => !!p.notifications).length),
     /** Les séries en cours des comptes, par longueur. */
     streaks: computed(() => streakBuckets(players())),
     /** Un filtre ou un texte est posé : la liste montrée n'est pas la liste entière. */

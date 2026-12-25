@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { SessionStore } from '../../core/session/session.store';
 import { ProfileStore } from './profile.store';
+import { PushPort } from './push.port';
 import { FakePlayersApi, fakePlayersApi, linkedPlayer, problem, providePlayersApiFake } from './testing/fake-players-api';
 
 describe('ProfileStore', () => {
@@ -8,9 +9,11 @@ describe('ProfileStore', () => {
   let store: InstanceType<typeof ProfileStore>;
   let session: InstanceType<typeof SessionStore>;
 
+  const unsubscribe = vi.fn(async () => undefined);
+
   function setup(overrides: Parameters<typeof fakePlayersApi>[0] = {}, player: typeof linkedPlayer | null = linkedPlayer) {
     api = fakePlayersApi(overrides);
-    TestBed.configureTestingModule({ providers: [ProfileStore, providePlayersApiFake(api)] });
+    TestBed.configureTestingModule({ providers: [{ provide: PushPort, useValue: { unsubscribe } }, ProfileStore, providePlayersApiFake(api)] });
     store = TestBed.inject(ProfileStore);
     session = TestBed.inject(SessionStore);
     if (player) session.signedIn(player);
@@ -116,6 +119,7 @@ describe('ProfileStore', () => {
       expect(await store.logout()).toBe(true);
 
       expect(api.logout).toHaveBeenCalledTimes(1);
+      expect(unsubscribe).toHaveBeenCalledTimes(1);
       expect(session.player()).toBeNull();
       expect(store.logoutStatus()).toBe('done');
     });

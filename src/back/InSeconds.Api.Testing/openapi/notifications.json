@@ -5,6 +5,26 @@
     "version": "v2"
   },
   "paths": {
+    "/api/admin/notifications": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "getAdminNotificationSubscribers",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSubscribersResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/notifications": {
       "get": {
         "tags": [
@@ -122,6 +142,46 @@
   },
   "components": {
     "schemas": {
+      "AdminSubscriber": {
+        "required": [
+          "playerId",
+          "devices",
+          "types"
+        ],
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "AdminSubscribersResponse": {
+        "required": [
+          "subscribers"
+        ],
+        "type": "object",
+        "properties": {
+          "subscribers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminSubscriber"
+            }
+          }
+        }
+      },
       "DeviceSubscriptionResponse": {
         "required": [
           "disabledTypes"
@@ -288,6 +348,9 @@
   "tags": [
     {
       "name": "DeleteSubscriptionEndpoint"
+    },
+    {
+      "name": "GetAdminSubscribersEndpoint"
     },
     {
       "name": "GetNotificationSettingsEndpoint"

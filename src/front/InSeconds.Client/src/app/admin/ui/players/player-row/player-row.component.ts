@@ -57,7 +57,7 @@ import { PlayerIconComponent } from '../player-icon/player-icon.component';
       </span>
     </td>
     <td class="px-3 py-2.5">
-      <app-permission-chips [keys]="player().permissions" />
+      <app-permission-chips [keys]="player().permissions" [notified]="!!player().notifications" />
     </td>
     <td class="px-3 py-2.5 whitespace-nowrap">
       @if (player().lastSeenAt; as lastSeenAt) {

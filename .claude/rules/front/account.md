@@ -40,3 +40,9 @@ Connexion par lien magique, vérification du lien, profil, appareils, confirmati
 ## Tests
 
 `dom.ts` (`type`, `settle`, `query`, `text`) et `token-page.ts` dans `feature/testing/` ; faux `PlayersApi` dans `data-access/testing/fake-players-api.ts` (`providePlayersApiFake`). E2E : `login.spec.ts`, `devices.spec.ts` (deux contextes de navigateur), `account-data.spec.ts`, `profile.spec.ts`, `change-email.spec.ts`. La source d'arrivée n'a plus d'E2E : `arrival-source.service.spec.ts` (lecture du `utm_source`), `provide-account.spec.ts` (notée au démarrage, avant le routeur), `session-loader.spec.ts` et `players.api.spec.ts` (envoyée à la création de l'invité), `GuestTests` et `PlayerDataTests` au back (notée, exportée).
+
+## Notifications
+
+- **Testeurs seulement** (`players.tester`) : bouton « Notifications » sous le compte à rebours de la carte du jour (projeté par `daily` dans `[cardNotify]`), bloc « Notifications » au profil (un interrupteur par sorte). Rien sans service worker (dev, E2E).
+- `PushPort` est la seule porte vers `SwPush` ; l'autorisation se demande **dans le toucher**, jamais au chargement. iPhone hors écran d'accueil : le bouton montre les étapes d'installation.
+- `NotificationSync` renvoie l'abonnement à la connexion et au changement de langue (chargé à la demande : hors du bundle initial). La déconnexion et la suppression du compte désabonnent le navigateur.

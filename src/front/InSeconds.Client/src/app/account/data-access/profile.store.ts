@@ -5,6 +5,7 @@ import { SessionStore } from '../../core/session/session.store';
 import { isPlausibleEmail, normalizeEmail, sameEmail } from '../domain/email';
 import { normalizePseudo, pseudoIssue } from '../domain/pseudo';
 import { DataExportFile, PlayersApi } from './players.api';
+import { PushPort } from './push.port';
 
 /** Avancement d'une action du profil : au repos, en cours, réussie, ou en échec avec son code d'erreur. */
 export type ActionStatus = 'idle' | 'pending' | 'done' | { readonly error: AppError };
@@ -26,7 +27,7 @@ export const ProfileStore = signalStore(
   withState<ProfileState>({
     pseudoStatus: 'idle', emailStatus: 'idle', logoutStatus: 'idle', exportStatus: 'idle', deleteStatus: 'idle',
   }),
-  withMethods((store, api = inject(PlayersApi), session = inject(SessionStore)) => ({
+  withMethods((store, api = inject(PlayersApi), session = inject(SessionStore), push = inject(PushPort)) => ({
     clearPseudo: (): void => patchState(store, { pseudoStatus: 'idle' }),
     clearEmailChange: (): void => patchState(store, { emailStatus: 'idle' }),
     clearDelete: (): void => patchState(store, { deleteStatus: 'idle' }),
@@ -65,6 +66,8 @@ export const ProfileStore = signalStore(
       patchState(store, { logoutStatus: 'pending' });
       try {
         await api.logout();
+        // Ce navigateur ne doit plus rien recevoir ; un échec ici n'annule pas la déconnexion (le serveur ignore un appareil déconnecté).
+        await push.unsubscribe().catch(() => undefined);
         session.signedOut();
         patchState(store, { logoutStatus: 'done' });
         return true;
@@ -92,6 +95,7 @@ export const ProfileStore = signalStore(
       patchState(store, { deleteStatus: 'pending' });
       try {
         await api.deleteMyAccount(pseudo.trim());
+        await push.unsubscribe().catch(() => undefined);
         session.signedOut();
         patchState(store, { deleteStatus: 'done' });
         return true;

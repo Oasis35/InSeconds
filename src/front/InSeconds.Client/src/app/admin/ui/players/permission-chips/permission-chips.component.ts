@@ -16,11 +16,17 @@ import { ADMIN_PERMISSION } from '../../../domain/registered-player';
       <span data-testid="permission-chip" class="text-xs px-2 py-0.5 rounded-full whitespace-nowrap"
         style="color:var(--text-body);border:1px solid var(--border-medium)">{{ 'admin.permissions.' + key + '.label' | translate }}</span>
     }
+    @if (notified()) {
+      <span data-testid="notifications-chip" class="text-xs px-2 py-0.5 rounded-full whitespace-nowrap"
+        style="color:var(--text-body);border:1px solid var(--border-medium)">{{ 'admin.players.notificationsChip' | translate }}</span>
+    }
   `,
 })
 export class PermissionChipsComponent {
   /** Les clés des droits du compte. */
   readonly keys = input.required<readonly string[]>();
+  /** Le compte reçoit des notifications : une pastille de plus. */
+  readonly notified = input(false);
 
   protected readonly shown = computed(() => this.keys().filter(key => key !== ADMIN_PERMISSION));
 }

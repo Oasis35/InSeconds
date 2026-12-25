@@ -2,7 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AdminPlayerDailyStats, AdminPlayerGame, DailyClient } from '../../api/daily/api.generated';
 import { AdminAccount, PlayersClient } from '../../api/players/api.generated';
-import { PermissionDefinition, PlayerGame, RegisteredPlayer, RegisteredPlayersPage, toGameStatus } from '../domain/registered-player';
+import { AdminNotificationsApi } from './notifications.api';
+import { PermissionDefinition, PlayerGame, PlayerNotifications, RegisteredPlayer, RegisteredPlayersPage, toGameStatus } from '../domain/registered-player';
 
 /**
  * Adaptateur de l'onglet Joueurs : seule porte vers les clients générés pour les routes admin des comptes
@@ -12,18 +13,21 @@ import { PermissionDefinition, PlayerGame, RegisteredPlayer, RegisteredPlayersPa
 export class AdminPlayersApi {
   private readonly client = inject(DailyClient);
   private readonly players = inject(PlayersClient);
+  private readonly notifications = inject(AdminNotificationsApi);
 
   /**
    * Les comptes inscrits, les plus récemment vus d'abord (l'ordre vient de Players), et la part des joueurs revenus le lendemain. L'identité vient
    * de Players, les parties et la série du jeu du jour : on assemble par identifiant (un compte sans ligne du jeu du jour n'a ni partie ni série).
    */
   async list(): Promise<RegisteredPlayersPage> {
-    const [accounts, daily] = await Promise.all([
+    const [accounts, daily, notified] = await Promise.all([
       firstValueFrom(this.players.listRegisteredPlayers()),
       firstValueFrom(this.client.listPlayerDailyStats()),
+      // Une information de plus : la liste des comptes s'affiche même si elle manque.
+      this.notifications.subscribers().catch(() => new Map<string, PlayerNotifications>()),
     ]);
     const stats = new Map(daily.players.map(p => [p.playerId, p]));
-    return { players: accounts.players.map(a => toPlayer(a, stats.get(a.id))), nextDayReturnRate: daily.nextDayReturnRate ?? null };
+    return { players: accounts.players.map(a => ({ ...toPlayer(a, stats.get(a.id)), notifications: notified.get(a.id) ?? null })), nextDayReturnRate: daily.nextDayReturnRate ?? null };
   }
 
   /** Les comptes qui ont un pseudo, réduits à l'identifiant et au pseudo (la recherche globale) : jamais l'email. */

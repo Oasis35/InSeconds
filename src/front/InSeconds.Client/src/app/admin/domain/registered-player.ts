@@ -16,6 +16,14 @@ export interface RegisteredPlayer {
   currentStreak: number;
   streakFreezes: number;
   streakProtected: boolean;
+  /** Ses notifications, `null` ou absent : aucune activée. */
+  notifications?: PlayerNotifications | null;
+}
+
+/** Ce qu'un compte reçoit : ses appareils abonnés et connectés, et les sortes actives sur au moins l'un d'eux. */
+export interface PlayerNotifications {
+  readonly devices: readonly string[];
+  readonly types: readonly string[];
 }
 
 /** Une partie de l'historique (30 derniers jours) ; `date` est le jour du défi (`aaaa-mm-jj`). */
@@ -124,7 +132,7 @@ export function isRecentSignup(player: Pick<RegisteredPlayer, 'createdAt'>, now:
 }
 
 /** Un compteur de l'onglet Joueurs qui sert de filtre : les inscrits récents, les testeurs, ou une tranche de séries. */
-export type PlayerCountFilter = 'recent' | 'testers' | 'contributors' | StreakBucketKey;
+export type PlayerCountFilter = 'recent' | 'testers' | 'contributors' | 'notified' | StreakBucketKey;
 
 /** Le compte passe ce filtre de compteur. */
 export function matchesCountFilter(player: RegisteredPlayer, filter: PlayerCountFilter, now: number): boolean {
@@ -132,6 +140,7 @@ export function matchesCountFilter(player: RegisteredPlayer, filter: PlayerCount
     case 'recent': return isRecentSignup(player, now);
     case 'testers': return hasPermission(player, TESTER_PERMISSION);
     case 'contributors': return hasPermission(player, CONTRIBUTE_PERMISSION);
+    case 'notified': return !!player.notifications;
     default: return inStreakBucket(player, filter);
   }
 }
