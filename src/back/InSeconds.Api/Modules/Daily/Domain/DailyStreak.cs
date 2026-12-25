@@ -58,6 +58,13 @@ public sealed class DailyStreak
     /// <summary>Gel offert à la création d'un compte.</summary>
     public const int AccountCreationFreezeGift = 1;
 
+    /// <summary>En dessous, une série ne vaut pas qu'on dérange.</summary>
+    private const int MinStreakWorthWarning = 3;
+
+    /// <summary>La série se perd si le défi d'aujourd'hui n'est pas terminé : jouée hier, assez longue, sans gel pour la couvrir (piège 18).</summary>
+    public static bool IsAtRisk(int currentStreak, DateOnly? lastPlayedDate, int freezes, DateOnly today) =>
+        currentStreak >= MinStreakWorthWarning && freezes == 0 && lastPlayedDate == today.AddDays(-1);
+
     public static DailyStreak Create(Guid playerId) => new() { PlayerId = playerId };
 
     /// <summary>

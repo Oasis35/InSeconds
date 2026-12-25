@@ -58,19 +58,6 @@ public interface IDailyStore
     /// </summary>
     Task<int> ExpireAllStaleSessionsAsync(DateOnly before, DateTimeOffset now, CancellationToken ct);
 
-    /// <summary>Parmi ces joueurs, ceux qui ont une partie sur ce défi, quel que soit son état.</summary>
-    Task<IReadOnlyCollection<Guid>> ListPlayersWithSessionAsync(int challengeId, IReadOnlyCollection<Guid> playerIds, CancellationToken ct);
-
-    /// <summary>Parmi ces joueurs, ceux dont la partie sur ce défi est terminée ou abandonnée.</summary>
-    Task<IReadOnlyCollection<Guid>> ListPlayersWithFinishedSessionAsync(int challengeId, IReadOnlyCollection<Guid> playerIds, CancellationToken ct);
-
-    /// <summary>
-    /// Parmi ces joueurs, la série de ceux dont le dernier défi terminé est celui de <paramref name="lastPlayed"/>, d'au moins
-    /// <paramref name="minStreak"/> jours et sans aucun gel.
-    /// </summary>
-    Task<IReadOnlyDictionary<Guid, int>> ListStreaksWithoutFreezeAsync(
-        IReadOnlyCollection<Guid> playerIds, DateOnly lastPlayed, int minStreak, CancellationToken ct);
-
     /// <summary>La partie de ce joueur sur ce défi, avec ses réponses, suivie pour être modifiée.</summary>
     Task<DailySession?> FindSessionAsync(Guid playerId, int challengeId, CancellationToken ct);
 

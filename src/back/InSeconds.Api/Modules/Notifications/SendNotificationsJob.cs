@@ -14,7 +14,7 @@ public sealed record NotificationsRun(int Sent, int Removed, int Failed);
 /// Tâche <c>notifications-send</c>, à l'heure de Paris : le créneau se déduit de l'heure du passage. Un envoi = une commande, donc une
 /// transaction ; un échec n'empêche pas les suivants, et la tâche échoue si aucun envoi n'est passé. La relancer ne renvoie rien deux fois.
 /// </summary>
-public sealed partial class SendNotificationsJob(IMessageBus bus, IGameCalendar calendar, ILogger<SendNotificationsJob> logger) : IScheduledJob
+public sealed class SendNotificationsJob(IMessageBus bus, IGameCalendar calendar, ILogger<SendNotificationsJob> logger) : IScheduledJob
 {
     public const string Id = "notifications-send";
     public const string DefaultCron = "0 9,20 * * *";
@@ -27,6 +27,7 @@ public sealed partial class SendNotificationsJob(IMessageBus bus, IGameCalendar 
         if (NotificationSchedule.SlotAt(calendar.Now) is not { } slot)
             return new NotificationsRun(0, 0, 0);
 
+        await bus.InvokeAsync(new PurgeDeliveries(), cancellationToken);
         var due = await bus.InvokeAsync<DueNotifications>(new ListDueNotifications(slot), cancellationToken);
         int sent = 0, removed = 0, failed = 0;
         foreach (var notification in due.Items)
@@ -40,14 +41,11 @@ public sealed partial class SendNotificationsJob(IMessageBus bus, IGameCalendar 
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
-                LogSendFailed(logger, notification.SubscriptionId, exception);
+                NotificationsLog.SendFailed(logger, notification.SubscriptionId, exception);
                 failed++;
             }
         }
 
         return failed > 0 && sent == 0 ? throw new JobFailedException(FailedCode) : new NotificationsRun(sent, removed, failed);
     }
-
-    [LoggerMessage(EventId = 1403, Level = LogLevel.Error, Message = "Notification for subscription {SubscriptionId} failed")]
-    private static partial void LogSendFailed(ILogger logger, int subscriptionId, Exception exception);
 }

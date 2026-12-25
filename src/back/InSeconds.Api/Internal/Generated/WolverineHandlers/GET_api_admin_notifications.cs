@@ -33,13 +33,14 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efPlayerDevices = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDevices(inSecondsDbContext);
+            var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
             var efNotificationStore = new InSeconds.Api.Modules.Notifications.Persistence.EfNotificationStore(inSecondsDbContext);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var notificationCatalogue = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Notifications.Application.NotificationCatalogue>(serviceScope.ServiceProvider);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Notifications.Application.GetAdminSubscribersEndpoint").SetTag("http.route", "/api/admin/notifications").SetTag("http.request.method", "GET");
             
             // The actual HTTP request handler execution
-            var adminSubscribersResponse_response = await InSeconds.Api.Modules.Notifications.Application.GetAdminSubscribersEndpoint.Get(efNotificationStore, efPlayerDevices, notificationCatalogue, httpContext.RequestAborted).ConfigureAwait(false);
+            var adminSubscribersResponse_response = await InSeconds.Api.Modules.Notifications.Application.GetAdminSubscribersEndpoint.Get(efNotificationStore, efPlayerPermissions, efPlayerDevices, notificationCatalogue, httpContext.RequestAborted).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, adminSubscribersResponse_response, 404);

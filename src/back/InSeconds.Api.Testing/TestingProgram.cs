@@ -1,4 +1,5 @@
 using InSeconds.Api.Infrastructure.Hosting;
+using InSeconds.Api.Modules.Notifications.Application;
 using InSeconds.Api.Testing.Auth;
 using InSeconds.Api.Testing.Deezer;
 using InSeconds.Api.Testing.YouTube;
@@ -35,6 +36,7 @@ public sealed class TestingProgram
         builder.Services.AddFakeYouTube();
         builder.Services.AddFakeMusicBrainz();
         builder.Services.AddE2E();
+        builder.Services.AddSingleton<IPushSender, FakePushSender>();
         builder.Services.AddOpenApiDocuments();
 
         var app = builder.Build();

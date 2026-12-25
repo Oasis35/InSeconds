@@ -28,14 +28,27 @@ export class PushPort {
     return this.view && 'Notification' in this.view ? Notification.permission : 'default';
   }
 
-  async current(): Promise<BrowserSubscription | null> {
-    if (!this.swPush?.isEnabled) return null;
-    return toSubscription(await firstValueFrom(this.swPush.subscription));
+  /**
+   * L'abonnement de ce navigateur. Sans service worker aux commandes (première visite, rechargement forcé), `SwPush` n'émet jamais rien :
+   * on répond qu'il n'y en a pas plutôt que d'attendre sans fin. Avec `publicKey`, un abonnement pris sous une autre clé ne compte pas.
+   */
+  async current(publicKey?: string): Promise<BrowserSubscription | null> {
+    const subscription = await this.raw();
+    return publicKey && subscription && !signedBy(subscription, publicKey) ? null : toSubscription(subscription);
+  }
+
+  private async raw(): Promise<PushSubscription | null> {
+    const worker = this.view?.navigator.serviceWorker;
+    if (!this.swPush?.isEnabled || (worker && !worker.controller)) return null;
+    return firstValueFrom(this.swPush.subscription);
   }
 
   /** Demande l'autorisation puis abonne ce navigateur ; `null` si le joueur refuse ou ferme la demande. À appeler dans un toucher. */
   async subscribe(publicKey: string): Promise<BrowserSubscription | null> {
     if (!this.swPush?.isEnabled) return null;
+    // Un abonnement pris sous une ancienne clé du serveur empêche le navigateur d'en prendre un autre.
+    const stale = await this.raw();
+    if (stale && !signedBy(stale, publicKey)) await this.swPush.unsubscribe();
     try {
       return toSubscription(await this.swPush.requestSubscription({ serverPublicKey: publicKey }));
     } catch (error) {
@@ -45,8 +58,16 @@ export class PushPort {
   }
 
   async unsubscribe(): Promise<void> {
-    if (await this.current()) await this.swPush?.unsubscribe();
+    if (await this.raw()) await this.swPush?.unsubscribe();
   }
+}
+
+/** Vrai aussi quand le navigateur ne dit pas sous quelle clé l'abonnement a été pris. */
+function signedBy(subscription: PushSubscription, publicKey: string): boolean {
+  const used = subscription.options?.applicationServerKey;
+  if (!used) return true;
+  const text = btoa(String.fromCharCode(...new Uint8Array(used))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+  return text === publicKey;
 }
 
 function toSubscription(subscription: PushSubscription | null): BrowserSubscription | null {

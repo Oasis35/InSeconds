@@ -18,25 +18,23 @@ public sealed record DueNotifications(IReadOnlyList<SendNotification> Items);
 /// <summary>Ce qu'est devenu un envoi ; <c>null</c> : rien à envoyer (abonnement disparu, ou déjà envoyé aujourd'hui).</summary>
 public sealed record SendOutcome(PushResult? Result);
 
+/// <summary>Oublie les envois trop anciens pour servir encore à ne pas doubler.</summary>
+public sealed record PurgeDeliveries;
+
 public static class NotificationSendingHandler
 {
     /// <summary>Les envois gardés assez longtemps pour ne pas doubler, pas plus.</summary>
     private const int DeliveryRetentionDays = 7;
+
+    public static Task Handle(PurgeDeliveries command, INotificationStore store, IGameCalendar calendar, CancellationToken ct) =>
+        store.DeleteDeliveriesBeforeAsync(calendar.Today.AddDays(-DeliveryRetentionDays), ct);
 
     public static async Task<DueNotifications> Handle(
         ListDueNotifications query, INotificationStore store, NotificationCatalogue catalogue, IPlayerPermissions permissions,
         IPlayerDevices devices, IGameCalendar calendar, CancellationToken ct)
     {
         var today = calendar.Today;
-        await store.DeleteDeliveriesBeforeAsync(today.AddDays(-DeliveryRetentionDays), ct);
-
-        // Pendant le test : seuls les testeurs, sur un appareil encore connecté.
-        var testers = (await permissions.ListPlayersWithAsync(PlayerPermissionKeys.Tester, ct)).ToHashSet();
-        var subscriptions = (await store.ListAsync(ct)).Where(s => testers.Contains(s.PlayerId)).ToList();
-        var active = (await devices.ListActiveAsync([.. subscriptions.Select(s => s.DeviceSessionId)], ct))
-            .Select(d => d.DeviceSessionId)
-            .ToHashSet();
-        subscriptions = subscriptions.Where(s => active.Contains(s.DeviceSessionId)).ToList();
+        var subscriptions = (await Recipients.ListAsync(store, permissions, devices, ct)).Select(r => r.Subscription).ToList();
 
         var due = new List<SendNotification>();
         foreach (var source in catalogue.Sources)

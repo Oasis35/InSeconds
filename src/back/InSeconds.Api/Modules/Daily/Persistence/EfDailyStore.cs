@@ -98,22 +98,6 @@ public sealed class EfDailyStore(InSecondsDbContext db) : IDailyStore
             .Where(s => s.Status == SessionStatus.Pending && db.Set<DailyChallenge>().Any(c => c.Id == s.ChallengeId && c.Date < before))
             .ExecuteUpdateAsync(set => set.SetProperty(s => s.Status, SessionStatus.Expired).SetProperty(s => s.EndedAt, now), ct);
 
-    public async Task<IReadOnlyCollection<Guid>> ListPlayersWithFinishedSessionAsync(int challengeId, IReadOnlyCollection<Guid> playerIds, CancellationToken ct) =>
-        await db.Set<DailySession>()
-            .Where(s => s.ChallengeId == challengeId && playerIds.Contains(s.PlayerId)
-                && (s.Status == SessionStatus.Completed || s.Status == SessionStatus.Abandoned))
-            .Select(s => s.PlayerId)
-            .ToListAsync(ct);
-
-    public async Task<IReadOnlyDictionary<Guid, int>> ListStreaksWithoutFreezeAsync(
-        IReadOnlyCollection<Guid> playerIds, DateOnly lastPlayed, int minStreak, CancellationToken ct) =>
-        await db.Set<DailyStreak>()
-            .Where(s => playerIds.Contains(s.PlayerId) && s.LastPlayedDate == lastPlayed && s.CurrentStreak >= minStreak && s.Freezes == 0)
-            .ToDictionaryAsync(s => s.PlayerId, s => s.CurrentStreak, ct);
-
-    public async Task<IReadOnlyCollection<Guid>> ListPlayersWithSessionAsync(int challengeId, IReadOnlyCollection<Guid> playerIds, CancellationToken ct) =>
-        await db.Set<DailySession>().Where(s => s.ChallengeId == challengeId && playerIds.Contains(s.PlayerId)).Select(s => s.PlayerId).ToListAsync(ct);
-
     public Task<DailySession?> FindSessionAsync(Guid playerId, int challengeId, CancellationToken ct) =>
         db.Set<DailySession>().Include(s => s.Answers).FirstOrDefaultAsync(s => s.PlayerId == playerId && s.ChallengeId == challengeId, ct);
 

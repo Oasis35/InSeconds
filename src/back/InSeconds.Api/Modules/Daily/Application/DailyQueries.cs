@@ -11,8 +11,17 @@ public sealed record TodayRow(int ChallengeId, int TracksCount, SessionStatus? S
 public sealed record StreakRow(int CurrentStreak, DateOnly? LastPlayedDate, int Freezes);
 
 /// <summary>Lectures du module Daily, en projections directes.</summary>
+/// <summary>La série de ce joueur, telle qu'elle est stockée.</summary>
+public sealed record PlayerStreakRow(Guid PlayerId, int CurrentStreak, DateOnly? LastPlayedDate, int Freezes);
+
 public interface IDailyQueries
 {
+    /// <summary>Parmi ces joueurs, où en est la partie de ceux qui ont commencé ce défi.</summary>
+    Task<IReadOnlyDictionary<Guid, SessionStatus>> GetSessionStatusesAsync(int challengeId, IReadOnlyCollection<Guid> playerIds, CancellationToken ct);
+
+    /// <summary>Les séries de ces joueurs (absent : aucune).</summary>
+    Task<IReadOnlyList<PlayerStreakRow>> ListStreaksAsync(IReadOnlyCollection<Guid> playerIds, CancellationToken ct);
+
     /// <summary>Le défi de ce jour et, si un joueur est donné, sa partie et sa série ; rien s'il n'y a pas de défi.</summary>
     Task<TodayRow?> GetTodayAsync(DateOnly day, Guid? playerId, CancellationToken ct);
 

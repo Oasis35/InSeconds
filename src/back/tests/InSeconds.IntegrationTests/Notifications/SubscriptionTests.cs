@@ -124,6 +124,18 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UnEnvoiSansChoix_NInscritPasUnAutreCompteSurUnNavigateurPartage()
+    {
+        var first = await NewPlayerAsync();
+        var second = await NewPlayerAsync();
+        await SaveAsync(first, Subscription("navigateur", []));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(second, Subscription("navigateur"))).StatusCode);
+
+        Assert.Equal(0, await CountAsync());
+    }
+
+    [Fact]
     public async Task SeDesabonner_ResteOuvertSansLeDroit()
     {
         var gamer = await NewPlayerAsync();

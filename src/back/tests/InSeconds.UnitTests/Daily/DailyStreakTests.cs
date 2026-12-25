@@ -195,4 +195,17 @@ public class DailyStreakTests
     {
         Assert.Null(DailyStreak.Compute(3, Day, 0, Day, isLinked: true, new StreakRules(0, 2, 2)).NextFreezeInDays);
     }
+
+    [Theory]
+    [InlineData(3, -1, 0, true)]
+    [InlineData(2, -1, 0, false)]
+    [InlineData(9, -1, 1, false)]
+    [InlineData(9, -2, 0, false)]
+    [InlineData(9, 0, 0, false)]
+    public void UneSerieEnDanger_EstAssezLongue_JoueeHier_EtSansGel(int streak, int lastPlayedOffset, int freezes, bool expected)
+    {
+        var today = new DateOnly(2027, 1, 15);
+
+        Assert.Equal(expected, DailyStreak.IsAtRisk(streak, today.AddDays(lastPlayedOffset), freezes, today));
+    }
 }

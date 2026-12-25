@@ -1,10 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { SwPush } from '@angular/service-worker';
-import { of } from 'rxjs';
+import { NEVER, of } from 'rxjs';
 import { PushPort } from './push.port';
 
 describe('PushPort', () => {
   const raw = { toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/x', keys: { p256dh: 'p', auth: 'a' } }) } as unknown as PushSubscription;
+
+  beforeEach(() => {
+    vi.spyOn(navigator.serviceWorker, 'controller', 'get').mockReturnValue({} as ServiceWorker);
+  });
+  afterEach(() => vi.restoreAllMocks());
 
   function port(swPush: Partial<SwPush> | null): PushPort {
     TestBed.configureTestingModule({ providers: swPush ? [{ provide: SwPush, useValue: swPush }] : [] });
@@ -24,6 +29,13 @@ describe('PushPort', () => {
 
     expect(await push.current()).toEqual({ endpoint: 'https://fcm.googleapis.com/x', p256dh: 'p', auth: 'a' });
     expect(await push.subscribe('cle')).toEqual({ endpoint: 'https://fcm.googleapis.com/x', p256dh: 'p', auth: 'a' });
+  });
+
+  it("n'attend pas un service worker qui n'a pas la main", async () => {
+    const push = port({ isEnabled: true, subscription: NEVER });
+    vi.spyOn(navigator.serviceWorker, 'controller', 'get').mockReturnValue(null);
+
+    expect(await push.current()).toBeNull();
   });
 
   it('se désabonne seulement quand il y a un abonnement', async () => {

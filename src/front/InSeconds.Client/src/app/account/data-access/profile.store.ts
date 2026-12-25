@@ -66,9 +66,9 @@ export const ProfileStore = signalStore(
       patchState(store, { logoutStatus: 'pending' });
       try {
         await api.logout();
-        // Ce navigateur ne doit plus rien recevoir ; un échec ici n'annule pas la déconnexion (le serveur ignore un appareil déconnecté).
-        await push.unsubscribe().catch(() => undefined);
         session.signedOut();
+        // Ce navigateur ne doit plus rien recevoir ; sans l'attendre, pour que la déconnexion ne dépende pas du service worker.
+        void push.unsubscribe().catch(() => undefined);
         patchState(store, { logoutStatus: 'done' });
         return true;
       } catch (error) {
@@ -95,8 +95,9 @@ export const ProfileStore = signalStore(
       patchState(store, { deleteStatus: 'pending' });
       try {
         await api.deleteMyAccount(pseudo.trim());
-        await push.unsubscribe().catch(() => undefined);
         session.signedOut();
+        // Ce navigateur ne doit plus rien recevoir ; sans l'attendre, pour que la déconnexion ne dépende pas du service worker.
+        void push.unsubscribe().catch(() => undefined);
         patchState(store, { deleteStatus: 'done' });
         return true;
       } catch (error) {

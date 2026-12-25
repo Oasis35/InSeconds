@@ -5,16 +5,13 @@ using InSeconds.Api.Modules.Notifications.Contracts;
 namespace InSeconds.Api.Modules.Daily.Application;
 
 /// <summary>Les notifications du défi du jour.</summary>
-public sealed class DailyNotifications(IDailyStore store, IGameCalendar calendar) : INotificationSource
+public sealed class DailyNotifications(IDailyStore store, IDailyQueries queries, IGameCalendar calendar) : INotificationSource
 {
     /// <summary>Le matin : le défi du jour attend.</summary>
     public const string Reminder = "daily.reminder";
 
     /// <summary>Le soir : la série va se perdre.</summary>
     public const string StreakAtRisk = "daily.streak";
-
-    /// <summary>En dessous, une série ne vaut pas qu'on dérange.</summary>
-    private const int MinStreakToWarn = 3;
 
     public IReadOnlyList<NotificationType> Types { get; } =
         [new(Reminder, NotificationSlot.Morning), new(StreakAtRisk, NotificationSlot.Evening)];
@@ -38,26 +35,27 @@ public sealed class DailyNotifications(IDailyStore store, IGameCalendar calendar
     private async Task<Dictionary<Guid, NotificationMessage>> ReminderAsync(
         DailyChallenge challenge, bool english, IReadOnlyCollection<Guid> playerIds, CancellationToken ct)
     {
-        var started = await store.ListPlayersWithSessionAsync(challenge.Id, playerIds, ct);
+        var started = (await queries.GetSessionStatusesAsync(challenge.Id, playerIds, ct)).Keys;
         var message = english
             ? new NotificationMessage("Today's challenge is up", $"{challenge.Tracks.Count} tracks to guess.", "/")
             : new NotificationMessage("Le défi du jour est là", $"{challenge.Tracks.Count} morceaux à deviner.", "/");
         return playerIds.Except(started).ToDictionary(playerId => playerId, _ => message);
     }
 
-    /// <summary>
-    /// Une série d'au moins <see cref="MinStreakToWarn"/> jours, jouée hier, sans aucun gel pour la couvrir, et un défi d'aujourd'hui ni
-    /// terminé ni abandonné (une partie en cours compte encore).
-    /// </summary>
+    /// <summary>Une série en danger (<see cref="DailyStreak.IsAtRisk"/>) et un défi du jour ni terminé ni abandonné.</summary>
     private async Task<Dictionary<Guid, NotificationMessage>> StreakAtRiskAsync(
         DailyChallenge challenge, bool english, IReadOnlyCollection<Guid> playerIds, CancellationToken ct)
     {
-        var streaks = await store.ListStreaksWithoutFreezeAsync(playerIds, calendar.Today.AddDays(-1), MinStreakToWarn, ct);
-        var finished = (await store.ListPlayersWithFinishedSessionAsync(challenge.Id, [.. streaks.Keys], ct)).ToHashSet();
-        return streaks.Where(streak => !finished.Contains(streak.Key)).ToDictionary(
-            streak => streak.Key,
-            streak => english
-                ? new NotificationMessage($"Your {streak.Value}-day streak is at risk", "Play tonight's challenge to keep it.", "/")
-                : new NotificationMessage($"Ta série de {streak.Value} jours est en danger", "Joue le défi ce soir pour la garder.", "/"));
+        var atRisk = (await queries.ListStreaksAsync(playerIds, ct))
+            .Where(s => DailyStreak.IsAtRisk(s.CurrentStreak, s.LastPlayedDate, s.Freezes, calendar.Today))
+            .ToList();
+        var statuses = await queries.GetSessionStatusesAsync(challenge.Id, [.. atRisk.Select(s => s.PlayerId)], ct);
+        return atRisk
+            .Where(s => !statuses.TryGetValue(s.PlayerId, out var status) || status is not (SessionStatus.Completed or SessionStatus.Abandoned))
+            .ToDictionary(
+                s => s.PlayerId,
+                s => english
+                    ? new NotificationMessage($"Your {s.CurrentStreak}-day streak is at risk", "Play tonight's challenge to keep it.", "/")
+                    : new NotificationMessage($"Ta série de {s.CurrentStreak} jours est en danger", "Joue le défi ce soir pour la garder.", "/"));
     }
 }

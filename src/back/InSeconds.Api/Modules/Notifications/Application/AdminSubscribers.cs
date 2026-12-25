@@ -18,21 +18,21 @@ public static class GetAdminSubscribersEndpoint
     /// </summary>
     [WolverineGet("/api/admin/notifications", OperationId = "getAdminNotificationSubscribers")]
     public static async Task<AdminSubscribersResponse> Get(
-        [NotBody] INotificationStore store, [NotBody] IPlayerDevices devices, [NotBody] NotificationCatalogue catalogue, CancellationToken ct)
+        [NotBody] INotificationStore store, [NotBody] IPlayerPermissions permissions, [NotBody] IPlayerDevices devices,
+        [NotBody] NotificationCatalogue catalogue, CancellationToken ct)
     {
-        var subscriptions = (await store.ListAsync(ct))
-            .Select(s => (s.DeviceSessionId, Types: catalogue.Types.Select(type => type.Key).Where(key => !s.DisabledTypes.Contains(key)).ToList()))
-            .Where(s => s.Types.Count > 0)
-            .ToDictionary(s => s.DeviceSessionId, s => s.Types);
-        var active = await devices.ListActiveAsync([.. subscriptions.Keys], ct);
+        var recipients = (await Recipients.ListAsync(store, permissions, devices, ct))
+            .Select(r => (r.Subscription.PlayerId, r.DeviceLabel,
+                Types: catalogue.Types.Select(type => type.Key).Where(key => !r.Subscription.DisabledTypes.Contains(key)).ToList()))
+            .Where(r => r.Types.Count > 0);
         return new AdminSubscribersResponse(
         [
-            .. active.GroupBy(d => d.PlayerId)
+            .. recipients.GroupBy(r => r.PlayerId)
                 .OrderBy(g => g.Key)
                 .Select(g => new AdminSubscriber(
                     g.Key,
-                    [.. g.Select(d => d.Label ?? "?").Order(StringComparer.Ordinal)],
-                    [.. g.SelectMany(d => subscriptions[d.DeviceSessionId]).Distinct().Order(StringComparer.Ordinal)])),
+                    [.. g.Select(r => r.DeviceLabel ?? "?").Order(StringComparer.Ordinal)],
+                    [.. g.SelectMany(r => r.Types).Distinct().Order(StringComparer.Ordinal)])),
         ]);
     }
 }
