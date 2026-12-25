@@ -65,6 +65,18 @@ public interface ICandidateStore
     /// <summary>Les fans déjà lus de ces artistes (par identifiant Deezer d'artiste), pris sur les candidats qui les ont : un artiste n'est demandé qu'une fois à Deezer.</summary>
     Task<IReadOnlyDictionary<long, int>> FindKnownArtistFansAsync(IReadOnlyCollection<long> artistIds, CancellationToken ct);
 
+    /// <summary>
+    /// Parmi ces candidats, ceux à demander à MusicBrainz, renvoyés **détachés** : lus, pas écartés, jamais demandés ou demandés avant
+    /// <paramref name="checkedBefore"/>.
+    /// </summary>
+    Task<IReadOnlyList<Candidate>> ListCandidatesForMusicBrainzAsync(IReadOnlyCollection<int> ids, DateTimeOffset checkedBefore, CancellationToken ct);
+
+    /// <summary>Les identifiants de tous les candidats à demander à MusicBrainz (mêmes critères), au plus <paramref name="limit"/>, les jamais demandés d'abord.</summary>
+    Task<IReadOnlyList<int>> ListMusicBrainzCandidateIdsAsync(DateTimeOffset checkedBefore, int limit, CancellationToken ct);
+
+    /// <summary>Enregistre tout de suite (sa propre requête) le code ISRC et la réponse de MusicBrainz de ce candidat, sans toucher au reste.</summary>
+    Task SaveCandidateMusicBrainzAsync(Candidate candidate, CancellationToken ct);
+
     /// <summary>Parmi ces identifiants Deezer, ceux qui sont déjà candidats (écartés compris : un morceau écarté n'est jamais reproposé).</summary>
     Task<IReadOnlySet<long>> DeezerIdsKnownAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct);
 

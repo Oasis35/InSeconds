@@ -1463,8 +1463,10 @@
         "contributors": "Contributors",
         "players": "Players",
         "deezer": "Deezer",
-        "youtube": "YouTube"
+        "youtube": "YouTube",
+        "musicbrainz": "MusicBrainz"
       },
+      "recording": { "cover": "Cover", "live": "Live", "firstRelease": "First release", "open": "Open", "openLong": "Open on MusicBrainz" },
       "indicator": {
         "youtubeMissing": "not found",
         "youtubeGone": "video unavailable",

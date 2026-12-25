@@ -209,7 +209,7 @@ internal static class TrackMapping
     /// <summary>L'état de l'extrait et l'identité d'un morceau lus chez Deezer, tels que le pool les garde.</summary>
     public static TrackMetadata ToMetadata(DeezerTrack track) => new(
         track.DeezerTrackId, track.Artist, track.Title, track.CoverHash, ToYear(track.ReleaseYear), track.Rank,
-        string.IsNullOrEmpty(track.PreviewUrl) ? PreviewStatus.Missing : PreviewStatus.Available, track.AlbumId, track.ArtistId, track.DurationSeconds);
+        string.IsNullOrEmpty(track.PreviewUrl) ? PreviewStatus.Missing : PreviewStatus.Available, track.AlbumId, track.ArtistId, track.DurationSeconds, track.Isrc);
 
     /// <summary>
     /// Les genres de l'album lu à l'ajout ou à l'actualisation d'un morceau. Album supprimé chez Deezer : sans genre, et inutile de le
@@ -354,7 +354,15 @@ public sealed record CandidateItem(
     bool InCatalogue, bool IsDismissed, bool IsAdding, string Source, int ProposalCount = 0, string? ProposedBy = null, bool InVote = false,
     int VotesYes = 0, int VotesNo = 0, int VotesUnknown = 0, bool VoteResultReady = false, int? ArtistFans = null, int? PlaylistCount = null,
     int? ArtistFoundPercent = null, int ArtistAnswerCount = 0, int ArtistPoolTrackCount = 0, DateTimeOffset? AddedAt = null,
-    string? YoutubeVideoId = null, string? YoutubeState = null);
+    string? YoutubeVideoId = null, string? YoutubeState = null, CandidateRecording? MusicBrainz = null);
+
+/// <summary>La fiche MusicBrainz d'un candidat.</summary>
+/// <param name="RecordingId">L'identifiant de l'enregistrement, pour ouvrir sa fiche sur musicbrainz.org.</param>
+/// <param name="Year">L'année de première sortie ; vide : MusicBrainz ne la donne pas.</param>
+/// <param name="Country">Le pays de l'artiste (ISO 3166-1, deux lettres) ; vide : inconnu.</param>
+/// <param name="IsCover">L'enregistrement est une reprise.</param>
+/// <param name="IsLive">L'enregistrement est un live.</param>
+public sealed record CandidateRecording(string RecordingId, int? Year, string? Country, bool IsCover, bool IsLive);
 
 /// <summary>Un morceau du pool et son artiste, pour retrouver les morceaux d'un même artiste.</summary>
 public sealed record PoolTrackArtist(int TrackId, string Artist);
@@ -417,6 +425,9 @@ internal static partial class CatalogueLog
     // Jamais l'exception entière (une erreur SQL peut citer une valeur) ni un texte saisi (piège 36) : le nom de l'opération et le type de l'erreur.
     [LoggerMessage(EventId = 1251, Level = LogLevel.Warning, Message = "Index des suggestions indisponible ({Operation}, {ErrorType}), la recherche continue sans lui")]
     public static partial void SuggestionIndexUnavailable(ILogger logger, string operation, string errorType);
+
+    [LoggerMessage(EventId = 1256, Level = LogLevel.Information, Message = "Candidats demandés à MusicBrainz : {Asked}, {Found} fiche(s) trouvée(s).")]
+    public static partial void CandidateRecordingsRead(ILogger logger, int asked, int found);
 
     [LoggerMessage(EventId = 1254, Level = LogLevel.Information, Message = "Année du morceau {TrackId} corrigée par MusicBrainz : {PreviousYear} devient {NewYear}.")]
     public static partial void YearCorrected(ILogger logger, int trackId, short? previousYear, short? newYear);

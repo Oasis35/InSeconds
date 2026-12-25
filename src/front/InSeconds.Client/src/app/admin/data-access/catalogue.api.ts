@@ -256,6 +256,12 @@ function toCandidate(item: CandidateItem): Candidate {
     artistPoolTrackCount: item.artistPoolTrackCount ?? 0,
     youtubeVideoId: item.youtubeVideoId ?? null,
     youtubeState: toClipState(item.youtubeState),
+    musicBrainz: item.musicBrainz
+      ? {
+          recordingId: item.musicBrainz.recordingId, year: item.musicBrainz.year ?? null, country: item.musicBrainz.country ?? null,
+          isCover: item.musicBrainz.isCover, isLive: item.musicBrainz.isLive,
+        }
+      : null,
   };
 }
 

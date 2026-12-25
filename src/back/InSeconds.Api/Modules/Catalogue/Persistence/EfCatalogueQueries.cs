@@ -51,6 +51,11 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
                 c.CreatedAt,
                 c.YoutubeVideoId,
                 c.YoutubeState,
+                c.MusicBrainzRecordingId,
+                c.MusicBrainzYear,
+                c.MusicBrainzCountry,
+                c.MusicBrainzIsCover,
+                c.MusicBrainzIsLive,
                 InCatalogue = db.Set<Track>().Any(t => t.DeezerTrackId == c.DeezerTrackId),
                 IsDismissed = c.DismissedAt != null,
                 AddRequestedAt = c.AddRequestedAt,
@@ -68,7 +73,10 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
                 TrackMapping.Name(r.PreviewStatus), r.InCatalogue, r.IsDismissed, Candidate.IsAddingAt(r.AddRequestedAt, now), CandidateSourceName(r.Source),
                 InVote: r.InVote, VotesYes: r.VotesYes, VotesNo: r.VotesNo, VotesUnknown: r.VotesUnknown,
                 ArtistFans: r.ArtistFans, PlaylistCount: r.PlaylistCount, AddedAt: r.CreatedAt,
-                YoutubeVideoId: r.YoutubeVideoId, YoutubeState: ClipStateName(r.YoutubeState))),
+                YoutubeVideoId: r.YoutubeVideoId, YoutubeState: ClipStateName(r.YoutubeState),
+                MusicBrainz: r.MusicBrainzRecordingId is { } recordingId
+                    ? new CandidateRecording(recordingId.ToString(), r.MusicBrainzYear, r.MusicBrainzCountry, r.MusicBrainzIsCover, r.MusicBrainzIsLive)
+                    : null)),
         ];
     }
 

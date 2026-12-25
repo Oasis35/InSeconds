@@ -172,6 +172,7 @@ public static class SendTrackToVoteEndpoint
         await candidates.AddCandidateAsync(candidate, ct);
         // Déjà lu chez Deezer : son clip est cherché tout de suite (le message part après l'enregistrement).
         messages.Add(new LookupCandidateVideos([candidate.Id]));
+        messages.Add(new LookupCandidateMusicBrainz([candidate.Id]));
         return (new SendTrackToVoteResult(true), messages);
     }
 }

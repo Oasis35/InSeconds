@@ -297,6 +297,7 @@ public static class ProposeTrackEndpoint
             await candidates.AddCandidateAsync(candidate, ct);
             candidateId = candidate.Id;
             messages.Add(new LookupCandidateVideos([candidate.Id]));
+            messages.Add(new LookupCandidateMusicBrainz([candidate.Id]));
         }
 
         if (plan.Action == ProposalAction.Restore)

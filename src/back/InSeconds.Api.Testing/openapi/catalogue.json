@@ -2953,6 +2953,16 @@
               "null",
               "string"
             ]
+          },
+          "musicBrainz": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CandidateRecording"
+              }
+            ]
           }
         }
       },
@@ -2964,6 +2974,40 @@
         "properties": {
           "url": {
             "type": "string"
+          }
+        }
+      },
+      "CandidateRecording": {
+        "required": [
+          "recordingId",
+          "year",
+          "country",
+          "isCover",
+          "isLive"
+        ],
+        "type": "object",
+        "properties": {
+          "recordingId": {
+            "type": "string"
+          },
+          "year": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "country": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isCover": {
+            "type": "boolean"
+          },
+          "isLive": {
+            "type": "boolean"
           }
         }
       },
