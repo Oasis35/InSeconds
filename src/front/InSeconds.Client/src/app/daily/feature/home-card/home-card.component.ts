@@ -7,6 +7,7 @@ import { LanguageService } from '../../../core/i18n/language.service';
 import { secondsUntilMidnightUtc, timeLeft, todayUtc } from '../../../core/game-day/game-day';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { ModalService } from '../../../ui/modal/modal.service';
+import { NotificationButtonComponent } from '../../../account/feature/notification-button/notification-button.component';
 import { HomeStore } from '../../data-access/home.store';
 import { GuestStreakNotice } from '../../data-access/guest-streak-notice';
 import { WeekReviewNotice } from '../../data-access/week-review-notice';
@@ -36,7 +37,7 @@ export const NO_CHALLENGE_REFRESH_MS = 60_000;
   selector: 'app-daily-home-card',
   imports: [
     TranslatePipe, RouterLink, ButtonComponent, HomeChallengeCardComponent, HomeDoneCardComponent, DailyGuestTileComponent, HomeAbandonedCardComponent,
-    StatusScreenComponent, WeekReviewCardComponent,
+    StatusScreenComponent, WeekReviewCardComponent, NotificationButtonComponent,
   ],
   providers: [WeekReviewStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -110,7 +111,9 @@ export const NO_CHALLENGE_REFRESH_MS = 60_000;
               [shareCopied]="result.copied()"
               [shareFailed]="result.failed()"
               [canShare]="store.stats()?.yourScore != null"
-              (share)="result.share()" />
+              (share)="result.share()">
+              <app-notification-button cardNotify />
+            </app-home-done-card>
           }
           @if (weekCard(); as week) {
             <app-week-review-card class="mt-6" [review]="week" [lang]="language.current()" [compact]="true" (closed)="closeWeekCard(week.weekStart)" />
@@ -141,7 +144,9 @@ export const NO_CHALLENGE_REFRESH_MS = 60_000;
             [shareCopied]="result.copied()"
             [shareFailed]="result.failed()"
             [canShare]="store.canShare()"
-            (share)="result.share()" />
+            (share)="result.share()">
+            <app-notification-button cardNotify />
+          </app-home-done-card>
           @if (weekCard(); as week) {
             <app-week-review-card class="mt-6" [review]="week" [lang]="language.current()" [compact]="true" (closed)="closeWeekCard(week.weekStart)" />
           }

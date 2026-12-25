@@ -2,11 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { settle } from '../../../account/feature/testing/dom';
 import { fakeStatsApi, provideStatsApiFake, stats } from '../../data-access/testing/fake-stats-api';
+import { AdminNotificationsApi } from '../../data-access/notifications.api';
 import { AudiencePage } from './audience.page';
 
 describe('AudiencePage', () => {
   async function setup(api = fakeStatsApi()) {
-    TestBed.configureTestingModule({ imports: [AudiencePage], providers: [provideStatsApiFake(api), provideTranslateService()] });
+    TestBed.configureTestingModule({ imports: [AudiencePage], providers: [provideStatsApiFake(api), provideTranslateService(), { provide: AdminNotificationsApi, useValue: { subscribers: () => Promise.resolve(new Map()) } }] });
     const fixture = TestBed.createComponent(AudiencePage);
     await settle(fixture);
     return { api, fixture, element: fixture.nativeElement as HTMLElement };

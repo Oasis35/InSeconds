@@ -155,5 +155,24 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(0, await CountAsync());
     }
 
+    [Fact]
+    public async Task LAdmin_VoitQuiEstAbonne_SansLesAppareilsDeconnectesNiCeuxQuiOntToutCoupe()
+    {
+        var on = await NewPlayerAsync();
+        var muted = await NewPlayerAsync();
+        var gone = await NewPlayerAsync();
+        await SaveAsync(on, Subscription("on"));
+        await SaveAsync(muted, Subscription("muted", ["daily.reminder"]));
+        await SaveAsync(gone, Subscription("gone"));
+        (await gone.Client.PostAsync("/api/players/auth/logout", null, Ct)).EnsureSuccessStatusCode();
+
+        var response = await _app.Api.CreateClient(TestUser.Admin).GetFromJsonAsync<AdminSubscribersResponse>("/api/admin/notifications", Ct);
+
+        var subscriber = Assert.Single(response!.Subscribers);
+        Assert.Equal(on.Id, subscriber.PlayerId);
+        Assert.Equal(["daily.reminder"], subscriber.Types);
+        Assert.Equal(HttpStatusCode.Forbidden, (await on.Client.GetAsync("/api/admin/notifications", Ct)).StatusCode);
+    }
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 }

@@ -17,6 +17,7 @@ import { ErrorMessageComponent } from '../../../ui/error-message/error-message.c
 import { InstallStepsComponent } from '../../../ui/install-steps/install-steps.component';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { SoundToggleComponent } from '../../../ui/sound-toggle/sound-toggle.component';
+import { NotificationSettingsComponent } from '../notification-settings/notification-settings.component';
 import { ToastService } from '../../../ui/toast/toast.service';
 import { DevicesStore } from '../../data-access/devices.store';
 import { ActionStatus, ProfileStore } from '../../data-access/profile.store';
@@ -44,7 +45,7 @@ function errorOf(status: ActionStatus): AppError | null {
   selector: 'app-profile-page',
   imports: [
     FormField, FormRoot, TranslatePipe, ButtonComponent, DecorBackgroundComponent, ErrorMessageComponent,
-    DeviceListComponent, InstallStepsComponent, SoundToggleComponent,
+    DeviceListComponent, InstallStepsComponent, SoundToggleComponent, NotificationSettingsComponent,
   ],
   providers: [ProfileStore, DevicesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,

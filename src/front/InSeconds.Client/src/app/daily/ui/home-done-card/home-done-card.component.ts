@@ -47,6 +47,8 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
           <p class="text-[13px] @max-[19rem]:text-xs text-(--text-muted)">{{ 'daily.result.nextChallenge' | translate }}</p>
           <p class="tabular-nums @max-[19rem]:text-[1.2rem]!" data-testid="countdown"
             style="font-family:var(--font-clock);font-size:1.35rem;font-weight:600;line-height:1.1;color:var(--core-cyan);text-shadow:0 0 2px rgb(var(--rgb-accent-2)),0 0 9px rgb(var(--rgb-accent-2) / 0.6)">{{ countdown() }}</p>
+          <!-- Ce que la page pose sous le compte à rebours (les notifications). -->
+          <ng-content select="[cardNotify]" />
         </div>
       </div>
       <!-- La partie en un coup d'œil, comme le texte partagé ; un toucher déplie les morceaux puis les scores du jour dans la carte. À droite, la série et les gels. -->

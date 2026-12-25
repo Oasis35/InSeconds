@@ -7,6 +7,9 @@ public interface INotificationStore
 
     Task<PushSubscription?> FindByEndpointAsync(string endpoint, CancellationToken ct);
 
+    /// <summary>Tous les abonnements, en lecture seule (ils se comptent en centaines au plus).</summary>
+    Task<IReadOnlyList<PushSubscription>> ListAsync(CancellationToken ct);
+
     void Add(PushSubscription subscription);
 
     void Remove(PushSubscription subscription);

@@ -13,7 +13,7 @@ public enum NotificationSlot
 /// <summary>Une sorte de notification.</summary>
 /// <param name="Key">
 /// Clé stable <c>mode.nom</c>, en minuscules (<c>daily.reminder</c>) : le profil du joueur en fait une ligne (libellé
-/// <c>notifications.types.mode_nom</c>) et l'abonnement garde les clés coupées. Ne jamais la renommer.
+/// <c>account.notifications.types.mode_nom</c>) et l'abonnement garde les clés coupées. Ne jamais la renommer.
 /// </param>
 public sealed record NotificationType(string Key, NotificationSlot Slot);
 
