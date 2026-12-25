@@ -15,5 +15,6 @@ Les notifications sur l'écran du téléphone (web push), appli fermée. Point d
 - **Un abonnement par appareil connecté** (`players.device_sessions`, emporté avec lui), une adresse pour un seul appareil. Une reconnexion ouvre un nouvel appareil : le front renvoie son abonnement à chaque démarrage.
 - **Adresse d'abonnement** : un secret. Jamais dans un journal ni dans la copie des données. Seuls les services de Google, Mozilla, Apple et Microsoft sont acceptés (`Domain/PushEndpoint`, le serveur y écrit : SSRF).
 - **Clés VAPID** : créées à la première demande, gardées dans `notifications.vapid_keys`, clé privée chiffrée par Data Protection. La changer rend tous les abonnements inutilisables. La copie prod vers staging vide abonnements et clés (`staging-anonymize.sql`).
+- **Compteurs** (sans joueur) : envois, panneau montré / accepté / « Plus tard » (`POST /api/notifications/prompt`), appareils qui activent ou coupent tout.
 - **Suivi dans l'admin** : `GET /api/admin/notifications` (joueur, appareils abonnés encore connectés, sortes actives), montré sur Joueurs et Audience.
 - Tests : `SendingTests`, `WebPushSenderTests`, `NotificationScheduleTests`, `SubscriptionTests`, `PushEndpointTests`, `StagingAnonymizeTests`, `PlayerDataExportCoverageTests` (piège 48).

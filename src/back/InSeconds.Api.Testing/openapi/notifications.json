@@ -138,6 +138,59 @@
           }
         }
       }
+    },
+    "/api/notifications/prompt": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "reportNotificationPrompt",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportNotificationPrompt"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -311,6 +364,17 @@
           }
         }
       },
+      "ReportNotificationPrompt": {
+        "required": [
+          "event"
+        ],
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string"
+          }
+        }
+      },
       "SaveSubscription": {
         "required": [
           "endpoint",
@@ -354,6 +418,9 @@
     },
     {
       "name": "GetNotificationSettingsEndpoint"
+    },
+    {
+      "name": "ReportNotificationPromptEndpoint"
     },
     {
       "name": "SaveSubscriptionEndpoint"

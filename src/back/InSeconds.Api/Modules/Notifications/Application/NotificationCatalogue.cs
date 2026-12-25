@@ -9,4 +9,7 @@ public sealed class NotificationCatalogue(IEnumerable<INotificationSource> sourc
 
     public IReadOnlyList<NotificationType> Types { get; } =
         [.. sources.SelectMany(source => source.Types).OrderBy(type => type.Slot).ThenBy(type => type.Key, StringComparer.Ordinal)];
+
+    /// <summary>Au moins une sorte n'est pas coupée.</summary>
+    public bool HasActiveType(IReadOnlyCollection<string> disabledTypes) => Types.Any(type => !disabledTypes.Contains(type.Key));
 }

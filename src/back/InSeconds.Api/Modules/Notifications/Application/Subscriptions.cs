@@ -71,7 +71,8 @@ public static class SaveSubscriptionEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     public static async Task Put(
-        SaveSubscription request, [NotBody] ICurrentPlayer current, [NotBody] INotificationStore store, [NotBody] TimeProvider time, CancellationToken ct)
+        SaveSubscription request, [NotBody] ICurrentPlayer current, [NotBody] INotificationStore store, [NotBody] NotificationCatalogue catalogue,
+        [NotBody] NotificationsMetrics metrics, [NotBody] TimeProvider time, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
         var deviceSessionId = current.DeviceSessionId!.Value;
@@ -81,6 +82,7 @@ public static class SaveSubscriptionEndpoint
         var subscription = byEndpoint ?? byDevice;
         if (byDevice is not null && byDevice != subscription)
             store.Remove(byDevice);
+        var wasActive = subscription is not null && catalogue.HasActiveType(subscription.DisabledTypes);
         if (subscription is null)
         {
             subscription = PushSubscription.Open(playerId, deviceSessionId, time.GetUtcNow());
@@ -88,6 +90,9 @@ public static class SaveSubscriptionEndpoint
         }
 
         subscription.Update(playerId, deviceSessionId, request.Endpoint, request.P256dh, request.Auth, request.Language, request.DisabledTypes);
+        var isActive = catalogue.HasActiveType(subscription.DisabledTypes);
+        if (isActive != wasActive)
+            metrics.Changed(isActive);
     }
 }
 
@@ -106,4 +111,25 @@ public static class DeleteSubscriptionEndpoint
         if (current.DeviceSessionId is { } deviceSessionId && await store.FindByDeviceAsync(deviceSessionId, ct) is { } subscription)
             store.Remove(subscription);
     }
+}
+
+/// <summary>Ce que le joueur a fait du panneau qui propose les notifications.</summary>
+/// <param name="Event"><c>shown</c>, <c>accepted</c> ou <c>later</c>.</param>
+public sealed record ReportNotificationPrompt(string Event);
+
+public sealed class ReportNotificationPromptValidator : AbstractValidator<ReportNotificationPrompt>
+{
+    public ReportNotificationPromptValidator() =>
+        RuleFor(x => x.Event).Must(name => NotificationsMetrics.PromptEvents.Contains(name)).WithMessage("Évènement inconnu.");
+}
+
+public static class ReportNotificationPromptEndpoint
+{
+    /// <summary><c>POST /api/notifications/prompt</c> (testeurs) : un compteur, rien n'est gardé sur le joueur.</summary>
+    [Authorize(PlayerPermissionKeys.TesterPolicy)]
+    [EmptyResponse]
+    [WolverinePost("/api/notifications/prompt", OperationId = "reportNotificationPrompt")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    public static void Post(ReportNotificationPrompt request, [NotBody] NotificationsMetrics metrics) => metrics.Prompt(request.Event);
 }

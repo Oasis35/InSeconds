@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SessionStore } from '../../../core/session/session.store';
 import { ModalService } from '../../../ui/modal/modal.service';
@@ -11,11 +11,10 @@ import { NOTIFICATIONS_PERMISSION } from '../notification-button/notification-bu
 @Component({
   selector: 'app-notification-settings',
   imports: [TranslatePipe],
-  providers: [NotificationsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
-    @if (store.status() !== 'unavailable') {
+    @if (tester() && store.status() !== 'unavailable') {
       <section class="flex flex-col" data-testid="profile-notifications" aria-labelledby="notifications-title">
         <h2 id="notifications-title" class="slash-title m-0 text-xl font-extrabold text-(--text-hi)" style="font-family:var(--font-display)">{{ 'account.notifications.title' | translate }}</h2>
         @if (store.status() === 'blocked') {
@@ -47,11 +46,12 @@ export class NotificationSettingsComponent {
   protected readonly store = inject(NotificationsStore);
   private readonly session = inject(SessionStore);
   private readonly modal = inject(ModalService);
+  protected readonly tester = computed(() => this.session.permissions().includes(NOTIFICATIONS_PERMISSION));
   protected readonly label = typeLabelKey;
 
   constructor() {
     effect(() => {
-      if (this.session.permissions().includes(NOTIFICATIONS_PERMISSION)) void this.store.load();
+      if (this.tester()) void this.store.load();
     });
   }
 
