@@ -200,23 +200,6 @@
       "ranking": "Groups"
     },
     "howItWorks": {
-    "notifications": {
-      "title": "Notifications",
-      "button": "Notifications",
-      "on": "On",
-      "blocked": "Blocked",
-      "blockedHint": "Blocked in your browser settings.",
-      "failed": "That didn’t work. Try again.",
-      "types": {
-        "daily_reminder": "Daily challenge, at 9 am",
-        "daily_streak": "Streak at risk, at 8 pm"
-      },
-      "installFirst": {
-        "title": "Install the app first",
-        "then": "Then open the app and tap “Notifications”.",
-        "close": "Close"
-      }
-    },
       "back": "Back",
       "title": "How it works",
       "metaDescription": "How to play InSeconds: every day, 5 tracks to guess in a few seconds, a points scale, hints, the streak and groups.",
@@ -413,6 +396,23 @@
     }
   },
   "account": {
+    "notifications": {
+      "title": "Notifications",
+      "button": "Notifications",
+      "on": "On",
+      "blocked": "Blocked",
+      "blockedHint": "Blocked in your browser settings.",
+      "failed": "That didn’t work. Try again.",
+      "types": {
+        "daily_reminder": "Daily challenge, at 9 am",
+        "daily_streak": "Streak at risk, at 8 pm"
+      },
+      "installFirst": {
+        "title": "Install the app first",
+        "then": "Then open the app and tap “Notifications”.",
+        "close": "Close"
+      }
+    },
     "guestTile": {
       "create": "Create an account",
       "haveAccount": "I already have an account",
