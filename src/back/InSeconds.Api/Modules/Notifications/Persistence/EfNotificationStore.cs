@@ -15,9 +15,20 @@ public sealed class EfNotificationStore(InSecondsDbContext db) : INotificationSt
     public async Task<IReadOnlyList<PushSubscription>> ListAsync(CancellationToken ct) =>
         await db.Set<PushSubscription>().AsNoTracking().ToListAsync(ct);
 
+    public Task<PushSubscription?> FindAsync(int subscriptionId, CancellationToken ct) =>
+        db.Set<PushSubscription>().FirstOrDefaultAsync(s => s.Id == subscriptionId, ct);
+
     public void Add(PushSubscription subscription) => db.Add(subscription);
 
     public void Remove(PushSubscription subscription) => db.Remove(subscription);
+
+    public Task<bool> WasDeliveredAsync(int subscriptionId, string typeKey, DateOnly day, CancellationToken ct) =>
+        db.Set<NotificationDelivery>().AnyAsync(d => d.SubscriptionId == subscriptionId && d.Type == typeKey && d.Day == day, ct);
+
+    public void Add(NotificationDelivery delivery) => db.Add(delivery);
+
+    public async Task DeleteDeliveriesBeforeAsync(DateOnly day, CancellationToken ct) =>
+        await db.Set<NotificationDelivery>().Where(d => d.Day < day).ExecuteDeleteAsync(ct);
 
     public Task<VapidKeyPair?> FindVapidKeyPairAsync(CancellationToken ct) =>
         db.Set<VapidKeyPair>().AsNoTracking().FirstOrDefaultAsync(ct);

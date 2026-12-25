@@ -10,9 +10,20 @@ public interface INotificationStore
     /// <summary>Tous les abonnements, en lecture seule (ils se comptent en centaines au plus).</summary>
     Task<IReadOnlyList<PushSubscription>> ListAsync(CancellationToken ct);
 
+    /// <summary>L'abonnement de cet identifiant, suivi pour être supprimé.</summary>
+    Task<PushSubscription?> FindAsync(int subscriptionId, CancellationToken ct);
+
     void Add(PushSubscription subscription);
 
     void Remove(PushSubscription subscription);
+
+    /// <summary>Cette sorte est-elle déjà partie vers cet abonnement ce jour-là ?</summary>
+    Task<bool> WasDeliveredAsync(int subscriptionId, string typeKey, DateOnly day, CancellationToken ct);
+
+    void Add(NotificationDelivery delivery);
+
+    /// <summary>Oublie les envois des jours avant celui-ci.</summary>
+    Task DeleteDeliveriesBeforeAsync(DateOnly day, CancellationToken ct);
 
     Task<VapidKeyPair?> FindVapidKeyPairAsync(CancellationToken ct);
 

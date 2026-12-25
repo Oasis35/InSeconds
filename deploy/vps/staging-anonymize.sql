@@ -55,7 +55,7 @@ BEGIN
     END IF;
     -- Les abonnements aux notifications de la prod (et la clé qui les signe) : le staging ne doit jamais notifier un téléphone de la prod.
     IF to_regclass('notifications.subscriptions') IS NOT NULL THEN
-        TRUNCATE notifications.subscriptions;
+        TRUNCATE notifications.subscriptions CASCADE;
     END IF;
     IF to_regclass('notifications.vapid_keys') IS NOT NULL THEN
         TRUNCATE notifications.vapid_keys;

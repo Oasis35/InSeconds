@@ -1,3 +1,4 @@
+using InSeconds.Api.Infrastructure.Jobs;
 using InSeconds.Api.Modules.Notifications.Application;
 using InSeconds.Api.Modules.Notifications.Domain;
 using InSeconds.Api.Modules.Notifications.Persistence;
@@ -19,6 +20,13 @@ public static class NotificationsModule
         services.AddSingleton<VapidKeys>();
         services.AddScoped<NotificationCatalogue>();
         services.AddExceptionHandler<SubscriptionConflictExceptionHandler>();
+        services.AddSingleton<NotificationsMetrics>();
+        services.AddHostedService<Infrastructure.Observability.EagerSingleton<NotificationsMetrics>>();
+        // L'adresse d'un abonnement est un secret : ni journal des requêtes, ni trace (ActivityHeadersPropagator), ni redirection suivie (SSRF).
+        services.AddHttpClient<IPushSender, WebPushSender>(client => client.Timeout = TimeSpan.FromSeconds(10))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, ActivityHeadersPropagator = null })
+            .RemoveAllLoggers();
+        services.AddScheduledJob<SendNotificationsJob>(SendNotificationsJob.Id, SendNotificationsJob.DefaultCron, timeZone: NotificationSchedule.TimeZone);
         return services;
     }
 

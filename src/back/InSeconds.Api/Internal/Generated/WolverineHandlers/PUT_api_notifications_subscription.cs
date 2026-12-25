@@ -45,9 +45,8 @@ namespace Internal.Generated.WolverineHandlers
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efNotificationStore = new InSeconds.Api.Modules.Notifications.Persistence.EfNotificationStore(inSecondsDbContext);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
-            var dailyNotifications = new InSeconds.Api.Modules.Daily.Application.DailyNotifications();
-            System.Collections.Generic.IEnumerable<InSeconds.Api.Modules.Notifications.Contracts.INotificationSource> notificationSourceIEnumerable = new InSeconds.Api.Modules.Notifications.Contracts.INotificationSource[]{dailyNotifications};
-            var notificationCatalogue = new InSeconds.Api.Modules.Notifications.Application.NotificationCatalogue(notificationSourceIEnumerable);
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
+            var notificationCatalogue = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Notifications.Application.NotificationCatalogue>(serviceScope.ServiceProvider);
             var saveSubscriptionValidator = new InSeconds.Api.Modules.Notifications.Application.SaveSubscriptionValidator(notificationCatalogue);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Notifications.Application.SaveSubscriptionEndpoint").SetTag("http.route", "/api/notifications/subscription").SetTag("http.request.method", "PUT");
             // Reading the request body via JSON deserialization

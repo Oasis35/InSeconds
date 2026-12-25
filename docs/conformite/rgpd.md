@@ -63,7 +63,7 @@ Panneau technique de l'admin : lecture anonyme de l'API publique de GitHub (`api
 
 ## Notifications (web push)
 
-En test (droit testeur). Données gardées (`notifications.subscriptions`, une par appareil connecté) : l'adresse d'envoi et les clés données par le navigateur, la langue, les sortes coupées, la date. Base légale : le consentement (bouton, puis autorisation du navigateur), retiré en coupant les sortes au profil ou dans les réglages de l'appareil. L'envoi passe par le service de notifications du navigateur (Google, Mozilla, Apple, Microsoft), qui reçoit un message chiffré. L'adresse et les clés ne sont ni journalisées ni exportées ; la copie des données donne la date, la langue et les sortes coupées. La ligne disparaît avec l'appareil (91 jours) et avec le compte. L'admin voit quels comptes ont activé, le type d'appareil et les sortes.
+En test (droit testeur). Données gardées (`notifications.subscriptions`, une par appareil connecté) : l'adresse d'envoi et les clés données par le navigateur, la langue, les sortes coupées, la date. Base légale : le consentement (bouton, puis autorisation du navigateur), retiré en coupant les sortes au profil ou dans les réglages de l'appareil. L'envoi passe par le service de notifications du navigateur (Google, Mozilla, Apple, Microsoft), qui reçoit un message chiffré. L'adresse et les clés ne sont ni journalisées ni exportées ; la copie des données donne la date, la langue et les sortes coupées. Chaque envoi laisse une ligne sans contenu (abonnement, sorte, jour) gardée 7 jours, pour ne pas l'envoyer deux fois. La ligne disparaît avec l'appareil (91 jours) et avec le compte. L'admin voit quels comptes ont activé, le type d'appareil et les sortes.
 
 ## Sauvegardes
 

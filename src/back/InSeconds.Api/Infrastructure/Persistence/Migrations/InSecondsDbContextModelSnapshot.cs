@@ -16,7 +16,7 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225195341_PushSubscriptions";
+    public override string LastMigrationId => "20261225203747_NotificationDeliveries";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1207,6 +1207,43 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_answers");
 
                 b.ToTable("answers", "daily");
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Notifications.Domain.NotificationDelivery", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateOnly>("Day")
+                    .HasColumnType("date")
+                    .HasColumnName("day");
+
+                b.Property<DateTimeOffset>("SentAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("sent_at");
+
+                b.Property<int>("SubscriptionId")
+                    .HasColumnType("integer")
+                    .HasColumnName("subscription_id");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("type");
+
+                b.HasKey("Id")
+                    .HasName("pk_deliveries");
+
+                b.HasIndex("SubscriptionId", "Type", "Day")
+                    .IsUnique()
+                    .HasDatabaseName("ix_deliveries_subscription_id_type_day");
+
+                b.ToTable("deliveries", "notifications");
             });
 
         modelBuilder.Entity("InSeconds.Api.Modules.Notifications.Domain.PushSubscription", b =>
@@ -2424,6 +2461,16 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_answers_sessions_session_id");
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Notifications.Domain.NotificationDelivery", b =>
+            {
+                b.HasOne("InSeconds.Api.Modules.Notifications.Domain.PushSubscription", null)
+                    .WithMany()
+                    .HasForeignKey("SubscriptionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_deliveries_push_subscription_subscription_id");
             });
 
         modelBuilder.Entity("InSeconds.Api.Modules.Notifications.Domain.PushSubscription", b =>

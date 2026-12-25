@@ -17,6 +17,9 @@ public enum NotificationSlot
 /// </param>
 public sealed record NotificationType(string Key, NotificationSlot Slot);
 
+/// <summary>Le texte d'une notification, et la page du site qu'un toucher ouvre.</summary>
+public sealed record NotificationMessage(string Title, string Body, string Path);
+
 /// <summary>
 /// Les notifications d'un mode. Chaque mode **ajoute** son implémentation au conteneur, comme ses autres contrats : le module
 /// Notifications les lit toutes sans connaître aucun mode.
@@ -24,4 +27,12 @@ public sealed record NotificationType(string Key, NotificationSlot Slot);
 public interface INotificationSource
 {
     IReadOnlyList<NotificationType> Types { get; }
+
+    /// <summary>
+    /// Le message de cette sorte, maintenant, pour ces joueurs. Un joueur absent de la réponse n'est pas prévenu (rien à lui dire : il a déjà
+    /// joué, ou le mode n'a rien aujourd'hui).
+    /// </summary>
+    /// <param name="language"><c>fr</c> ou <c>en</c>.</param>
+    Task<IReadOnlyDictionary<Guid, NotificationMessage>> ComposeAsync(
+        string typeKey, string language, IReadOnlyCollection<Guid> playerIds, CancellationToken ct);
 }
