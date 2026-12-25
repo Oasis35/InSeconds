@@ -19,15 +19,15 @@ export function fakeNotifications(options: {
   const push = {
     support: vi.fn(() => options.support ?? 'ready'),
     permission: vi.fn(() => permission),
-    current: vi.fn(async () => subscription),
-    subscribe: vi.fn(async () => {
+    current: vi.fn(() => Promise.resolve(subscription)),
+    subscribe: vi.fn(() => {
       permission = options.accepts === false ? 'denied' : 'granted';
       subscription = options.accepts === false ? null : browserSubscription;
-      return subscription;
+      return Promise.resolve(subscription);
     }),
-    unsubscribe: vi.fn(async () => undefined),
+    unsubscribe: vi.fn(() => Promise.resolve()),
   };
-  const api = { getSettings: vi.fn(async () => settings), save: vi.fn(async () => undefined) };
+  const api = { getSettings: vi.fn(() => Promise.resolve(settings)), save: vi.fn(() => Promise.resolve()) };
   const providers: Provider[] = [
     { provide: PushPort, useValue: push },
     { provide: NotificationsApi, useValue: api },
