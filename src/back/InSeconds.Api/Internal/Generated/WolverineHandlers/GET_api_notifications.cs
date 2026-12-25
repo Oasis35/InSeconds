@@ -34,15 +34,14 @@ namespace Internal.Generated.WolverineHandlers
         {
             var messageContext = new Wolverine.Runtime.MessageContext(_wolverineRuntime);
             Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
-            var dailyNotifications = new InSeconds.Api.Modules.Daily.Application.DailyNotifications();
             await using var serviceScope = _serviceScopeFactory.CreateAsyncScope();
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
-            System.Collections.Generic.IEnumerable<InSeconds.Api.Modules.Notifications.Contracts.INotificationSource> notificationSourceIEnumerable = new InSeconds.Api.Modules.Notifications.Contracts.INotificationSource[]{dailyNotifications};
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
-            var notificationCatalogue = new InSeconds.Api.Modules.Notifications.Application.NotificationCatalogue(notificationSourceIEnumerable);
             var efNotificationStore = new InSeconds.Api.Modules.Notifications.Persistence.EfNotificationStore(inSecondsDbContext);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
+            var notificationCatalogue = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Notifications.Application.NotificationCatalogue>(serviceScope.ServiceProvider);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Notifications.Application.GetNotificationSettingsEndpoint").SetTag("http.route", "/api/notifications").SetTag("http.request.method", "GET");
             
             // The actual HTTP request handler execution

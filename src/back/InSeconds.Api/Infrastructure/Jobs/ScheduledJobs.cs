@@ -39,18 +39,18 @@ public sealed record ScheduledJobDefinition(
 public static class ScheduledJobsServiceCollectionExtensions
 {
     /// <summary>
-    /// Déclare une tâche récurrente, en UTC. Son cron se change par la configuration
+    /// Déclare une tâche récurrente, en UTC sauf <paramref name="timeZone"/>. Son cron se change par la configuration
     /// (<c>Jobs:&lt;id&gt;:Cron</c>) ; <c>Cron.Never()</c> la met en pause.
     /// </summary>
     public static IServiceCollection AddScheduledJob<TJob>(
-        this IServiceCollection services, string id, string defaultCron, bool signalHealthchecks = true)
+        this IServiceCollection services, string id, string defaultCron, bool signalHealthchecks = true, TimeZoneInfo? timeZone = null)
         where TJob : class, IScheduledJob
     {
         services.AddScoped<TJob>();
         services.AddSingleton(new ScheduledJobDefinition(id, defaultCron, typeof(TJob),
             (manager, cron) => manager.AddOrUpdate<TJob>(
                 id, job => job.RunAsync(CancellationToken.None), cron,
-                new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc }),
+                new RecurringJobOptions { TimeZone = timeZone ?? TimeZoneInfo.Utc }),
             signalHealthchecks));
         return services;
     }

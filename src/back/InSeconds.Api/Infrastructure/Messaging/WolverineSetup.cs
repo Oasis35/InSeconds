@@ -116,6 +116,9 @@ public static class WolverineSetup
         // La création d'un compte appelle ce que chaque mode ajoute (plusieurs IAccountCreationHook enregistrés, dont le gel de Daily) : les tests les
         // remplacent (RecordingStreakGrants), et le code commité, qu'ils relisent, construirait sinon DailyStreakGrants en dur.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Players.Application.AccountSignIn>();
+        // Les sources de notifications (une par mode) et l'envoi (client HTTP typé, remplacé en test) : le conteneur les assemble.
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Notifications.Application.NotificationCatalogue>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Notifications.Application.IPushSender>();
         // Compilateur à l'exécution (Wolverine ne l'embarque pas), branché partout : il compile tout en développement
         // (Dynamic) et, en test (Auto), les seuls handlers absents d'Internal/Generated. En prod et en staging (Static),
         // le code de Internal/Generated est lu tel quel.

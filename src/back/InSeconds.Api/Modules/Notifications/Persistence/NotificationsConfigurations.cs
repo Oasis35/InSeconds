@@ -41,3 +41,16 @@ internal sealed class VapidKeyPairConfiguration : IEntityTypeConfiguration<Vapid
         builder.Property(k => k.PublicKey).HasMaxLength(100);
     }
 }
+
+internal sealed class NotificationDeliveryConfiguration : IEntityTypeConfiguration<NotificationDelivery>
+{
+    public void Configure(EntityTypeBuilder<NotificationDelivery> builder)
+    {
+        builder.ToTable("deliveries", DbSchemas.Notifications);
+        builder.HasKey(d => d.Id);
+        builder.Property(d => d.Type).HasMaxLength(NotificationDelivery.TypeMaxLength);
+        builder.HasOne<PushSubscription>().WithMany().HasForeignKey(d => d.SubscriptionId).OnDelete(DeleteBehavior.Cascade);
+        // Un envoi par sorte et par jour, même si deux passages se croisent.
+        builder.HasIndex(d => new { d.SubscriptionId, d.Type, d.Day }).IsUnique();
+    }
+}
