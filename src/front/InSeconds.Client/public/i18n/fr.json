@@ -200,23 +200,6 @@
       "ranking": "Groupes"
     },
     "howItWorks": {
-    "notifications": {
-      "title": "Notifications",
-      "button": "Notifications",
-      "on": "Activées",
-      "blocked": "Bloquées",
-      "blockedHint": "Bloquées dans les réglages de ton navigateur.",
-      "failed": "Ça n’a pas marché. Réessaie.",
-      "types": {
-        "daily_reminder": "Défi du jour, à 9 h",
-        "daily_streak": "Série en danger, à 20 h"
-      },
-      "installFirst": {
-        "title": "Installe d’abord l’appli",
-        "then": "Puis ouvre l’appli et touche « Notifications ».",
-        "close": "Fermer"
-      }
-    },
       "back": "Retour",
       "title": "Comment ça marche",
       "metaDescription": "Comment jouer à InSeconds : chaque jour, 5 morceaux à deviner en quelques secondes, un barème de points, les indices, la série et les groupes.",
@@ -413,6 +396,23 @@
     }
   },
   "account": {
+    "notifications": {
+      "title": "Notifications",
+      "button": "Notifications",
+      "on": "Activées",
+      "blocked": "Bloquées",
+      "blockedHint": "Bloquées dans les réglages de ton navigateur.",
+      "failed": "Ça n’a pas marché. Réessaie.",
+      "types": {
+        "daily_reminder": "Défi du jour, à 9 h",
+        "daily_streak": "Série en danger, à 20 h"
+      },
+      "installFirst": {
+        "title": "Installe d’abord l’appli",
+        "then": "Puis ouvre l’appli et touche « Notifications ».",
+        "close": "Fermer"
+      }
+    },
     "guestTile": {
       "create": "Créer un compte",
       "haveAccount": "J’ai déjà un compte",
