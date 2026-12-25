@@ -56,6 +56,15 @@ public sealed class EfCandidateStore(InSecondsDbContext db, TimeProvider clock) 
             var artistFans = candidate.ArtistFans;
             var readAt = candidate.ReadAt;
             var isrc = candidate.Isrc;
+            // Un autre code : sa fiche MusicBrainz est à redemander. À part, pour ne pas écraser une fiche écrite entre-temps.
+            if (isrc is not null)
+                await db.Set<Candidate>().Where(c => c.Id == candidate.Id && c.Isrc != null && c.Isrc != isrc).ExecuteUpdateAsync(s => s
+                    .SetProperty(c => c.MusicBrainzRecordingId, (Guid?)null)
+                    .SetProperty(c => c.MusicBrainzYear, (short?)null)
+                    .SetProperty(c => c.MusicBrainzCountry, (string?)null)
+                    .SetProperty(c => c.MusicBrainzIsCover, false)
+                    .SetProperty(c => c.MusicBrainzIsLive, false)
+                    .SetProperty(c => c.MusicBrainzCheckedAt, (DateTimeOffset?)null), ct);
             await db.Set<Candidate>().Where(c => c.Id == candidate.Id).ExecuteUpdateAsync(s => s
                 .SetProperty(c => c.Status, status)
                 .SetProperty(c => c.Artist, artist)

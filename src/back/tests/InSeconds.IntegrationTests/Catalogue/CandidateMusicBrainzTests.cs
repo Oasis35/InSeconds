@@ -93,6 +93,39 @@ public class CandidateMusicBrainzTests(PostgresFixture postgres) : IAsyncLifetim
         Assert.Equal(2, _musicBrainz.Calls);
     }
 
+    [Fact]
+    public async Task UnCodeQuiEchoue_NeRetientPasLesSuivants()
+    {
+        _musicBrainz.Broken = "SEAYD7601001";
+        _musicBrainz.Recordings["SEAYD7601002"] = new RecordingLookup.Found(1976, null, Recording);
+        var broken = await InsertAsync(1001, isrc: "SEAYD7601001");
+        var next = await InsertAsync(1002, isrc: "SEAYD7601002");
+
+        await InvokeAsync(new LookupCandidateMusicBrainz([broken, next]));
+
+        Assert.Null((await ItemAsync(broken)).MusicBrainz);
+        Assert.NotNull((await ItemAsync(next)).MusicBrainz);
+    }
+
+    // Les deux départs : la première lecture d'un candidat, et le contrôle de nuit.
+    [Fact]
+    public async Task LaPremiereLecture_EtLeControleDeNuit_DemandentLaFiche()
+    {
+        _musicBrainz.Recordings["SEAYD7601001"] = new RecordingLookup.Found(1976, null, Recording);
+        _musicBrainz.Recordings["SEAYD7601002"] = new RecordingLookup.Found(1980, null, Recording);
+        var added = await _app.Api.ScalarAsync<int>(
+            "INSERT INTO catalogue.candidates (id, deezer_track_id, status, preview_status, created_at) " +
+            "VALUES (nextval('catalogue.candidates_hilo'), 1001, 0, 0, now()) RETURNING id");
+
+        await InvokeAsync(new ReadCandidates([added]));
+        await Waiting.UntilAsync(async () => (await ItemAsync(added)).MusicBrainz is not null, "La première lecture ne l'a pas demandée.", Ct);
+
+        var old = await InsertAsync(1002);
+        using (var scope = _app.Api.Services.CreateScope())
+            await ActivatorUtilities.CreateInstance<RefreshPreviewsJob>(scope.ServiceProvider).RunAsync(Ct);
+        await Waiting.UntilAsync(async () => (await ItemAsync(old)).MusicBrainz is not null, "La tâche de nuit ne l'a pas demandée.", Ct);
+    }
+
     private sealed class ScriptedRecordings : IRecordingLookup
     {
         private int _calls;
@@ -101,12 +134,14 @@ public class CandidateMusicBrainzTests(PostgresFixture postgres) : IAsyncLifetim
 
         public volatile bool Down;
 
+        public volatile string? Broken;
+
         public int Calls => _calls;
 
         public Task<RecordingLookup> LookupAsync(string isrc, CancellationToken ct)
         {
             Interlocked.Increment(ref _calls);
-            return Task.FromResult(Down ? new RecordingLookup.Unavailable()
+            return Task.FromResult(Down || isrc == Broken ? new RecordingLookup.Unavailable()
                 : Recordings.GetValueOrDefault(isrc) ?? new RecordingLookup.NotFound());
         }
     }

@@ -19,6 +19,9 @@ public static class LookupCandidateMusicBrainzHandler
     // Un message reste court : le reste de la liste repart dans un message suivant.
     public const int BatchSize = 10;
 
+    // Autant d'échecs de suite : MusicBrainz est en panne, le reste attendra la nuit suivante.
+    private const int MaxConsecutiveFailures = 5;
+
     [NonTransactional]
     public static async Task<OutgoingMessages> Handle(
         LookupCandidateMusicBrainz message, ICandidateStore store, ITrackMetadataSource deezer, IRecordingLookup musicBrainz,
@@ -29,6 +32,7 @@ public static class LookupCandidateMusicBrainzHandler
             [.. message.CandidateIds.Take(BatchSize)], time.GetUtcNow() - MusicBrainzEnrichment.RecheckAfter, ct);
         var found = 0;
         var asked = 0;
+        var failures = 0;
         foreach (var candidate in candidates)
         {
             if (candidate.Isrc is null)
@@ -44,9 +48,14 @@ public static class LookupCandidateMusicBrainzHandler
             }
 
             var lookup = candidate.Isrc is { } isrc ? await musicBrainz.LookupAsync(isrc, ct) : new RecordingLookup.NotFound();
-            // MusicBrainz en panne : inutile d'attendre le délai des suivants, le contrôle nocturne reprendra ce qui reste.
+            // Sans réponse, rien n'est noté. Un code qui échoue ne retient pas les suivants.
             if (lookup is RecordingLookup.Unavailable)
-                return outgoing;
+            {
+                if (++failures == MaxConsecutiveFailures)
+                    return outgoing;
+                continue;
+            }
+            failures = 0;
 
             var recording = lookup as RecordingLookup.Found;
             candidate.RecordMusicBrainz(
@@ -76,7 +85,12 @@ public static class BackfillCandidateMusicBrainzHandler
         var ids = await store.ListMusicBrainzCandidateIdsAsync(
             time.GetUtcNow() - MusicBrainzEnrichment.RecheckAfter, Math.Max(0, options.CurrentValue.MaxTracksPerRun), ct);
         if (ids.Count > 0)
-            outgoing.Add(new LookupCandidateMusicBrainz(ids, FetchMissingIsrc: true));
+        {
+            // Mélangés : des codes qui échouent toujours ne doivent pas tenir la tête de la liste chaque nuit.
+            int[] shuffled = [.. ids];
+            Random.Shared.Shuffle(shuffled);
+            outgoing.Add(new LookupCandidateMusicBrainz(shuffled, FetchMissingIsrc: true));
+        }
         return outgoing;
     }
 }

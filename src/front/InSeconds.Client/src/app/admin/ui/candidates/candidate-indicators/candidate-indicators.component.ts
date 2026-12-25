@@ -115,7 +115,7 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
                 <span class="text-(--text-hi)" data-testid="candidate-recording-country">{{ recording.country | appCountry }}</span>
               }
             </span>
-            <a appButton variant="neutral" size="sm" class="min-h-11! gap-1.5" [href]="recordingLink(recording)" target="_blank" rel="noopener noreferrer" [attr.title]="'admin.candidates.recording.openLong' | translate" data-testid="candidate-recording-open"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>{{ 'admin.candidates.recording.open' | translate }}</a>
+            <a appButton variant="neutral" size="sm" class="min-h-11! gap-1.5" [href]="recordingLink(recording)" target="_blank" rel="noopener noreferrer" [attr.title]="'admin.candidates.recording.openLong' | translate" [attr.aria-label]="'admin.candidates.recording.openLong' | translate" data-testid="candidate-recording-open"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>{{ 'admin.candidates.recording.open' | translate }}</a>
           </div>
         }
         @if (has('youtube') && presentation(); as shown) {
