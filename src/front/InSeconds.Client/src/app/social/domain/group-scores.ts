@@ -58,7 +58,7 @@ export interface ScoreRow {
   readonly isMe: boolean;
   /** Points de la semaine ou score du jour ; vide : « pas encore joué ». */
   readonly value: number | null;
-  /** Un point par jour de la semaine, du plus ancien au jour en cours : `true` s'il l'a joué. Vide pour le jour. */
+  /** Un drapeau par jour de la semaine, du plus ancien au jour en cours : `true` s'il l'a joué. Vide pour le jour. */
   readonly days: readonly boolean[] | null;
 }
 
@@ -81,7 +81,7 @@ export function weekOf(day: string, weekDays: number): string[] {
   return Array.from({ length: weekDays }, (_, index) => addDays(day, index - weekDays + 1));
 }
 
-/** Les points de la semaine d'un membre : un par jour, allumé s'il l'a joué. */
+/** Les jours de la semaine d'un membre : un drapeau par jour, vrai s'il l'a joué. */
 export function weekDots(day: string, weekDays: number, playedDays: readonly string[]): boolean[] {
   const played = new Set(playedDays);
   return weekOf(day, weekDays).map(date => played.has(date));

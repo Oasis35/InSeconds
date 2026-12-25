@@ -37,7 +37,7 @@ const VIEWS: readonly { readonly id: GroupView; readonly labelKey: string }[] = 
 
 /**
  * Le classement (`/ranking`, `?group=<id>`, `?period=today`) : une pastille par groupe et, sous le groupe, « Créer un nouveau groupe », puis le classement du Défi du jour du groupe choisi, « Cette semaine » (points des
- * sept derniers jours et un point par jour joué) ou « Aujourd'hui » (fermé tant que le joueur n'a pas fini son défi : seulement qui a joué). La
+ * sept derniers jours et le nombre de jours joués) ou « Aujourd'hui » (fermé tant que le joueur n'a pas fini son défi : seulement qui a joué). La
  * ligne du joueur est en orange. Puis « Inviter un ami » et « Quitter le groupe ». Seul dans son groupe : l'invitation à y faire venir ses amis. Sans groupe : « Joue contre tes amis ». Sans compte : l'invitation à en
  * créer un (un groupe exige un compte). Seuls les membres d'un groupe voient les pseudos des autres : le serveur le garantit.
  */

@@ -70,7 +70,7 @@ public class SocialDailyScoresTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal([1, 2, null], daily.Week.Select(e => e.Rank));
         Assert.Equal([1000, 950, null], daily.Week.Select(e => e.Points));
         Assert.Equal([2, 2, 0], daily.Week.Select(e => e.PlayedDays.Count));
-        // Les jours joués, pour les sept points de la semaine : du plus ancien au plus récent, sur la date des défis.
+        // Les jours joués, pour le nombre de jours joués de la semaine : du plus ancien au plus récent, sur la date des défis.
         Assert.Equal([[Today.AddDays(-3), Today], [Today.AddDays(-1), Today], []], daily.Week.Select(e => e.PlayedDays));
     }
 

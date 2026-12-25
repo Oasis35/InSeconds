@@ -2902,6 +2902,7 @@
       "today": "Aujourd'hui",
       "daysPlayed": "{{ count }} jours joués sur {{ total }}",
       "daysPlayedOne": "{{ count }} jour joué sur {{ total }}",
+      "daysShort": "{{ count }}/{{ total }} j",
       "locked": "Les scores du jour s'affichent quand tu as fini ton défi.",
       "lockedAbandoned": "Tu as quitté le défi du jour sans répondre : ses scores restent fermés jusqu'à demain.",
       "playedCount": "{{ played }} sur {{ members }} ont joué",

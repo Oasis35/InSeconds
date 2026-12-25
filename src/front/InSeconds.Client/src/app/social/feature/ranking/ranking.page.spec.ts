@@ -79,7 +79,7 @@ describe('RankingPage', () => {
     expect(find(el, 'ranking-new-group')?.getAttribute('href')).toBe('/ranking/new');
     expect(find(el, 'ranking-period-week')?.getAttribute('aria-current')).toBe('page');
     expect(el.querySelectorAll('[data-testid="score-row"]')).toHaveLength(3);
-    expect(el.querySelectorAll('[data-testid="score-day"]')).toHaveLength(21);
+    expect(el.querySelectorAll('[data-testid="score-days"]')).toHaveLength(3);
     expect(api.calls).toEqual(['myGroups', 'scores:4']);
   });
 
@@ -104,7 +104,7 @@ describe('RankingPage', () => {
     expect(el.querySelectorAll('[data-testid="score-row"]')).toHaveLength(1);
   });
 
-  it('« Aujourd\'hui » après son défi : le classement du jour, sans points de semaine', async () => {
+  it('« Aujourd\'hui » après son défi : le classement du jour, sans jours joués', async () => {
     const { el } = await render('/ranking?period=today');
 
     expect(find(el, 'ranking-period-today')?.getAttribute('aria-current')).toBe('page');
