@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SessionStore } from '../../../core/session/session.store';
 import { ModalService } from '../../../ui/modal/modal.service';
@@ -15,11 +15,10 @@ export const NOTIFICATIONS_PERMISSION = 'players.tester';
 @Component({
   selector: 'app-notification-button',
   imports: [TranslatePipe],
-  providers: [NotificationsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex justify-end' },
   template: `
-    @switch (store.status()) {
+    @switch (tester() ? store.status() : 'unavailable') {
       @case ('unavailable') {}
       @case ('on') {
         <p class="mt-2 flex items-center gap-1.5 text-[13px] text-(--text-muted)" data-testid="notifications-on">
@@ -48,10 +47,11 @@ export class NotificationButtonComponent {
   protected readonly store = inject(NotificationsStore);
   private readonly session = inject(SessionStore);
   private readonly modal = inject(ModalService);
+  protected readonly tester = computed(() => this.session.permissions().includes(NOTIFICATIONS_PERMISSION));
 
   constructor() {
     effect(() => {
-      if (this.session.permissions().includes(NOTIFICATIONS_PERMISSION)) void this.store.load();
+      if (this.tester()) void this.store.load();
     });
   }
 

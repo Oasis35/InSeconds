@@ -44,7 +44,7 @@ function setup(screen: DailyScreen, extra: Record<string, unknown> = {}, startin
     screen: signal(screen), stale: () => false, init: vi.fn(), linked: () => false, guestTile: () => null, abandoned: () => false,
     stats: () => null, toasts: () => ({ gelEarned: false, gelUsed: false }),
     peekTracksCount: () => 5, peekCompletedCount: () => 0, pillStreak: () => 0, bestScore: () => null, yesterdayMedian: () => null, recap: () => null,
-    firstGame: () => true, maxScore: () => 0, dayVerdict: () => null, countdown: () => '', canShare: () => true, freezesUsed: () => 0,
+    firstGame: () => true, gamesPlayed: () => 0, maxScore: () => 0, dayVerdict: () => null, countdown: () => '', canShare: () => true, freezesUsed: () => 0,
     abandonLoading: () => false, lostStreak: () => null, toastStreak: () => 0, ...extra,
   };
   const launcher = { starting: signal(starting), start: vi.fn(), prefetch: vi.fn(), unlock: vi.fn() };

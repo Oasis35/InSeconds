@@ -27,4 +27,9 @@ export class NotificationsApi {
   async save(subscription: BrowserSubscription, language: string, disabledTypes?: readonly string[]): Promise<void> {
     await firstValueFrom(this.client.saveNotificationSubscription({ ...subscription, language, disabledTypes: disabledTypes && [...disabledTypes] }));
   }
+
+  /** Un compteur seulement : un échec ne se voit pas. */
+  async reportPrompt(event: 'shown' | 'accepted' | 'later'): Promise<void> {
+    await firstValueFrom(this.client.reportNotificationPrompt({ event })).catch(() => undefined);
+  }
 }

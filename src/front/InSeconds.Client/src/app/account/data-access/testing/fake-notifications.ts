@@ -27,7 +27,7 @@ export function fakeNotifications(options: {
     }),
     unsubscribe: vi.fn(async () => undefined),
   };
-  const api = { getSettings: vi.fn(async () => settings), save: vi.fn(async () => undefined) };
+  const api = { getSettings: vi.fn(async () => settings), save: vi.fn(async () => undefined), reportPrompt: vi.fn(async () => undefined) };
   const providers: Provider[] = [
     { provide: PushPort, useValue: push },
     { provide: NotificationsApi, useValue: api },

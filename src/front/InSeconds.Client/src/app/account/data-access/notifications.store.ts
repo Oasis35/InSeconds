@@ -15,8 +15,10 @@ interface NotificationsState {
   failed: boolean;
 }
 
-/** Les notifications de cet appareil, pour le bouton de l'accueil et le bloc du profil (fourni par chacun). */
+/** Les notifications de cet appareil, pour le bouton de l'accueil, le panneau et le bloc du profil. */
 export const NotificationsStore = signalStore(
+  // Un seul état pour le bouton, le panneau et le profil : ce que l'un active se voit sur les autres.
+  { providedIn: 'root' },
   withState<NotificationsState>({ support: 'none', permission: 'default', subscribed: false, settings: null, busy: false, failed: false }),
   withComputed(({ support, permission, subscribed, settings }) => ({
     status: computed(() => notificationStatus({ support: support(), permission: permission(), subscribed: subscribed(), settings: settings() })),

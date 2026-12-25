@@ -174,5 +174,15 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, (await on.Client.GetAsync("/api/admin/notifications", Ct)).StatusCode);
     }
 
+    [Theory]
+    [InlineData("shown", HttpStatusCode.NoContent)]
+    [InlineData("autre", HttpStatusCode.BadRequest)]
+    public async Task LePanneau_NeCompteQueSesTroisSuites(string name, HttpStatusCode expected)
+    {
+        var gamer = await NewPlayerAsync();
+
+        Assert.Equal(expected, (await gamer.Client.PostAsJsonAsync("/api/notifications/prompt", new ReportNotificationPrompt(name), Ct)).StatusCode);
+    }
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 }

@@ -8,6 +8,7 @@ import { secondsUntilMidnightUtc, timeLeft, todayUtc } from '../../../core/game-
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { NotificationButtonComponent } from '../../../account/feature/notification-button/notification-button.component';
+import { NotificationPromptComponent } from '../../../account/feature/notification-prompt/notification-prompt.component';
 import { HomeStore } from '../../data-access/home.store';
 import { GuestStreakNotice } from '../../data-access/guest-streak-notice';
 import { WeekReviewNotice } from '../../data-access/week-review-notice';
@@ -38,6 +39,7 @@ export const NO_CHALLENGE_REFRESH_MS = 60_000;
   imports: [
     TranslatePipe, RouterLink, ButtonComponent, HomeChallengeCardComponent, HomeDoneCardComponent, DailyGuestTileComponent, HomeAbandonedCardComponent,
     StatusScreenComponent, WeekReviewCardComponent, NotificationButtonComponent,
+    NotificationPromptComponent,
   ],
   providers: [WeekReviewStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -89,6 +91,9 @@ export const NO_CHALLENGE_REFRESH_MS = 60_000;
       }
       @case ('already_played') {
         <div class="screen-enter flex flex-col gap-3" data-testid="home-v4" data-fresh="false">
+          @if (!store.abandoned()) {
+            <app-notification-prompt [gamesPlayed]="store.gamesPlayed()" />
+          }
           @if (store.abandoned()) {
             <app-home-abandoned-card [countdown]="store.countdown()" [score]="store.stats()?.abandonedScore ?? null" [pending]="store.stats() === null" [rows]="result.rows()" [lang]="language.current()" />
           } @else {
@@ -125,6 +130,7 @@ export const NO_CHALLENGE_REFRESH_MS = 60_000;
       }
       @case ('done') {
         <div class="screen-enter flex flex-col gap-3" data-testid="home-v4" data-fresh="true">
+          <app-notification-prompt [gamesPlayed]="store.gamesPlayed()" />
           <app-home-done-card
             [maxScore]="store.maxScore()"
             [verdict]="store.dayVerdict()"
