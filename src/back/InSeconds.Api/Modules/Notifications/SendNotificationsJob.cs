@@ -17,7 +17,7 @@ public sealed record NotificationsRun(int Sent, int Removed, int Failed);
 public sealed partial class SendNotificationsJob(IMessageBus bus, IGameCalendar calendar, ILogger<SendNotificationsJob> logger) : IScheduledJob
 {
     public const string Id = "notifications-send";
-    public const string DefaultCron = "0 9 * * *";
+    public const string DefaultCron = "0 9,20 * * *";
     public const string FailedCode = "notifications.send_failed";
 
     [DisableConcurrentExecution(timeoutInSeconds: 600)]

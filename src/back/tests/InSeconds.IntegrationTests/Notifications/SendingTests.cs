@@ -110,6 +110,30 @@ public class SendingTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Empty(_push.Sent);
     }
 
+    [Fact]
+    public async Task LeSoir_SeuleUneSerieSansGelPasEncoreJoueeEstPrevenue()
+    {
+        var atRisk = await SubscriberAsync("risque");
+        var covered = await SubscriberAsync("gel");
+        var small = await SubscriberAsync("courte");
+        var played = await SubscriberAsync("joue");
+        await StreakAsync(atRisk, 4, 0);
+        await StreakAsync(covered, 9, 1);
+        await StreakAsync(small, 2, 0);
+        await StreakAsync(played, 5, 0);
+        await _app.Api.ExecuteAsync(
+            $"INSERT INTO daily.sessions (id, player_id, challenge_id, status, started_at, total_score, total_listened_seconds, freezes_used, freeze_earned) VALUES (1, '{played}', 1, 1, now(), 0, 0, 0, false)");
+
+        _time.SetUtcNow(NineInParis.AddHours(11));
+        Assert.Equal(new NotificationsRun(1, 0, 0), await RunAsync());
+
+        Assert.Equal("Ta série de 4 jours est en danger", Title(Assert.Single(_push.Sent)));
+    }
+
+    /// <summary>Une série dont le dernier défi est celui de la veille.</summary>
+    private Task StreakAsync(Guid playerId, int days, int freezes) => _app.Api.ExecuteAsync(
+        $"INSERT INTO daily.streaks (player_id, current_streak, best_streak, last_played_date, freezes) VALUES ('{playerId}', {days}, {days}, '2027-01-14', {freezes}) ON CONFLICT (player_id) DO UPDATE SET current_streak = {days}, last_played_date = '2027-01-14', freezes = {freezes}");
+
     private static string Title(string payload) =>
         JsonDocument.Parse(payload).RootElement.GetProperty("notification").GetProperty("title").GetString()!;
 

@@ -162,7 +162,7 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
         var muted = await NewPlayerAsync();
         var gone = await NewPlayerAsync();
         await SaveAsync(on, Subscription("on"));
-        await SaveAsync(muted, Subscription("muted", ["daily.reminder"]));
+        await SaveAsync(muted, Subscription("muted", ["daily.reminder", "daily.streak"]));
         await SaveAsync(gone, Subscription("gone"));
         (await gone.Client.PostAsync("/api/players/auth/logout", null, Ct)).EnsureSuccessStatusCode();
 
@@ -170,7 +170,7 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
 
         var subscriber = Assert.Single(response!.Subscribers);
         Assert.Equal(on.Id, subscriber.PlayerId);
-        Assert.Equal(["daily.reminder"], subscriber.Types);
+        Assert.Equal(["daily.reminder", "daily.streak"], subscriber.Types);
         Assert.Equal(HttpStatusCode.Forbidden, (await on.Client.GetAsync("/api/admin/notifications", Ct)).StatusCode);
     }
 
