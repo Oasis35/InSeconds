@@ -1,4 +1,5 @@
 using InSeconds.Api.Infrastructure.Settings;
+using InSeconds.Api.Modules.Gameplay.Contracts;
 using InSeconds.Api.Modules.Live.Domain;
 using Microsoft.Extensions.Options;
 
@@ -14,6 +15,8 @@ public sealed class LiveOptions
     public const int DefaultTrackSeconds = 60;
     public const int DefaultPauseSeconds = 5;
     public const int DefaultAbsenceSeconds = 10;
+    public const int DefaultBotCount = 3;
+    public const int DefaultBotSuccessPercent = 50;
 
     /// <summary>Le mode est ouvert (aux testeurs). Fermé : ses routes répondent 404 et le bouton de l'accueil n'apparaît pas.</summary>
     [HotSetting(Group = "live")]
@@ -31,17 +34,42 @@ public sealed class LiveOptions
     [HotSetting(Group = "live", Min = 6, Max = 60, Effective = nameof(EffectiveAbsenceSeconds))]
     public int AbsenceSeconds { get; set; } = DefaultAbsenceSeconds;
 
+    /// <summary>De faux adversaires jouent chaque morceau, pour essayer le live seul. Fermé : de vrais joueurs seulement.</summary>
+    [HotSetting(Group = "live")]
+    public bool BotsEnabled { get; set; }
+
+    /// <summary>Le nombre de faux adversaires (de 1 à 6), au prochain morceau.</summary>
+    [HotSetting(Group = "live", Min = 1, Max = 6, Effective = nameof(EffectiveBotCount))]
+    public int BotCount { get; set; } = DefaultBotCount;
+
+    /// <summary>Leur chance de trouver l'artiste, et celle de trouver le titre (de 0 à 100 %), au prochain morceau.</summary>
+    [HotSetting(Group = "live", Min = 0, Max = 100, Effective = nameof(EffectiveBotSuccessPercent))]
+    public int BotSuccessPercent { get; set; } = DefaultBotSuccessPercent;
+
     public int EffectiveTrackSeconds => TrackSeconds is >= 20 and <= 180 ? TrackSeconds : DefaultTrackSeconds;
 
     public int EffectivePauseSeconds => PauseSeconds is >= 3 and <= 30 ? PauseSeconds : DefaultPauseSeconds;
 
     public int EffectiveAbsenceSeconds => AbsenceSeconds is >= 6 and <= 60 ? AbsenceSeconds : DefaultAbsenceSeconds;
+
+    public int EffectiveBotCount => BotCount >= 1 && BotCount <= SimulatedPlayers.MaxCount ? BotCount : DefaultBotCount;
+
+    public int EffectiveBotSuccessPercent => BotSuccessPercent is >= 0 and <= 100 ? BotSuccessPercent : DefaultBotSuccessPercent;
 }
 
 /// <summary>Les réglages du live tels que le jeu les applique, lus à chaque appel (piège 58).</summary>
-public sealed class LiveRules(IOptionsMonitor<LiveOptions> options)
+public sealed class LiveRules(IOptionsMonitor<LiveOptions> options, IRoundRules round)
 {
     public bool Enabled => options.CurrentValue.Enabled;
+
+    /// <summary>Les faux adversaires du morceau qui part ; aucun quand le réglage est fermé.</summary>
+    public IReadOnlyList<SimulatedPlayer> DrawBots(TimeSpan track)
+    {
+        var current = options.CurrentValue;
+        return current.BotsEnabled
+            ? SimulatedPlayers.Draw(current.EffectiveBotCount, current.EffectiveBotSuccessPercent, round.AllowedDurations, track, Random.Shared)
+            : [];
+    }
 
     public LiveTimings Timings
     {

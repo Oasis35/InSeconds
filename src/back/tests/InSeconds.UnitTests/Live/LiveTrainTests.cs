@@ -11,11 +11,14 @@ public class LiveTrainTests
     private static readonly FuzzyAnswerMatcher Matcher = new();
     private static readonly DurationScoringPolicy Scoring = new(DurationScale.Scores, 0);
 
-    private readonly LiveTrain _train = new();
+    private IReadOnlyList<SimulatedPlayer> _simulated = [];
+    private readonly LiveTrain _train;
     private readonly Guid _lea = Guid.NewGuid();
     private readonly Guid _tom = Guid.NewGuid();
     private DateTimeOffset _now = new(2026, 12, 23, 18, 0, 0, TimeSpan.Zero);
     private int _loaded;
+
+    public LiveTrainTests() => _train = new LiveTrain(_ => _simulated);
 
     /// <summary>Le temps passe, seconde par seconde ; les joueurs présents relisent l'état, un morceau est préparé dès qu'il en faut un.</summary>
     private void Run(double seconds, params Guid[] present)
@@ -513,5 +516,57 @@ public class LiveTrainTests
         Run(63, _lea);
 
         Assert.Equal((TimeSpan.FromSeconds(60), null), (_train.Find(_lea)!.AverageAnswer, _train.Find(_lea)!.AverageWait));
+    }
+
+    [Fact]
+    public void LesFauxAdversaires_SontAttendus_PuisLeTrainRepart()
+    {
+        _simulated = [new("Nina (bot)", true, false, 2m, TimeSpan.FromSeconds(8)), new("Malo (bot)", true, true, 0.5m, TimeSpan.FromSeconds(4))];
+        Board(_lea);
+        Run(5, _lea);
+        var stop = _train.Stop!;
+        Assert.Empty(_train.OthersAt(stop, _lea, _now, Timings));
+
+        Answer(_lea);
+        Assert.Equal((LivePhase.Playing, 2), (_train.Phase, _train.WaitingForOthers(_lea, _now, Timings)));
+
+        Run(4, _lea);
+        var others = _train.OthersAt(stop, _lea, _now, Timings);
+        Assert.Equal(["Malo (bot)", "Nina (bot)"], others.Select(o => o.Pseudo));
+        Assert.Equal((true, 0.5m), (others[0].Result!.TitleCorrect, others[0].Result!.ListenedSeconds));
+        Assert.Null(others[1].Result);
+
+        Run(4, _lea);
+        Assert.Equal((LivePhase.Countdown, 0), (_train.Phase, _train.WaitingForOthers(_lea, _now, Timings)));
+        Assert.Equal(TimeSpan.FromSeconds(8), _train.Find(_lea)!.AverageWait);
+    }
+
+    [Fact]
+    public void LesFauxAdversaires_NeFontNiPartirNiDurerLeTrain_SansVraiJoueur()
+    {
+        _simulated = [new("Nina (bot)", true, true, 2m, TimeSpan.FromSeconds(30))];
+        Run(30);
+        Assert.Equal(LivePhase.Parked, _train.Phase);
+
+        Board(_lea);
+        Run(5, _lea);
+        Answer(_lea);
+        _train.Leave(_lea);
+        Board(_tom);
+
+        Assert.Equal((LivePhase.Countdown, 0), (_train.Phase, _train.PlayersAt(1)));
+    }
+
+    [Fact]
+    public void LesFauxAdversaires_SontTiresAuDepartDeChaqueMorceau()
+    {
+        Board(_lea);
+        Run(5, _lea);
+        _simulated = [new("Nina (bot)", true, true, 2m, TimeSpan.FromSeconds(8))];
+        Answer(_lea);
+        Assert.Empty(_train.OthersAt(_train.Stop!, _lea, _now, Timings));
+
+        Run(5, _lea);
+        Assert.Single(_train.Stop!.Simulated);
     }
 }

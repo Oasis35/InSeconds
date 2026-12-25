@@ -2711,6 +2711,18 @@
       "AbsenceSeconds": {
         "label": "Player away after (seconds)",
         "help": "With no sign of life for this long, a player is no longer waited for (6 to 60)."
+      },
+      "BotsEnabled": {
+        "label": "Simulated opponents",
+        "help": "Fake players, marked \"(bot)\", play each track with the testers. Off: real players only."
+      },
+      "BotCount": {
+        "label": "Number of simulated opponents",
+        "help": "From 1 to 6, from the next track on."
+      },
+      "BotSuccessPercent": {
+        "label": "Simulated opponents' level (%)",
+        "help": "Their chance of finding the artist, and of finding the title (0 to 100), from the next track on."
       }
     },
     "Playlists": {
