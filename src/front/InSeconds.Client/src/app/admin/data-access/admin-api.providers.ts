@@ -2,6 +2,7 @@ import { InjectionToken, Provider } from '@angular/core';
 import { ADMIN_API_BASE_URL, AdminClient } from '../../api/admin/api.generated';
 import { CATALOGUE_API_BASE_URL, CatalogueClient } from '../../api/catalogue/api.generated';
 import { DAILY_API_BASE_URL, DailyClient } from '../../api/daily/api.generated';
+import { NOTIFICATIONS_API_BASE_URL, NotificationsClient } from '../../api/notifications/api.generated';
 import { PLAYLISTS_API_BASE_URL, PlaylistsClient } from '../../api/playlists/api.generated';
 import { SOCIAL_API_BASE_URL, SocialClient } from '../../api/social/api.generated';
 import { environment } from '../../../environments/environment';
@@ -21,6 +22,7 @@ import { GithubCiApi } from './github-ci.api';
 import { JobsApi } from './jobs.api';
 import { AdminPlayersApi } from './players.api';
 import { AdminSearchApi } from './admin-search.api';
+import { AdminNotificationsApi } from './notifications.api';
 import { SystemApi } from './system.api';
 
 /** Adresse du tableau de bord des tâches planifiées (Hangfire), servi par l'API et réservé aux admins (`/jobs`, S3). */
@@ -41,9 +43,10 @@ export function provideAdminApi(): Provider[] {
     { provide: CATALOGUE_API_BASE_URL, useValue: environment.apiUrl },
     { provide: DAILY_API_BASE_URL, useValue: environment.apiUrl },
     { provide: SOCIAL_API_BASE_URL, useValue: environment.apiUrl },
+    { provide: NOTIFICATIONS_API_BASE_URL, useValue: environment.apiUrl },
     { provide: PLAYLISTS_API_BASE_URL, useValue: environment.apiUrl },
     { provide: JOBS_DASHBOARD_URL, useValue: `${environment.apiUrl}/jobs` },
-    AdminClient, CatalogueClient, DailyClient, SocialClient, PlaylistsClient,
-    ForcedTracksApi, TodayRepairApi, HotSettingsApi, CatalogueApi, CandidateCount, SourcesAttention, ChallengesApi, DashboardApi, StatsApi, JobsApi, AdminPlayersApi, AdminGroupsApi, AdminPlaylistsApi, AdminSubstitutionsApi, AdminSearchApi, SystemApi, GithubCiApi,
+    AdminClient, CatalogueClient, DailyClient, SocialClient, PlaylistsClient, NotificationsClient,
+    ForcedTracksApi, TodayRepairApi, HotSettingsApi, CatalogueApi, CandidateCount, SourcesAttention, ChallengesApi, DashboardApi, StatsApi, JobsApi, AdminPlayersApi, AdminGroupsApi, AdminPlaylistsApi, AdminSubstitutionsApi, AdminSearchApi, AdminNotificationsApi, SystemApi, GithubCiApi,
   ];
 }

@@ -16,7 +16,7 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225211742_CandidateMusicBrainz";
+    public override string LastMigrationId => "20261225214545_CandidateMusicBrainz";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1241,6 +1241,140 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("answers", "daily");
             });
 
+        modelBuilder.Entity("InSeconds.Api.Modules.Notifications.Domain.NotificationDelivery", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateOnly>("Day")
+                    .HasColumnType("date")
+                    .HasColumnName("day");
+
+                b.Property<DateTimeOffset>("SentAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("sent_at");
+
+                b.Property<int>("SubscriptionId")
+                    .HasColumnType("integer")
+                    .HasColumnName("subscription_id");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("type");
+
+                b.HasKey("Id")
+                    .HasName("pk_deliveries");
+
+                b.HasIndex("SubscriptionId", "Type", "Day")
+                    .IsUnique()
+                    .HasDatabaseName("ix_deliveries_subscription_id_type_day");
+
+                b.ToTable("deliveries", "notifications");
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Notifications.Domain.PushSubscription", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Auth")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("auth");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<int>("DeviceSessionId")
+                    .HasColumnType("integer")
+                    .HasColumnName("device_session_id");
+
+                b.PrimitiveCollection<string[]>("DisabledTypes")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("disabled_types");
+
+                b.Property<string>("Endpoint")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("endpoint");
+
+                b.Property<string>("Language")
+                    .IsRequired()
+                    .HasMaxLength(2)
+                    .HasColumnType("character varying(2)")
+                    .HasColumnName("language");
+
+                b.Property<string>("P256dh")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("p256dh");
+
+                b.Property<Guid>("PlayerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("player_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_subscriptions");
+
+                b.HasIndex("DeviceSessionId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_subscriptions_device_session_id");
+
+                b.HasIndex("Endpoint")
+                    .IsUnique()
+                    .HasDatabaseName("ix_subscriptions_endpoint");
+
+                b.HasIndex("PlayerId")
+                    .HasDatabaseName("ix_subscriptions_player_id");
+
+                b.ToTable("subscriptions", "notifications");
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Notifications.Domain.VapidKeyPair", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("ProtectedPrivateKey")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("protected_private_key");
+
+                b.Property<string>("PublicKey")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("public_key");
+
+                b.HasKey("Id")
+                    .HasName("pk_vapid_keys");
+
+                b.ToTable("vapid_keys", "notifications", t =>
+                    {
+                        t.HasCheckConstraint("ck_vapid_keys_single", "id = 1");
+                    });
+            });
+
         modelBuilder.Entity("InSeconds.Api.Modules.Players.Domain.Account", b =>
             {
                 b.Property<Guid>("PlayerId")
@@ -2359,6 +2493,33 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_answers_sessions_session_id");
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Notifications.Domain.NotificationDelivery", b =>
+            {
+                b.HasOne("InSeconds.Api.Modules.Notifications.Domain.PushSubscription", null)
+                    .WithMany()
+                    .HasForeignKey("SubscriptionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_deliveries_push_subscription_subscription_id");
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Notifications.Domain.PushSubscription", b =>
+            {
+                b.HasOne("InSeconds.Api.Modules.Players.Domain.DeviceSession", null)
+                    .WithMany()
+                    .HasForeignKey("DeviceSessionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_subscriptions_device_sessions_device_session_id");
+
+                b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
+                    .WithMany()
+                    .HasForeignKey("PlayerId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_subscriptions_players_player_id");
             });
 
         modelBuilder.Entity("InSeconds.Api.Modules.Players.Domain.Account", b =>

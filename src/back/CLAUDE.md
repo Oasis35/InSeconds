@@ -35,7 +35,7 @@ Les deux dernières (`PlayerDataCommand`) enregistrent les contributeurs par `Ap
 
 ## Structure
 
-- `InSeconds.Api` : `Program.cs`, `Infrastructure/` (transverse : `Persistence`, `Settings`, `Time`, `Errors`, `Health`, `Auth`, `Messaging`, `Jobs`, `Operations`, `Hosting`), `Modules/<Module>/` (`Players`, `Catalogue`, `Gameplay`, `Daily`, `Social`, `Playlists`, `Live`), `Internal/Generated/` (code Wolverine, commité).
+- `InSeconds.Api` : `Program.cs`, `Infrastructure/` (transverse : `Persistence`, `Settings`, `Time`, `Errors`, `Health`, `Auth`, `Messaging`, `Jobs`, `Operations`, `Hosting`), `Modules/<Module>/` (`Players`, `Catalogue`, `Gameplay`, `Daily`, `Social`, `Playlists`, `Live`, `Notifications`), `Internal/Generated/` (code Wolverine, commité).
 - `InSeconds.Infrastructure` (email, observabilité, proxies, rate limiting, en-têtes, CORS), `InSeconds.Deezer`, `InSeconds.MusicBrainz`, `InSeconds.Waveform`, `InSeconds.YouTube` : ne connaissent ni l'API ni les modules (`ProjectDependencyTests`).
 - `InSeconds.Api.Testing` : hôte de test, jamais dans l'image de prod (S9).
 - `tests/` : `InSeconds.UnitTests`, `InSeconds.ArchitectureTests`, `InSeconds.IntegrationTests` (un dossier par module, plus `Security/`, `Jobs/`, `Messaging/`, `Operations/`, `Testing/`), `InSeconds.MigrationTests` (scripts de `deploy/vps` et `deploy/infra`).
@@ -118,6 +118,7 @@ Une plage par module, jamais un identifiant réutilisé (les tableaux Grafana et
 | 1006, 1008 à 1010, 1012, 1013 | `PlayersLog` | connexion, effacement, purge, pseudo remis à zéro, droits donnés ou retirés |
 | 1007, 1011 | `EmailLog` | emails (`InSeconds.Infrastructure`) |
 | 11xx | `ClientErrorLog` | erreurs du front et rapports CSP |
+| 14xx | `NotificationsLog` | envois des notifications |
 | 1120 | `OriginLog` | requête qui écrit depuis une origine inconnue (méthode, route masquée, origine tronquée ; `InSeconds.Api/Infrastructure/Security`) |
 | 1110 | `RateLimitLog` | requête refusée par une limite (la route seulement, `InSeconds.Infrastructure`) |
 | 1200 à 1209, 1230 à 1239, 1243 à 1249 | `CatalogueLog` | pool, candidats, formes d'onde, revérification des extraits, suggestions, propositions et voix des contributeurs, clips YouTube (recherche, revérification), remplacements d'extraits (1246 à 1249) |
@@ -144,6 +145,7 @@ Dans `.claude/rules/back/`, chargées quand Claude lit un fichier qui correspond
 | `social.md` | module Social (groupes, classement) |
 | `gameplay.md` | module Gameplay |
 | `live.md` | module Live (le train, en mémoire) |
+| `notifications.md` | module Notifications (abonnements web push) |
 | `transverse.md` | `InSeconds.Infrastructure`, `InSeconds.Api/Infrastructure` (erreurs, télémétrie, Hangfire, démarrage) |
 | `test-host.md` | `InSeconds.Api.Testing`, tests, scripts du VPS |
 | `reglages.md` | tableau complet des réglages (`infra.settings` et configuration) |

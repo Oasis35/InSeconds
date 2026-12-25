@@ -19,6 +19,7 @@ public class ScheduledJobsTests(PostgresFixture postgres)
         ["catalogue-youtube-clips"] = "15 8 * * *",
         ["daily-close-day"] = "5 0 * * *",
         ["daily-generate-challenge"] = "0 0 * * *",
+        ["notifications-send"] = "0 9,20 * * *",
         ["players-purge-expired-tokens"] = "35 3 * * *",
         ["playlists-purge-challenges"] = "40 3 * * *",
     };
@@ -58,7 +59,8 @@ public class ScheduledJobsTests(PostgresFixture postgres)
 
         Assert.Equal("0 4 * * *", jobs["test-nightly"].Cron);
         Assert.Equal(Cron.Never(), jobs["test-paused"].Cron);
-        Assert.All(jobs.Values, job => Assert.Equal(TimeZoneInfo.Utc.Id, job.TimeZoneId));
+        // Seul le rappel suit l'heure du joueur, celle de Paris.
+        Assert.All(jobs.Values, job => Assert.Equal(job.Id == "notifications-send" ? "Europe/Paris" : TimeZoneInfo.Utc.Id, job.TimeZoneId));
     }
 
     [Fact]

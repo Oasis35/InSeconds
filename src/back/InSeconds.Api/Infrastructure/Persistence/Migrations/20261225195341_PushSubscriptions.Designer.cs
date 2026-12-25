@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace InSeconds.Api.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(InSecondsDbContext))]
-[Migration("20261225211742_CandidateMusicBrainz")]
-partial class CandidateMusicBrainz
+[Migration("20261225195341_PushSubscriptions")]
+partial class PushSubscriptions
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -280,36 +280,6 @@ partial class CandidateMusicBrainz
                     .HasColumnType("integer")
                     .HasColumnName("duration_seconds");
 
-                b.Property<string>("Isrc")
-                    .HasMaxLength(12)
-                    .HasColumnType("character varying(12)")
-                    .HasColumnName("isrc");
-
-                b.Property<DateTimeOffset?>("MusicBrainzCheckedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("music_brainz_checked_at");
-
-                b.Property<string>("MusicBrainzCountry")
-                    .HasMaxLength(2)
-                    .HasColumnType("character varying(2)")
-                    .HasColumnName("music_brainz_country");
-
-                b.Property<bool>("MusicBrainzIsCover")
-                    .HasColumnType("boolean")
-                    .HasColumnName("music_brainz_is_cover");
-
-                b.Property<bool>("MusicBrainzIsLive")
-                    .HasColumnType("boolean")
-                    .HasColumnName("music_brainz_is_live");
-
-                b.Property<Guid?>("MusicBrainzRecordingId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("music_brainz_recording_id");
-
-                b.Property<short?>("MusicBrainzYear")
-                    .HasColumnType("smallint")
-                    .HasColumnName("music_brainz_year");
-
                 b.Property<int?>("PlaylistCount")
                     .HasColumnType("integer")
                     .HasColumnName("playlist_count");
@@ -384,8 +354,6 @@ partial class CandidateMusicBrainz
                         t.HasCheckConstraint("ck_candidates_artist_fans", "artist_fans IS NULL OR artist_fans >= 0");
 
                         t.HasCheckConstraint("ck_candidates_duration_seconds", "duration_seconds IS NULL OR duration_seconds >= 1");
-
-                        t.HasCheckConstraint("ck_candidates_music_brainz_year", "music_brainz_year IS NULL OR music_brainz_year > 0");
 
                         t.HasCheckConstraint("ck_candidates_playlist_count", "playlist_count IS NULL OR playlist_count >= 1");
 
@@ -1237,6 +1205,103 @@ partial class CandidateMusicBrainz
                     .HasName("pk_answers");
 
                 b.ToTable("answers", "daily");
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Notifications.Domain.PushSubscription", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Auth")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("auth");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<int>("DeviceSessionId")
+                    .HasColumnType("integer")
+                    .HasColumnName("device_session_id");
+
+                b.PrimitiveCollection<string[]>("DisabledTypes")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("disabled_types");
+
+                b.Property<string>("Endpoint")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("endpoint");
+
+                b.Property<string>("Language")
+                    .IsRequired()
+                    .HasMaxLength(2)
+                    .HasColumnType("character varying(2)")
+                    .HasColumnName("language");
+
+                b.Property<string>("P256dh")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("p256dh");
+
+                b.Property<Guid>("PlayerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("player_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_subscriptions");
+
+                b.HasIndex("DeviceSessionId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_subscriptions_device_session_id");
+
+                b.HasIndex("Endpoint")
+                    .IsUnique()
+                    .HasDatabaseName("ix_subscriptions_endpoint");
+
+                b.HasIndex("PlayerId")
+                    .HasDatabaseName("ix_subscriptions_player_id");
+
+                b.ToTable("subscriptions", "notifications");
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Notifications.Domain.VapidKeyPair", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("ProtectedPrivateKey")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("protected_private_key");
+
+                b.Property<string>("PublicKey")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("public_key");
+
+                b.HasKey("Id")
+                    .HasName("pk_vapid_keys");
+
+                b.ToTable("vapid_keys", "notifications", t =>
+                    {
+                        t.HasCheckConstraint("ck_vapid_keys_single", "id = 1");
+                    });
             });
 
         modelBuilder.Entity("InSeconds.Api.Modules.Players.Domain.Account", b =>
@@ -2357,6 +2422,23 @@ partial class CandidateMusicBrainz
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_answers_sessions_session_id");
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Notifications.Domain.PushSubscription", b =>
+            {
+                b.HasOne("InSeconds.Api.Modules.Players.Domain.DeviceSession", null)
+                    .WithMany()
+                    .HasForeignKey("DeviceSessionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_subscriptions_device_sessions_device_session_id");
+
+                b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
+                    .WithMany()
+                    .HasForeignKey("PlayerId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_subscriptions_players_player_id");
             });
 
         modelBuilder.Entity("InSeconds.Api.Modules.Players.Domain.Account", b =>

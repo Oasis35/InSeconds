@@ -54,7 +54,7 @@ const STREAK_BUCKETS: ReadonlySet<string> = new Set(['oneDay', 'short', 'long'])
         </div>
 
         @if (store.isFulfilled() && store.players().length > 0) {
-          <app-players-filters class="px-4 pb-3" [totalCount]="store.players().length" [recentCount]="store.recentCount()" [testerCount]="store.testerCount()" [contributorCount]="store.contributorCount()"
+          <app-players-filters class="px-4 pb-3" [totalCount]="store.players().length" [recentCount]="store.recentCount()" [testerCount]="store.testerCount()" [contributorCount]="store.contributorCount()" [notifiedCount]="store.notifiedCount()"
             [active]="store.countFilter()"
             [sort]="store.sort()" (toggled)="store.toggleCountFilter($event)" (cleared)="store.clearCountFilter()" (sortToggled)="store.toggleCreatedSort()" />
         }

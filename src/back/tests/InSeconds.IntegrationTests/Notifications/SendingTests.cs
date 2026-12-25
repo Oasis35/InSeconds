@@ -1,0 +1,159 @@
+using System.Buffers.Text;
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using System.Text.Json;
+using InSeconds.Api.Modules.Notifications;
+using InSeconds.Api.Modules.Notifications.Application;
+using InSeconds.Api.Modules.Players.Application;
+using InSeconds.Api.Modules.Players.Auth;
+using InSeconds.IntegrationTests.Players;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Time.Testing;
+
+namespace InSeconds.IntegrationTests.Notifications;
+
+/// <summary>La tâche <c>notifications-send</c> : qui reçoit le rappel du matin, une seule fois.</summary>
+public class SendingTests(PostgresFixture postgres) : IAsyncLifetime
+{
+    /// <summary>9 h à Paris, un jour d'hiver.</summary>
+    private static readonly DateTimeOffset NineInParis = new(2027, 1, 15, 8, 0, 0, TimeSpan.Zero);
+
+    private readonly FakePushSender _push = new();
+    private readonly FakeTimeProvider _time = new(NineInParis);
+    private MagicLinkApi _app = null!;
+    private int _players;
+
+    public async ValueTask InitializeAsync()
+    {
+        _app = MagicLinkApi.Create(await postgres.CreateDatabaseAsync(), recordGrants: false, configureServices: services =>
+        {
+            services.AddSingleton<TimeProvider>(_time);
+            services.RemoveAll<IPushSender>();
+            services.AddSingleton<IPushSender>(_push);
+        });
+        _ = _app.Api.Server;
+        await _app.Api.ExecuteAsync("INSERT INTO daily.challenges (id, date, seed) VALUES (1, '2027-01-15', 1)");
+    }
+
+    public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    private async Task<Guid> SubscriberAsync(string endpoint, string language = "fr", bool tester = true)
+    {
+        var name = $"Joueur{++_players}";
+        var device = await _app.SignInDeviceAsync($"{name.ToLowerInvariant()}@example.com", name);
+        await GrantAsync(device.PlayerId, true);
+        var response = await device.Client.PutAsJsonAsync("/api/notifications/subscription", new SaveSubscription(
+            $"https://fcm.googleapis.com/send/{endpoint}", Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(65)),
+            Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(16)), language, null), Ct);
+        response.EnsureSuccessStatusCode();
+        if (!tester)
+            await GrantAsync(device.PlayerId, false);
+        return device.PlayerId;
+    }
+
+    private async Task GrantAsync(Guid playerId, bool granted)
+    {
+        await _app.Api.ExecuteAsync(granted
+            ? $"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{playerId}', 'players.tester', now())"
+            : $"DELETE FROM players.account_permissions WHERE player_id = '{playerId}'");
+        _app.Api.Services.GetRequiredService<IDeviceSessionValidationCache>().ForgetPlayer(playerId);
+    }
+
+    private async Task<NotificationsRun> RunAsync()
+    {
+        await using var scope = _app.Api.Services.CreateAsyncScope();
+        return (NotificationsRun)(await scope.ServiceProvider.GetRequiredService<SendNotificationsJob>().RunAsync(Ct))!;
+    }
+
+    [Fact]
+    public async Task LeMatin_LesTesteursQuiNOntPasJoueSontPrevenus_UneSeuleFois()
+    {
+        await SubscriberAsync("fr");
+        await SubscriberAsync("en", "en");
+        await SubscriberAsync("visiteur", tester: false);
+        var played = await SubscriberAsync("joue");
+        await _app.Api.ExecuteAsync(
+            $"INSERT INTO daily.sessions (id, player_id, challenge_id, status, started_at, total_score, total_listened_seconds, freezes_used, freeze_earned) VALUES (1, '{played}', 1, 0, now(), 0, 0, 0, false)");
+
+        Assert.Equal(new NotificationsRun(2, 0, 0), await RunAsync());
+        Assert.Equal(new NotificationsRun(0, 0, 0), await RunAsync());
+
+        Assert.Equal(["Le défi du jour est là", "Today's challenge is up"], _push.Sent.Select(Title).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task UnAbonnementDisparu_EstSupprime_UnePanneLeGarde()
+    {
+        await SubscriberAsync("parti");
+        await SubscriberAsync("panne");
+        await SubscriberAsync("ok");
+        _push.Results["parti"] = PushResult.Gone;
+        _push.Results["panne"] = PushResult.Failed;
+
+        Assert.Equal(new NotificationsRun(1, 1, 1), await RunAsync());
+
+        Assert.Equal(2, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM notifications.subscriptions"));
+        Assert.Equal(1, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM notifications.deliveries"));
+    }
+
+    [Fact]
+    public async Task SansDefiAujourdHui_OuHorsCreneau_RienNePart()
+    {
+        await SubscriberAsync("a");
+
+        _time.AdjustTime(NineInParis.AddHours(-6));
+        Assert.Equal(new NotificationsRun(0, 0, 0), await RunAsync());
+        _time.SetUtcNow(NineInParis.AddDays(1));
+        Assert.Equal(new NotificationsRun(0, 0, 0), await RunAsync());
+
+        Assert.Empty(_push.Sent);
+    }
+
+    [Fact]
+    public async Task LeSoir_SeuleUneSerieSansGelPasEncoreJoueeEstPrevenue()
+    {
+        var atRisk = await SubscriberAsync("risque");
+        var covered = await SubscriberAsync("gel");
+        var small = await SubscriberAsync("courte");
+        var played = await SubscriberAsync("joue");
+        await StreakAsync(atRisk, 4, 0);
+        await StreakAsync(covered, 9, 1);
+        await StreakAsync(small, 2, 0);
+        await StreakAsync(played, 5, 0);
+        await _app.Api.ExecuteAsync(
+            $"INSERT INTO daily.sessions (id, player_id, challenge_id, status, started_at, total_score, total_listened_seconds, freezes_used, freeze_earned) VALUES (1, '{played}', 1, 1, now(), 0, 0, 0, false)");
+
+        _time.SetUtcNow(NineInParis.AddHours(11));
+        Assert.Equal(new NotificationsRun(1, 0, 0), await RunAsync());
+
+        Assert.Equal("Ta série de 4 jours est en danger", Title(Assert.Single(_push.Sent)));
+    }
+
+    /// <summary>Une série dont le dernier défi est celui de la veille.</summary>
+    private Task StreakAsync(Guid playerId, int days, int freezes) => _app.Api.ExecuteAsync(
+        $"INSERT INTO daily.streaks (player_id, current_streak, best_streak, last_played_date, freezes) VALUES ('{playerId}', {days}, {days}, '2027-01-14', {freezes}) ON CONFLICT (player_id) DO UPDATE SET current_streak = {days}, last_played_date = '2027-01-14', freezes = {freezes}");
+
+    private static string Title(string payload) =>
+        JsonDocument.Parse(payload).RootElement.GetProperty("notification").GetProperty("title").GetString()!;
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private sealed class FakePushSender : IPushSender
+    {
+        private readonly ConcurrentQueue<string> _sent = new();
+
+        /// <summary>L'issue imposée à l'abonnement dont l'adresse finit ainsi ; sinon, envoyé.</summary>
+        public ConcurrentDictionary<string, PushResult> Results { get; } = new();
+
+        public IReadOnlyCollection<string> Sent => _sent;
+
+        public Task<PushResult> SendAsync(PushTarget target, string payload, VapidSecrets keys, CancellationToken ct)
+        {
+            var result = Results.GetValueOrDefault(target.Endpoint.Split('/')[^1], PushResult.Sent);
+            if (result == PushResult.Sent)
+                _sent.Enqueue(payload);
+            return Task.FromResult(result);
+        }
+    }
+}

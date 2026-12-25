@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace InSeconds.Api.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class CandidateMusicBrainz : Migration
+public partial class _20261225214545_CandidateMusicBrainz : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
