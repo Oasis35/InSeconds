@@ -40,7 +40,7 @@ export class PushPort {
   private async raw(): Promise<PushSubscription | null> {
     const worker = this.view?.navigator.serviceWorker;
     if (!this.swPush?.isEnabled || (worker && !worker.controller)) return null;
-    return firstValueFrom(this.swPush.subscription);
+    return await firstValueFrom(this.swPush.subscription);
   }
 
   /** Demande l'autorisation puis abonne ce navigateur ; `null` si le joueur refuse ou ferme la demande. À appeler dans un toucher. */
@@ -66,7 +66,7 @@ export class PushPort {
 function signedBy(subscription: PushSubscription, publicKey: string): boolean {
   const used = subscription.options?.applicationServerKey;
   if (!used) return true;
-  const text = btoa(String.fromCharCode(...new Uint8Array(used))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+  const text = btoa(String.fromCodePoint(...new Uint8Array(used))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
   return text === publicKey;
 }
 
