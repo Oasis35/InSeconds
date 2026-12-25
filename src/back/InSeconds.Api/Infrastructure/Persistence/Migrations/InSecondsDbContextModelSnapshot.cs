@@ -16,7 +16,7 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225203747_NotificationDeliveries";
+    public override string LastMigrationId => "20261225214545_CandidateMusicBrainz";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -282,6 +282,36 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("duration_seconds");
 
+                b.Property<string>("Isrc")
+                    .HasMaxLength(12)
+                    .HasColumnType("character varying(12)")
+                    .HasColumnName("isrc");
+
+                b.Property<DateTimeOffset?>("MusicBrainzCheckedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("music_brainz_checked_at");
+
+                b.Property<string>("MusicBrainzCountry")
+                    .HasMaxLength(2)
+                    .HasColumnType("character varying(2)")
+                    .HasColumnName("music_brainz_country");
+
+                b.Property<bool>("MusicBrainzIsCover")
+                    .HasColumnType("boolean")
+                    .HasColumnName("music_brainz_is_cover");
+
+                b.Property<bool>("MusicBrainzIsLive")
+                    .HasColumnType("boolean")
+                    .HasColumnName("music_brainz_is_live");
+
+                b.Property<Guid?>("MusicBrainzRecordingId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("music_brainz_recording_id");
+
+                b.Property<short?>("MusicBrainzYear")
+                    .HasColumnType("smallint")
+                    .HasColumnName("music_brainz_year");
+
                 b.Property<int?>("PlaylistCount")
                     .HasColumnType("integer")
                     .HasColumnName("playlist_count");
@@ -356,6 +386,8 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_candidates_artist_fans", "artist_fans IS NULL OR artist_fans >= 0");
 
                         t.HasCheckConstraint("ck_candidates_duration_seconds", "duration_seconds IS NULL OR duration_seconds >= 1");
+
+                        t.HasCheckConstraint("ck_candidates_music_brainz_year", "music_brainz_year IS NULL OR music_brainz_year > 0");
 
                         t.HasCheckConstraint("ck_candidates_playlist_count", "playlist_count IS NULL OR playlist_count >= 1");
 

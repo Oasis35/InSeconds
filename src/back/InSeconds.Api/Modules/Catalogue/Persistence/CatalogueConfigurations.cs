@@ -134,6 +134,7 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
             table.HasCheckConstraint("ck_candidates_artist_fans", "artist_fans IS NULL OR artist_fans >= 0");
             table.HasCheckConstraint("ck_candidates_playlist_count", "playlist_count IS NULL OR playlist_count >= 1");
             table.HasCheckConstraint("ck_candidates_duration_seconds", "duration_seconds IS NULL OR duration_seconds >= 1");
+            table.HasCheckConstraint("ck_candidates_music_brainz_year", "music_brainz_year IS NULL OR music_brainz_year > 0");
             table.HasCheckConstraint("ck_candidates_youtube_video_id", "youtube_video_id IS NULL OR length(youtube_video_id) = 11");
             table.HasCheckConstraint("ck_candidates_youtube_state", "youtube_state IS NULL OR youtube_state IN (0, 1, 2, 3)");
             table.HasCheckConstraint("ck_candidates_youtube_search_attempts", "youtube_search_attempts >= 0");
@@ -141,6 +142,8 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
         builder.HasKey(c => c.Id);
         builder.Property(c => c.YoutubeVideoId).HasMaxLength(Candidate.YoutubeVideoIdLength);
         builder.Property(c => c.YoutubeState).HasConversion<short?>();
+        builder.Property(c => c.Isrc).HasMaxLength(Track.IsrcLength);
+        builder.Property(c => c.MusicBrainzCountry).HasMaxLength(Track.CountryLength);
         builder.Property(c => c.YoutubeSearchAttempts).HasDefaultValue((short)0);
         // Identifiant tiré d'une séquence dès l'ajout : les messages de lecture le portent avant l'enregistrement de la transaction.
         builder.Property(c => c.Id).UseHiLo("candidates_hilo", DbSchemas.Catalogue);

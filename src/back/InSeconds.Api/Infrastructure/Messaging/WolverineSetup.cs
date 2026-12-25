@@ -61,6 +61,8 @@ public static class WolverineSetup
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.SuggestNewTracks>().Sequential();
         // Les recherches de clips YouTube lot après lot (le passage de la tâche attend aussi son tour : ClipFinder).
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.LookupCandidateVideos>().Sequential();
+        // Les fiches MusicBrainz des candidats, un lot après l'autre (une requête par seconde).
+        opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.LookupCandidateMusicBrainz>().Sequential();
         // Une vérification de playlist à la fois, en mémoire : perdue au redémarrage sans conséquence, la liste « Tes playlists » la remet en file.
         opts.LocalQueueFor<InSeconds.Api.Modules.Playlists.Application.RefreshPlaylistSource>().Sequential().BufferedInMemory();
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.FindClipsInBackground>().Sequential();

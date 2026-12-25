@@ -21,7 +21,7 @@ public sealed class MusicBrainzOptions
 internal static class MusicBrainzEnrichment
 {
     // Une année de première sortie ne bouge pas, mais MusicBrainz se complète : on redemande au bout de six mois.
-    private static readonly TimeSpan RecheckAfter = TimeSpan.FromDays(180);
+    internal static readonly TimeSpan RecheckAfter = TimeSpan.FromDays(180);
 
     // MusicBrainz en panne : inutile d'attendre le délai de chaque morceau restant.
     private const int MaxConsecutiveFailures = 10;

@@ -232,6 +232,11 @@ public sealed class RefreshPreviewsJob(IMessageBus bus) : IScheduledJob
     // qu'il finisse au lieu d'échouer puis de repartir dix minutes plus tard.
     [DisableConcurrentExecution(timeoutInSeconds: 1800)]
     [AutomaticRetry(Attempts = 2, DelaysInSeconds = [600])]
-    public async Task<object?> RunAsync(CancellationToken cancellationToken) =>
-        (await bus.InvokeAsync<PreviewRefreshResult>(new RefreshPreviews(), cancellationToken)).ToReport();
+    public async Task<object?> RunAsync(CancellationToken cancellationToken)
+    {
+        var result = await bus.InvokeAsync<PreviewRefreshResult>(new RefreshPreviews(), cancellationToken);
+        // En file, après le pool : les candidats du sas qui n'ont pas encore leur fiche MusicBrainz.
+        await bus.SendAsync(new BackfillCandidateMusicBrainz());
+        return result.ToReport();
+    }
 }

@@ -1,5 +1,5 @@
 import { candidate } from '../data-access/testing/fake-catalogue-api';
-import { DATA_SOURCES, candidatesOf, hasIndicatorDetail, isAddable, isExpandable, isVotable, sortCandidates, sourcesWithData, togglesFromTitle, voteCount, voteTotal } from './candidates';
+import { DATA_SOURCES, candidatesOf, recordingTags, recordingUrl, hasIndicatorDetail, isAddable, isExpandable, isVotable, sortCandidates, sourcesWithData, togglesFromTitle, voteCount, voteTotal } from './candidates';
 
 describe('candidats', () => {
   it('trie A, B, C, sans priorité, puis par rang décroissant', () => {
@@ -68,6 +68,24 @@ describe('candidats', () => {
       expect(sourcesWithData(bare, false)).toEqual([]);
       expect(sourcesWithData(bare, true)).toEqual(['deezer']);
       expect(sourcesWithData({ ...bare, playlistCount: null }, true)).toEqual([]);
+    });
+
+    it('une fiche MusicBrainz a sa ligne et de quoi déplier, sinon rien', () => {
+      const recording = { recordingId: 'abc', year: 2001, country: 'US', isCover: true, isLive: false };
+      const found = candidate({ rank: null, musicBrainz: recording });
+
+      expect(sourcesWithData(found, false)).toEqual(['musicbrainz']);
+      expect(isExpandable(found)).toBe(true);
+      expect(isExpandable(candidate({ rank: null }))).toBe(false);
+    });
+
+    it('ne signale que la reprise et le live, et mène à la fiche de l\'enregistrement', () => {
+      const recording = { recordingId: 'abc', year: null, country: null, isCover: true, isLive: true };
+
+      expect(recordingTags(candidate({ musicBrainz: recording }))).toEqual(['cover', 'live']);
+      expect(recordingTags(candidate({ musicBrainz: { ...recording, isCover: false, isLive: false } }))).toEqual([]);
+      expect(recordingTags(candidate())).toEqual([]);
+      expect(recordingUrl(recording)).toBe('https://musicbrainz.org/recording/abc');
     });
 
     it('un fan à zéro est une donnée, une valeur absente non', () => {

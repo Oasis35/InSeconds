@@ -55,6 +55,35 @@ export interface Candidate {
   readonly youtubeVideoId: string | null;
   /** Où en est la recherche du clip ; `null` : pas encore cherché. */
   readonly youtubeState: ClipState | null;
+  /** La fiche MusicBrainz ; `null` : pas demandée, ou MusicBrainz ne connaît pas le morceau. */
+  readonly musicBrainz: CandidateRecording | null;
+}
+
+/** Ce que MusicBrainz dit du morceau : un indice pour l'admin. */
+export interface CandidateRecording {
+  readonly recordingId: string;
+  /** L'année de première sortie (l'année du candidat reste celle de Deezer) ; `null` : inconnue. */
+  readonly year: number | null;
+  /** Le pays de l'artiste (ISO, deux lettres) ; `null` : inconnu. */
+  readonly country: string | null;
+  readonly isCover: boolean;
+  readonly isLive: boolean;
+}
+
+export type RecordingTag = 'cover' | 'live';
+
+/** Ce qui fait que ce n'est pas la version attendue : reprise, live. Vide la plupart du temps. */
+export function recordingTags(candidate: Candidate): readonly RecordingTag[] {
+  const recording = candidate.musicBrainz;
+  const tags: RecordingTag[] = [];
+  if (recording?.isCover) tags.push('cover');
+  if (recording?.isLive) tags.push('live');
+  return tags;
+}
+
+/** La fiche publique de l'enregistrement. */
+export function recordingUrl(recording: CandidateRecording): string {
+  return `https://musicbrainz.org/recording/${encodeURIComponent(recording.recordingId)}`;
 }
 
 /** Le tri de la liste, côté serveur : `default` garde l'ordre de l'écran (priorité, puis rang), les autres trient par indicateur, du plus fort au plus faible. */
@@ -64,11 +93,11 @@ export const CANDIDATE_SORTS: readonly CandidateSort[] = ['default', 'rank', 'fa
 
 /**
  * D'où vient une donnée de la carte : les contributeurs (leur vote), les joueurs (le taux « Trouvé » de l'artiste au pool) puis les sources externes
- * (Deezer, puis YouTube). C'est l'ordre des lignes de la carte et des groupes de l'écran Sources.
+ * (Deezer, MusicBrainz, puis YouTube). C'est l'ordre des lignes de la carte et des groupes de l'écran Sources.
  */
-export type DataSource = 'contributors' | 'players' | 'deezer' | 'youtube';
+export type DataSource = 'contributors' | 'players' | 'deezer' | 'musicbrainz' | 'youtube';
 
-export const DATA_SOURCES: readonly DataSource[] = ['contributors', 'players', 'deezer', 'youtube'];
+export const DATA_SOURCES: readonly DataSource[] = ['contributors', 'players', 'deezer', 'musicbrainz', 'youtube'];
 
 /** Le candidat est au vote des contributeurs (un écarté n'y est plus). */
 export function isInVote(candidate: Candidate): boolean {
@@ -87,6 +116,7 @@ export function sourcesWithData(candidate: Candidate, open: boolean, videosConfi
   if (candidate.artistFoundPercent !== null) result.push('players');
   if (candidate.rank !== null || candidate.artistFans !== null || (open && candidate.playlistCount !== null))
     result.push('deezer');
+  if (candidate.musicBrainz !== null) result.push('musicbrainz');
   // YouTube vient en dernier, et seulement quand les vidéos sont configurées (sans clé ou interrupteur fermé : aucun bloc YouTube nulle part). Un morceau lu
   // a toujours son bloc (même sans vidéo : c'est là qu'on colle un lien) ; ce que dit le bloc est `clipPresentation`, qui ne dépend ici que de l'état du candidat.
   if (clipPresentation(candidate, { configured: videosConfigured, video: null, pending: false, unavailable: false }) !== null) result.push('youtube');
@@ -99,7 +129,8 @@ export function sourcesWithData(candidate: Candidate, open: boolean, videosConfi
  * Les fans de Deezer se lisent déjà sous le titre au téléphone, et l'année est sur la ligne de l'artiste : ils ne suffisent pas. Le rang n'est plus sur la ligne : il suffit.
  */
 export function isExpandable(candidate: Candidate, videosConfigured = false): boolean {
-  return (videosConfigured && candidate.status === 'ready') || isInVote(candidate) || candidate.proposalCount > 0 || candidate.artistFoundPercent !== null || candidate.rank !== null || candidate.playlistCount !== null;
+  return (videosConfigured && candidate.status === 'ready') || isInVote(candidate) || candidate.proposalCount > 0 || candidate.artistFoundPercent !== null || candidate.rank !== null || candidate.playlistCount !== null
+    || candidate.musicBrainz !== null;
 }
 
 /**

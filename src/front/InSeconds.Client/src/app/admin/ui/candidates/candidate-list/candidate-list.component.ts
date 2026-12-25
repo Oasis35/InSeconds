@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, input, output, signal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
-import { Candidate, hasIndicatorDetail, isAddable, isVotable, togglesFromTitle } from '../../../domain/candidates';
+import { Candidate, hasIndicatorDetail, isAddable, isVotable, recordingTags, togglesFromTitle } from '../../../domain/candidates';
 import { VideoDetail, VideoFlow } from '../../../domain/videos';
 import { CandidateIndicatorsComponent } from '../candidate-indicators/candidate-indicators.component';
 import { CandidateRowMenuComponent } from '../candidate-row-menu/candidate-row-menu.component';
@@ -102,6 +102,16 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
               <span class="truncate text-sm text-(--text-muted)">{{ c.deezerTrackId }}</span>
               <span class="truncate text-xs text-(--text-muted)" data-testid="candidate-source">{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span>
             }
+            @if (tags(c).length > 0) {
+              <span class="flex items-center gap-1 text-xs" style="color:var(--color-warn)" data-testid="candidate-recording-tags">
+                <img src="logos/musicbrainz-icon.svg" alt="" aria-hidden="true" class="block h-3.5 w-auto shrink-0" />
+                <span class="sr-only">{{ 'admin.candidates.dataSource.musicbrainz' | translate }}</span>
+                @for (tag of tags(c); track tag; let first = $first) {
+                  @if (!first) { <span aria-hidden="true">·</span> }
+                  <span>{{ 'admin.candidates.recording.' + tag | translate }}</span>
+                }
+              </span>
+            }
             @if (note(c); as key) {
               <span class="text-xs" [style.color]="warning(c) ? 'var(--text-error)' : 'var(--text-muted)'" data-testid="candidate-note">{{ key | translate }}</span>
             }
@@ -149,6 +159,7 @@ export class CandidateListComponent {
   readonly withdraw = output<number>();
 
   protected addable = isAddable;
+  protected tags = recordingTags;
   protected votable = isVotable;
 
   /** Les cartes dont la bande d'indicateurs est dépliée (plusieurs peuvent l'être : chacune garde la sienne). */

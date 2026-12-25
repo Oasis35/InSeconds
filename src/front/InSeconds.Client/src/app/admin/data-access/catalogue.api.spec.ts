@@ -216,4 +216,21 @@ describe('CatalogueApi : vidéos YouTube du sas', () => {
 
     expect(list.map(c => [c.youtubeVideoId, c.youtubeState])).toEqual([['abc', 'found'], [null, null], [null, null]]);
   });
+
+  it('lit la fiche MusicBrainz d\'un candidat, null sans fiche', async () => {
+    const base = { id: 1, deezerTrackId: 1, status: 'ready', previewStatus: 'available', inCatalogue: false, isDismissed: false, isAdding: false, source: 'manual' };
+    client.listCandidates.mockReturnValue(of([
+      { ...base, musicBrainz: { recordingId: 'abc', year: 2001, country: 'US', isCover: true, isLive: false } },
+      { ...base, id: 2, musicBrainz: { recordingId: 'def', year: undefined, country: undefined, isCover: false, isLive: true } },
+      { ...base, id: 3 },
+    ]));
+
+    const list = await api.listCandidates();
+
+    expect(list.map(c => c.musicBrainz)).toEqual([
+      { recordingId: 'abc', year: 2001, country: 'US', isCover: true, isLive: false },
+      { recordingId: 'def', year: null, country: null, isCover: false, isLive: true },
+      null,
+    ]);
+  });
 });
