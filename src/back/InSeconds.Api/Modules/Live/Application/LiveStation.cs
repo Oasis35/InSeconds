@@ -12,12 +12,13 @@ public sealed class LiveStation : IDisposable
     private readonly TimeProvider _time;
     private readonly ILogger<LiveStation> _logger;
     private readonly Lock _gate = new();
-    private readonly LiveTrain _train = new();
+    private readonly LiveTrain _train;
     private readonly ITimer _idle;
 
     public LiveStation(LiveRules rules, TimeProvider time, ILogger<LiveStation> logger)
     {
         (_rules, _time, _logger) = (rules, time, logger);
+        _train = new LiveTrain(rules.DrawBots);
         _idle = time.CreateTimer(_ => Empty(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 

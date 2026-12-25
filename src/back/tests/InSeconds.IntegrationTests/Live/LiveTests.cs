@@ -160,6 +160,34 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task LesFauxAdversaires_JouentAvecUnTesteurSeul_EtSeCoupentParLeReglage()
+    {
+        await _game.SetSettingAsync("Live:BotsEnabled", "true");
+        await _game.SetSettingAsync("Live:BotCount", "2");
+        await _game.SetSettingAsync("Live:BotSuccessPercent", "100");
+        await BoardAsync(_lea);
+        var playing = await DepartAsync(_lea);
+        Assert.Equal((2, 0), (playing.WaitingForOthers, playing.Stop!.Others.Count));
+
+        await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, "Rien", "Rien"));
+        // Le téléphone relit toutes les deux secondes, jusqu'à ce que les deux faux adversaires aient répondu.
+        LiveStateResponse state;
+        var steps = 0;
+        do
+        {
+            _game.Time.Advance(TimeSpan.FromSeconds(2));
+            state = await StateAsync(_lea);
+        }
+        while (state.Phase == "playing" && ++steps < 20);
+        Assert.Equal("countdown", state.Phase);
+        Assert.Equal(2, state.Stop!.Others.Count);
+        Assert.All(state.Stop.Others, o => Assert.Equal((true, true, true), (o.Done, o.ArtistCorrect, o.TitleCorrect)));
+
+        await _game.SetSettingAsync("Live:BotsEnabled", "false");
+        Assert.Equal(("playing", 0), ((state = await DepartAsync(_lea)).Phase, state.WaitingForOthers));
+    }
+
+    [Fact]
     public async Task UneReponseEnRetard_OuEnDouble_EstRefusee()
     {
         await BoardAsync(_lea);

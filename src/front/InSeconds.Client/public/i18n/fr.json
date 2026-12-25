@@ -2711,6 +2711,18 @@
       "AbsenceSeconds": {
         "label": "Joueur absent après (secondes)",
         "help": "Sans signe de vie depuis ce délai, un joueur n'est plus attendu (6 à 60)."
+      },
+      "BotsEnabled": {
+        "label": "Faux adversaires",
+        "help": "De faux joueurs, marqués « (bot) », jouent chaque morceau avec les testeurs. Coupé : de vrais joueurs seulement."
+      },
+      "BotCount": {
+        "label": "Nombre de faux adversaires",
+        "help": "De 1 à 6, à partir du morceau suivant."
+      },
+      "BotSuccessPercent": {
+        "label": "Niveau des faux adversaires (%)",
+        "help": "Leur chance de trouver l'artiste, et celle de trouver le titre (0 à 100), à partir du morceau suivant."
       }
     },
     "Playlists": {
