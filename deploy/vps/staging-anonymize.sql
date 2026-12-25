@@ -53,9 +53,17 @@ BEGIN
     IF to_regclass('catalogue.candidate_vote_history') IS NOT NULL THEN
         TRUNCATE catalogue.candidate_vote_history;
     END IF;
+    -- Les abonnements aux notifications de la prod (et la clé qui les signe) : le staging ne doit jamais notifier un téléphone de la prod.
+    IF to_regclass('notifications.subscriptions') IS NOT NULL THEN
+        TRUNCATE notifications.subscriptions;
+    END IF;
+    IF to_regclass('notifications.vapid_keys') IS NOT NULL THEN
+        TRUNCATE notifications.vapid_keys;
+    END IF;
 END $$;
 -- TRUNCATE plutôt que DELETE sans WHERE : même effet ici (aucune table ne les référence), et l'intention « tout vider » est explicite.
-TRUNCATE players.auth_tokens, players.device_sessions, players.legacy_tokens, infra.data_protection_keys;
+-- CASCADE : un abonnement aux notifications (déjà vidé) référence un appareil.
+TRUNCATE players.auth_tokens, players.device_sessions, players.legacy_tokens, infra.data_protection_keys CASCADE;
 
 -- File de messages de Wolverine : les messages à traiter, à envoyer, et ceux en erreur (« dead letters »), qui
 -- gardent le corps du message (une adresse email pour un lien de connexion). Ces tables n'existent qu'une fois

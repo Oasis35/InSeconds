@@ -15,7 +15,7 @@ internal static class ModuleRules
     public static readonly string[] Modes = ["Daily", "Playlists", "Live"];
 
     /// <summary>Les noyaux : ils ne voient aucun mode, pas même par ses <c>Contracts</c>.</summary>
-    public static readonly string[] Cores = ["Players", "Catalogue", "Social"];
+    public static readonly string[] Cores = ["Players", "Catalogue", "Social", "Notifications"];
 
     public static string Namespace(string module) => $"{ModulesNamespace}.{module}";
 

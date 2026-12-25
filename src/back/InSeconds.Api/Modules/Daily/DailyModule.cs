@@ -6,6 +6,7 @@ using InSeconds.Api.Modules.Daily.Application;
 using InSeconds.Api.Modules.Daily.Domain;
 using InSeconds.Api.Modules.Daily.Persistence;
 using InSeconds.Api.Modules.Gameplay.Contracts;
+using InSeconds.Api.Modules.Notifications.Contracts;
 using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Social.Contracts;
 
@@ -57,6 +58,8 @@ public static class DailyModule
         services.AddScoped<IAccountCreationHook, DailyStreakGrants>();
         // Les scores du jour et de la semaine pour le classement d'un groupe. **Ajouté, jamais remplacé** : Social réunit les sources de chaque mode.
         services.AddScoped<IMemberScoreSource, DailyMemberScores>();
+        // Les notifications du défi (rappel du matin). **Ajouté, jamais remplacé** : Notifications réunit les sources de chaque mode.
+        services.AddScoped<INotificationSource, DailyNotifications>();
         return services;
     }
 
