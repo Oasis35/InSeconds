@@ -39,5 +39,8 @@ public static class DbSchemas
     /// <summary>Module Playlists : les défis sur playlist Deezer et leurs morceaux.</summary>
     public const string Playlists = "playlists";
 
+    /// <summary>Module Notifications : les abonnements des appareils et la paire de clés qui signe les envois.</summary>
+    public const string Notifications = "notifications";
+
     public const string MigrationsHistoryTable = "__ef_migrations_history";
 }

@@ -9,6 +9,9 @@ public static class PlayerPermissionKeys
     /// <summary>Le testeur : accès aux modes qui ne sont pas encore ouverts à tous (le prochain mode en test).</summary>
     public const string Tester = "players.tester";
 
+    /// <summary>La policy qui réserve une route aux testeurs (<c>[Authorize(…)]</c>) : connecté et porteur du droit, sinon 401 ou 403.</summary>
+    public const string TesterPolicy = "permission:" + Tester;
+
     /// <summary>
     /// L'admin : accès à l'administration et à <c>/jobs</c> (policy Admin). Sensible, et que l'écran ne donne pas (l'octroi reste du SQL à la main, piège 5) :
     /// il le retire seulement, et jamais au dernier admin (409 <c>players.last_admin</c>).

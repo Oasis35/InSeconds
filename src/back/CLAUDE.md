@@ -35,7 +35,7 @@ Les deux dernières (`PlayerDataCommand`) enregistrent les contributeurs par `Ap
 
 ## Structure
 
-- `InSeconds.Api` : `Program.cs`, `Infrastructure/` (transverse : `Persistence`, `Settings`, `Time`, `Errors`, `Health`, `Auth`, `Messaging`, `Jobs`, `Operations`, `Hosting`), `Modules/<Module>/` (`Players`, `Catalogue`, `Gameplay`, `Daily`, `Social`, `Playlists`, `Live`), `Internal/Generated/` (code Wolverine, commité).
+- `InSeconds.Api` : `Program.cs`, `Infrastructure/` (transverse : `Persistence`, `Settings`, `Time`, `Errors`, `Health`, `Auth`, `Messaging`, `Jobs`, `Operations`, `Hosting`), `Modules/<Module>/` (`Players`, `Catalogue`, `Gameplay`, `Daily`, `Social`, `Playlists`, `Live`, `Notifications`), `Internal/Generated/` (code Wolverine, commité).
 - `InSeconds.Infrastructure` (email, observabilité, proxies, rate limiting, en-têtes, CORS), `InSeconds.Deezer`, `InSeconds.MusicBrainz`, `InSeconds.Waveform`, `InSeconds.YouTube` : ne connaissent ni l'API ni les modules (`ProjectDependencyTests`).
 - `InSeconds.Api.Testing` : hôte de test, jamais dans l'image de prod (S9).
 - `tests/` : `InSeconds.UnitTests`, `InSeconds.ArchitectureTests`, `InSeconds.IntegrationTests` (un dossier par module, plus `Security/`, `Jobs/`, `Messaging/`, `Operations/`, `Testing/`), `InSeconds.MigrationTests` (scripts de `deploy/vps` et `deploy/infra`).
@@ -144,6 +144,7 @@ Dans `.claude/rules/back/`, chargées quand Claude lit un fichier qui correspond
 | `social.md` | module Social (groupes, classement) |
 | `gameplay.md` | module Gameplay |
 | `live.md` | module Live (le train, en mémoire) |
+| `notifications.md` | module Notifications (abonnements web push) |
 | `transverse.md` | `InSeconds.Infrastructure`, `InSeconds.Api/Infrastructure` (erreurs, télémétrie, Hangfire, démarrage) |
 | `test-host.md` | `InSeconds.Api.Testing`, tests, scripts du VPS |
 | `reglages.md` | tableau complet des réglages (`infra.settings` et configuration) |
