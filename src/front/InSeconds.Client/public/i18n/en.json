@@ -2902,6 +2902,7 @@
       "today": "Today",
       "daysPlayed": "{{ count }} days played out of {{ total }}",
       "daysPlayedOne": "{{ count }} day played out of {{ total }}",
+      "daysShort": "{{ count }}/{{ total }} d",
       "locked": "Today's scores show up once you've finished your challenge.",
       "lockedAbandoned": "You left today's challenge without answering: its scores stay closed until tomorrow.",
       "playedCount": "{{ played }} of {{ members }} have played",

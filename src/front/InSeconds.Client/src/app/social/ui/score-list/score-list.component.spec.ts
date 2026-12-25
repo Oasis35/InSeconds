@@ -25,29 +25,44 @@ describe('ScoreListComponent', () => {
     const rows = render(week);
 
     expect(rows).toHaveLength(3);
-    expect(text(rows[0], 'score-rank')).toBe('1er');
+    expect(text(rows[0], 'score-rank')).toBe('1');
     expect(text(rows[0], 'score-pseudo')).toBe('Théo');
     expect(text(rows[0], 'score-value')).toBe('980');
   });
 
-  it('sept points sous le pseudo, allumés les jours joués, du plus ancien au jour en cours', () => {
+  it('sur la semaine, les jours joués à côté du pseudo, lus en entier par un lecteur d\'écran', () => {
     const rows = render(week);
 
-    const dots = [...rows[0].querySelectorAll('[data-testid="score-day"]')].map(dot => dot.getAttribute('data-on') === 'true');
-    expect(dots).toEqual([false, false, true, false, true, false, true]);
-    expect(rows[0].querySelector('[data-testid="score-days"]')?.getAttribute('data-played')).toBe('3');
-    expect(rows[0].querySelector('[data-testid="score-days"]')?.getAttribute('aria-label')).toBe('social.scores.daysPlayed');
+    const days = rows[0].querySelector('[data-testid="score-days"]');
+    expect(days?.getAttribute('data-played')).toBe('3');
+    expect(days?.querySelector('[aria-hidden="true"]')?.textContent?.trim()).toBe('social.scores.daysShort');
+    expect(days?.querySelector('.sr-only')?.textContent?.trim()).toBe('social.scores.daysPlayed');
   });
 
-  it('la ligne du joueur est en orange et dit « Toi », ses jours aussi ; les autres en violet', () => {
+  it('sous chaque score, une barre à la mesure du premier', () => {
+    const rows = render(week);
+
+    const width = (row: HTMLElement) => row.querySelector<HTMLElement>('[data-testid="score-bar"]')?.style.width;
+    expect(width(rows[0])).toBe('100%');
+    expect(Number.parseFloat(width(rows[1])!)).toBeCloseTo(61.22, 1);
+    expect(width(rows[2])).toBeUndefined();
+  });
+
+  it('personne au-dessus de zéro : des barres vides, sans division par zéro', () => {
+    const rows = render([{ rank: 1, pseudo: 'Théo', isMe: false, value: 0, days: null }]);
+
+    expect(rows[0].querySelector<HTMLElement>('[data-testid="score-bar"]')?.style.width).toBe('0%');
+  });
+
+  it('la ligne du joueur est en orange et dit « Toi » ; la barre des autres est violette', () => {
     const rows = render(week);
 
     expect(rows[1].getAttribute('data-me')).toBe('true');
     expect(text(rows[1], 'score-pseudo')).toBe('social.ranking.me');
-    expect(rows[1].querySelector<HTMLElement>('[data-testid="score-value"]')?.style.color).toBe('var(--color-accent-3)');
-    expect(rows[1].querySelector<HTMLElement>('[data-on="true"]')?.style.background).toBe('var(--color-accent-3)');
-    expect(rows[0].querySelector<HTMLElement>('[data-testid="score-value"]')?.style.color).toBe('var(--color-violet)');
-    expect(rows[0].querySelector<HTMLElement>('[data-on="true"]')?.style.background).toBe('var(--color-violet)');
+    expect(rows[1].querySelector('[data-testid="score-value"]')?.classList).toContain('text-(--color-accent-3)');
+    expect(rows[1].querySelector('[data-testid="score-bar"]')?.classList).toContain('bg-(--color-accent-3)');
+    expect(rows[0].querySelector('[data-testid="score-value"]')?.classList).toContain('text-(--text-hi)');
+    expect(rows[0].querySelector('[data-testid="score-bar"]')?.classList).toContain('bg-(--color-violet)');
   });
 
   it('un membre sans partie : pas de rang ni de valeur, le libellé demandé', () => {
@@ -58,15 +73,7 @@ describe('ScoreListComponent', () => {
     expect(text(rows[2], 'score-unplayed')).toBe('social.scores.notYet');
   });
 
-  it('avec deux joueurs classés, un podium : les trois premiers, les autres en lignes ; seul classé, pas de podium', () => {
-    const rows = render(week);
-
-    expect(rows.map(row => row.getAttribute('data-podium'))).toEqual(['1', '2', null]);
-    TestBed.resetTestingModule();
-    expect(render([week[0], week[2]]).map(row => row.getAttribute('data-podium'))).toEqual([null, null]);
-  });
-
-  it('le jour : pas de points de semaine', () => {
+  it('le jour : pas de jours joués', () => {
     const rows = render([{ rank: 1, pseudo: 'Théo', isMe: false, value: 900, days: null }]);
 
     expect(rows[0].querySelector('[data-testid="score-days"]')).toBeNull();
