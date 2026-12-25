@@ -104,7 +104,7 @@ describe('RankingPage', () => {
     expect(el.querySelectorAll('[data-testid="score-row"]')).toHaveLength(1);
   });
 
-  it('« Aujourd\'hui » après son défi : le classement du jour, sans points de semaine', async () => {
+  it('« Aujourd\'hui » après son défi : le classement du jour, sans jours joués', async () => {
     const { el } = await render('/ranking?period=today');
 
     expect(find(el, 'ranking-period-today')?.getAttribute('aria-current')).toBe('page');

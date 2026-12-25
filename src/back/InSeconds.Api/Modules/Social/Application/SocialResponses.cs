@@ -23,7 +23,7 @@ public sealed record TodayScoreEntryResponse(int? Rank, string Pseudo, bool IsMe
 /// <param name="Rank">Vide s'il n'a fini aucune partie sur la semaine.</param>
 /// <param name="Points">La somme de ses scores sur la semaine (un jour manqué vaut 0), vide sans partie.</param>
 /// <param name="PlayedDays">
-/// Les jours de la semaine (dates des défis) où il a fini une partie, de 0 à 7, du plus ancien au plus récent : les sept points de la semaine à
+/// Les jours de la semaine (dates des défis) où il a fini une partie, de 0 à 7, du plus ancien au plus récent : les jours joués de la semaine à
 /// l'écran.
 /// </param>
 public sealed record WeekScoreEntryResponse(int? Rank, string Pseudo, bool IsMe, int? Points, IReadOnlyList<DateOnly> PlayedDays);
