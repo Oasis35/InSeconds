@@ -3,7 +3,7 @@ import { PLAYLIST_INPUT_MAX, challengePath, challengeUrl, isLooping, isPlaylistI
 describe('challenge', () => {
   it('le lien d\'un défi est court : /p/<code>', () => {
     expect(challengePath('ABCD2345')).toBe('/p/ABCD2345');
-    expect(challengeUrl('https://inseconds.cc', 'ABCD2345')).toBe('https://inseconds.cc/p/ABCD2345');
+    expect(challengeUrl('https://inseconds.cc', 'ABCD2345')).toBe('https://inseconds.cc/p/ABCD2345?utm_source=share');
   });
 
   it('un texte vide, d\'espaces ou trop long n\'est pas envoyé', () => {

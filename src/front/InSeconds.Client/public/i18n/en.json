@@ -1883,7 +1883,8 @@
       "yourScore": "Your score"
     },
     "share": {
-      "header": "{{ score }} pts · InSeconds {{ date }}"
+      "header": "{{ score }} pts · InSeconds {{ date }}",
+      "challenge": "Your turn."
     },
     "result": {
       "yourScore": "Your score today",
@@ -2464,8 +2465,8 @@
       "play": "Play"
     },
     "share": {
-      "text": "I challenge you on “{{ title }}”: 5 tracks to recognise from 0.5 s.",
-      "result": "{{ score }} pts on “{{ title }}” · InSeconds"
+      "text": "I've got a blind test for you: “{{ title }}”.",
+      "result": "I scored {{ score }} pts on “{{ title }}”. Your turn."
     },
     "play": {
       "abandonSheet": {
@@ -2909,7 +2910,7 @@
     "invite": {
       "copied": "Link copied!",
       "failed": "Copy failed",
-      "text": "Join “{{ name }}” on InSeconds: we'll be in the same ranking."
+      "text": "Join my group “{{ name }}” and let's compare our blind test scores."
     },
     "manage": {
       "link": "Manage the group",
