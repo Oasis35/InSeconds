@@ -1,3 +1,4 @@
+using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Infrastructure.Errors;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Deezer;
@@ -180,10 +181,12 @@ public sealed record TrackSummary(
 /// <param name="Usages">Un élément par mode qui a quelque chose à dire du morceau, dans l'ordre d'enregistrement des modes.</param>
 /// <param name="Genres">Les genres de l'album du morceau (noms), vides tant qu'ils ne sont pas lus ou si l'album n'en a pas.</param>
 /// <param name="ThemeIds">Les thèmes de la liste de l'admin associés au morceau (plusieurs possibles), vides : aucun.</param>
+/// <param name="Feedback">L'avis des joueurs après l'avoir entendu (<see cref="ITrackFeedback"/>), vide : personne n'a voté.</param>
 public sealed record TrackListItem(
     int Id, long DeezerTrackId, string Artist, string Title, string? CoverUrl, int? ReleaseYear, int? Rank,
     string PreviewStatus, DateTimeOffset? PreviewCheckedAt, DateTimeOffset? PreviewMissingSince, bool IsDisabled, bool IsUsed, IReadOnlyList<TrackModeUsage> Usages,
-    IReadOnlyList<string> Genres, IReadOnlyList<int>? ThemeIds = null, IReadOnlyList<string>? AltTitles = null);
+    IReadOnlyList<string> Genres, IReadOnlyList<int>? ThemeIds = null, IReadOnlyList<string>? AltTitles = null,
+    TrackFeedback? Feedback = null);
 
 /// <summary>L'usage d'un morceau par un mode.</summary>
 /// <param name="Mode">Nom stable du mode (<c>daily</c>).</param>

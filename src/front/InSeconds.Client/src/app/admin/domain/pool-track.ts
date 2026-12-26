@@ -11,6 +11,12 @@ export interface ModeUsage {
   readonly foundCount: number;
 }
 
+/** Les votes des joueurs du Live : « Encore » et « Moins souvent ». */
+export interface TrackFeedback {
+  readonly more: number;
+  readonly less: number;
+}
+
 /**
  * Un morceau du pool tel que l'admin le voit. Le pool est commun à tous les modes : `isUsed` vient du back (un mode
  * au moins l'a joué), et `usages` donne ce que chaque mode en a fait (le Daily : déblocage,
@@ -35,6 +41,8 @@ export interface PoolTrack {
   readonly altTitles: readonly string[];
   /** Les thèmes du morceau (identifiants de la liste de l'admin) : vide tant qu'il n'est classé nulle part. */
   readonly themeIds: readonly number[];
+  /** Ce que les joueurs du Live en pensent après l'avoir entendu ; `null` : aucun vote. */
+  readonly feedback: TrackFeedback | null;
   /** Dans le défi du jour d'un mode : peut être renommé (avec un avertissement) mais pas désactivé. */
   readonly inCurrentChallenge: boolean;
 }
@@ -136,6 +144,11 @@ export function isSmallSample(answers: number): boolean {
 /** Les réponses sur lesquelles se calcule `anyFoundRate`. */
 export function answerCount(track: Pick<PoolTrack, 'usages'>): number {
   return track.usages.reduce((sum, usage) => sum + usage.answerCount, 0);
+}
+
+/** L'écart entre « Encore » et « Moins souvent » (le plus bas : le moins aimé) ; `null` sans vote. */
+export function feedbackBalance(track: Pick<PoolTrack, 'feedback'>): number | null {
+  return track.feedback ? track.feedback.more - track.feedback.less : null;
 }
 
 /** « Artiste - Titre », la forme sous laquelle un morceau est nommé dans l'admin. */

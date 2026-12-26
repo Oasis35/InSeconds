@@ -389,7 +389,7 @@ public class LiveTrainTests
         _train.Exclude(42);
         Assert.Equal([1, 42], _train.SetAside.Order());
 
-        _train.StartNewRound();
+        _train.StartNewRound([]);
         Assert.Empty(_train.SetAside);
     }
 
@@ -644,6 +644,31 @@ public class LiveTrainTests
         // Léa regarde encore son résultat : elle est là, mais plus rien ne se joue.
         Assert.Equal(LivePhase.Parked, _train.Phase);
         Assert.Empty(_train.RidersFor(_tom, _now, Timings));
+    }
+
+    [Fact]
+    public void UnVote_SePoseUneFoisSonResultatConnu_SeChange_EtRepartDeRienAuMorceauSuivant()
+    {
+        Board(_lea, _tom);
+        Run(Timings.Pause.TotalSeconds, _lea, _tom);
+        var track = _train.Stop!.Track.TrackId;
+        Assert.Equal((LiveRefusal.NotPlaying, null), _train.Vote(_lea, 1, LiveVotes.Less, false));
+
+        Answer(_lea);
+        // En révélation ensemble, son résultat n'est pas encore connu.
+        Assert.Equal((LiveRefusal.NotPlaying, null), _train.Vote(_lea, 1, LiveVotes.Less, true));
+        Assert.Equal((LiveRefusal.None, new VoteChange(track, null, LiveVotes.Less)), _train.Vote(_lea, 1, LiveVotes.Less, false));
+        Assert.Equal((LiveRefusal.None, null), _train.Vote(_lea, 1, LiveVotes.Less, false));
+
+        var change = _train.Vote(_lea, 1, LiveVotes.More, false).Change!;
+        Assert.Equal((1, -1), (change.MoreDelta, change.LessDelta));
+        _train.UndoVote(_lea, 1, change);
+        Assert.Equal(LiveVotes.Less, _train.Find(_lea)!.Vote);
+
+        Answer(_tom);
+        Run(Timings.Pause.TotalSeconds + 1, _lea, _tom);
+        Assert.Null(_train.Find(_lea)!.Vote);
+        Assert.Equal((LiveRefusal.NotPlaying, null), _train.Vote(_lea, 1, LiveVotes.More, false));
     }
 
     [Fact]

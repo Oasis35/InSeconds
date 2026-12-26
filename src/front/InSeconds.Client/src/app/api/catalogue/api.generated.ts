@@ -4089,6 +4089,13 @@ export interface TrackDisabledResponse {
     [key: string]: any;
 }
 
+export interface TrackFeedback {
+    more: number;
+    less: number;
+
+    [key: string]: any;
+}
+
 export interface TrackListItem {
     id: number;
     deezerTrackId: number;
@@ -4106,6 +4113,7 @@ export interface TrackListItem {
     genres: string[];
     themeIds?: number[] | undefined;
     altTitles?: string[] | undefined;
+    feedback?: TrackFeedback | undefined;
 
     [key: string]: any;
 }

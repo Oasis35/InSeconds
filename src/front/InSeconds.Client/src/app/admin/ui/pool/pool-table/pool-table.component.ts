@@ -15,7 +15,7 @@ interface Column {
   readonly widthClass?: string;
 }
 
-/** Le morceau, son genre, son extrait, son statut et le taux de ceux qui l'ont trouvé. */
+/** Le morceau, son genre, son extrait, son statut, le taux de ceux qui l'ont trouvé et les votes du Live. */
 const COLUMNS: readonly Column[] = [
   { column: 'artist', labelKey: 'admin.pool.colArtist' },
   { column: 'title', labelKey: 'admin.pool.colTitle' },
@@ -23,16 +23,17 @@ const COLUMNS: readonly Column[] = [
   { column: 'preview', labelKey: 'admin.pool.colPreview', widthClass: 'w-28' },
   { column: 'status', labelKey: 'admin.pool.colStatus', widthClass: 'w-24' },
   { column: 'found', labelKey: 'admin.pool.colFound', widthClass: 'w-32' },
+  { column: 'votes', labelKey: 'admin.pool.colVotes', widthClass: 'w-32' },
 ];
 
 /** Les tris du sélecteur du téléphone (les en-têtes de colonnes n'y sont pas), dans l'ordre des colonnes. */
-const CARD_SORTS: readonly SortColumn[] = ['artist', 'title', 'preview', 'status', 'found'];
+const CARD_SORTS: readonly SortColumn[] = ['artist', 'title', 'preview', 'status', 'found', 'votes'];
 
 /**
  * Le pool et sa pagination, en deux mises en page (`wide`, que la page lit sur `WIDE_SCREEN`) : le tableau sur PC (colonnes triables, case
  * « tout cocher » dans l'en-tête, en-têtes en casse normale ; les actions sont à gauche, contre la case) et une liste de cartes sur téléphone (`PoolTrackCardComponent`, avec un
- * sélecteur de tri et « Tout cocher »). « Tout cocher » coche la page affichée (la page filtrée et triée, pas tout le pool). La dernière
- * colonne dit la part des réponses qui ont trouvé **l'artiste ou le titre**, avec son effectif, grisée sous `SMALL_SAMPLE_ANSWERS` réponses. Une
+ * sélecteur de tri et « Tout cocher »). « Tout cocher » coche la page affichée (la page filtrée et triée, pas tout le pool). L'avant-dernière
+ * colonne dit la part des réponses qui ont trouvé **l'artiste ou le titre**, avec son effectif, grisée sous `SMALL_SAMPLE_ANSWERS` réponses ; la dernière, les votes du Live. Une
  * ligne porte ses actions (`PoolRowActionsComponent` : écouter dans la ligne, modifier, supprimer, désactiver, menu « ⋯ ») et la case à cocher de la sélection
  * groupée. Sur PC il n'y a pas de feuille de détail : cliquer la ligne ne fait rien. La carte du téléphone ouvre
  * la feuille de détail (`TrackDetailComponent`), qui a la fiche complète.
@@ -114,6 +115,7 @@ const CARD_SORTS: readonly SortColumn[] = ['artist', 'title', 'preview', 'status
                       <span class="text-xs ml-1 text-(--text-faint)" data-testid="found-count">({{ answers(t) }})</span>
                     }
                   </td>
+                  <td class="px-3 py-2.5 text-xs whitespace-nowrap tabular-nums text-(--text-muted)" data-testid="votes">{{ t.feedback ? ('admin.pool.votes' | translate: { more: t.feedback.more, less: t.feedback.less }) : '-' }}</td>
                 </tr>
               }
             </tbody>

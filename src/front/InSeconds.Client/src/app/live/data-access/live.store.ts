@@ -8,7 +8,7 @@ import { answerSound } from '../../gameplay/domain/answer-sound';
 import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
 import { stakeAt } from '../../gameplay/domain/stake';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
-import { LiveOther, LiveReaction, LiveReveal, LiveState, LiveStop, LiveTrip, RiderChanges, secondsLeft, refreshDelay, riderChanges, ownLine, toRoundResult, tripPosition, withCompanions } from '../domain/live-state';
+import { LiveOther, LiveReaction, LiveReveal, LiveState, LiveStop, LiveTrip, LiveVote, RiderChanges, secondsLeft, refreshDelay, riderChanges, ownLine, toRoundResult, tripPosition, withCompanions } from '../domain/live-state';
 import { RecordOutcome, recordOutcome } from '../domain/record-outcome';
 import { LiveRecord } from './live-record';
 import { LiveApi, LiveOutcome } from './live.api';
@@ -93,6 +93,9 @@ export const LiveStore = signalStore(
       /** Sa réaction au morceau dont le résultat est à l'écran ; `canReact` : ce morceau est encore celui du train et d'autres y sont. */
       reaction: computed((): LiveReaction | null => { const s = stop(); return s && s.number === store.startedStop() ? s.reaction : null; }),
       canReact: computed(() => stop()?.number === store.startedStop() && store.reveal() !== null && store.others().length > 0),
+      /** Son vote sur ce même morceau ; `canVote` : seul aussi, dès que son résultat est à l'écran. */
+      vote: computed((): LiveVote | null => { const s = stop(); return s && s.number === store.startedStop() ? s.vote : null; }),
+      canVote: computed(() => stop()?.number === store.startedStop() && store.reveal() !== null),
       /** Sa réponse est partie, le résultat arrive pour tout le monde à la fin du morceau. */
       waitingReveal: computed(() => { const s = stop(); return !!s && s.number === store.startedStop() && s.sent && !store.reveal(); }),
       /** Qui a répondu au morceau qu'il cherche encore ; vide une fois son résultat à l'écran, qui en dit plus. */
@@ -317,6 +320,14 @@ export const LiveStore = signalStore(
       async react(reaction: LiveReaction): Promise<void> {
         epoch++;
         const outcome = await api.react(store.startedStop(), reaction);
+        epoch++;
+        if (outcome.kind === 'ok') accept(outcome);
+      },
+
+      /** Comme une réaction : perdu, le bouton ne s'allume pas et se retouche. */
+      async castVote(vote: LiveVote): Promise<void> {
+        epoch++;
+        const outcome = await api.vote(store.startedStop(), vote);
         epoch++;
         if (outcome.kind === 'ok') accept(outcome);
       },

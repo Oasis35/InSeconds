@@ -101,6 +101,14 @@ describe('sortTracks', () => {
     expect(sortTracks([c, a, b], { column: 'artist', direction: 'desc' })).toEqual([c, b, a]);
   });
 
+  it('trie par votes du Live : le moins aimé d\'abord, les morceaux sans vote en dernier', () => {
+    const loved = track({ id: 1, feedback: { more: 4, less: 1 } });
+    const disliked = track({ id: 2, feedback: { more: 0, less: 3 } });
+    const silent = track({ id: 3 });
+    expect(sortTracks([silent, loved, disliked], { column: 'votes', direction: 'asc' }).map(t => t.id)).toEqual([2, 1, 3]);
+    expect(sortTracks([silent, loved, disliked], { column: 'votes', direction: 'desc' }).map(t => t.id)).toEqual([1, 2, 3]);
+  });
+
   it('met toujours les morceaux désactivés en fin de liste', () => {
     const off = track({ id: 9, artist: 'Abba', isDisabled: true });
     expect(sortTracks([off, c, a], null).map(t => t.id)).toEqual([3, 1, 9]);

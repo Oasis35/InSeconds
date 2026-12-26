@@ -36,9 +36,10 @@ public sealed record LiveStateResponse(
 /// <param name="Answered">Les pseudos des autres qui ont répondu : le fait seul, donné même avant son propre résultat.</param>
 /// <param name="Reaction">La réaction qu'il a envoyée à ce morceau.</param>
 /// <param name="Sent">Il a répondu et son résultat est retenu jusqu'à la fin du morceau (révélation ensemble).</param>
+/// <param name="Vote">Son vote sur ce morceau (<c>more</c> ou <c>less</c>), vu de lui seul.</param>
 public sealed record LiveStopResponse(
     int Number, double RemainingSeconds, int TotalSeconds, bool Playing, string? PreviewUrl, string? Waveform, decimal ListenedSeconds, LiveRevealResponse? Reveal,
-    IReadOnlyList<LiveOtherResponse> Others, IReadOnlyList<string> Answered, string? Reaction, bool Sent);
+    IReadOnlyList<LiveOtherResponse> Others, IReadOnlyList<string> Answered, string? Reaction, bool Sent, string? Vote);
 
 /// <summary>Un autre joueur du même morceau : ce qu'il a trouvé et en combien d'écoute, jamais ce qu'il a tapé ni son score.</summary>
 /// <param name="Done">Faux : il cherche encore (le reste est alors vide).</param>
@@ -93,7 +94,7 @@ public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatch
         var remaining = stop.IsOpen ? Until(stop.EndsAt, now) : 0;
         var total = (int)(stop.EndsAt - stop.StartsAt).TotalSeconds;
         if (passenger?.StopNumber != stop.Number)
-            return new LiveStopResponse(stop.Number, remaining, total, false, null, null, 0, null, [], [], null, false);
+            return new LiveStopResponse(stop.Number, remaining, total, false, null, null, 0, null, [], [], null, false, null);
 
         var track = stop.Track;
         var withheld = train.WithheldStop(together) == stop.Number;
@@ -108,7 +109,8 @@ public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatch
             [.. train.OthersAt(stop, playerId, now, timings, together).Select(Other)],
             train.AnsweredAt(stop, playerId, now),
             passenger.Reaction,
-            withheld && own is not null);
+            withheld && own is not null,
+            passenger.Vote);
     }
 
     private static LiveOtherResponse Other(OtherPlayer other) => other.Result is { } result

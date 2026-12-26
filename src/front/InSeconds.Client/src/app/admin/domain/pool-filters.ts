@@ -1,4 +1,4 @@
-import { PoolTrack, anyFoundRate, isLongMissing, isUsed } from './pool-track';
+import { PoolTrack, anyFoundRate, feedbackBalance, isLongMissing, isUsed } from './pool-track';
 
 export type StatusFilter = 'all' | 'available' | 'used' | 'disabled';
 /**
@@ -32,7 +32,7 @@ export function activeFieldFilterCount(filters: PoolFilters): number {
   return [filters.status !== 'all', filters.preview !== 'all', filters.genre !== ''].filter(Boolean).length;
 }
 
-export type SortColumn = 'artist' | 'title' | 'genre' | 'preview' | 'status' | 'found';
+export type SortColumn = 'artist' | 'title' | 'genre' | 'preview' | 'status' | 'found' | 'votes';
 export type SortDirection = 'asc' | 'desc';
 
 export interface PoolSort {
@@ -110,6 +110,7 @@ function sortValue(track: PoolTrack, column: SortColumn): string | number | null
     case 'preview': return previewOrder(track);
     case 'status': return isUsed(track) ? 0 : 1;
     case 'found': return anyFoundRate(track);
+    case 'votes': return feedbackBalance(track);
   }
 }
 

@@ -42,5 +42,8 @@ public static class DbSchemas
     /// <summary>Module Notifications : les abonnements des appareils et la paire de clés qui signe les envois.</summary>
     public const string Notifications = "notifications";
 
+    /// <summary>Module Live : les votes sur les morceaux entendus, un compteur par morceau, sans joueur.</summary>
+    public const string Live = "live";
+
     public const string MigrationsHistoryTable = "__ef_migrations_history";
 }

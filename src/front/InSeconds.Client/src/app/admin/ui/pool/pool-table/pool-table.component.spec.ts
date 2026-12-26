@@ -159,16 +159,22 @@ describe('PoolTableComponent', () => {
   });
 
   describe('colonnes', () => {
-    it('sélection, actions, artiste, titre, genre, extrait, statut, trouvé (ni « Joué par » ni date)', () => {
+    it('sélection, actions, artiste, titre, genre, extrait, statut, trouvé, votes du Live (ni « Joué par » ni date)', () => {
       const { row, element } = render([track({ unlockDate: '2026-11-04', usageCount: 3 })]);
 
       const cells = Array.from(row().querySelectorAll('td')).map(td => td.textContent?.trim());
       expect(cells[2]).toBe('Artiste');
       expect(cells[3]).toBe('Titre');
-      expect(cells).toHaveLength(8);
+      expect(cells).toHaveLength(9);
+      expect(cells[8]).toBe('-');
       expect(cells[6]).toContain('admin.pool.used');
       expect(element.textContent).not.toContain('2026-10-05');
       expect(element.textContent).not.toContain('admin.pool.colUsage');
+    });
+
+    it('les votes du Live, sans rien dire de qui a voté', () => {
+      const { row } = render([track({ feedback: { more: 3, less: 1 } })]);
+      expect(row().querySelector('[data-testid="votes"]')?.textContent?.trim()).toBe('admin.pool.votes');
     });
 
     it('trouvé : la part des réponses qui ont trouvé, colorée comme les taux d\'un défi, vide sans réponse', () => {

@@ -48,6 +48,9 @@
               @if (store.canReact()) {
                 <app-live-reactions class="pt-4" [chosen]="store.reaction()" (react)="store.react($event)" />
               }
+              @if (store.canVote()) {
+                <app-live-vote class="pt-3" [chosen]="store.vote()" (cast)="store.castVote($event)" />
+              }
               @if (!store.trip()?.completed) {
                 <p class="pt-3 text-center">
                   <button type="button" class="inline-flex min-h-11 items-center px-2 text-[15px] underline underline-offset-4 touch-manipulation text-(--text-light)" (click)="leave()" data-testid="live-leave">{{ 'live.leave' | translate }}</button>

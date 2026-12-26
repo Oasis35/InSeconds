@@ -81,8 +81,12 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
     /// <summary>Écarte un morceau que Deezer dit sans extrait, jusqu'au prochain tour du pool.</summary>
     public void Exclude(int trackId) => _played.Add(trackId);
 
-    /// <summary>Le pool a fait le tour : tout peut repasser.</summary>
-    public void StartNewRound() => _played.Clear();
+    /// <summary>Le pool a fait le tour : tout peut repasser, sauf ceux qui sautent ce tour-ci (<see cref="LiveOdds"/>).</summary>
+    public void StartNewRound(IEnumerable<int> skipping)
+    {
+        _played.Clear();
+        _played.UnionWith(skipping);
+    }
 
     public LivePassenger? Find(Guid playerId) => _passengers.GetValueOrDefault(playerId);
 
@@ -214,10 +218,34 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
     /// </summary>
     public LiveRefusal React(Guid playerId, int stopNumber, string reaction, bool afterClose)
     {
-        if (Find(playerId) is not { } passenger || Stop?.Number != stopNumber || passenger.StopNumber != stopNumber || passenger.ResultAt(stopNumber) is null || (afterClose && Stop.IsOpen))
+        if (KnowingResult(playerId, stopNumber, afterClose) is not { } passenger)
             return LiveRefusal.NotPlaying;
         passenger.Reaction = reaction;
         return LiveRefusal.None;
+    }
+
+    /// <summary>
+    /// Pose ou change son vote sur ce morceau, aux mêmes conditions que <see cref="React"/>. À l'appelant de reporter le changement sur les compteurs, hors
+    /// du verrou ; s'il n'y arrive pas, <see cref="UndoVote"/>.
+    /// </summary>
+    /// <returns>Le changement à reporter ; vide si le vote est déjà celui-là, ou refusé.</returns>
+    public (LiveRefusal Refusal, VoteChange? Change) Vote(Guid playerId, int stopNumber, string vote, bool afterClose)
+    {
+        if (KnowingResult(playerId, stopNumber, afterClose) is not { } passenger)
+            return (LiveRefusal.NotPlaying, null);
+        if (passenger.Vote == vote)
+            return (LiveRefusal.None, null);
+        var change = new VoteChange(Stop!.Track.TrackId, passenger.Vote, vote);
+        passenger.Vote = vote;
+        return (LiveRefusal.None, change);
+    }
+
+    /// <summary>Le vote n'a pas pu être compté : le joueur retrouve celui d'avant, sauf s'il en a posé un autre depuis.</summary>
+    public void UndoVote(Guid playerId, int stopNumber, VoteChange change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        if (Find(playerId) is { } passenger && passenger.LastStopNumber == stopNumber && passenger.Vote == change.Next)
+            passenger.Vote = change.Previous;
     }
 
     /// <summary>Combien d'autres joueurs cherchent encore le morceau en cours, faux adversaires compris.</summary>
@@ -353,6 +381,13 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
 
     /// <summary>Préparé il y a trop longtemps, ou la veille : à minuit UTC il a pu entrer dans le nouveau Défi du jour (piège 31).</summary>
     private bool IsStale(DateTimeOffset now) => now - _loadedAt >= PreparedTrackLifetime || now.UtcDateTime.Date != _loadedAt.UtcDateTime.Date;
+
+    /// <summary>Le joueur, s'il a pris ce morceau, encore celui du train, et qu'il en connaît le résultat ; sinon vide.</summary>
+    /// <param name="afterClose">Révélation ensemble : le résultat n'est connu qu'une fois le morceau fini pour tous.</param>
+    private LivePassenger? KnowingResult(Guid playerId, int stopNumber, bool afterClose) =>
+        Find(playerId) is { } passenger && Stop?.Number == stopNumber && passenger.StopNumber == stopNumber && passenger.ResultAt(stopNumber) is not null && !(afterClose && Stop.IsOpen)
+            ? passenger
+            : null;
 
     private LiveRefusal RefusalFor(Guid playerId, int stopNumber, DateTimeOffset now)
     {

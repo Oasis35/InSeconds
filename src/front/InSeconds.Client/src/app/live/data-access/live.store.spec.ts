@@ -115,6 +115,20 @@ describe('LiveStore', () => {
     expect(store.reaction()).toBe('love');
   });
 
+  it('vote sur le morceau dont il voit le résultat, même seul, et garde le vote que le serveur rend', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    expect(store.canVote()).toBe(false);
+    await reads({ ...LIVE_ANSWERED, stop: { ...LIVE_ANSWERED.stop!, others: [] } });
+    expect([store.canVote(), store.canReact()]).toEqual([true, false]);
+    api.current = ok({ ...LIVE_ANSWERED, stop: { ...LIVE_ANSWERED.stop!, vote: 'less' } });
+
+    await store.castVote('less');
+
+    expect(api.calls).toContain('vote:7:less');
+    expect(store.vote()).toBe('less');
+  });
+
   it('en révélation ensemble, la réponse partie attend le résultat de tout le monde', async () => {
     await store.board();
     await reads({ ...LIVE_PLAYING, stop: { ...LIVE_STOP, sent: true } });

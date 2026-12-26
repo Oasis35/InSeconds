@@ -97,6 +97,13 @@ describe('LivePage', () => {
     expect(q('live-clock')).toBeNull();
   });
 
+  it('le morceau entendu se note, et le vote part au serveur', async () => {
+    const { q, settle } = await render(LIVE_ANSWERED);
+    q('live-vote-less')!.click();
+    await settle();
+    expect(api.calls).toContain('vote:7:less');
+  });
+
   it('tout le monde a répondu : le compte à rebours du morceau suivant', async () => {
     const { q } = await render({ ...LIVE_ANSWERED, phase: 'countdown', nextInSeconds: 4, waitingForOthers: 0 });
     expect(q('live-next')?.textContent).toContain('4');

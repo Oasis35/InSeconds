@@ -13,7 +13,7 @@ export const LIVE_OTHERS: readonly LiveOther[] = [
 ];
 
 export const LIVE_STOP: LiveStop = {
-  number: 7, remainingSeconds: 60, totalSeconds: 60, playing: true, previewUrl: 'https://cdn.example/a.mp3', waveform: null, listenedSeconds: 0, reveal: null, others: [], answered: [], reaction: null, sent: false,
+  number: 7, remainingSeconds: 60, totalSeconds: 60, playing: true, previewUrl: 'https://cdn.example/a.mp3', waveform: null, listenedSeconds: 0, reveal: null, others: [], answered: [], reaction: null, sent: false, vote: null,
 };
 
 /** Un train à l'arrêt, personne à bord. */
@@ -75,6 +75,11 @@ export class FakeLiveApi {
 
   react(stopNumber: number, reaction: string): Promise<LiveOutcome> {
     this.calls.push(`react:${stopNumber}:${reaction}`);
+    return Promise.resolve(this.current);
+  }
+
+  vote(stopNumber: number, vote: string): Promise<LiveOutcome> {
+    this.calls.push(`vote:${stopNumber}:${vote}`);
     return Promise.resolve(this.current);
   }
 

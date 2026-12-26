@@ -12,7 +12,7 @@ using Wolverine.Http;
 namespace InSeconds.Api.Modules.Live.Application;
 
 // Les routes du live. Le train est en mémoire : l'action se fait dans LoadAsync, vérification et changement sous le même verrou, Validate traduit le refus et Post
-// rend l'état. Rien n'est écrit en base (NonTransactional).
+// rend l'état. Rien n'est écrit en base, sauf le compteur d'un vote (une seule instruction, hors du verrou), d'où NonTransactional.
 
 /// <summary>Le joueur a écouté ce palier sur ce morceau.</summary>
 public sealed record ListenLive(int StopNumber, decimal ListenedSeconds);
@@ -53,6 +53,18 @@ public sealed class ReactLiveValidator : AbstractValidator<ReactLive>
     {
         RuleFor(x => x.StopNumber).GreaterThan(0);
         RuleFor(x => x.Reaction).Must(r => LiveReactions.All.Contains(r)).WithMessage("Réaction inconnue.");
+    }
+}
+
+/// <summary>Le vote du joueur sur le morceau qu'il vient d'entendre : <c>more</c> (encore) ou <c>less</c> (moins souvent).</summary>
+public sealed record VoteLive(int StopNumber, string Vote);
+
+public sealed class VoteLiveValidator : AbstractValidator<VoteLive>
+{
+    public VoteLiveValidator()
+    {
+        RuleFor(x => x.StopNumber).GreaterThan(0);
+        RuleFor(x => x.Vote).Must(v => LiveVotes.All.Contains(v)).WithMessage("Vote inconnu.");
     }
 }
 
@@ -177,6 +189,26 @@ public static class ReactLiveEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public static LiveStateResponse Post(ReactLive request, LiveStateReader reader) => reader.Read();
+}
+
+public static class VoteLiveEndpoint
+{
+    public static Task<LiveTurn> LoadAsync(VoteLive request, LiveBallot ballot, CancellationToken ct) => ballot.VoteAsync(request.StopNumber, request.Vote, ct);
+
+    public static ProblemDetails Validate(LiveTurn turn) => LiveProblems.For(turn);
+
+    /// <summary><c>POST /api/live/votes</c> : vote sur le morceau une fois son résultat connu, et peut changer d'avis tant que ce morceau est celui du train. Seul le compteur du morceau est gardé.</summary>
+    [NonTransactional]
+    [Authorize]
+    [WolverinePost("/api/live/votes", OperationId = "voteLive")]
+    [EnableRateLimiting(RateLimitPolicies.LivePlay)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public static LiveStateResponse Post(VoteLive request, LiveStateReader reader) => reader.Read();
 }
 
 public static class LeaveLiveEndpoint
