@@ -393,13 +393,13 @@ public class CandidateVideosTests(PostgresFixture postgres)
         await ReadAsync(await app.Admin().PostAsync(FindClipsRoute, null, Ct));
         await ReadAsync(await app.Admin().PostAsync(FindClipsRoute, null, Ct));
         await Waiting.UntilAsync(() => Task.FromResult(Requests(app, "/search")), n => n >= 1, "La recherche n'est jamais partie.", Ct);
-        await Task.Delay(300, Ct);
-        // Deux passages parallèles auraient déjà envoyé deux recherches.
+        // La première recherche est retenue : un passage parallèle aurait déjà envoyé la sienne.
         Assert.Equal(1, Requests(app, "/search"));
 
         gate.Release();
         await Waiting.UntilAsync(() => StateAsync(app, id), s => s is not null, "Le passage n'a pas tourné.", Ct);
-        await Task.Delay(500, Ct);
+        // Les deux messages sont traités : le second n'a rien cherché.
+        await Waiting.MessagesHandledAsync(app.Api, Ct);
         Assert.Equal(1, Requests(app, "/search"));
     }
 
@@ -412,7 +412,7 @@ public class CandidateVideosTests(PostgresFixture postgres)
         var body = await ReadAsync(await app.Admin().PostAsync(FindClipsRoute, null, Ct));
 
         Assert.Equal(0, body.GetProperty("count").GetInt32());
-        await Task.Delay(300, Ct);
+        await Waiting.MessagesHandledAsync(app.Api, Ct);
         Assert.Empty(app.Api.FakeYouTube.Requests);
     }
 
@@ -448,7 +448,7 @@ public class CandidateVideosTests(PostgresFixture postgres)
 
         await AssertProblemAsync(await app.Admin().PostAsync(FindClipsRoute, null, Ct), HttpStatusCode.ServiceUnavailable, "catalogue.youtube_quota_exceeded");
 
-        await Task.Delay(300, Ct);
+        await Waiting.MessagesHandledAsync(app.Api, Ct);
         Assert.Empty(app.Api.FakeYouTube.Requests);
     }
 
