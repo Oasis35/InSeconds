@@ -61,6 +61,8 @@ Le dépôt est public : une capture de l'app qui montrerait une pochette y stock
 
 **Exception assumée** : dix captures d'un ancien modèle de maquettes (`maquettes/app/*.png`, retirées du dépôt depuis) ont été versées une fois avec de vraies pochettes, remplacées par un aplat au commit suivant ; elles restent dans l'historique git, qui n'est pas réécrit. Toute nouvelle capture suit la règle ci-dessus.
 
+**Image d'en-tête des README** (`docs/screenshot-fr.jpg`, `docs/screenshot-en.jpg`) : l'écran de réponse montre en vignette la pochette d'un seul morceau (Justice, « Neverender »), fournie par Clément et choisie par lui, pas récupérée chez Deezer.
+
 ## Ce que les pages publiques disent
 
 | Exigence | Texte | Où |
