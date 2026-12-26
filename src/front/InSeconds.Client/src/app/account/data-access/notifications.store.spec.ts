@@ -53,7 +53,7 @@ describe('NotificationsStore', () => {
 
     await store.enable();
 
-    expect(store.failed()).toBe(true);
+    expect(store.failed()).toBe('save');
     expect(store.status()).toBe('off');
   });
 
@@ -72,5 +72,14 @@ describe('NotificationsStore', () => {
     changePermission('granted');
 
     expect(api.getSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('dit que c’est le navigateur qui a refusé l’abonnement', async () => {
+    const { store, push } = await setup();
+    push.subscribe.mockRejectedValueOnce(new Error('push service error'));
+
+    await store.enable();
+
+    expect(store.failed()).toBe('push');
   });
 });

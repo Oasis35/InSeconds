@@ -33,7 +33,7 @@ import { NOTIFICATIONS_PERMISSION } from '../../domain/tester';
           </div>
         }
         @if (store.failed()) {
-          <p class="text-sm text-(--text-muted)" role="alert">{{ 'account.notifications.failed' | translate }}</p>
+          <p class="text-sm text-(--text-muted)" role="alert">{{ (store.failed() === 'push' ? 'account.notifications.pushFailed' : 'account.notifications.failed') | translate }}</p>
         }
       </section>
     }
