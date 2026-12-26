@@ -438,6 +438,24 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task EnDirect_LaReponseDUnFauxAdversaire_EstPoussee_SansQueRienNeSoitDemande()
+    {
+        await _game.SetSettingAsync("Live:PushEnabled", "true");
+        await _game.SetSettingAsync("Live:BotsEnabled", "true");
+        await _game.SetSettingAsync("Live:BotCount", "1");
+        await _game.SetSettingAsync("Live:AbsenceSeconds", "60");
+        var (leaHub, lea) = await ConnectAsync(_lea);
+        await using var disposeLea = leaHub;
+        await BoardAsync(_lea);
+        _game.Time.Advance(TimeSpan.FromSeconds(5));
+        await NextAsync(lea, s => s.Phase == "playing" && s.WaitingForOthers == 1);
+
+        _game.Time.Advance(TimeSpan.FromSeconds(30));
+
+        await NextAsync(lea, s => s.WaitingForOthers == 0);
+    }
+
+    [Fact]
     public async Task EnDirect_LaConnexion_EstRefusee_SansDroitSansReglageOuDUnAutreSite()
     {
         var max = await _game.NewPlayerAsync("Max");

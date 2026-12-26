@@ -224,7 +224,8 @@ export const LiveStore = signalStore(
       }
       if (stop.number !== store.startedStop()) startRound(stop, train);
       // Réponse déjà partie (page rechargée) : la manche attend le résultat sans rien renvoyer.
-      if (stop.sent && round.phase() !== 'submitting') round.timeUp({ artist: null, title: null });
+      if (stop.sent && round.phase() === 'submit-error') round.retrySubmission();
+      else if (stop.sent && round.phase() !== 'submitting') round.timeUp({ artist: null, title: null });
       showReveal(stop);
       patchState(store, { others: stop.others });
     };
@@ -297,7 +298,8 @@ export const LiveStore = signalStore(
         epoch++;
         if (accept(outcome) || disposed) return;
         if (outcome.kind === 'refused') await refresh();
-        if (submission.trackId === store.startedStop() && round.phase() === 'submitting') round.submissionFailed();
+        // Réponse déjà reçue et résultat retenu : la manche l'attend, ce n'est pas un échec.
+        if (submission.trackId === store.startedStop() && round.phase() === 'submitting' && !store.waitingReveal()) round.submissionFailed();
       },
 
       /** Le refus ou la panne ne se disent pas : la réaction ne s'allume simplement pas. */

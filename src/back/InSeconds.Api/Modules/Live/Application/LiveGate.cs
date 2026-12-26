@@ -21,11 +21,14 @@ public sealed record LiveTurn(LiveAccess Access, LiveRefusal Refusal = LiveRefus
 /// <summary>La porte du live, commune à ses routes : le mode ouvert, puis le droit testeur (les deux relus à chaque demande).</summary>
 public sealed class LiveGate(LiveRules rules, ICurrentPlayer current, IPlayerPermissions permissions, IPlayerDirectory players, LiveStation station)
 {
-    public async Task<LiveAccess> CheckAsync(CancellationToken ct)
+    public Task<LiveAccess> CheckAsync(CancellationToken ct) => CheckAsync(current.PlayerId, ct);
+
+    /// <summary>La même porte pour un joueur qu'on connaît autrement que par la demande (le hub du direct).</summary>
+    public async Task<LiveAccess> CheckAsync(Guid? playerId, CancellationToken ct)
     {
         if (!rules.Enabled)
             return LiveAccess.Closed;
-        return current.PlayerId is { } playerId && await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct) ? LiveAccess.Open : LiveAccess.NotAllowed;
+        return playerId is { } id && await permissions.HasAsync(id, PlayerPermissionKeys.Tester, ct) ? LiveAccess.Open : LiveAccess.NotAllowed;
     }
 
     /// <summary>Le joueur monte, sous son pseudo du moment (lu avant le verrou du train). Un testeur a toujours un compte ; effacé à l'instant même, il ne monte pas.</summary>
@@ -39,7 +42,7 @@ public sealed class LiveGate(LiveRules rules, ICurrentPlayer current, IPlayerPer
             return new LiveTurn(LiveAccess.NotAllowed);
         return new LiveTurn(access, station.Visit((train, now) =>
         {
-            train.Board(playerId, pseudo, now);
+            train.Board(playerId, pseudo, now, rules.RevealTogether);
             return LiveRefusal.None;
         }));
     }

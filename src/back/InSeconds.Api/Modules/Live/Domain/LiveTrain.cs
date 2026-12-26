@@ -93,6 +93,12 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
         return [.. _passengers.Values.Where(p => p.IsPresent(now, timings.Absence)).Select(p => p.PlayerId)];
     }
 
+    /// <summary>
+    /// L'arrêt dont personne ne connaît encore le résultat : en révélation ensemble, celui qui se joue. Ni résultat, ni autres joueurs, ni réaction, ni
+    /// points de trajet ne s'en montrent (piège 31).
+    /// </summary>
+    public int? WithheldStop(bool together) => together && Stop is { IsOpen: true } stop ? stop.Number : null;
+
     /// <summary>Combien de joueurs ont pris cet arrêt.</summary>
     public int PlayersAt(int stopNumber) => _passengers.Values.Count(p => p.StopNumber == stopNumber);
 
@@ -131,11 +137,11 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
     /// en 0,5 s est déjà un indice). Un absent qui n'a pas répondu n'y est pas : on ne l'attend plus. Les faux adversaires y sont comme les autres.
     /// Par ordre alphabétique : ni classement, ni ordre d'arrivée.
     /// </summary>
-    public IReadOnlyList<OtherPlayer> OthersAt(LiveStop stop, Guid playerId, DateTimeOffset now, LiveTimings timings)
+    public IReadOnlyList<OtherPlayer> OthersAt(LiveStop stop, Guid playerId, DateTimeOffset now, LiveTimings timings, bool together = false)
     {
         ArgumentNullException.ThrowIfNull(stop);
         ArgumentNullException.ThrowIfNull(timings);
-        if (Find(playerId)?.ResultAt(stop.Number) is null)
+        if (Find(playerId)?.ResultAt(stop.Number) is null || WithheldStop(together) == stop.Number)
             return [];
         return [.. _passengers.Values
             .Where(p => p.PlayerId != playerId && p.LastStopNumber == stop.Number && (p.LastResult is not null || p.IsPresent(now, timings.Absence)))
@@ -148,7 +154,7 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
     /// Le joueur monte. Déjà en route (page rechargée, double toucher) : son trajet continue ; trajet terminé : il en commence un nouveau.
     /// </summary>
     /// <param name="pseudo">Montré aux autres joueurs du même morceau (<see cref="OthersAt"/>).</param>
-    public void Board(Guid playerId, string pseudo, DateTimeOffset now)
+    public void Board(Guid playerId, string pseudo, DateTimeOffset now, bool together = false)
     {
         ForgetIfGone(playerId, now);
         if (!_passengers.TryGetValue(playerId, out var passenger))
@@ -156,7 +162,8 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
         else
         {
             passenger.Pseudo = pseudo;
-            if (passenger.TripCompleted)
+            // En révélation ensemble, le dernier résultat n'est pas encore montré : remonter (page rechargée) garde le trajet.
+            if (passenger.TripCompleted && (WithheldStop(together) is not { } withheld || passenger.StopNumber != withheld))
                 passenger.NewTrip();
         }
         See(playerId, now);

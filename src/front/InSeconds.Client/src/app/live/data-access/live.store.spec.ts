@@ -112,6 +112,18 @@ describe('LiveStore', () => {
     expect(store.waitingReveal()).toBe(false);
   });
 
+  it('en révélation ensemble, un nouvel envoi refusé « déjà répondu » n\'est pas un échec', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    api.answered = { kind: 'refused' };
+    api.current = ok({ ...LIVE_PLAYING, stop: { ...LIVE_STOP, sent: true } });
+    round.timeUp({ artist: 'Daft Punk', title: null });
+
+    await store.submit(SUBMISSION);
+
+    expect(round.phase()).toBe('submitting');
+  });
+
   it('en direct : connecté une fois à bord, l\'état poussé lance la manche, et la relecture s\'espace', async () => {
     api.boarded = ok({ ...LIVE_ABOARD, push: true, sequence: 10 });
     api.current = api.boarded;

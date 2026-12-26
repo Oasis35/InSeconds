@@ -65,13 +65,14 @@ public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatch
     {
         dispatcher.PrepareNext();
         var playerId = current.PlayerId!.Value;
-        return station.Look((train, now, timings) => Compose(train, playerId, now, timings, rules.DurationScores, rules.PushEnabled, rules.RevealTogether, station.NextSequence()));
+        return station.Look((train, now, timings) => Compose(train, playerId, now, timings, rules, rules.PushEnabled, station.NextSequence()));
     }
 
     internal static LiveStateResponse Compose(
-        LiveTrain train, Guid playerId, DateTimeOffset now, LiveTimings timings, IReadOnlyList<DurationScore> durations, bool push, bool together, long sequence)
+        LiveTrain train, Guid playerId, DateTimeOffset now, LiveTimings timings, LiveRules rules, bool push, long sequence)
     {
         var passenger = train.Find(playerId);
+        var together = rules.RevealTogether;
         return new LiveStateResponse(
             train.Phase switch { LivePhase.Playing => "playing", LivePhase.Countdown => "countdown", _ => "parked" },
             passenger is not null,
@@ -79,15 +80,12 @@ public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatch
             (int)timings.Pause.TotalSeconds,
             train.WaitingForOthers(playerId, now, timings),
             train.Stop is { } stop ? Stop(train, stop, playerId, now, timings, together) : null,
-            passenger is null ? null : Trip(passenger, Withheld(train, together)),
-            durations,
+            passenger is null ? null : Trip(passenger, train.WithheldStop(together)),
+            rules.DurationScores,
             push,
             sequence,
             train.RidersFor(playerId, now, timings));
     }
-
-    /// <summary>L'arrêt dont personne ne connaît encore le résultat : en révélation ensemble, celui qui se joue.</summary>
-    private static int? Withheld(LiveTrain train, bool together) => together && train.Stop is { IsOpen: true } stop ? stop.Number : null;
 
     private static LiveStopResponse Stop(LiveTrain train, LiveStop stop, Guid playerId, DateTimeOffset now, LiveTimings timings, bool together)
     {
@@ -98,7 +96,7 @@ public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatch
             return new LiveStopResponse(stop.Number, remaining, total, false, null, null, 0, null, [], [], null, false);
 
         var track = stop.Track;
-        var withheld = Withheld(train, together) == stop.Number;
+        var withheld = train.WithheldStop(together) == stop.Number;
         var own = passenger!.ResultAt(stop.Number);
         var reveal = !withheld && own is { } result
             ? new LiveRevealResponse(
@@ -107,7 +105,7 @@ public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatch
             : null;
         return new LiveStopResponse(
             stop.Number, remaining, total, true, track.PreviewUrl, track.Waveform is { } shape ? Convert.ToBase64String(shape) : null, passenger.Round.ListenedSeconds, reveal,
-            withheld ? [] : [.. train.OthersAt(stop, playerId, now, timings).Select(Other)],
+            [.. train.OthersAt(stop, playerId, now, timings, together).Select(Other)],
             train.AnsweredAt(stop, playerId, now),
             passenger.Reaction,
             withheld && own is not null);
@@ -117,11 +115,10 @@ public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatch
         ? new LiveOtherResponse(other.Pseudo, true, result.ArtistCorrect, result.TitleCorrect, result.ListenedSeconds, other.Reaction)
         : new LiveOtherResponse(other.Pseudo, false, false, false, 0, null);
 
-    /// <summary>Le trajet sans le morceau dont le résultat est retenu : ni ses points ni sa ligne ne disent ce qui a été trouvé.</summary>
     private static LiveTripResponse Trip(LivePassenger passenger, int? withheld)
     {
-        var shown = passenger.Results.Where(r => r.StopNumber != withheld).ToList();
-        return new LiveTripResponse(LiveTrain.StopsPerTrip, shown.Sum(r => r.Score), shown.Count >= LiveTrain.StopsPerTrip, Whole(passenger.AverageAnswer), Whole(passenger.AverageWait),
+        var (shown, score, completed) = passenger.TripShown(withheld);
+        return new LiveTripResponse(LiveTrain.StopsPerTrip, score, completed, Whole(passenger.AverageAnswer), Whole(passenger.AverageWait),
             [.. shown.Select(r => new LiveTripStopResponse(r.StopNumber, r.ArtistCorrect, r.TitleCorrect, r.Score, r.ListenedSeconds, r.Answered))]);
     }
 
