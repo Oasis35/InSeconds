@@ -53,6 +53,7 @@ export class NotificationSettingsComponent {
 
   protected toggle(on: boolean): void {
     if (this.store.status() === 'needs-install') this.modal.openSheet(InstallFirstDialog);
-    else void (on ? this.store.enable() : this.store.disable());
+    else if (on) void this.store.enable();
+    else void this.store.disable();
   }
 }
