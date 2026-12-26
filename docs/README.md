@@ -1,6 +1,6 @@
 # Documentation d'InSeconds
 
-InSeconds est un blind test musical : un défi du jour, le même pour tout le monde. Un second mode est à construire. Ce tableau dit où vit chaque information ; chacune n'est écrite qu'à un seul endroit, pour qu'aucune copie ne dérive du code.
+InSeconds est un blind test musical : un défi du jour, le même pour tout le monde. S'y ajoute le « Blind test maison » (des défis sur playlist, joués par un lien) ; un mode Live est en test. Ce tableau dit où vit chaque information ; chacune n'est écrite qu'à un seul endroit, pour qu'aucune copie ne dérive du code.
 
 ## Où trouver quoi
 
@@ -11,7 +11,7 @@ InSeconds est un blind test musical : un défi du jour, le même pour tout le mo
 | Règles dures, conventions, modèle de données, index des pièges connus | [`CLAUDE.md`](../CLAUDE.md) racine |
 | Back : commandes, structure, recettes, tests | [`src/back/CLAUDE.md`](../src/back/CLAUDE.md) |
 | Front : commandes, couches, frontières, recettes, tests | [`src/front/CLAUDE.md`](../src/front/CLAUDE.md) |
-| Le savoir de chaque module, domaine front et du déploiement (invariants, pièges, où regarder), en règles à portée de chemin : chaque fichier déclare ses `paths` et n'est chargé par Claude Code que quand on touche un fichier qui correspond ; le tableau des réglages est dans `back/reglages.md` | `.claude/rules/` |
+| Le savoir de chaque module, domaine front et du déploiement (invariants, pièges, où regarder), en règles à portée de chemin : chaque fichier déclare ses `paths` et n'est chargé par Claude Code que quand on touche un fichier qui correspond ; le tableau des réglages est dans `back/reglages.md`, les tables dans `back/modele-de-donnees.md`, les tâches planifiées dans `back/taches-planifiees.md` | `.claude/rules/` |
 | Sous-agents de relecture (`relecteur-pr`, `gardien-code`, `gardien-da`, `gardien-rgpd`) | [`.claude/agents/`](../.claude/agents/) |
 | **Le jeu** | |
 | Règles du défi du jour (score, anti-triche, série, seconde tentative) | [`regles-du-jeu.md`](regles-du-jeu.md) |

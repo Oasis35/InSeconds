@@ -39,5 +39,6 @@ Puis depuis `src/back` : `dotnet test --solution InSeconds.slnx` (Docker requis 
 ## Après
 
 - Les migrations s'appliquent au démarrage de l'API et par `--migrate-only` au déploiement : une migration doit passer sur la base de prod (pas de `NOT NULL` sans valeur par défaut sur une table remplie).
+- Table ajoutée ou retirée : mettre à jour la liste des schémas du `CLAUDE.md` racine et `.claude/rules/back/modele-de-donnees.md`.
 - Commiter la migration, son `.Designer.cs` et `InSecondsDbContextModelSnapshot.cs` ensemble.
 - Ne jamais modifier une migration déjà mergée dans `env/staging` : en ajouter une nouvelle.
