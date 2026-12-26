@@ -27,7 +27,7 @@ public class WebPushSenderTests
             "https://fcm.googleapis.com/send/x", Point(browser.ExportParameters(false).Q), Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(16)));
 
         var result = await new WebPushSender(http, logger).SendAsync(
-            target, "{\"notification\":{}}", new VapidSecrets(Point(serverKey.Q), Base64Url.EncodeToString(serverKey.D!)), TestContext.Current.CancellationToken);
+            target, "{\"notification\":{}}", new VapidSecrets(Point(serverKey.Q), Base64Url.EncodeToString(serverKey.D!)), TimeSpan.FromHours(1), TestContext.Current.CancellationToken);
 
         Assert.Equal(expected, result);
         Assert.Equal("aes128gcm", service.Encoding);

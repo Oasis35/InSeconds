@@ -1,4 +1,3 @@
-using System.Text.Json;
 using InSeconds.Api.Infrastructure.Time;
 using InSeconds.Api.Modules.Notifications.Contracts;
 using InSeconds.Api.Modules.Notifications.Domain;
@@ -61,11 +60,13 @@ public static class NotificationSendingHandler
         TimeProvider time, CancellationToken ct)
     {
         var subscription = await store.FindAsync(command.SubscriptionId, ct);
-        if (subscription is null || await store.WasDeliveredAsync(subscription.Id, command.TypeKey, command.Day, ct))
+        var timeToLive = PushPayload.TimeToLive(command.Day, time.GetUtcNow());
+        if (timeToLive <= TimeSpan.Zero || subscription is null || await store.WasDeliveredAsync(subscription.Id, command.TypeKey, command.Day, ct))
             return new SendOutcome(null);
 
         var result = await sender.SendAsync(
-            new PushTarget(subscription.Endpoint, subscription.P256dh, subscription.Auth), Payload(command), await keys.GetAsync(store, ct), ct);
+            new PushTarget(subscription.Endpoint, subscription.P256dh, subscription.Auth),
+            PushPayload.Of(command.Title, command.Body, command.Path, command.TypeKey), await keys.GetAsync(store, ct), timeToLive, ct);
         if (result == PushResult.Gone)
             store.Remove(subscription);
         else if (result == PushResult.Sent)
@@ -73,18 +74,4 @@ public static class NotificationSendingHandler
         metrics.Sent(command.TypeKey, result);
         return new SendOutcome(result);
     }
-
-    /// <summary>La forme qu'attend le service worker d'Angular (<c>ngsw</c>) : il affiche la notification et ouvre la page au toucher.</summary>
-    private static string Payload(SendNotification command) => JsonSerializer.Serialize(new
-    {
-        notification = new
-        {
-            title = command.Title,
-            body = command.Body,
-            icon = "/icons/icon-192.png",
-            badge = "/icons/badge-96.png",
-            tag = command.TypeKey,
-            data = new { onActionClick = new { @default = new { operation = "navigateLastFocusedOrOpen", url = command.Path } } },
-        },
-    });
 }

@@ -5,6 +5,8 @@ import { SessionStore } from '../../core/session/session.store';
 import { isPlausibleEmail, normalizeEmail, sameEmail } from '../domain/email';
 import { normalizePseudo, pseudoIssue } from '../domain/pseudo';
 import { DataExportFile, PlayersApi } from './players.api';
+import { StoragePort } from '../../core/storage/storage.port';
+import { NOTIFICATIONS_MEMORY_KEY } from './notifications-memory';
 import { PushPort } from './push.port';
 
 /** Avancement d'une action du profil : au repos, en cours, réussie, ou en échec avec son code d'erreur. */
@@ -27,7 +29,7 @@ export const ProfileStore = signalStore(
   withState<ProfileState>({
     pseudoStatus: 'idle', emailStatus: 'idle', logoutStatus: 'idle', exportStatus: 'idle', deleteStatus: 'idle',
   }),
-  withMethods((store, api = inject(PlayersApi), session = inject(SessionStore), push = inject(PushPort)) => ({
+  withMethods((store, api = inject(PlayersApi), session = inject(SessionStore), push = inject(PushPort), storage = inject(StoragePort)) => ({
     clearPseudo: (): void => patchState(store, { pseudoStatus: 'idle' }),
     clearEmailChange: (): void => patchState(store, { emailStatus: 'idle' }),
     clearDelete: (): void => patchState(store, { deleteStatus: 'idle' }),
@@ -68,6 +70,7 @@ export const ProfileStore = signalStore(
         await api.logout();
         session.signedOut();
         // Ce navigateur ne doit plus rien recevoir ; sans l'attendre, pour que la déconnexion ne dépende pas du service worker.
+        storage.remove(NOTIFICATIONS_MEMORY_KEY);
         void push.unsubscribe().catch(() => undefined);
         patchState(store, { logoutStatus: 'done' });
         return true;
@@ -97,6 +100,7 @@ export const ProfileStore = signalStore(
         await api.deleteMyAccount(pseudo.trim());
         session.signedOut();
         // Ce navigateur ne doit plus rien recevoir ; sans l'attendre, pour que la déconnexion ne dépende pas du service worker.
+        storage.remove(NOTIFICATIONS_MEMORY_KEY);
         void push.unsubscribe().catch(() => undefined);
         patchState(store, { deleteStatus: 'done' });
         return true;
