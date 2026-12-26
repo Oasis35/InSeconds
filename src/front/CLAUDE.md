@@ -112,7 +112,8 @@ Un client par module dans `src/app/api/<module>/api.generated.ts` (fichier gén�
 |---|---|
 | 14 (extrait expiré, côté front), 33, 40, 44, 46, 50 (forme d'onde, côté front) | `gameplay-audio.md` |
 | 32 (réponse perdue), 41 (stats du jour) | `daily.md` |
-| 28 (filtre multi-champs), 42 (fenêtre d'écoute) | `admin.md` |
+| 28 (filtre multi-champs) | `admin-contenu.md` |
+| 42 (fenêtre d'écoute) | `admin.md` |
 | 45 (presse-papier), 49 (service worker et CSP, côté front) | `core-pwa.md` |
 | 10 (E2E ; le 9 est à la racine) | `e2e.md` |
 | 21, 30 (lien magique) | `account.md` |
@@ -128,6 +129,6 @@ Un client par module dans `src/app/api/<module>/api.generated.ts` (fichier gén�
 - `playlists.md` : le Blind test maison : la tuile, la création, le jeu par le lien, les défis de groupe.
 - `live.md` : l'écran du live, en test.
 - `account.md` : identité, lien magique, profil, droits RGPD.
-- `admin.md` : coquille, onglets, panneau technique.
+- `admin.md` : l'admin, ce qui vaut pour toutes ses pages (coque, navigation, feuille de détail) ; le détail des pages dans `admin-pilotage.md`, `admin-contenu.md`, `admin-sas.md`, `admin-revue.md` et `admin-communaute.md`.
 - `core-pwa.md` : coque de l'app, nouvelle version, service worker, CSP, remontée des erreurs, partage.
 - `e2e.md` : Playwright, hôte de test, répartition en CI.

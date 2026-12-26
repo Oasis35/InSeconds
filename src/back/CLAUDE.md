@@ -140,7 +140,15 @@ Dans `.claude/rules/back/`, chargées quand Claude lit un fichier qui correspond
 | Fichier | Zone |
 |---|---|
 | `players-auth.md` | module Players, authentification, cookie, RGPD |
-| `catalogue-deezer.md` | module Catalogue, `InSeconds.Deezer`, `InSeconds.MusicBrainz`, `InSeconds.Waveform` |
+| `catalogue-deezer.md` | module Catalogue (domaine, contrats, contrôle des extraits), `InSeconds.Deezer`, `InSeconds.Waveform` |
+| `catalogue-remplacements.md` | version jouable d'un titre muet et revue des remplacements |
+| `catalogue-sas.md` | sas « À valider », Sources, `InSeconds.YouTube` |
+| `catalogue-musicbrainz.md` | `InSeconds.MusicBrainz` : année, pays, fiche des candidats |
+| `catalogue-contributeurs.md` | propositions et vote des contributeurs |
+| `playlists.md` | module Playlists : accès, tables, création, nouveau tirage, purge, suppression |
+| `playlists-sources.md` | Spotify, playlist à la main, extraits muets et remplacés, préparation en file |
+| `playlists-suivi.md` | « Tes playlists », vérifications, écran de l'admin, signalement, journal |
+| `playlists-jeu.md` | jouer un défi sur playlist, défi de groupe |
 | `daily.md` | module Daily |
 | `social.md` | module Social (groupes, classement) |
 | `gameplay.md` | module Gameplay |
