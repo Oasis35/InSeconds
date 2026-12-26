@@ -14,17 +14,24 @@ export type LiveOutcome =
   | { readonly kind: 'ok'; readonly state: LiveState }
   | { readonly kind: 'closed' | 'not_allowed' | 'refused' | 'error' };
 
+/** Ce que l'accueil sait du live. */
+export interface LiveEntry {
+  readonly open: boolean;
+  readonly players: number;
+}
+
 /** Adaptateur de l'API du live : seule porte d'entrée vers le client généré ; il rend des types du domaine et des promesses qui n'échouent pas. */
 @Injectable()
 export class LiveApi {
   private readonly client = inject(LiveClient);
 
-  /** Le bouton de l'accueil peut-il s'afficher ? Une coupure passagère est retentée, une panne qui dure le laisse caché. */
-  async isOpen(): Promise<boolean> {
+  /** Le bouton de l'accueil : le mode est-il ouvert, et combien d'autres y jouent. Une coupure passagère est retentée, une panne qui dure le laisse caché. */
+  async access(): Promise<LiveEntry> {
     try {
-      return (await firstValueFrom(this.client.getLiveAccess().pipe(retrySubmission()))).open;
+      const { open, players } = await firstValueFrom(this.client.getLiveAccess().pipe(retrySubmission()));
+      return { open, players };
     } catch {
-      return false;
+      return { open: false, players: 0 };
     }
   }
 

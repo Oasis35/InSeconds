@@ -44,6 +44,24 @@ describe('LivePage', () => {
     expect(TestBed.inject(ShellChromeStore).immersive()).toBe(false);
   });
 
+  it('avant de rejoindre : qui joue, et dans combien de temps part le prochain morceau', async () => {
+    const { q, settle } = await render();
+    api.current = ok({ ...LIVE_PLAYING, aboard: false, riders: ['Léa', 'Tom'], stop: { ...LIVE_PLAYING.stop!, playing: false } });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await settle();
+    expect(q('live-departure')?.textContent).toContain('live.inProgress');
+    expect(q('live-riders')?.textContent).toContain('live.riders.playingMany');
+    expect(q('live-avatars')?.children).toHaveLength(2);
+    expect(q('live-badge')).not.toBeNull();
+  });
+
+  it('départ ensemble : « Ça part », « Toi » parmi les autres, combien on est', async () => {
+    const { q } = await render({ ...LIVE_ABOARD, riders: ['Léa', 'Tom'] });
+    expect(q('live-departure')?.textContent).toContain('live.starting');
+    expect(q('live-avatars')?.firstElementChild?.textContent?.trim()).toBe('live.you');
+    expect(q('live-players')).not.toBeNull();
+  });
+
   it('à bord : le compte à rebours, et « Descendre » ramène à l\'accueil', async () => {
     const { q, settle } = await render(LIVE_ABOARD);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
@@ -67,6 +85,9 @@ describe('LivePage', () => {
   it('répondu avant les autres : le résultat, et combien on en attend', async () => {
     const { q } = await render(LIVE_ANSWERED);
     expect(q('live-others')?.textContent).toContain('Tom');
+    expect(q('live-you')?.dataset['outcome']).toBe('found');
+    // La suite se lit avant la liste, qui peut dépasser de l'écran.
+    expect(q('live-waiting-others')!.compareDocumentPosition(q('live-others')!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(q('live-waiting-others')?.textContent).toContain('live.waitingMany');
     expect(q('live-clock')).toBeNull();
   });
@@ -101,6 +122,7 @@ describe('LivePage', () => {
     api.current = { kind: 'closed' };
     document.dispatchEvent(new Event('visibilitychange'));
     await settle();
+    expect(q('live-badge')).toBeNull();
     expect(q('live-closed')?.querySelector('a')?.getAttribute('href')).toBe('/');
   });
 });

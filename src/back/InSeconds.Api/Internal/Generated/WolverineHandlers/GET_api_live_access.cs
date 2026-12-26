@@ -47,7 +47,7 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Live.Application.GetLiveAccessEndpoint").SetTag("http.route", "/api/live/access").SetTag("http.request.method", "GET");
             
             // The actual HTTP request handler execution
-            var liveAccessResponse_response = await InSeconds.Api.Modules.Live.Application.GetLiveAccessEndpoint.Get(liveGate, httpContext.RequestAborted).ConfigureAwait(false);
+            var liveAccessResponse_response = await InSeconds.Api.Modules.Live.Application.GetLiveAccessEndpoint.Get(liveGate, _liveStation, claimsCurrentPlayer, httpContext.RequestAborted).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, liveAccessResponse_response, 404);

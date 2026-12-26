@@ -18,7 +18,7 @@ namespace InSeconds.Api.Modules.Live.Application;
 /// <param name="Durations">Les paliers d'écoute et leurs points.</param>
 /// <param name="Push">Le direct est ouvert : le téléphone peut se connecter au hub.</param>
 /// <param name="Sequence">Monte à chaque état rendu : de deux états reçus, le plus petit est le plus ancien.</param>
-/// <param name="Riders">Les pseudos des autres joueurs à bord ; vide pour qui n'y est pas.</param>
+/// <param name="Riders">Les pseudos des autres joueurs à bord, donnés aussi à qui n'est pas encore monté.</param>
 public sealed record LiveStateResponse(
     string Phase, bool Aboard, double? NextInSeconds, int PauseSeconds, int WaitingForOthers, LiveStopResponse? Stop, LiveTripResponse? Trip, IReadOnlyList<DurationScore> Durations, bool Push,
     long Sequence, IReadOnlyList<string> Riders);

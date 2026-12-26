@@ -87,6 +87,21 @@ describe('LiveStore', () => {
     expect(store.riderNews()).toBeNull();
   });
 
+  it('retient avec qui la partie se joue, et repart de personne à la suivante', async () => {
+    await store.board();
+    expect(store.you()).toBeNull();
+    await reads(LIVE_PLAYING);
+    await reads(LIVE_ANSWERED);
+    expect(store.you()?.listenedSeconds).toBe(1);
+    expect(store.companions()).toEqual(['Léa', 'Tom']);
+    // Tom est parti depuis : il a quand même joué.
+    await reads({ ...LIVE_ANSWERED, stop: { ...LIVE_ANSWERED.stop!, others: LIVE_ANSWERED.stop!.others.slice(0, 1) } });
+    expect(store.companions()).toEqual(['Léa', 'Tom']);
+
+    await store.board();
+    expect(store.companions()).toEqual([]);
+  });
+
   it('réagit au morceau dont il voit le résultat, et garde la réaction que le serveur rend', async () => {
     await store.board();
     await reads(LIVE_PLAYING);

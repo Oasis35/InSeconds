@@ -1,7 +1,23 @@
-import { LIVE_ABOARD, LIVE_ANSWERED, LIVE_REVEAL } from '../data-access/testing/fake-live-api';
-import { otherOutcome, secondsLeft, toRoundResult, tripPosition, LATE_DEPARTURE_MS, LiveState, refreshDelay } from './live-state';
+import { LIVE_ABOARD, LIVE_ANSWERED, LIVE_OTHERS, LIVE_REVEAL } from '../data-access/testing/fake-live-api';
+import { otherOutcome, secondsLeft, toRoundResult, tripPosition, LATE_DEPARTURE_MS, LiveState, joinNames, ownLine, refreshDelay, withCompanions } from './live-state';
 
 describe('live-state', () => {
+  it('les pseudos s\'énumèrent dans la langue de l\'interface', () => {
+    expect(joinNames(['Léa', 'Tom', 'Nina'], 'fr')).toBe('Léa, Tom et Nina');
+    expect(joinNames(['Léa', 'Tom'], 'en')).toBe('Léa and Tom');
+  });
+
+  it('ceux avec qui la partie s\'est jouée : chacun une fois, même parti depuis', () => {
+    expect(withCompanions(['Zoé'], LIVE_OTHERS)).toEqual(['Léa', 'Tom', 'Zoé']);
+    const met = ['Léa', 'Tom'];
+    expect(withCompanions(met, LIVE_OTHERS)).toBe(met);
+  });
+
+  it('le joueur a sa ligne parmi les autres, avec son écoute', () => {
+    expect(otherOutcome(ownLine(LIVE_REVEAL))).toBe('found');
+    expect(ownLine(LIVE_REVEAL).listenedSeconds).toBe(1);
+  });
+
   it('une durée reçue se décompte sur l\'appareil et ne passe jamais sous zéro', () => {
     expect(secondsLeft(5, 1500)).toBe(3.5);
     expect(secondsLeft(5, 9000)).toBe(0);

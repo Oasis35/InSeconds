@@ -615,14 +615,14 @@ public class LiveTrainTests
     }
 
     [Fact]
-    public void QuiEstABord_SeLitParQuiYEst_SansLesAbsents()
+    public void QuiEstABord_SeLitAussiAvantDeMonter_SansLesAbsents()
     {
         Board(_lea);
         Assert.Empty(_train.RidersFor(_lea, _now, Timings));
         Board(_tom);
 
         Assert.Equal(["Tom"], _train.RidersFor(_lea, _now, Timings));
-        Assert.Empty(_train.RidersFor(Guid.NewGuid(), _now, Timings));
+        Assert.Equal(["Léa", "Tom"], _train.RidersFor(Guid.NewGuid(), _now, Timings));
 
         Run(Timings.Absence.TotalSeconds, _lea);
         Assert.Empty(_train.RidersFor(_lea, _now, Timings));

@@ -9,7 +9,7 @@ function render(riders: string[], news: RiderChanges | null = null, answered: st
   fixture.componentRef.setInput('news', news);
   fixture.componentRef.setInput('answered', answered);
   fixture.detectChanges();
-  return fixture.nativeElement.textContent.trim();
+  return fixture.nativeElement.querySelector('[data-testid="live-riders"]').textContent.trim();
 }
 
 describe('LiveRidersComponent', () => {
@@ -25,6 +25,28 @@ describe('LiveRidersComponent', () => {
   it('dit qui a répondu tant qu\'on cherche, après une arrivée', () => {
     expect(render(['Léa'], null, ['Léa'])).toBe('live.riders.answeredOne');
     expect(render(['Léa'], { joined: ['Léa'], left: [] }, ['Léa'])).toBe('live.riders.joinedOne');
+  });
+
+  it('un rond par joueur : « Toi », plein pour qui a répondu, et le nombre de ceux qui ne tiennent pas', () => {
+    const fixture = TestBed.createComponent(LiveRidersComponent);
+    fixture.componentRef.setInput('riders', ['Ana', 'Bob', 'Cid', 'Dan', 'Eve', 'Fay', 'Gus']);
+    fixture.componentRef.setInput('answered', ['Bob']);
+    fixture.componentRef.setInput('you', 'searching');
+    fixture.detectChanges();
+    const avatars = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('app-live-avatar')];
+    expect(avatars.map(a => a.textContent?.trim())).toEqual(['live.you', 'A', 'B', 'C', 'D', '+3']);
+    expect(avatars.map(a => a.dataset['filled'])).toEqual(['false', 'false', 'true', 'false', 'false', 'false']);
+  });
+
+  it('avant de rejoindre : qui joue, et rien du tout quand il n\'y a personne', () => {
+    const fixture = TestBed.createComponent(LiveRidersComponent);
+    fixture.componentRef.setInput('idle', 'playing');
+    fixture.componentRef.setInput('riders', ['Léa', 'Tom']);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('live.riders.playingMany');
+    fixture.componentRef.setInput('riders', []);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent.trim()).toBe('');
   });
 
   it('annonce une arrivée avant un départ, au singulier ou au pluriel', () => {

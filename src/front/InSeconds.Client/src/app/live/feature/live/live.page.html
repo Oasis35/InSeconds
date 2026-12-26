@@ -2,7 +2,11 @@
   <app-decor-background />
 
   <main class="relative flex-1 flex flex-col px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip">
-    <app-brand [homeLink]="store.screen() !== 'round' && store.screen() !== 'waiting'" />
+    <app-brand [homeLink]="store.screen() !== 'round' && store.screen() !== 'waiting'">
+      @if (onAir()) {
+        <app-live-badge brandRight />
+      }
+    </app-brand>
     <header class="pb-2.5">
       @if (store.screen() === 'round') {
         <app-live-header [remaining]="store.reveal() ? null : store.remaining()" [trackSeconds]="store.trackSeconds()" [position]="store.position()" [length]="store.trip()?.length ?? 5" [total]="store.trip()?.totalScore ?? 0" />
@@ -22,27 +26,30 @@
             <button roundLinks type="button" class="inline-flex items-center min-h-11 px-2 text-[15px] underline underline-offset-4 touch-manipulation text-(--text-light)" (click)="leave()" data-testid="live-leave">{{ 'live.leave' | translate }}</button>
             <app-round-score roundScore [score]="store.reveal()?.score ?? 0" [breakdown]="store.breakdown()" [deezerTrackId]="store.reveal()?.deezerTrackId ?? null" [lang]="language.current()" />
             <div roundNext class="w-full" data-testid="live-after">
-              @if (store.others().length) {
-                <app-live-others class="pt-3 pb-3" [others]="store.others()" />
-              }
-              @if (store.canReact()) {
-                <app-live-reactions class="pb-3" [chosen]="store.reaction()" (react)="store.react($event)" />
-              }
+              <!-- La suite d'abord : elle reste à l'écran quel que soit le nombre de joueurs dessous. Une hauteur fixe : la liste ne saute pas au départ du décompte. -->
+              <div class="flex min-h-16 flex-col justify-center">
               @if (store.trip()?.completed) {
                 <app-round-next [last]="true" (next)="store.showEnd()" />
               } @else if (store.nextIn(); as next) {
-                <p class="flex items-center justify-center gap-3.5 pt-2 text-lg font-semibold text-(--text-hi)" data-testid="live-next">
+                <p class="flex items-center justify-center gap-3.5 text-lg font-semibold text-(--text-hi)" data-testid="live-next">
                   <app-live-clock [seconds]="next" [total]="store.pauseSeconds()" [size]="64" /> {{ 'live.nextTrack' | translate }}
                 </p>
               } @else if (store.isPlaying()) {
-                <p class="pt-2 text-center text-[15px] tabular-nums text-(--text-muted)" data-testid="live-waiting-others">
+                <p class="text-center text-[15px] tabular-nums text-(--text-muted)" data-testid="live-waiting-others">
                   {{ (store.waitingForOthers() === 1 ? 'live.waitingOne' : 'live.waitingMany') | translate: { n: store.waitingForOthers(), duration: (ceil(store.remaining()) | appSeconds) } }}
                 </p>
               } @else {
-                <p class="pt-2 text-center text-base text-(--text-light)" data-testid="live-late">{{ 'live.late' | translate }}</p>
+                <p class="text-center text-base text-(--text-light)" data-testid="live-late">{{ 'live.late' | translate }}</p>
+              }
+              </div>
+              @if (store.others().length && store.you(); as you) {
+                <app-live-others class="pt-4" [you]="you" [others]="store.others()" />
+              }
+              @if (store.canReact()) {
+                <app-live-reactions class="pt-4" [chosen]="store.reaction()" (react)="store.react($event)" />
               }
               @if (!store.trip()?.completed) {
-                <p class="pt-4 text-center">
+                <p class="pt-3 text-center">
                   <button type="button" class="inline-flex min-h-11 items-center px-2 text-[15px] underline underline-offset-4 touch-manipulation text-(--text-light)" (click)="leave()" data-testid="live-leave">{{ 'live.leave' | translate }}</button>
                 </p>
               }
@@ -52,23 +59,26 @@
           @if (store.waitingReveal()) {
             <p class="pt-2 text-center text-[15px] text-(--text-light)" data-testid="live-sent">{{ 'live.sent' | translate }}</p>
           }
-          @if (!store.reveal() || store.riderNews()) {
-            <app-live-riders class="pt-2" [riders]="store.riders()" [news]="store.riderNews()" [answered]="store.answered()" />
+          @if (!store.reveal()) {
+            <app-live-riders class="mt-3 border-t border-dashed border-(--border-neutral) pt-4" [you]="store.waitingReveal() ? 'done' : 'searching'" [riders]="store.riders()"
+              [news]="store.riderNews()" [answered]="store.answered()" />
+          } @else if (store.riderNews()) {
+            <app-live-riders class="pt-2" [riders]="[]" [news]="store.riderNews()" />
           }
         </div>
       }
 
       @case ('ended') {
-        <section class="screen-enter flex flex-col items-center gap-4 pt-3 text-center" data-testid="live-ended">
+        <section class="screen-enter flex flex-1 flex-col items-center gap-4 pt-3 text-center" data-testid="live-ended">
           @if (store.ended(); as trip) {
-            <app-live-trip-end [trip]="trip" [outcome]="store.outcome()" [maxScore]="store.maxScore()" />
+            <app-live-trip-end [trip]="trip" [outcome]="store.outcome()" [maxScore]="store.maxScore()" [companions]="store.companions()" />
           }
           @if (nextDeparture() !== null) {
             <p class="flex items-center gap-3.5 font-semibold text-(--text-hi)" data-testid="live-end-next">
-              <app-live-clock [seconds]="nextDeparture()!" [total]="nextTotal()" [size]="44" /> {{ (store.isPlaying() ? 'live.nextAtMost' : 'live.end.next') | translate }}
+              <app-live-clock [seconds]="nextDeparture()!" [total]="nextTotal()" [size]="64" /> {{ (store.isPlaying() ? 'live.nextAtMost' : 'live.end.next') | translate }}
             </p>
           }
-          <button appButton type="button" size="lg" [block]="true" [disabled]="store.boarding()" (click)="store.board()" data-testid="live-stay">{{ 'live.end.stay' | translate }}</button>
+          <button appButton type="button" size="lg" class="mt-auto" [block]="true" [disabled]="store.boarding()" (click)="store.board()" data-testid="live-stay">{{ 'live.end.stay' | translate }}</button>
           <button type="button" class="inline-flex min-h-11 items-center px-2 text-[15px] underline underline-offset-4 touch-manipulation text-(--text-light)" (click)="leave()" data-testid="live-leave">{{ 'live.leave' | translate }}</button>
         </section>
       }
@@ -87,32 +97,49 @@
         </section>
       }
 
-      @default {
-        <!-- Monter, puis attendre le départ : le même écran, seul le bas change. -->
-        <section class="screen-enter flex flex-col items-center gap-5 pt-8 text-center" [attr.data-testid]="store.screen() === 'board' ? 'live-board' : 'live-waiting'">
-          <h1 class="slash-title text-3xl font-extrabold text-(--text-hi)" style="font-family:var(--font-display)">{{ 'live.title' | translate }}</h1>
-          <p class="text-base font-semibold text-(--text-hi)">{{ (store.record() === null ? 'live.pitch' : 'live.pitchRecord') | translate }}</p>
+      @case ('waiting') {
+        <!-- Rejoint : le départ se fait ensemble, « Toi » parmi les autres. -->
+        <section class="screen-enter flex flex-col items-center gap-5 pt-8 text-center" data-testid="live-waiting">
+          <h1 class="text-3xl font-extrabold text-(--text-hi)" style="font-family:var(--font-display)" data-testid="live-departure">
+            {{ (store.isPlaying() ? 'live.inProgress' : nextDeparture() === null ? 'live.late' : 'live.starting') | translate }}
+          </h1>
           @if (nextDeparture() !== null) {
-            <app-live-clock [seconds]="nextDeparture()!" [total]="nextTotal()" [size]="150" />
+            <app-live-clock [seconds]="nextDeparture()!" [total]="nextTotal()" [size]="store.isPlaying() ? 150 : 200" />
           }
-          <p class="text-(--text-light)" data-testid="live-departure">
-            {{ (nextDeparture() === null ? (store.screen() === 'board' ? 'live.parked' : 'live.late') : store.isPlaying() ? 'live.nextAtMost' : 'live.nextTrack') | translate }}
-          </p>
+          @if (store.isPlaying()) {
+            <p class="text-(--text-light)">{{ 'live.beforeNext' | translate }}</p>
+          }
+          <app-live-riders class="w-full" you="done" [riders]="store.riders()" [news]="store.riderNews()" />
+          @if (store.riders().length; as others) {
+            <p class="text-(--text-muted)" data-testid="live-players">{{ 'live.playersMany' | translate: { n: others + 1 } }}</p>
+          }
+          <button type="button" class="inline-flex min-h-11 items-center px-2 text-[15px] underline underline-offset-4 touch-manipulation text-(--text-light)" (click)="leave()" data-testid="live-leave">{{ 'live.leave' | translate }}</button>
+        </section>
+      }
+
+      @default {
+        <!-- Avant de rejoindre : ce qui se passe, dans combien de temps et avec qui. -->
+        <section class="screen-enter flex flex-1 flex-col items-center gap-5 pt-6 text-center" data-testid="live-board">
+          <h1 class="slash-title text-3xl font-extrabold text-(--text-hi)" style="font-family:var(--font-display)">{{ 'live.title' | translate }}</h1>
+          @if (nextDeparture() === null) {
+            <p class="text-base font-semibold text-(--text-hi)">{{ (store.record() === null ? 'live.pitch' : 'live.pitchRecord') | translate }}</p>
+            <p class="text-(--text-light)" data-testid="live-departure">{{ 'live.parked' | translate }}</p>
+          } @else {
+            <p class="text-base font-semibold text-(--text-hi)" data-testid="live-departure">{{ (store.isPlaying() ? 'live.inProgress' : 'live.aboutToStart') | translate }}</p>
+            <app-live-clock [seconds]="nextDeparture()!" [total]="nextTotal()" [size]="150" />
+            <p class="text-(--text-light)">{{ 'live.beforeNext' | translate }}</p>
+          }
+          <app-live-riders class="w-full" idle="playing" [riders]="store.riders()" />
           @if (store.record(); as record) {
             <p class="flex items-baseline justify-center gap-2 text-(--text-muted)" data-testid="live-record">
               {{ 'live.record' | translate }} <b class="text-[26px] font-extrabold tabular-nums text-(--color-accent-3)" style="font-family:var(--font-score)">{{ record | appPoints }}</b>
             </p>
           }
-          @if (store.screen() === 'board') {
-            <button appButton type="button" size="lg" [block]="true" [disabled]="store.boarding()" (click)="store.board()" data-testid="live-board-button">
-              {{ (store.canResume() ? 'live.resume' : 'live.board') | translate }}
-            </button>
-            @if (store.boardFailed()) {
-              <p class="text-[15px] text-(--text-error)" role="alert" data-testid="live-board-failed">{{ 'live.boardFailed' | translate }}</p>
-            }
-          } @else {
-            <app-live-riders class="w-full" [riders]="store.riders()" [news]="store.riderNews()" />
-            <button type="button" class="inline-flex min-h-11 items-center px-2 text-[15px] underline underline-offset-4 touch-manipulation text-(--text-light)" (click)="leave()" data-testid="live-leave">{{ 'live.leave' | translate }}</button>
+          <button appButton type="button" size="lg" class="mt-auto" [block]="true" [disabled]="store.boarding()" (click)="store.board()" data-testid="live-board-button">
+            {{ (store.canResume() ? 'live.resume' : 'live.board') | translate }}
+          </button>
+          @if (store.boardFailed()) {
+            <p class="text-[15px] text-(--text-error)" role="alert" data-testid="live-board-failed">{{ 'live.boardFailed' | translate }}</p>
           }
         </section>
       }

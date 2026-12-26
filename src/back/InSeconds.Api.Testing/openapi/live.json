@@ -579,12 +579,17 @@
       },
       "LiveAccessResponse": {
         "required": [
-          "open"
+          "open",
+          "players"
         ],
         "type": "object",
         "properties": {
           "open": {
             "type": "boolean"
+          },
+          "players": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

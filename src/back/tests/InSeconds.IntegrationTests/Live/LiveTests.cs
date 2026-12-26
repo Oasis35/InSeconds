@@ -261,8 +261,30 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.False(await OpenForAsync(_lea));
     }
 
-    private static async Task<bool> OpenForAsync(Gamer gamer) =>
-        (await gamer.Client.GetFromJsonAsync<LiveAccessResponse>("/api/live/access", Ct))!.Open;
+    private static async Task<bool> OpenForAsync(Gamer gamer) => (await AccessAsync(gamer)).Open;
+
+    private static async Task<LiveAccessResponse> AccessAsync(Gamer gamer) =>
+        (await gamer.Client.GetFromJsonAsync<LiveAccessResponse>("/api/live/access", Ct))!;
+
+    [Fact]
+    public async Task AvantDeMonter_OnVoitQuiJoue_EtLAccueilSeulementCombien()
+    {
+        Assert.Equal(new LiveAccessResponse(true, 0), await AccessAsync(_tom));
+        await BoardAsync(_lea);
+        await DepartAsync(_lea);
+
+        var seen = await StateAsync(_tom);
+        Assert.StartsWith("Testeur", Assert.Single(seen.Riders), StringComparison.Ordinal);
+        // Le pseudo, rien du morceau (piège 31).
+        Assert.False(seen.Aboard);
+        Assert.Equal((false, (string?)null, (LiveRevealResponse?)null), (seen.Stop!.Playing, seen.Stop.PreviewUrl, seen.Stop.Reveal));
+        Assert.Equal(new LiveAccessResponse(true, 1), await AccessAsync(_tom));
+        // Regarder ne fait pas monter : Léa ne voit personne.
+        Assert.Empty((await StateAsync(_lea)).Riders);
+
+        var max = await _game.NewPlayerAsync("MaxSansDroit");
+        Assert.Equal(new LiveAccessResponse(false, 0), await AccessAsync(max));
+    }
 
     [Fact]
     public async Task DeezerEnPanne_LeTrainAttend_PuisRepart()

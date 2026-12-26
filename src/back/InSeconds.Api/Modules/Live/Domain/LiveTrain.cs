@@ -103,18 +103,16 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
     public int PlayersAt(int stopNumber) => _passengers.Values.Count(p => p.StopNumber == stopNumber);
 
     /// <summary>
-    /// Qui d'autre est à bord : les pseudos des joueurs qui donnent signe de vie, faux adversaires du morceau compris, par ordre alphabétique. Personne
-    /// pour qui n'est pas à bord. Un pseudo seul ne dit rien du morceau (piège 31).
+    /// Qui d'autre est à bord : les pseudos des joueurs qui donnent signe de vie, faux adversaires du morceau compris (sauf train à l'arrêt : ils ne
+    /// jouent jamais seuls), par ordre alphabétique. Donné aussi à qui n'est pas encore monté. Un pseudo seul ne dit rien du morceau (piège 31).
     /// </summary>
     public IReadOnlyList<string> RidersFor(Guid playerId, DateTimeOffset now, LiveTimings timings)
     {
         ArgumentNullException.ThrowIfNull(timings);
-        if (Find(playerId) is null)
-            return [];
         return [.. _passengers.Values
             .Where(p => p.PlayerId != playerId && p.IsPresent(now, timings.Absence))
             .Select(p => p.Pseudo)
-            .Concat(Stop?.Simulated.Select(s => s.Pseudo) ?? [])
+            .Concat(Phase == LivePhase.Parked ? [] : Stop?.Simulated.Select(s => s.Pseudo) ?? [])
             .Order(StringComparer.OrdinalIgnoreCase)];
     }
 
