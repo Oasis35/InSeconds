@@ -19,13 +19,17 @@ export class NotificationsApi {
   }
 
   async getSettings(): Promise<NotificationSettings> {
-    const { publicKey, types, subscription } = await firstValueFrom(this.client.getNotificationSettings());
-    return { publicKey, types: types.map(type => type.key), disabledTypes: subscription?.disabledTypes ?? null };
+    const { publicKey, subscribed } = await firstValueFrom(this.client.getNotificationSettings());
+    return { publicKey, subscribed };
   }
 
-  /** Abonne cet appareil ; sans `disabledTypes`, les choix gardés par le serveur restent. */
-  async save(subscription: BrowserSubscription, language: string, disabledTypes?: readonly string[]): Promise<void> {
-    await firstValueFrom(this.client.saveNotificationSubscription({ ...subscription, language, disabledTypes: disabledTypes && [...disabledTypes] }));
+  /** Abonne cet appareil ; `enable` : le joueur vient d'activer ; sans ça, le serveur ne crée rien. */
+  async save(subscription: BrowserSubscription, language: string, enable = false): Promise<void> {
+    await firstValueFrom(this.client.saveNotificationSubscription({ ...subscription, language, enable }));
+  }
+
+  async remove(): Promise<void> {
+    await firstValueFrom(this.client.deleteNotificationSubscription());
   }
 
   /** Un compteur seulement : un échec ne se voit pas. */

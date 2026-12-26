@@ -46,4 +46,13 @@ describe('PushPort', () => {
 
     expect(unsubscribe).not.toHaveBeenCalled();
   });
+
+  it('prévient au retour au premier plan', () => {
+    const onChange = vi.fn();
+    port(null).watchPermission(onChange);
+
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    expect(onChange).toHaveBeenCalled();
+  });
 });

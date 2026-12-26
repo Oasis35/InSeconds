@@ -5,11 +5,11 @@ import { AdminNotificationsApi } from './notifications.api';
 
 describe('AdminNotificationsApi', () => {
   it('range les abonnés par joueur', async () => {
-    const client = { getAdminNotificationSubscribers: () => of({ subscribers: [{ playerId: 'a', devices: ['Chrome · Android'], types: ['daily.reminder'] }] }) };
+    const client = { getAdminNotificationSubscribers: () => of({ subscribers: [{ playerId: 'a', devices: ['Chrome · Android'] }] }) };
     TestBed.configureTestingModule({ providers: [AdminNotificationsApi, { provide: NotificationsClient, useValue: client }] });
 
     const subscribers = await TestBed.inject(AdminNotificationsApi).subscribers();
 
-    expect(subscribers.get('a')).toEqual({ devices: ['Chrome · Android'], types: ['daily.reminder'] });
+    expect(subscribers.get('a')).toEqual({ devices: ['Chrome · Android'] });
   });
 });

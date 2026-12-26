@@ -43,8 +43,9 @@ Connexion par lien magique, vérification du lien, profil, appareils, confirmati
 
 ## Notifications
 
-- **Testeurs seulement** (`players.tester`) : bouton « Notifications » sous le compte à rebours de la carte du jour (projeté par `daily` dans `[cardNotify]`), bloc « Notifications » au profil (un interrupteur par sorte). Rien sans service worker (dev, E2E).
+- **Testeurs seulement** (`players.tester`) : bouton « Notifications » sous le compte à rebours de la carte du jour (projeté par `daily` dans `[cardNotify]`), bloc « Notifications » au profil (un seul interrupteur « Activer les notifications »). Rien sans service worker (dev, E2E).
 - **Panneau** (`NotificationPromptComponent`, sur l'accueil défi fait) : après la 3e partie, rien d'activé, jamais par-dessus une autre fenêtre ; « Plus tard » le ramène une fois 14 jours après (`domain/notification-prompt.ts`).
 - `NotificationsStore` est à la racine : bouton, panneau et profil partagent l'état ; chaque composant garde son test du droit testeur.
 - `PushPort` est la seule porte vers `SwPush` ; l'autorisation se demande **dans le toucher**, jamais au chargement. iPhone hors écran d'accueil : le bouton montre les étapes d'installation.
+- « Bloquées » vient de l'autorisation du navigateur, relue au retour au premier plan et quand le navigateur signale un changement (`PushPort.watchPermission`) ; appli installée sur Android : les réglages de l'appli comptent aussi.
 - `NotificationSync` renvoie l'abonnement à la connexion et au changement de langue (chargé à la demande : hors du bundle initial). La déconnexion et la suppression du compte désabonnent le navigateur.

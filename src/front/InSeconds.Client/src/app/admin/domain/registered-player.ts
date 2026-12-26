@@ -20,10 +20,9 @@ export interface RegisteredPlayer {
   notifications?: PlayerNotifications | null;
 }
 
-/** Ce qu'un compte reçoit : ses appareils abonnés et connectés, et les sortes actives sur au moins l'un d'eux. */
+/** Ce qu'un compte reçoit : ses appareils abonnés et connectés. */
 export interface PlayerNotifications {
   readonly devices: readonly string[];
-  readonly types: readonly string[];
 }
 
 /** Une partie de l'historique (30 derniers jours) ; `date` est le jour du défi (`aaaa-mm-jj`). */
