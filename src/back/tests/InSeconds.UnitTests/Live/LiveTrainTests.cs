@@ -586,4 +586,31 @@ public class LiveTrainTests
         Run(5, _lea);
         Assert.Single(_train.Stop!.Simulated);
     }
+
+    [Fact]
+    public void LaProchaineEcheance_SuitCeQueLeTempsVaChanger()
+    {
+        Assert.Null(_train.NextDeadline(_now, Timings));
+
+        Board(_lea);
+        Assert.Equal(_now.AddSeconds(5), _train.NextDeadline(_now, Timings));
+
+        Run(5, _lea);
+        // Le morceau est parti : sans nouvelle de Léa, elle n'est plus attendue dans 10 s.
+        Assert.Equal(_now.AddSeconds(10), _train.NextDeadline(_now, Timings));
+    }
+
+    [Fact]
+    public void LEmpreinte_NeChangeQuAvecCeQueLesJoueursVoient()
+    {
+        Board(_lea);
+        Run(5, _lea);
+        var playing = _train.Fingerprint(_now, Timings);
+
+        Run(2, _lea);
+        Assert.Equal(playing, _train.Fingerprint(_now, Timings));
+
+        Answer(_lea);
+        Assert.NotEqual(playing, _train.Fingerprint(_now, Timings));
+    }
 }

@@ -328,6 +328,25 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task EnDirect_LeTrainPart_SansQuAucunTelephoneNeLeDemande()
+    {
+        await _game.SetSettingAsync("Live:PushEnabled", "true");
+        await BoardAsync(_lea);
+
+        _game.Time.Advance(TimeSpan.FromSeconds(5));
+
+        var station = _game.Api.Services.GetRequiredService<LiveStation>();
+        var changed = 0;
+        station.Moved += moved => changed += moved ? 1 : 0;
+        Assert.Equal(1, station.Look((train, _, _) => train.Stop?.Number));
+
+        // Plus personne ne demande rien : au bout de l'absence, le morceau se ferme de lui-même.
+        _game.Time.Advance(TimeSpan.FromSeconds(10));
+        Assert.True(changed > 0);
+        Assert.False(station.Look((train, _, _) => train.Stop!.IsOpen));
+    }
+
+    [Fact]
     public async Task Descendre_NeFaitPlusAttendreLesAutres()
     {
         await BoardAsync(_lea);

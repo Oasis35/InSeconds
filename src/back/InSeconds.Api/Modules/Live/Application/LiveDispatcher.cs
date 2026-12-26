@@ -8,10 +8,22 @@ namespace InSeconds.Api.Modules.Live.Application;
 /// Lance la préparation du morceau du prochain départ, **à part de la demande du joueur** : elle sert à tout le train, donc ni son résultat ni sa réponse
 /// n'attendent Deezer, et un téléphone qui coupe n'annule rien pour les autres.
 /// </summary>
-public sealed class LiveDispatcher(LiveStation station, IServiceScopeFactory scopes, IHostApplicationLifetime lifetime, ILogger<LiveDispatcher> logger)
+public sealed class LiveDispatcher
 {
     /// <summary>Au-delà, la préparation est abandonnée et le train réessaie.</summary>
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
+
+    private readonly LiveStation station;
+    private readonly IServiceScopeFactory scopes;
+    private readonly IHostApplicationLifetime lifetime;
+    private readonly ILogger<LiveDispatcher> logger;
+
+    public LiveDispatcher(LiveStation station, IServiceScopeFactory scopes, IHostApplicationLifetime lifetime, ILogger<LiveDispatcher> logger)
+    {
+        (this.station, this.scopes, this.lifetime, this.logger) = (station, scopes, lifetime, logger);
+        // En direct, aucun téléphone ne vient réclamer le morceau suivant : le train qui bouge suffit.
+        station.Moved += _ => PrepareNext();
+    }
 
     /// <summary>La dernière préparation lancée (les tests l'attendent).</summary>
     public Task Preparation { get; private set; } = Task.CompletedTask;
