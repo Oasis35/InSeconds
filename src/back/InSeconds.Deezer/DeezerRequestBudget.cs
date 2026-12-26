@@ -15,11 +15,14 @@ public sealed class DeezerRequestBudget : IDisposable
     /// <summary>Un limiteur remplacé à chaud vit encore ce temps : ses appels en file passent, aucun n'est refusé à tort.</summary>
     private static readonly TimeSpan RetireAfter = TimeSpan.FromSeconds(30);
 
+    private const int BulkQueueLimit = 1000;
+
     private readonly Lock _gate = new();
     private readonly IDisposable? _subscription;
     private RateLimiter? _limiter;
+    private RateLimiter? _bulk;
     private bool _disposed;
-    private (bool Enabled, int Permits, int WindowSeconds, int Queue)? _applied;
+    private (bool Enabled, int Permits, int WindowSeconds, int Queue, int Bulk)? _applied;
 
     private readonly DeezerMetrics? _metrics;
 
@@ -33,14 +36,28 @@ public sealed class DeezerRequestBudget : IDisposable
 
     private void Apply(DeezerOptions options)
     {
-        var next = (options.RequestBudgetEnabled, options.EffectiveRequestsPerWindow, options.EffectiveRequestWindowSeconds, options.EffectiveMaxQueuedRequests);
+        var next = (options.RequestBudgetEnabled, options.EffectiveRequestsPerWindow, options.EffectiveRequestWindowSeconds, options.EffectiveMaxQueuedRequests, options.EffectiveBulkRequestsPerWindow);
         RateLimiter? previous;
+        RateLimiter? previousBulk;
         lock (_gate)
         {
             if (_disposed || _applied == next)
                 return;
             _applied = next;
             previous = _limiter;
+            previousBulk = _bulk;
+            _bulk = next.RequestBudgetEnabled
+                ? new SlidingWindowRateLimiter(new SlidingWindowRateLimiterOptions
+                {
+                    PermitLimit = next.EffectiveBulkRequestsPerWindow,
+                    Window = TimeSpan.FromSeconds(next.EffectiveRequestWindowSeconds),
+                    SegmentsPerWindow = next.EffectiveRequestWindowSeconds,
+                    // Une lecture en masse attend, elle n'est pas refusée : ses appelants sont déjà en petit nombre.
+                    QueueLimit = BulkQueueLimit,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    AutoReplenishment = true,
+                })
+                : null;
             _limiter = next.RequestBudgetEnabled
                 ? new SlidingWindowRateLimiter(new SlidingWindowRateLimiterOptions
                 {
@@ -55,8 +72,40 @@ public sealed class DeezerRequestBudget : IDisposable
         }
 
         // Pas tout de suite : ses appels en file (au plus quelques secondes d'attente) doivent aboutir, pas être refusés parce qu'un réglage a changé.
-        if (previous is not null)
-            _ = Task.Delay(RetireAfter).ContinueWith(_ => previous.Dispose(), TaskScheduler.Default);
+        foreach (var retired in new[] { previous, previousBulk })
+        {
+            if (retired is not null)
+                _ = Task.Delay(RetireAfter).ContinueWith(_ => retired.Dispose(), TaskScheduler.Default);
+        }
+    }
+
+    /// <summary>
+    /// Le tour d'un appel d'une lecture en masse, à prendre **avant** l'appel (hors du délai par tentative du client HTTP) : au plus
+    /// <see cref="DeezerOptions.EffectiveBulkRequestsPerWindow"/> par fenêtre pour tout le processus. L'appel compte ensuite dans le budget commun
+    /// (<see cref="TryAcquireAsync"/>) comme un autre. N'échoue jamais : seule l'annulation de l'appelant l'arrête.
+    /// </summary>
+    public async ValueTask WaitBulkTurnAsync(CancellationToken ct)
+    {
+        // Un limiteur remplacé à chaud pendant l'attente rend un refus : on reprend son tour sur le nouveau.
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            RateLimiter? bulk;
+            lock (_gate)
+                bulk = _bulk;
+            if (bulk is null)
+                return;
+
+            try
+            {
+                using var lease = await bulk.AcquireAsync(1, ct);
+                if (lease.IsAcquired)
+                    return;
+            }
+            catch (ObjectDisposedException)
+            {
+                // remplacé à chaud : on retente avec le nouveau
+            }
+        }
     }
 
     /// <summary>Un appel de plus : <c>true</c> quand il passe (éventuellement après un court délai), <c>false</c> quand le budget est épuisé et la file pleine.</summary>
@@ -116,6 +165,8 @@ public sealed class DeezerRequestBudget : IDisposable
             _disposed = true;
             _limiter?.Dispose();
             _limiter = null;
+            _bulk?.Dispose();
+            _bulk = null;
         }
     }
 }

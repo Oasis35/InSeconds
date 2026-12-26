@@ -2802,6 +2802,10 @@
         "label": "Appels par fenêtre",
         "help": "Appels autorisés par fenêtre ; Deezer plafonne à 50 requêtes par 5 s et par IP, partagée avec le staging."
       },
+      "BulkRequestsPerWindow": {
+        "label": "Part des lectures en masse",
+        "help": "Appels par fenêtre que la conversion d'une playlist Spotify peut prendre ; le reste reste au jeu. Jamais plus des sept dixièmes des appels par fenêtre."
+      },
       "MaxQueuedRequests": {
         "label": "Appels en attente au plus",
         "help": "Appels qui attendent leur tour quand le budget est épuisé ; au-delà, l'appel échoue tout de suite."

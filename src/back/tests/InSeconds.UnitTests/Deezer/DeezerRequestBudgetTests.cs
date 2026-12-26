@@ -66,6 +66,36 @@ public class DeezerRequestBudgetTests
     }
 
     [Fact]
+    public async Task Piege16_UneLectureEnMasse_AttendSonTour_EtLaisseSaPartAuJeu()
+    {
+        using var budget = new DeezerRequestBudget(new FixedOptionsMonitor<DeezerOptions>(
+            new DeezerOptions { RequestsPerWindow = 20, BulkRequestsPerWindow = Permits, RequestWindowSeconds = 60 }));
+        using var cancel = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        for (var i = 0; i < Permits; i++)
+        {
+            await budget.WaitBulkTurnAsync(Ct);
+            Assert.True(await budget.TryAcquireAsync(Ct));
+        }
+
+        var next = budget.WaitBulkTurnAsync(cancel.Token).AsTask();
+
+        // La part est prise : le suivant attend la fenêtre, sans refus, alors que le jeu passe encore tout de suite.
+        Assert.False(next.IsCompleted);
+        Assert.True(await budget.TryAcquireAsync(Ct));
+        await cancel.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => next);
+    }
+
+    [Theory]
+    [InlineData(35, 15, 15)]
+    [InlineData(35, 100, 24)]
+    [InlineData(10, 15, 7)]
+    [InlineData(5, 15, 5)]
+    [InlineData(35, 0, 15)]
+    public void LaPartDesLecturesEnMasse_NeDepasseJamaisLesSeptDixiemesDuBudget(int total, int configured, int expected) =>
+        Assert.Equal(expected, new DeezerOptions { RequestsPerWindow = total, BulkRequestsPerWindow = configured }.EffectiveBulkRequestsPerWindow);
+
+    [Fact]
     public async Task BudgetCoupe_RienNEstLimite()
     {
         using var budget = new DeezerRequestBudget(new FixedOptionsMonitor<DeezerOptions>(Options(permits: 1, enabled: false)));

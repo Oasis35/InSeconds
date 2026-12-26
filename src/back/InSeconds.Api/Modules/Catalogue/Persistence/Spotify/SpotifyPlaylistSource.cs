@@ -16,7 +16,8 @@ public sealed class SpotifyPlaylistSource(
     ISpotifyPlaylists spotify, CachedTrackSearch search, IOptionsMonitor<CatalogueOptions> catalogue, IOptionsMonitor<RefreshOptions> refresh, TimeProvider time,
     ConvertedPlaylistCache? converted = null,
     // Facultatif pour les constructions à la main des tests (sans remplacement) ; le conteneur le fournit toujours (CatalogueModule).
-    ITrackSubstitutions? substitutions = null) : IPlaylistSourceAdapter
+    ITrackSubstitutions? substitutions = null,
+    DeezerRequestBudget? budget = null) : IPlaylistSourceAdapter
 {
     /// <summary>Au-delà de cette part de recherches sans réponse de Deezer, la conversion n'est pas fiable : on réessaiera plus tard.</summary>
     private const double MaxUnavailableShare = 0.2;
@@ -24,10 +25,11 @@ public sealed class SpotifyPlaylistSource(
     private const int ResultsPerSearch = 5;
 
     /// <summary>
-    /// Conversions menées en même temps dans le processus : une conversion de 100 morceaux dure ~14 s et occupe le quota Deezer, qui est partagé. Les suivantes attendent
-    /// leur tour (l'attente suit l'annulation de la requête) plutôt que d'épuiser le quota et de faire échouer toutes les conversions.
+    /// Conversions menées en même temps dans le processus : une conversion de 100 morceaux prend sa part du quota Deezer, partagé avec le jeu
+    /// (<see cref="DeezerRequestBudget.WaitBulkTurnAsync"/>), pendant ~30 s. Les suivantes attendent leur tour (l'attente suit l'annulation de la requête) : menées à deux,
+    /// elles finiraient toutes les deux plus tard.
     /// </summary>
-    public const int MaxConcurrentConversions = 2;
+    public const int MaxConcurrentConversions = 1;
 
     private static readonly SemaphoreSlim ConversionGate = new(MaxConcurrentConversions, MaxConcurrentConversions);
 
@@ -177,6 +179,9 @@ public sealed class SpotifyPlaylistSource(
     private async Task<(DeezerTrack? Track, bool Failed)> SearchOneAsync(SpotifyTrack wanted, CancellationToken ct)
     {
         var source = new SourceTrack(wanted.Artist, wanted.Title);
+        // Le tour se prend ici, avant l'appel : une conversion laisse au jeu sa part du quota Deezer (piège 16).
+        if (budget is not null)
+            await budget.WaitBulkTurnAsync(ct);
         var lookup = await search.SearchAsync(DeezerMatching.Query(source), ResultsPerSearch, ct);
         return lookup switch
         {

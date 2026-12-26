@@ -2802,6 +2802,10 @@
         "label": "Calls per window",
         "help": "Calls allowed per window; Deezer caps at 50 requests per 5 s per IP, shared with staging."
       },
+      "BulkRequestsPerWindow": {
+        "label": "Share for bulk reads",
+        "help": "Calls per window a Spotify playlist conversion may take; the rest stays with the game. Never more than seven tenths of the calls per window."
+      },
       "MaxQueuedRequests": {
         "label": "Queued calls at most",
         "help": "Calls waiting their turn when the budget is spent; beyond this, the call fails at once."
