@@ -406,7 +406,7 @@
       "button": "Notifications",
       "on": "Activées",
       "blocked": "Bloquées",
-      "blockedHint": "Bloquées dans les réglages de ton navigateur.",
+      "blockedHint": "Bloquées dans les réglages de ton téléphone ou de ton navigateur.",
       "failed": "Ça n’a pas marché. Réessaie.",
       "toggle": "Activer les notifications",
       "installFirst": {

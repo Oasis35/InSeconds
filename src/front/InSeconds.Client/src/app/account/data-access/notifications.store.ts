@@ -1,5 +1,5 @@
 import { computed, inject } from '@angular/core';
-import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import { toAppError } from '../../core/errors/app-error';
 import { LanguageService } from '../../core/i18n/language.service';
 import { NotificationSettings, PushPermission, PushSupport, notificationStatus } from '../domain/notifications';
@@ -75,5 +75,15 @@ export const NotificationsStore = signalStore(
         });
       },
     };
+  }),
+  withHooks({
+    onInit(store) {
+      const push = inject(PushPort);
+      // Un joueur qui débloque les notifications revient sur l'appli restée ouverte : sans relecture, elle dirait encore « Bloquées ».
+      // Rien tant que rien n'est chargé (non testeur), ni pendant une écriture, qui relit elle-même l'autorisation à la fin.
+      push.watchPermission(() => {
+        if (store.settings() && !store.busy() && push.permission() !== store.permission()) void store.load();
+      });
+    },
   }),
 );

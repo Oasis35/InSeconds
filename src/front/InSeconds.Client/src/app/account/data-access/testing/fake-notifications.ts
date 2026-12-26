@@ -17,7 +17,11 @@ export function fakeNotifications(options: {
   let permission = options.permission ?? 'default';
   let subscription = options.subscription ?? null;
   const settings: NotificationSettings = { publicKey: 'cle', subscribed: options.known ?? !!options.subscription };
+  let watcher: () => void = () => undefined;
   const push = {
+    watchPermission: vi.fn((onChange: () => void) => {
+      watcher = onChange;
+    }),
     support: vi.fn(() => options.support ?? 'ready'),
     permission: vi.fn(() => permission),
     current: vi.fn(() => Promise.resolve(subscription)),
@@ -33,5 +37,10 @@ export function fakeNotifications(options: {
     { provide: PushPort, useValue: push },
     { provide: NotificationsApi, useValue: api },
   ];
-  return { push, api, providers };
+  /** Le joueur change l'autorisation dans ses réglages, puis revient sur la page. */
+  const changePermission = (next: PushPermission) => {
+    permission = next;
+    watcher();
+  };
+  return { push, api, providers, changePermission };
 }

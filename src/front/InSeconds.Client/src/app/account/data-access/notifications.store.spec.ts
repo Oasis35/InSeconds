@@ -56,4 +56,21 @@ describe('NotificationsStore', () => {
     expect(store.failed()).toBe(true);
     expect(store.status()).toBe('off');
   });
+
+  it('quitte « Bloquées » quand le joueur débloque dans ses réglages et revient', async () => {
+    const { store, changePermission } = await setup({ permission: 'denied' });
+    expect(store.status()).toBe('blocked');
+
+    changePermission('default');
+
+    await vi.waitFor(() => expect(store.status()).toBe('off'));
+  });
+
+  it('ne relit rien au retour quand l’autorisation n’a pas changé', async () => {
+    const { api, changePermission } = await setup({ permission: 'granted' });
+
+    changePermission('granted');
+
+    expect(api.getSettings).toHaveBeenCalledTimes(1);
+  });
 });
