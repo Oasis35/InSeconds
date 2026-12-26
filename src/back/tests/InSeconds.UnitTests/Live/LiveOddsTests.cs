@@ -20,19 +20,14 @@ public class LiveOddsTests
     public void TresMalNote_IlGardeSaPartDeChances() => Assert.InRange(LiveOdds.Weight(new TrackFeedback(0, 1_000_000)), LiveOdds.Floor, LiveOdds.Floor + 0.001);
 
     [Fact]
-    public void LOrdre_GardeTousLesMorceaux_EtMetLeMalNoteMoinsSouventEnTete()
+    public void TresMalNote_IlSauteLaPlupartDesTours_JamaisTous_EtUnMorceauAimeAucun()
     {
         var random = new Random(1);
-        var feedback = new Dictionary<int, TrackFeedback> { [1] = new(0, 50) };
-        var first = 0;
-        for (var i = 0; i < 2000; i++)
-        {
-            var order = LiveOdds.Order([1, 2, 3, 4], feedback, random);
-            Assert.Equal([1, 2, 3, 4], order.Order());
-            first += order[0] == 1 ? 1 : 0;
-        }
+        var feedback = new Dictionary<int, TrackFeedback> { [1] = new(0, 50), [2] = new(3, 1) };
+        var rounds = Enumerable.Range(0, 2000).Select(_ => LiveOdds.SkippingRound(feedback, random)).ToList();
 
-        // Un quart des tirages sans vote ; environ 7 % ici (0,23 / 3,23).
-        Assert.InRange(first, 80, 220);
+        Assert.All(rounds, skipping => Assert.DoesNotContain(2, skipping));
+        // Il passe environ 23 % des tours (le plancher de 20 %, et les votes neutres).
+        Assert.InRange(rounds.Count(skipping => skipping.Count == 0), 380, 540);
     }
 }

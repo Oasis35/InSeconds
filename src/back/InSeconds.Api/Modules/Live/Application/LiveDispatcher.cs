@@ -100,22 +100,30 @@ public sealed class LiveDraw(
         return null;
     }
 
-    /// <summary>Quelques morceaux jouables au hasard, les mal notés moins souvent (<see cref="LiveOdds"/>), sans ceux mis de côté ni ceux d'un défi en cours. Plus aucun : le pool a fait le tour, tout peut repasser.</summary>
+    /// <summary>
+    /// Quelques morceaux jouables au hasard, sans ceux mis de côté ni ceux d'un défi en cours. Plus aucun : le pool a fait le tour, un autre commence, que
+    /// les mal notés sautent plus ou moins souvent (<see cref="LiveOdds"/>).
+    /// </summary>
     private async Task<IReadOnlyList<int>> CandidatesAsync(CancellationToken ct)
     {
         var playable = await directory.ListPlayableIdsAsync(ct);
         var setAside = station.Visit((train, _) => train.SetAside.ToHashSet());
-        var fresh = await PickAsync(playable.Where(id => !setAside.Contains(id)), ct);
-        if (fresh.Count > 0 || setAside.Count == 0)
-            return fresh;
+        // Rien de côté : le tout premier tour, qui se prépare comme les suivants.
+        if (setAside.Count > 0 && await PickAsync(playable, setAside, ct) is { Count: > 0 } left)
+            return left;
 
-        station.Visit((train, _) => { train.StartNewRound(); return true; });
-        return await PickAsync(playable, ct);
+        var skipping = LiveOdds.SkippingRound(await votes.ListAsync(ct), Random.Shared).ToHashSet();
+        station.Visit((train, _) => { train.StartNewRound(skipping); return true; });
+        var round = await PickAsync(playable, skipping, ct);
+        // Tous sautent leur tour (un tout petit pool) : mieux vaut un mal noté que rien.
+        return round.Count > 0 ? round : await PickAsync(playable, [], ct);
     }
 
-    private async Task<IReadOnlyList<int>> PickAsync(IEnumerable<int> ids, CancellationToken ct)
+    private async Task<IReadOnlyList<int>> PickAsync(IEnumerable<int> playable, HashSet<int> without, CancellationToken ct)
     {
-        var batch = LiveOdds.Order(ids, await votes.ListAsync(ct), Random.Shared).Take(CandidateBatch).ToList();
+        var ids = playable.Where(id => !without.Contains(id)).ToArray();
+        Random.Shared.Shuffle(ids);
+        var batch = ids.Take(CandidateBatch).ToList();
         var used = await usage.GetAsync(batch, ct);
         return [.. batch.Where(id => used.GetValueOrDefault(id) is not { InCurrentChallenge: true })];
     }

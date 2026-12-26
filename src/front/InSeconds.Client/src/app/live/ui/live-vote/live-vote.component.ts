@@ -11,9 +11,9 @@ import { LIVE_VOTES, LiveVote } from '../../domain/live-state';
   host: { class: 'block' },
   template: `
     <div class="flex flex-wrap items-center justify-center gap-2" role="group" aria-labelledby="live-vote-heading" data-testid="live-vote">
-      <span id="live-vote-heading" class="text-center text-[15px] max-[359px]:w-full text-(--text-muted)">{{ 'live.vote.heading' | translate }}</span>
+      <span id="live-vote-heading" class="text-center text-[15px] max-[380px]:w-full text-(--text-muted)">{{ 'live.vote.heading' | translate }}</span>
       @for (vote of votes; track vote) {
-        <button appButton type="button" size="sm" class="min-h-11" [variant]="chosen() === vote ? 'accent' : 'neutral'"
+        <button appButton type="button" size="sm" class="min-h-11!" [variant]="chosen() === vote ? 'accent' : 'neutral'"
           [attr.aria-pressed]="chosen() === vote" [attr.data-testid]="'live-vote-' + vote" (click)="cast.emit(vote)">
           {{ 'live.vote.' + vote | translate }}
         </button>

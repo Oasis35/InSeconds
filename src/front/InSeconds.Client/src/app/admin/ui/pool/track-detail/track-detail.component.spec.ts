@@ -16,6 +16,14 @@ describe('TrackDetailComponent', () => {
     return { fixture, component: fixture.componentInstance, element, button };
   }
 
+  it('donne les votes du Live', () => {
+    expect(render(track({ feedback: { more: 3, less: 1 } })).element.querySelector('[data-testid="detail-votes"]')?.textContent).toBe('admin.pool.votes');
+  });
+
+  it('sans vote du Live, la ligne est absente', () => {
+    expect(render(track()).element.querySelector('[data-testid="detail-votes"]')).toBeNull();
+  });
+
   describe('état et actions', () => {
     it('un morceau jamais utilisé s\'écoute, se corrige et se supprime, sans bouton de désactivation', () => {
       const { button, element } = render(track());

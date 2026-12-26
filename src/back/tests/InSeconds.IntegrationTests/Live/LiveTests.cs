@@ -4,6 +4,7 @@ using System.Threading.Channels;
 using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Live.Application;
+using InSeconds.Api.Modules.Live.Domain;
 using InSeconds.IntegrationTests.Daily;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -338,11 +339,36 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task LesVotes_SeLisentDansLePoolDeLAdmin()
     {
         await _game.Api.ExecuteAsync("INSERT INTO live.track_votes (track_id, more, less) VALUES (2, 3, 1), (4, 0, 0)");
+
+        var pool = (await _game.App.Admin().GetFromJsonAsync<List<TrackListItem>>("/api/admin/catalogue/tracks", Ct))!;
+
+        Assert.Equal((2, new TrackFeedback(3, 1)), Assert.Single(pool.Where(t => t.Feedback is not null).Select(t => (t.Id, t.Feedback!))));
+    }
+
+    [Fact]
+    public async Task DeuxVotesQuiSeCroisent_DonnentLeBonTotal_QuelQueSoitLeurOrdre()
+    {
         await using var scope = _game.Api.Services.CreateAsyncScope();
+        var votes = scope.ServiceProvider.GetRequiredService<ILiveVoteStore>();
 
-        var totals = await scope.ServiceProvider.GetRequiredService<TrackFeedbackTotals>().ListAsync(Ct);
+        // « Encore », puis « Moins souvent » : le second arrive le premier en base.
+        await votes.ApplyAsync(new VoteChange(3, LiveVotes.More, LiveVotes.Less), Ct);
+        Assert.Equal(new TrackFeedback(0, 1), (await votes.ListAsync(Ct))[3]);
+        await votes.ApplyAsync(new VoteChange(3, null, LiveVotes.More), Ct);
 
-        Assert.Equal((2, new TrackFeedback(3, 1)), (Assert.Single(totals).Key, totals[2]));
+        Assert.Equal(new TrackFeedback(0, 1), (await votes.ListAsync(Ct))[3]);
+    }
+
+    [Fact]
+    public async Task UnMorceauQuiSauteSonTour_NePassePas_TantQueLePoolNAPasFaitLeTour()
+    {
+        await _game.Api.ExecuteAsync("DELETE FROM catalogue.tracks WHERE id > 2");
+        _game.Api.Services.GetRequiredService<LiveStation>().Visit((train, _) => { train.StartNewRound([1]); return true; });
+
+        await BoardAsync(_lea);
+        await DepartAsync(_lea);
+
+        Assert.Equal(2, CurrentTrack());
     }
 
     [Fact]

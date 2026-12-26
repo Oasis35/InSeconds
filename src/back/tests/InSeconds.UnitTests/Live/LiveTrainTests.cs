@@ -389,7 +389,7 @@ public class LiveTrainTests
         _train.Exclude(42);
         Assert.Equal([1, 42], _train.SetAside.Order());
 
-        _train.StartNewRound();
+        _train.StartNewRound([]);
         Assert.Empty(_train.SetAside);
     }
 

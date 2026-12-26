@@ -18,7 +18,8 @@ public sealed class LiveBallot(LiveGate gate, LiveStation station, LiveRules rul
             return turn;
         try
         {
-            await votes.ApplyAsync(change, ct);
+            // Un téléphone qui coupe n'annule pas un vote déjà posé : annulé après l'écriture, il se compterait deux fois.
+            await votes.ApplyAsync(change, CancellationToken.None);
         }
         catch
         {

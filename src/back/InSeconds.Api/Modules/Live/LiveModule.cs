@@ -24,7 +24,7 @@ public static class LiveModule
         services.AddSingleton<LiveDispatcher>();
         services.AddScoped<ILiveVoteStore, EfLiveVoteStore>();
         // L'avis des joueurs pour l'admin de Catalogue, qui ne connaît aucun mode : ajouté, jamais remplacé.
-        services.AddScoped<ITrackFeedback>(sp => sp.GetRequiredService<ILiveVoteStore>());
+        services.AddScoped<ITrackFeedback, EfLiveVoteStore>();
         services.AddScoped<LiveDraw>();
         services.AddScoped<LiveGate>();
         services.AddScoped<LiveBallot>();

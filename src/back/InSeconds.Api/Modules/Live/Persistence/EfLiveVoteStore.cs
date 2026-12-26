@@ -19,20 +19,21 @@ internal sealed class TrackVotesConfiguration : IEntityTypeConfiguration<TrackVo
     }
 }
 
-public sealed class EfLiveVoteStore(InSecondsDbContext db) : ILiveVoteStore
+public sealed class EfLiveVoteStore(InSecondsDbContext db) : ILiveVoteStore, ITrackFeedback
 {
     public async Task<IReadOnlyDictionary<int, TrackFeedback>> ListAsync(CancellationToken ct) =>
-        await db.Set<TrackVotes>().AsNoTracking().Where(v => v.More > 0 || v.Less > 0).ToDictionaryAsync(v => v.TrackId, v => new TrackFeedback(v.More, v.Less), ct);
+        await db.Set<TrackVotes>().AsNoTracking().Where(v => v.More > 0 || v.Less > 0).ToDictionaryAsync(v => v.TrackId, v => new TrackFeedback(Math.Max(0, v.More), Math.Max(0, v.Less)), ct);
 
     public async Task ApplyAsync(VoteChange change, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(change);
+        // Les écarts tels quels, même sous zéro : deux votes qui se croisent se compensent quel que soit leur ordre. La lecture, elle, part de zéro.
         await db.Database.ExecuteSqlAsync(
             $"""
              INSERT INTO live.track_votes (track_id, more, less)
-             VALUES ({change.TrackId}, GREATEST({change.MoreDelta}, 0), GREATEST({change.LessDelta}, 0))
+             VALUES ({change.TrackId}, {change.MoreDelta}, {change.LessDelta})
              ON CONFLICT (track_id) DO UPDATE SET
-                more = GREATEST(track_votes.more + {change.MoreDelta}, 0), less = GREATEST(track_votes.less + {change.LessDelta}, 0)
+                more = track_votes.more + {change.MoreDelta}, less = track_votes.less + {change.LessDelta}
              """, ct);
     }
 }

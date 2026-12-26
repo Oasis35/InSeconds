@@ -54,7 +54,7 @@ import { PoolStatusComponent } from '../pool-status/pool-status.component';
         </span>
       }
       @if (track().feedback; as votes) {
-        <span class="tabular-nums text-(--text-muted)" data-testid="card-votes">{{ 'admin.pool.colVotes' | translate }} : {{ 'admin.pool.votes' | translate: { more: votes.more, less: votes.less } }}</span>
+        <span class="tabular-nums text-(--text-muted)" data-testid="card-votes">{{ 'admin.pool.cardVotes' | translate: { more: votes.more, less: votes.less } }}</span>
       }
     </div>
   `,

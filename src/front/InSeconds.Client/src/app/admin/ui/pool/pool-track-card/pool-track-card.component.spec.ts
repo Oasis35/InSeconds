@@ -73,7 +73,7 @@ describe('PoolTrackCardComponent', () => {
   });
 
   it('donne les votes du Live, rien sans vote', () => {
-    expect(render(poolTrack({ feedback: { more: 3, less: 1 } })).find('card-votes')?.textContent).toContain('admin.pool.votes');
+    expect(render(poolTrack({ feedback: { more: 3, less: 1 } })).find('card-votes')?.textContent).toContain('admin.pool.cardVotes');
     expect(render(poolTrack()).find('card-votes')).toBeNull();
   });
 

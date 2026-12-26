@@ -81,8 +81,12 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
     /// <summary>Écarte un morceau que Deezer dit sans extrait, jusqu'au prochain tour du pool.</summary>
     public void Exclude(int trackId) => _played.Add(trackId);
 
-    /// <summary>Le pool a fait le tour : tout peut repasser.</summary>
-    public void StartNewRound() => _played.Clear();
+    /// <summary>Le pool a fait le tour : tout peut repasser, sauf ceux qui sautent ce tour-ci (<see cref="LiveOdds"/>).</summary>
+    public void StartNewRound(IEnumerable<int> skipping)
+    {
+        _played.Clear();
+        _played.UnionWith(skipping);
+    }
 
     public LivePassenger? Find(Guid playerId) => _passengers.GetValueOrDefault(playerId);
 
