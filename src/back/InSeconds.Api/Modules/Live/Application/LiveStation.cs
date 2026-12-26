@@ -16,6 +16,9 @@ public sealed class LiveStation : IDisposable
     private readonly Lock _gate = new();
     private readonly LiveTrain _train;
     private readonly ITimer _wake;
+    /// <summary>L'empreinte du dernier changement signalé. Comparer à elle, et non à celle d'avant l'avance : le temps seul (un absent, un faux adversaire) change
+    /// ce que voient les joueurs sans rien changer dans le train.</summary>
+    private int _signalled;
 
     public LiveStation(LiveRules rules, TimeProvider time, ILogger<LiveStation> logger)
     {
@@ -39,10 +42,9 @@ public sealed class LiveStation : IDisposable
         lock (_gate)
         {
             var now = _time.GetUtcNow();
-            var before = Fingerprint(now);
             result = action(_train, now);
             Advance(now);
-            changed = Fingerprint(now) != before;
+            changed = Changed(now);
             Arm(now);
         }
 
@@ -60,9 +62,8 @@ public sealed class LiveStation : IDisposable
         lock (_gate)
         {
             var now = _time.GetUtcNow();
-            var before = Fingerprint(now);
             Advance(now);
-            changed = Fingerprint(now) != before;
+            changed = Changed(now);
             result = read(_train, now, _rules.Timings);
             if (_rules.PushEnabled)
                 Arm(now);
@@ -88,6 +89,15 @@ public sealed class LiveStation : IDisposable
 
     public void Dispose() => _wake.Dispose();
 
+    private bool Changed(DateTimeOffset now)
+    {
+        var print = Fingerprint(now);
+        if (print == _signalled)
+            return false;
+        _signalled = print;
+        return true;
+    }
+
     private int Fingerprint(DateTimeOffset now) => _rules.PushEnabled ? _train.Fingerprint(now, _rules.Timings) : 0;
 
     private void Wake()
@@ -97,9 +107,8 @@ public sealed class LiveStation : IDisposable
         lock (_gate)
         {
             var now = _time.GetUtcNow();
-            var before = Fingerprint(now);
             Advance(now);
-            changed = Fingerprint(now) != before;
+            changed = Changed(now);
             push = _rules.PushEnabled;
             Arm(now);
         }
