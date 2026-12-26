@@ -2,11 +2,12 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Contributor } from '../../../domain/contributions';
-import { PermissionDefinition, PlayerGame, RegisteredPlayer } from '../../../domain/registered-player';
+import { NotificationTestResult, PermissionDefinition, PlayerGame, RegisteredPlayer } from '../../../domain/registered-player';
 import { PermissionChange, PlayerPermissionsComponent } from '../player-permissions/player-permissions.component';
 import { PlayerContributionsComponent } from '../player-contributions/player-contributions.component';
 import { PlayerHistoryComponent } from '../player-history/player-history.component';
 import { PlayerIconComponent } from '../player-icon/player-icon.component';
+import { PlayerNotificationsComponent } from '../player-notifications/player-notifications.component';
 import { PlayerPseudoResetComponent } from '../player-pseudo-reset/player-pseudo-reset.component';
 
 /**
@@ -17,7 +18,7 @@ import { PlayerPseudoResetComponent } from '../player-pseudo-reset/player-pseudo
  */
 @Component({
   selector: 'app-player-detail',
-  imports: [DatePipe, TranslatePipe, PlayerIconComponent, PlayerPermissionsComponent, PlayerPseudoResetComponent, PlayerHistoryComponent, PlayerContributionsComponent],
+  imports: [DatePipe, TranslatePipe, PlayerIconComponent, PlayerPermissionsComponent, PlayerPseudoResetComponent, PlayerHistoryComponent, PlayerContributionsComponent, PlayerNotificationsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4', 'data-testid': 'player-detail' },
   template: `
@@ -51,11 +52,9 @@ import { PlayerPseudoResetComponent } from '../player-pseudo-reset/player-pseudo
       </dd>
     </dl>
 
-    @if (player().notifications; as notifications) {
-      <div class="flex flex-col gap-1 text-sm" data-testid="player-notifications">
-        <p class="text-(--text-muted)">{{ 'admin.players.notificationsChip' | translate }}</p>
-        <p class="text-(--text-hi)">{{ notifications.devices.join(', ') }}</p>
-      </div>
+    @if (player().notifications || notificationResults()) {
+      <app-player-notifications data-testid="player-notifications" [devices]="player().notifications?.devices ?? []" [pending]="notificationPending()"
+        [results]="notificationResults()" (tested)="notificationTested.emit()" (resetAsked)="notificationResetAsked.emit()" />
     }
 
     <app-player-permissions [definitions]="definitions()" [grantedKeys]="player().permissions" [pendingKeys]="pendingKeys()" [lockedKeys]="lockedKeys()"
@@ -92,6 +91,11 @@ export class PlayerDetailComponent {
   /** La clé de traduction du refus de la dernière remise à zéro, sinon `null`. */
   readonly pseudoErrorKey = input<string | null>(null);
 
+  readonly notificationPending = input(false);
+  readonly notificationResults = input<readonly NotificationTestResult[] | null>(null);
+
   readonly permissionToggled = output<PermissionChange>();
+  readonly notificationTested = output();
+  readonly notificationResetAsked = output();
   readonly pseudoResetConfirmed = output();
 }

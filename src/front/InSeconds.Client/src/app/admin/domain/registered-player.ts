@@ -21,6 +21,12 @@ export interface RegisteredPlayer {
 }
 
 /** Ce qu'un compte reçoit : ses appareils abonnés et connectés. */
+/** Ce qu'est devenu l'envoi d'essai vers un appareil. */
+export interface NotificationTestResult {
+  readonly device: string;
+  readonly outcome: 'sent' | 'gone' | 'failed';
+}
+
 export interface PlayerNotifications {
   readonly devices: readonly string[];
 }

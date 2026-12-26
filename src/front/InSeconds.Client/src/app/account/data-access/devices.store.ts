@@ -2,6 +2,9 @@ import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { toAppError } from '../../core/errors/app-error';
 import { SessionStore } from '../../core/session/session.store';
+import { StoragePort } from '../../core/storage/storage.port';
+import { NOTIFICATIONS_MEMORY_KEY } from './notifications-memory';
+import { PushPort } from './push.port';
 import { setError, setFulfilled, setPending, withRequestStatus } from '../../core/store/with-request-status';
 import { Device } from '../domain/device';
 import { ActionStatus } from './profile.store';
@@ -28,7 +31,7 @@ export const DevicesStore = signalStore(
   withComputed(({ devices }) => ({
     others: computed(() => devices().filter(device => !device.isCurrent)),
   })),
-  withMethods((store, api = inject(PlayersApi), session = inject(SessionStore)) => ({
+  withMethods((store, api = inject(PlayersApi), session = inject(SessionStore), push = inject(PushPort), storage = inject(StoragePort)) => ({
     async load(): Promise<void> {
       patchState(store, setPending());
       try {
@@ -49,6 +52,9 @@ export const DevicesStore = signalStore(
       }
       if (current) {
         session.signedOut();
+        // Une déconnexion comme une autre : ce navigateur ne doit plus rien recevoir, ni se réabonner tout seul.
+        storage.remove(NOTIFICATIONS_MEMORY_KEY);
+        void push.unsubscribe().catch(() => undefined);
         patchState(store, { devices: [], busyId: null, action: 'done' });
         return 'signed-out';
       }
