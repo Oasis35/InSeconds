@@ -45,6 +45,15 @@ describe('NotificationSync', () => {
     expect(api.save).toHaveBeenCalledWith(browserSubscription, 'fr', true);
   });
 
+  it("ne désabonne pas le navigateur quand le serveur rattache son adresse au nouvel appareil", async () => {
+    const { service, push } = setup({ permission: 'granted', subscription: browserSubscription }, 'p1');
+
+    await service.sync('fr');
+
+    expect(push.unsubscribe).not.toHaveBeenCalled();
+    expect(push.subscribe).not.toHaveBeenCalled();
+  });
+
   it("ne réinscrit pas un autre compte sur ce navigateur", async () => {
     const { service, api, push } = setup({ permission: 'granted', subscription: browserSubscription, known: false }, 'autre');
 

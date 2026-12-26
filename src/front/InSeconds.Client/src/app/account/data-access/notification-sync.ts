@@ -20,29 +20,36 @@ export class NotificationSync {
   private readonly storage = inject(StoragePort);
   private readonly store = inject(NotificationsStore);
 
-  async sync(language: string): Promise<void> {
+  private running: Promise<void> = Promise.resolve();
+
+  /** Un passage à la fois : deux reprises qui se croisent se désabonneraient l'une l'autre. */
+  sync(language: string): Promise<void> {
+    this.running = this.running.then(() => this.run(language));
+    return this.running;
+  }
+
+  private async run(language: string): Promise<void> {
     if (this.push.support() !== 'ready' || this.push.permission() !== 'granted') return;
     try {
-      if (await this.restore(language)) return;
       const subscription = await this.push.current();
+      // D'abord rattacher ce que le navigateur a : une reconnexion n'a besoin de rien d'autre.
       if (subscription) await this.api.save(subscription, language);
+      await this.restore(language);
     } catch (error) {
       await toAppError(error);
     }
   }
 
-  /** `true` si un abonnement neuf a été pris. */
-  private async restore(language: string): Promise<boolean> {
+  private async restore(language: string): Promise<void> {
     const player = this.session.player();
-    if (!player || this.storage.get(NOTIFICATIONS_MEMORY_KEY) !== player.id) return false;
+    if (!player || this.storage.get(NOTIFICATIONS_MEMORY_KEY) !== player.id) return;
     const settings = await this.api.getSettings();
-    if (settings.subscribed && (await this.push.current(settings.publicKey))) return false;
+    if (settings.subscribed && (await this.push.current(settings.publicKey))) return;
     // Un abonnement que le service a déclaré mort reste dans le navigateur : sans le quitter, il rendrait le même.
     await this.push.unsubscribe();
     const fresh = await this.push.subscribe(settings.publicKey);
-    if (!fresh) return false;
+    if (!fresh) return;
     await this.api.save(fresh, language, true);
     await this.store.load();
-    return true;
   }
 }

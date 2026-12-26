@@ -145,6 +145,12 @@ public class SendingTests(PostgresFixture postgres) : IAsyncLifetime
         // Un essai ne compte pas dans les envois du jour.
         Assert.Equal(0, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM notifications.deliveries"));
 
+        _push.Results["autre"] = PushResult.Gone;
+        var other = await _app.Api.ScalarAsync<Guid>($"SELECT player_id FROM notifications.subscriptions WHERE player_id <> '{player}'");
+        (await admin.PostAsync($"/api/admin/notifications/{other}/test", null, Ct)).EnsureSuccessStatusCode();
+        Assert.Equal(1, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM notifications.subscriptions"));
+        await SubscriberAsync("troisieme");
+
         (await admin.DeleteAsync($"/api/admin/notifications/{player}", Ct)).EnsureSuccessStatusCode();
 
         Assert.Equal(0, await _app.Api.ScalarAsync<long>($"SELECT count(*) FROM notifications.subscriptions WHERE player_id = '{player}'"));

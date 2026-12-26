@@ -12,6 +12,10 @@ public class PushPayloadTests
         Assert.Equal(TimeSpan.FromHours(expectedHours), PushPayload.TimeToLive(new DateOnly(2027, 1, 15), new DateTimeOffset(2027, 1, 15, hour, 0, 0, TimeSpan.Zero)));
 
     [Fact]
+    public void ApresMinuitUtc_IlEstTropTard() =>
+        Assert.True(PushPayload.TimeToLive(new DateOnly(2027, 1, 15), new DateTimeOffset(2027, 1, 16, 0, 0, 0, TimeSpan.Zero)) <= TimeSpan.Zero);
+
+    [Fact]
     public void UnRemplacementSonneDeNouveau() =>
         Assert.Contains("\"renotify\":true", PushPayload.Of("t", "b", "/", "daily.reminder"), StringComparison.Ordinal);
 }
