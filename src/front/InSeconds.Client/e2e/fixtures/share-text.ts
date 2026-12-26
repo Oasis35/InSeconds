@@ -3,7 +3,7 @@
  *
  *   2 410 pts · InSeconds 05/11
  *   ✅❌ 3 s                     (une ligne par morceau)
- *   Tu fais mieux ?
+ *   À toi.
  *   https://…/?utm_source=share
  */
 
@@ -14,7 +14,7 @@ export const SHARE_HEADER_LINE = /^[\d\s]+ pts · InSeconds \d{2}\/\d{2}$/;
 export const SHARE_TRACK_LINE = /^[✅❌]{2} \d+(,\d)?\ss$/u;
 
 /** La relance, juste avant le lien. */
-const SHARE_CHALLENGE_LINE = 'Tu fais mieux ?';
+const SHARE_CHALLENGE_LINE = 'À toi.';
 
 /** Dernière ligne : le lien, marqué `utm_source=share`. */
 const SHARE_LINK_LINE = /^https?:\/\/[^/]+\/\?utm_source=share$/;

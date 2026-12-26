@@ -8,13 +8,13 @@ import { pathToFileURL } from 'node:url';
 export const PREVIEWS = [
   {
     file: 'share-group.html',
-    title: 'Rejoins un groupe sur InSeconds',
-    description: 'Le même défi chaque jour, un classement entre amis.',
+    title: 'Viens jouer avec nous',
+    description: 'Un blind test par jour, et on compare les scores.',
   },
   {
     file: 'share-playlist.html',
-    title: 'Un ami te défie au blind test',
-    description: 'Des morceaux à reconnaître dès 0,5 s.',
+    title: 'Tu les reconnais ?',
+    description: 'Un blind test sur une playlist.',
   },
 ];
 

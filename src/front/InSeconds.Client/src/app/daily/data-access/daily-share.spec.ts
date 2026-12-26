@@ -14,7 +14,7 @@ describe('DailyShare', () => {
       providers: [DailyShare, provideTranslateService(), { provide: ShareService, useValue: { share } }],
     });
     const translate = TestBed.inject(TranslateService);
-    translate.setTranslation('fr', { daily: { share: { header: '{{ score }} pts · InSeconds {{ date }}', challenge: 'Tu fais mieux ?' } } });
+    translate.setTranslation('fr', { daily: { share: { header: '{{ score }} pts · InSeconds {{ date }}', challenge: 'À toi.' } } });
     translate.use('fr');
     dailyShare = TestBed.inject(DailyShare);
   });
@@ -34,7 +34,7 @@ describe('DailyShare', () => {
     vi.setSystemTime(new Date('2026-11-05T23:30:00Z'));
     await dailyShare.share(tracks, 1850, format);
     expect(sharedLines()).toEqual([
-      expect.stringMatching(/^1\s850 pts · InSeconds 05\/11$/), '✅❌ 0.5 s (fr)', '❌❌ 10 s (fr)', '✅✅ 1 s (fr)', 'Tu fais mieux ?', SHARE_LINK,
+      expect.stringMatching(/^1\s850 pts · InSeconds 05\/11$/), '✅❌ 0.5 s (fr)', '❌❌ 10 s (fr)', '✅✅ 1 s (fr)', 'À toi.', SHARE_LINK,
     ]);
     expect(SHARE_LINK).toMatch(/\/\?utm_source=share$/);
   });

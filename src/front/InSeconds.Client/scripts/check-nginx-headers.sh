@@ -235,7 +235,7 @@ done
 
 # Aperçus des liens partagés : la coquille, avec le titre de l'invitation ou du défi, sans og:url (sinon Facebook
 # afficherait l'accueil), avec les mêmes en-têtes que la page.
-for entry in "/ranking/join/ABCD2345?utm_source=share|Rejoins un groupe sur InSeconds" "/p/ABCD2345|Un ami te défie au blind test"; do
+for entry in "/ranking/join/ABCD2345?utm_source=share|Viens jouer avec nous" "/p/ABCD2345|Tu les reconnais ?"; do
   path=${entry%%|*}
   title=${entry#*|}
   check_status "$path" 200

@@ -1884,7 +1884,7 @@
     },
     "share": {
       "header": "{{ score }} pts · InSeconds {{ date }}",
-      "challenge": "Tu fais mieux ?"
+      "challenge": "À toi."
     },
     "result": {
       "yourScore": "Ton score du jour",
@@ -2465,8 +2465,8 @@
       "play": "Jouer"
     },
     "share": {
-      "text": "Je te défie sur « {{ title }} » : 5 morceaux à reconnaître dès 0,5 s.",
-      "result": "{{ score }} pts sur « {{ title }} » · InSeconds"
+      "text": "J'ai un blind test pour toi : « {{ title }} ».",
+      "result": "J'ai fait {{ score }} pts sur « {{ title }} ». À toi."
     },
     "play": {
       "abandonSheet": {
@@ -2910,7 +2910,7 @@
     "invite": {
       "copied": "Lien copié !",
       "failed": "Copie impossible",
-      "text": "Rejoins « {{ name }} » sur InSeconds : on se retrouve dans le même classement."
+      "text": "Viens dans mon groupe « {{ name }} », on compare nos scores au blind test."
     },
     "manage": {
       "link": "Gérer le groupe",
