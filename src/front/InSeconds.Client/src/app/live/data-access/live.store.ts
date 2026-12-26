@@ -8,7 +8,7 @@ import { answerSound } from '../../gameplay/domain/answer-sound';
 import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
 import { stakeAt } from '../../gameplay/domain/stake';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
-import { LiveOther, LiveReaction, LiveReveal, LiveState, LiveStop, LiveTrip, RiderChanges, secondsLeft, refreshDelay, riderChanges, toRoundResult, tripPosition } from '../domain/live-state';
+import { LiveOther, LiveReaction, LiveReveal, LiveState, LiveStop, LiveTrip, RiderChanges, secondsLeft, refreshDelay, riderChanges, ownLine, toRoundResult, tripPosition, withCompanions } from '../domain/live-state';
 import { RecordOutcome, recordOutcome } from '../domain/record-outcome';
 import { LiveRecord } from './live-record';
 import { LiveApi, LiveOutcome } from './live.api';
@@ -49,6 +49,8 @@ interface LiveStoreState {
   reveal: LiveReveal | null;
   /** Les autres joueurs de cet arrêt, une fois son résultat connu ; gardés comme lui. */
   others: readonly LiveOther[];
+  /** Ceux avec qui ce trajet s'est joué, dès que cette page les a vus sur un de ses morceaux. */
+  companions: readonly string[];
   /** La dernière arrivée ou le dernier départ, et jusqu'à quand l'annoncer. */
   news: (RiderChanges & { readonly until: number }) | null;
   /** « Voir le résultat » : le trajet terminé à l'écran, gardé même si le serveur l'oublie. */
@@ -61,7 +63,7 @@ interface LiveStoreState {
 
 const initialState: LiveStoreState = {
   train: null, receivedAt: 0, now: 0, refusal: null, failures: 0, joined: false, boarding: false, boardFailed: false,
-  startedStop: 0, reveal: null, others: [], news: null, ended: null, record: null, outcome: null,
+  startedStop: 0, reveal: null, others: [], companions: [], news: null, ended: null, record: null, outcome: null,
 };
 
 /**
@@ -86,6 +88,8 @@ export const LiveStore = signalStore(
       }),
       remaining,
       riders: computed(() => store.train()?.riders ?? []),
+      /** Sa propre ligne parmi les joueurs du morceau, une fois son résultat connu. */
+      you: computed(() => { const r = store.reveal(); return r ? ownLine(r) : null; }),
       /** Sa réaction au morceau dont le résultat est à l'écran ; `canReact` : ce morceau est encore celui du train et d'autres y sont. */
       reaction: computed((): LiveReaction | null => { const s = stop(); return s && s.number === store.startedStop() ? s.reaction : null; }),
       canReact: computed(() => stop()?.number === store.startedStop() && store.reveal() !== null && store.others().length > 0),
@@ -232,7 +236,7 @@ export const LiveStore = signalStore(
       if (stop.number !== store.startedStop()) startRound(stop, train);
       if (stop.sent) awaitResult();
       showReveal(stop);
-      patchState(store, { others: stop.others });
+      patchState(store, { others: stop.others, companions: withCompanions(store.companions(), stop.others) });
     };
 
     const accept = (outcome: LiveOutcome): boolean => {
@@ -289,7 +293,9 @@ export const LiveStore = signalStore(
           round.reset();
           ride++;
           settled = false;
-          patchState(store, { joined: true, outcome: null, ended: null, startedStop: 0, reveal: null, others: [] });
+          // Un trajet repris garde ceux que cette page a déjà vus ; un nouveau repart de personne.
+          const resumed = !!outcome.state.trip?.stops.length;
+          patchState(store, { joined: true, outcome: null, ended: null, startedStop: 0, reveal: null, others: [], companions: resumed ? store.companions() : [] });
         }
         accept(outcome);
       },

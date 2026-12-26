@@ -1,6 +1,6 @@
 import { LiveOther, LiveReveal, LiveState, LiveStop } from '../../domain/live-state';
 import { RoundSubmission } from '../../../gameplay/domain/track-round';
-import { LiveApi, LiveOutcome } from '../live.api';
+import { LiveApi, LiveEntry, LiveOutcome } from '../live.api';
 import { LiveFeed } from '../live.feed';
 
 export const LIVE_REVEAL: LiveReveal = {
@@ -40,6 +40,7 @@ export const ok = (state: LiveState): LiveOutcome => ({ kind: 'ok', state });
 /** Un faux adaptateur du live : il rend ce qu'on lui a posé et note les appels (sauf les relectures, comptées à part). */
 export class FakeLiveApi {
   open = true;
+  players = 0;
   current: LiveOutcome = ok(LIVE_PARKED);
   boarded: LiveOutcome = ok(LIVE_ABOARD);
   answered: LiveOutcome = ok(LIVE_ANSWERED);
@@ -48,9 +49,9 @@ export class FakeLiveApi {
   reads = 0;
   readonly calls: string[] = [];
 
-  isOpen(): Promise<boolean> {
-    this.calls.push('isOpen');
-    return Promise.resolve(this.open);
+  access(): Promise<LiveEntry> {
+    this.calls.push('access');
+    return Promise.resolve({ open: this.open, players: this.players });
   }
 
   async state(): Promise<LiveOutcome> {

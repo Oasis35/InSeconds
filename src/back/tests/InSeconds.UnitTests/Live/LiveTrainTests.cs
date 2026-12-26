@@ -615,17 +615,35 @@ public class LiveTrainTests
     }
 
     [Fact]
-    public void QuiEstABord_SeLitParQuiYEst_SansLesAbsents()
+    public void QuiEstABord_SeLitAussiAvantDeMonter_SansLesAbsents()
     {
         Board(_lea);
         Assert.Empty(_train.RidersFor(_lea, _now, Timings));
         Board(_tom);
 
         Assert.Equal(["Tom"], _train.RidersFor(_lea, _now, Timings));
-        Assert.Empty(_train.RidersFor(Guid.NewGuid(), _now, Timings));
+        Assert.Equal(["Léa", "Tom"], _train.RidersFor(Guid.NewGuid(), _now, Timings));
 
         Run(Timings.Absence.TotalSeconds, _lea);
         Assert.Empty(_train.RidersFor(_lea, _now, Timings));
+    }
+
+    [Fact]
+    public void TrajetFini_TrainALArret_PersonneNeJouePourQuiArrive()
+    {
+        _simulated = [new("Nina (bot)", true, true, 0.5m, TimeSpan.FromSeconds(1))];
+        Board(_lea);
+        for (var stop = 0; stop < LiveTrain.StopsPerTrip; stop++)
+        {
+            Run(Timings.Pause.TotalSeconds, _lea);
+            Assert.Equal(["Léa", "Nina (bot)"], _train.RidersFor(_tom, _now, Timings));
+            Answer(_lea);
+            Run(2, _lea);
+        }
+
+        // Léa regarde encore son résultat : elle est là, mais plus rien ne se joue.
+        Assert.Equal(LivePhase.Parked, _train.Phase);
+        Assert.Empty(_train.RidersFor(_tom, _now, Timings));
     }
 
     [Fact]

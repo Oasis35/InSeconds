@@ -73,18 +73,18 @@ describe('LiveApi', () => {
     const fail = async () => (await nextTry()).flush(body({}), { status: 500, statusText: 'x' });
 
     it('survit à une coupure passagère', async () => {
-      const open = api.isOpen();
+      const entry = api.access();
       await fail();
-      (await nextTry()).flush(body({ open: true }));
-      expect(await open).toBe(true);
+      (await nextTry()).flush(body({ open: true, players: 3 }));
+      expect(await entry).toEqual({ open: true, players: 3 });
     });
 
     it('reste caché quand la panne dure', async () => {
-      const down = api.isOpen();
+      const entry = api.access();
       await fail();
       await fail();
       await fail();
-      expect(await down).toBe(false);
+      expect(await entry).toEqual({ open: false, players: 0 });
     });
   });
 

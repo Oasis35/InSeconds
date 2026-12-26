@@ -34,7 +34,7 @@ public sealed class LivePassenger
 
     public Guid PlayerId { get; }
 
-    /// <summary>Son pseudo, tel qu'il était quand il est monté ; montré aux autres joueurs du même morceau, jamais dans un journal.</summary>
+    /// <summary>Son pseudo, tel qu'il était quand il est monté ; montré à tout testeur qui ouvre le live (<see cref="LiveTrain.RidersFor"/>), jamais dans un journal.</summary>
     public string Pseudo { get; internal set; }
 
     /// <summary>Le dernier signe de vie (le téléphone relit l'état toutes les deux secondes).</summary>

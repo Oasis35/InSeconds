@@ -16,7 +16,9 @@ describe('LiveHeaderComponent', () => {
 
   it('dit la place dans le trajet et le temps qui reste', () => {
     const el = render(29);
-    expect(el.querySelector('[data-testid="live-progress"]')?.textContent).toContain('2 / 5');
+    const progress = el.querySelector<HTMLElement>('[data-testid="live-progress"]')!;
+    expect(progress.dataset['current']).toBe('2');
+    expect(progress.textContent).toContain('live.trackOf');
     expect(el.querySelector('[data-testid="live-clock"]')?.textContent).toContain('29');
   });
 

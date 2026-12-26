@@ -91,7 +91,7 @@ export interface LiveState {
   readonly push: boolean;
   /** Monte à chaque état rendu par le serveur : de deux états reçus, le plus petit est le plus ancien. */
   readonly sequence: number;
-  /** Les pseudos des autres joueurs à bord ; vide pour qui n'y est pas. */
+  /** Les pseudos des autres joueurs à bord, connus aussi avant de monter. */
   readonly riders: readonly string[];
 }
 
@@ -104,6 +104,20 @@ export interface RiderChanges {
 export function riderChanges(before: readonly string[], after: readonly string[]): RiderChanges {
   return { joined: after.filter(name => !before.includes(name)), left: before.filter(name => !after.includes(name)) };
 }
+
+/** « Léa, Tom et Nina », dans la langue de l'interface. */
+export const joinNames = (names: readonly string[], lang: string): string => new Intl.ListFormat(lang, { type: 'conjunction' }).format(names);
+
+/** Ceux avec qui la partie s'est jouée : les joueurs déjà croisés, plus ceux de ce morceau, sans doublon et par ordre alphabétique. */
+export function withCompanions(met: readonly string[], others: readonly LiveOther[]): readonly string[] {
+  const added = others.map(o => o.pseudo).filter(pseudo => !met.includes(pseudo));
+  return added.length ? [...met, ...added].sort((a, b) => a.localeCompare(b)) : met;
+}
+
+/** Le joueur lui-même, sur la même ligne que les autres ; son nom est « Toi ». */
+export const ownLine = (reveal: LiveReveal): LiveOther => ({
+  pseudo: '', done: true, artistCorrect: reveal.artistCorrect, titleCorrect: reveal.titleCorrect, listenedSeconds: reveal.listenedSeconds, reaction: null,
+});
 
 /** Ce qu'il reste d'une durée reçue il y a `elapsedMs`, jamais négatif. */
 export const secondsLeft = (seconds: number, elapsedMs: number): number => Math.max(0, seconds - elapsedMs / 1000);

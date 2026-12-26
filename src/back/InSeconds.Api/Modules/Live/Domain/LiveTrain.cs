@@ -103,13 +103,14 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
     public int PlayersAt(int stopNumber) => _passengers.Values.Count(p => p.StopNumber == stopNumber);
 
     /// <summary>
-    /// Qui d'autre est à bord : les pseudos des joueurs qui donnent signe de vie, faux adversaires du morceau compris, par ordre alphabétique. Personne
-    /// pour qui n'est pas à bord. Un pseudo seul ne dit rien du morceau (piège 31).
+    /// Qui d'autre est à bord : les pseudos des joueurs qui donnent signe de vie, faux adversaires du morceau compris, par ordre alphabétique. Donné aussi
+    /// à qui n'est pas encore monté, sauf train à l'arrêt : ceux qui restent ont fini leur trajet, personne ne joue. Un pseudo seul ne dit rien du
+    /// morceau (piège 31).
     /// </summary>
     public IReadOnlyList<string> RidersFor(Guid playerId, DateTimeOffset now, LiveTimings timings)
     {
         ArgumentNullException.ThrowIfNull(timings);
-        if (Find(playerId) is null)
+        if (Phase == LivePhase.Parked && Find(playerId) is null)
             return [];
         return [.. _passengers.Values
             .Where(p => p.PlayerId != playerId && p.IsPresent(now, timings.Absence))
@@ -153,7 +154,7 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
     /// <summary>
     /// Le joueur monte. Déjà en route (page rechargée, double toucher) : son trajet continue ; trajet terminé : il en commence un nouveau.
     /// </summary>
-    /// <param name="pseudo">Montré aux autres joueurs du même morceau (<see cref="OthersAt"/>).</param>
+    /// <param name="pseudo">Montré à tout testeur qui ouvre le live, à bord ou non (<see cref="RidersFor"/>) ; jamais dans un journal.</param>
     public void Board(Guid playerId, string pseudo, DateTimeOffset now, bool together = false)
     {
         ForgetIfGone(playerId, now);

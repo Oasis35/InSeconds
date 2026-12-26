@@ -619,6 +619,7 @@ export interface ListenLive {
 
 export interface LiveAccessResponse {
     open: boolean;
+    players: number;
 
     [key: string]: any;
 }

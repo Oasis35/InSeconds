@@ -41,6 +41,8 @@ test.describe('Live à deux', () => {
     const pushed = tom.waitForEvent('websocket', ws => ws.url().includes('/api/live/hub'))
       .then(ws => ws.waitForEvent('framereceived', frame => String(frame.payload).includes('"state"')));
     await tom.getByTestId('live-board-button').click();
+    // Pas encore rejoint, Zoé voit déjà qui joue.
+    await expect(zoe.getByTestId('live-riders')).toContainText('TomLive');
     await zoe.getByTestId('live-board-button').click();
     await pushed;
     const tomRound = new BlindRoundPage(tom);
