@@ -7,6 +7,7 @@ using InSeconds.Api.Modules.Notifications.Application;
 using InSeconds.Api.Modules.Players.Application;
 using InSeconds.Api.Modules.Players.Auth;
 using InSeconds.IntegrationTests.Players;
+using InSeconds.IntegrationTests;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
@@ -130,6 +131,26 @@ public class SendingTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("Ta série de 4 jours est en danger", Title(Assert.Single(_push.Sent)));
     }
 
+    [Fact]
+    public async Task LAdmin_EnvoieUnEssai_PuisReinitialise()
+    {
+        var player = await SubscriberAsync("a");
+        await SubscriberAsync("autre");
+        var admin = _app.Api.CreateClient(TestUser.Admin);
+
+        var sent = await admin.PostAsync($"/api/admin/notifications/{player}/test", null, Ct);
+        sent.EnsureSuccessStatusCode();
+        Assert.Equal("sent", Assert.Single((await sent.Content.ReadFromJsonAsync<AdminTestResponse>(Ct))!.Results).Outcome);
+        Assert.Equal("Essai InSeconds", Title(Assert.Single(_push.Sent)));
+        // Un essai ne compte pas dans les envois du jour.
+        Assert.Equal(0, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM notifications.deliveries"));
+
+        (await admin.DeleteAsync($"/api/admin/notifications/{player}", Ct)).EnsureSuccessStatusCode();
+
+        Assert.Equal(0, await _app.Api.ScalarAsync<long>($"SELECT count(*) FROM notifications.subscriptions WHERE player_id = '{player}'"));
+        Assert.Equal(1, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM notifications.subscriptions"));
+    }
+
     /// <summary>Une série dont le dernier défi est celui de la veille.</summary>
     private Task StreakAsync(Guid playerId, int days, int freezes) => _app.Api.ExecuteAsync(
         $"INSERT INTO daily.streaks (player_id, current_streak, best_streak, last_played_date, freezes) VALUES ('{playerId}', {days}, {days}, '2027-01-14', {freezes}) ON CONFLICT (player_id) DO UPDATE SET current_streak = {days}, last_played_date = '2027-01-14', freezes = {freezes}");
@@ -148,7 +169,7 @@ public class SendingTests(PostgresFixture postgres) : IAsyncLifetime
 
         public IReadOnlyCollection<string> Sent => _sent;
 
-        public Task<PushResult> SendAsync(PushTarget target, string payload, VapidSecrets keys, CancellationToken ct)
+        public Task<PushResult> SendAsync(PushTarget target, string payload, VapidSecrets keys, TimeSpan timeToLive, CancellationToken ct)
         {
             var result = Results.GetValueOrDefault(target.Endpoint.Split('/')[^1], PushResult.Sent);
             if (result == PushResult.Sent)

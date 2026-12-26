@@ -1,11 +1,18 @@
 import { TestBed } from '@angular/core/testing';
+import { provideTranslateService } from '@ngx-translate/core';
+import { SessionStore } from '../../core/session/session.store';
+import { MemoryStoragePort, StoragePort } from '../../core/storage/storage.port';
+import { NOTIFICATIONS_MEMORY_KEY } from './notifications-memory';
 import { NotificationSync } from './notification-sync';
 import { browserSubscription, fakeNotifications } from './testing/fake-notifications';
 
 describe('NotificationSync', () => {
-  function setup(options: Parameters<typeof fakeNotifications>[0]) {
+  function setup(options: Parameters<typeof fakeNotifications>[0], remembered?: string) {
     const fake = fakeNotifications(options);
-    TestBed.configureTestingModule({ providers: fake.providers });
+    const storage = new MemoryStoragePort();
+    TestBed.configureTestingModule({ providers: [provideTranslateService(), { provide: StoragePort, useValue: storage }, ...fake.providers] });
+    TestBed.inject(SessionStore).signedIn({ id: 'p1', pseudo: 'A', email: null, isGuest: false, isAdmin: false });
+    if (remembered) storage.set(NOTIFICATIONS_MEMORY_KEY, remembered);
     return { service: TestBed.inject(NotificationSync), ...fake };
   }
 
@@ -27,5 +34,23 @@ describe('NotificationSync', () => {
     await service.sync('fr');
 
     expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it('reprend un abonnement neuf quand le serveur a perdu celui que ce compte avait activé ici', async () => {
+    const { service, api, push } = setup({ permission: 'granted', subscription: browserSubscription, known: false }, 'p1');
+
+    await service.sync('fr');
+
+    expect(push.unsubscribe).toHaveBeenCalled();
+    expect(api.save).toHaveBeenCalledWith(browserSubscription, 'fr', true);
+  });
+
+  it("ne réinscrit pas un autre compte sur ce navigateur", async () => {
+    const { service, api, push } = setup({ permission: 'granted', subscription: browserSubscription, known: false }, 'autre');
+
+    await service.sync('fr');
+
+    expect(push.subscribe).not.toHaveBeenCalled();
+    expect(api.save).toHaveBeenCalledWith(browserSubscription, 'fr');
   });
 });

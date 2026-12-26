@@ -13,10 +13,7 @@ public sealed class WebPushSender(HttpClient http, ILogger<WebPushSender> logger
     /// <summary>Le contact que les services de notifications peuvent joindre.</summary>
     private const string Subject = "mailto:contact@inseconds.cc";
 
-    /// <summary>Un rappel non remis au bout de 6 heures n'a plus de sens.</summary>
-    private const int TimeToLiveSeconds = 6 * 60 * 60;
-
-    public async Task<PushResult> SendAsync(PushTarget target, string payload, VapidSecrets keys, CancellationToken ct)
+    public async Task<PushResult> SendAsync(PushTarget target, string payload, VapidSecrets keys, TimeSpan timeToLive, CancellationToken ct)
     {
         var subscription = new Lib.Net.Http.WebPush.PushSubscription { Endpoint = target.Endpoint };
         subscription.SetKey(PushEncryptionKeyName.P256DH, target.P256dh);
@@ -25,7 +22,7 @@ public sealed class WebPushSender(HttpClient http, ILogger<WebPushSender> logger
         using var authentication = new VapidAuthentication(keys.PublicKey, keys.PrivateKey) { Subject = Subject };
         try
         {
-            await client.RequestPushMessageDeliveryAsync(subscription, new PushMessage(payload) { TimeToLive = TimeToLiveSeconds }, authentication, ct);
+            await client.RequestPushMessageDeliveryAsync(subscription, new PushMessage(payload) { TimeToLive = (int)timeToLive.TotalSeconds }, authentication, ct);
             return PushResult.Sent;
         }
         catch (PushServiceClientException exception) when (exception.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone)

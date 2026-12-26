@@ -384,4 +384,15 @@ describe('AdminPlayersStore', () => {
       expect(store.contributions()['a']?.proposed).toBe(1);
     });
   });
+
+  it("envoie un essai, puis réinitialise et relit la liste", async () => {
+    const store = create();
+
+    await store.testNotification('a');
+    expect(store.notificationAction()).toEqual({ playerId: 'a', pending: false, results: [{ device: 'Chrome · Android', outcome: 'sent' }], error: null });
+
+    await store.resetNotifications('a');
+    expect(store.notificationAction()).toEqual({ playerId: 'a', pending: false, results: null, error: null });
+    expect(api.list).toHaveBeenCalledTimes(1);
+  });
 });

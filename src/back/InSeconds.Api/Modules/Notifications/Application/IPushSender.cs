@@ -15,5 +15,6 @@ public enum PushResult
 public interface IPushSender
 {
     /// <param name="payload">Le contenu, que le service worker affiche ; chiffré avant de partir.</param>
-    Task<PushResult> SendAsync(PushTarget target, string payload, VapidSecrets keys, CancellationToken ct);
+    /// <param name="timeToLive">Au-delà, le service abandonne un message qu'il n'a pas pu remettre.</param>
+    Task<PushResult> SendAsync(PushTarget target, string payload, VapidSecrets keys, TimeSpan timeToLive, CancellationToken ct);
 }

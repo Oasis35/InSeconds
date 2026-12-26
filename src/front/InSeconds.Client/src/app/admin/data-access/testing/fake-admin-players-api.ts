@@ -1,5 +1,6 @@
 import { Provider } from '@angular/core';
 import { PermissionDefinition, PlayerGame, RegisteredPlayer, RegisteredPlayersPage } from '../../domain/registered-player';
+import { AdminNotificationsApi } from '../notifications.api';
 import { AdminPlayersApi } from '../players.api';
 
 export function registeredPlayer(overrides: Partial<RegisteredPlayer> = {}): RegisteredPlayer {
@@ -39,6 +40,14 @@ export function fakeAdminPlayersApi(overrides: Partial<FakeAdminPlayersApi> = {}
   return { ...defaults(), ...overrides };
 }
 
-export function provideAdminPlayersApiFake(api: FakeAdminPlayersApi): Provider {
-  return { provide: AdminPlayersApi, useValue: api };
+/** Les essais et la réinitialisation des notifications : chaque envoi d'essai répond « envoyé » vers un appareil. */
+export function fakeAdminNotificationsApi() {
+  return {
+    sendTest: vi.fn(async () => [{ device: 'Chrome · Android', outcome: 'sent' as const }]),
+    reset: vi.fn(async () => undefined),
+  };
+}
+
+export function provideAdminPlayersApiFake(api: FakeAdminPlayersApi, notifications = fakeAdminNotificationsApi()): Provider {
+  return [{ provide: AdminPlayersApi, useValue: api }, { provide: AdminNotificationsApi, useValue: notifications }];
 }
