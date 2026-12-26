@@ -15,7 +15,7 @@ export const PREVIEWS = [
   {
     file: 'share-playlist.html',
     title: 'Un ami te défie au blind test',
-    description: '5 morceaux à reconnaître dès 0,5 s.',
+    description: 'Des morceaux à reconnaître dès 0,5 s.',
   },
 ];
 

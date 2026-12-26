@@ -224,6 +224,15 @@ for page in /history/daily /daily /admin; do
   fi
 done
 
+# Canonique et og:url des pages publiques : posées au prérendu (index.html n'en a plus en dur).
+for page in / /legal /privacy /how-it-works; do
+  html=$(curl -sS "$BASE$page")
+  if ! grep -q 'rel="canonical"' <<<"$html" || ! grep -q 'property="og:url"' <<<"$html"; then
+    echo "FAIL $page: canonique ou og:url absente de la page prérendue"
+    fail=1
+  fi
+done
+
 # Aperçus des liens partagés : la coquille, avec le titre de l'invitation ou du défi, sans og:url (sinon Facebook
 # afficherait l'accueil), avec les mêmes en-têtes que la page.
 for entry in "/ranking/join/ABCD2345?utm_source=share|Rejoins un groupe sur InSeconds" "/p/ABCD2345|Un ami te défie au blind test"; do
