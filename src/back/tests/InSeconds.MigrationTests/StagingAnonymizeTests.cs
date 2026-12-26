@@ -22,7 +22,7 @@ public class StagingAnonymizeTests(ScriptDatabase database)
             INSERT INTO players.device_sessions (id, created_at, last_seen_at, player_id) VALUES (1, now(), now(), '{other}');
             INSERT INTO players.legacy_tokens (player_id, token_hash) VALUES ('{other}', '\x01');
             INSERT INTO infra.data_protection_keys (friendly_name, xml) VALUES ('key', '<key/>');
-            INSERT INTO notifications.subscriptions (player_id, device_session_id, endpoint, p256dh, auth, language, disabled_types, created_at) VALUES ('{other}', 1, 'https://fcm.googleapis.com/x', 'p', 'a', 'fr', ARRAY[]::text[], now());
+            INSERT INTO notifications.subscriptions (player_id, device_session_id, endpoint, p256dh, auth, language, created_at) VALUES ('{other}', 1, 'https://fcm.googleapis.com/x', 'p', 'a', 'fr', now());
             INSERT INTO notifications.vapid_keys (id, public_key, protected_private_key, created_at) VALUES (1, 'publique', 'privee', now());
             INSERT INTO infra.backup_runs (finished_at, off_site) VALUES (now(), true);
             INSERT INTO social.groups (id, name, invite_code, owner_id, created_at) VALUES (1, 'Les copains', 'ABCD2345', '{other}', now());

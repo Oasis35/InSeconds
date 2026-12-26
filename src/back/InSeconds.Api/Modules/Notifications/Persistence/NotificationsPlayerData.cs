@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace InSeconds.Api.Modules.Notifications.Persistence;
 
 /// <summary>Un abonnement dans la copie des données : sans l'adresse ni les clés, qui sont des secrets techniques.</summary>
-public sealed record SubscriptionExport(DateTimeOffset CreatedAt, string Language, IReadOnlyList<string> DisabledTypes);
+public sealed record SubscriptionExport(DateTimeOffset CreatedAt, string Language);
 
 public sealed record NotificationsDataExport(IReadOnlyList<SubscriptionExport> Subscriptions);
 
@@ -23,7 +23,7 @@ public sealed class NotificationsPlayerData(InSecondsDbContext db) : IPlayerData
             .Where(s => s.PlayerId == playerId)
             .OrderBy(s => s.CreatedAt)
             .ToListAsync(ct);
-        return new NotificationsDataExport([.. subscriptions.Select(s => new SubscriptionExport(s.CreatedAt, s.Language, s.DisabledTypes))]);
+        return new NotificationsDataExport([.. subscriptions.Select(s => new SubscriptionExport(s.CreatedAt, s.Language))]);
     }
 
     public async Task<int> DeleteAsync(Guid playerId, CancellationToken ct)

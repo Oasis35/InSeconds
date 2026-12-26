@@ -29,6 +29,22 @@ export class PushPort {
   }
 
   /**
+   * Prévient quand l'autorisation a pu changer hors de la page : au retour au premier plan (réglages du téléphone), et au changement que
+   * le navigateur signale sans la quitter (réglages du site). Pour toute la vie de l'appli, rien à retirer.
+   */
+  watchPermission(onChange: () => void): void {
+    const view = this.view;
+    if (!view) return;
+    view.document.addEventListener('visibilitychange', () => {
+      if (view.document.visibilityState === 'visible') onChange();
+    });
+    view.navigator.permissions
+      ?.query({ name: 'notifications' })
+      .then(status => status.addEventListener('change', onChange))
+      .catch(() => undefined);
+  }
+
+  /**
    * L'abonnement de ce navigateur. Sans service worker aux commandes (première visite, rechargement forcé), `SwPush` n'émet jamais rien :
    * on répond qu'il n'y en a pas plutôt que d'attendre sans fin. Avec `publicKey`, un abonnement pris sous une autre clé ne compte pas.
    */
