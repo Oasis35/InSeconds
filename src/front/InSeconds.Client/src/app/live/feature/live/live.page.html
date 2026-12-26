@@ -6,6 +6,7 @@
     <header class="pb-2.5">
       @if (store.screen() === 'round') {
         <app-live-header [remaining]="store.reveal() ? null : store.remaining()" [trackSeconds]="store.trackSeconds()" [position]="store.position()" [length]="store.trip()?.length ?? 5" [total]="store.trip()?.totalScore ?? 0" />
+        <app-live-riders class="pt-1" [riders]="store.riders()" [news]="store.riderNews()" />
       }
     </header>
 
@@ -105,6 +106,7 @@
               <p class="text-[15px] text-(--text-error)" role="alert" data-testid="live-board-failed">{{ 'live.boardFailed' | translate }}</p>
             }
           } @else {
+            <app-live-riders class="w-full" [riders]="store.riders()" [news]="store.riderNews()" />
             <button type="button" class="inline-flex min-h-11 items-center px-2 text-[15px] underline underline-offset-4 touch-manipulation text-(--text-light)" (click)="leave()" data-testid="live-leave">{{ 'live.leave' | translate }}</button>
           }
         </section>

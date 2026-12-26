@@ -8,7 +8,7 @@ import { answerSound } from '../../gameplay/domain/answer-sound';
 import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
 import { stakeAt } from '../../gameplay/domain/stake';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
-import { LiveOther, LiveReveal, LiveState, LiveStop, LiveTrip, secondsLeft, refreshDelay, toRoundResult, tripPosition } from '../domain/live-state';
+import { LiveOther, LiveReveal, LiveState, LiveStop, LiveTrip, RiderChanges, secondsLeft, refreshDelay, riderChanges, toRoundResult, tripPosition } from '../domain/live-state';
 import { RecordOutcome, recordOutcome } from '../domain/record-outcome';
 import { LiveRecord } from './live-record';
 import { LiveApi, LiveOutcome } from './live.api';
@@ -20,6 +20,8 @@ export const LIVE_POLL_MS = 2000;
 export const LIVE_TICK_MS = 200;
 /** En direct, la relecture n'est plus qu'un filet et le signe de présence : sous le délai d'absence du serveur (6 s au moins). */
 export const LIVE_SAFETY_POLL_MS = 4000;
+/** Une arrivée ou un départ s'annonce ce temps-là. */
+export const RIDER_NEWS_MS = 4000;
 /** Une ou deux relectures ratées ne se disent pas ; au-delà, l'écran le dit et continue d'essayer. */
 const FAILURES_BEFORE_OFFLINE = 3;
 
@@ -47,6 +49,8 @@ interface LiveStoreState {
   reveal: LiveReveal | null;
   /** Les autres joueurs de cet arrêt, une fois son résultat connu ; gardés comme lui. */
   others: readonly LiveOther[];
+  /** La dernière arrivée ou le dernier départ, et jusqu'à quand l'annoncer. */
+  news: (RiderChanges & { readonly until: number }) | null;
   /** « Voir le résultat » : le trajet terminé à l'écran, gardé même si le serveur l'oublie. */
   ended: LiveTrip | null;
   /** Le meilleur trajet sur cet appareil ; `null` avant le premier. */
@@ -57,7 +61,7 @@ interface LiveStoreState {
 
 const initialState: LiveStoreState = {
   train: null, receivedAt: 0, now: 0, refusal: null, failures: 0, joined: false, boarding: false, boardFailed: false,
-  startedStop: 0, reveal: null, others: [], ended: null, record: null, outcome: null,
+  startedStop: 0, reveal: null, others: [], news: null, ended: null, record: null, outcome: null,
 };
 
 /**
@@ -81,6 +85,8 @@ export const LiveStore = signalStore(
         return store.startedStop() > 0 ? 'round' : 'waiting';
       }),
       remaining,
+      riders: computed(() => store.train()?.riders ?? []),
+      riderNews: computed((): RiderChanges | null => { const news = store.news(); return news && store.now() < news.until ? news : null; }),
       /** Les durées pleines, pour l'anneau des chronos. */
       trackSeconds: computed(() => stop()?.totalSeconds ?? 0),
       /** Les points d'un morceau entièrement trouvé au premier palier. */
@@ -171,13 +177,23 @@ export const LiveStore = signalStore(
       else feed.close();
     };
 
+    /** En montant, on découvre qui est là : ce n'est pas une arrivée. */
+    const announce = (before: LiveState | null, after: LiveState, now: number) => {
+      if (!before?.aboard || !after.aboard) return;
+      const changes = riderChanges(before.riders, after.riders);
+      if (changes.joined.length || changes.left.length) patchState(store, { news: { ...changes, until: now + RIDER_NEWS_MS } });
+    };
+
     const receive = (incoming: LiveState) => {
       const now = performance.now();
       const latest = store.train();
       // Un état arrivé en retard (route et direct se croisent) ne remplace pas un plus récent, déjà là : on rejoue celui-ci.
       const train = latest && incoming.sequence < latest.sequence ? latest : incoming;
       if (train === latest) patchState(store, { now, failures: 0, refusal: null });
-      else patchState(store, { train, receivedAt: now, now, failures: 0, refusal: null });
+      else {
+        patchState(store, { train, receivedAt: now, now, failures: 0, refusal: null });
+        announce(latest, train, now);
+      }
       follow(train);
       // Avant tout le reste : un trajet terminé pendant que la page était fermée compte aussi pour le record.
       if (train.trip?.completed) settle(train.trip);

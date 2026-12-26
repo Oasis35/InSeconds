@@ -12,15 +12,16 @@ namespace InSeconds.Api.Modules.Live.Application;
 /// <param name="Aboard">Le joueur est à bord (il a appuyé sur « Monter »).</param>
 /// <param name="NextInSeconds">Avant le départ du prochain morceau ; vide hors compte à rebours. À 0, le morceau se fait attendre (Deezer).</param>
 /// <param name="PauseSeconds">La durée du compte à rebours entre deux morceaux.</param>
-/// <param name="WaitingForOthers">Les autres joueurs qui cherchent encore : un nombre, jamais leurs noms.</param>
+/// <param name="WaitingForOthers">Les autres joueurs qui cherchent encore : un nombre, sans dire lesquels.</param>
 /// <param name="Stop">Le morceau en cours, ou le dernier pendant le compte à rebours.</param>
 /// <param name="Trip">Le trajet du joueur ; vide s'il n'est pas à bord.</param>
 /// <param name="Durations">Les paliers d'écoute et leurs points.</param>
 /// <param name="Push">Le direct est ouvert : le téléphone peut se connecter au hub.</param>
 /// <param name="Sequence">Monte à chaque état rendu : de deux états reçus, le plus petit est le plus ancien.</param>
+/// <param name="Riders">Les pseudos des autres joueurs à bord ; vide pour qui n'y est pas.</param>
 public sealed record LiveStateResponse(
     string Phase, bool Aboard, double? NextInSeconds, int PauseSeconds, int WaitingForOthers, LiveStopResponse? Stop, LiveTripResponse? Trip, IReadOnlyList<DurationScore> Durations, bool Push,
-    long Sequence);
+    long Sequence, IReadOnlyList<string> Riders);
 
 /// <summary>Un morceau du train. Rien ne l'identifie avant que ce joueur ait répondu, ou que son temps soit écoulé (piège 31).</summary>
 /// <param name="Number">À citer pour écouter et répondre.</param>
@@ -78,7 +79,8 @@ public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatch
             passenger is null ? null : Trip(passenger),
             durations,
             push,
-            sequence);
+            sequence,
+            train.RidersFor(playerId, now, timings));
     }
 
     private static LiveStopResponse Stop(LiveTrain train, LiveStop stop, Guid playerId, DateTimeOffset now, LiveTimings timings)

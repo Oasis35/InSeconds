@@ -150,9 +150,10 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         var searching = Assert.Single(tom.Stop!.Others);
         Assert.Equal((false, false, false, 0m), (searching.Done, searching.ArtistCorrect, searching.TitleCorrect, searching.ListenedSeconds));
 
-        // Léa cherche encore : rien ne lui dit que Tom a trouvé, ni même son pseudo.
-        var before = await _lea.Client.GetStringAsync("/api/live", Ct);
-        Assert.DoesNotContain("Testeur", before, StringComparison.Ordinal);
+        // Léa cherche encore : elle sait que Tom est à bord, rien ne lui dit qu'il a trouvé.
+        var before = await ReadAsync(_lea.Client.GetAsync("/api/live", Ct));
+        Assert.StartsWith("Testeur", Assert.Single(before.Riders), StringComparison.Ordinal);
+        Assert.Empty(before.Stop!.Others);
 
         var lea = await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, null, null));
         var other = Assert.Single(lea.Stop!.Others);

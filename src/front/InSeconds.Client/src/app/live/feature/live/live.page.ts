@@ -17,6 +17,7 @@ import { LiveStore } from '../../data-access/live.store';
 import { LiveClockComponent } from '../../ui/live-clock/live-clock.component';
 import { LiveHeaderComponent } from '../../ui/live-header/live-header.component';
 import { LiveTripEndComponent } from '../../ui/live-trip-end/live-trip-end.component';
+import { LiveRidersComponent } from '../../ui/live-riders/live-riders.component';
 import { LiveOthersComponent } from '../../ui/live-others/live-others.component';
 
 /**
@@ -27,7 +28,7 @@ import { LiveOthersComponent } from '../../ui/live-others/live-others.component'
   selector: 'app-live-page',
   imports: [
     TranslatePipe, RouterLink, PointsPipe, SecondsPipe, BrandComponent, ButtonComponent, DecorBackgroundComponent, TrackRoundComponent, RoundScoreComponent, RoundNextComponent,
-    LiveClockComponent, LiveHeaderComponent, LiveOthersComponent, LiveTripEndComponent,
+    LiveClockComponent, LiveHeaderComponent, LiveOthersComponent, LiveRidersComponent, LiveTripEndComponent,
   ],
   providers: [LiveStore, TrackRoundStore],
   changeDetection: ChangeDetectionStrategy.OnPush,

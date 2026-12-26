@@ -8,7 +8,7 @@ import { MemoryStoragePort, StoragePort } from '../../core/storage/storage.port'
 import { LIVE_RECORD_KEY } from './live-record';
 import { LiveOutcome } from './live.api';
 import { LiveState, LiveStop } from '../domain/live-state';
-import { LIVE_POLL_MS, LIVE_SAFETY_POLL_MS, LiveStore } from './live.store';
+import { LIVE_POLL_MS, LIVE_SAFETY_POLL_MS, LiveStore, RIDER_NEWS_MS } from './live.store';
 import { FakeLiveApi, LIVE_ABOARD, LIVE_ANSWERED, LIVE_PARKED, LIVE_PLAYING, LIVE_STOP, FakeLiveFeed, ok, provideFakeLiveApi } from './testing/fake-live-api';
 
 const LIVE_DONE: LiveState = { ...LIVE_ANSWERED, trip: { ...LIVE_ANSWERED.trip!, completed: true } };
@@ -72,6 +72,19 @@ describe('LiveStore', () => {
     expect(api.reads).toBe(before);
     await pass(50);
     expect(api.reads).toBe(before + 1);
+  });
+
+  it('une arrivée à bord s\'annonce un instant, jamais à la montée', async () => {
+    api.boarded = ok({ ...LIVE_ABOARD, riders: ['Tom'], sequence: 1 });
+    await store.board();
+    expect(store.riders()).toEqual(['Tom']);
+    expect(store.riderNews()).toBeNull();
+
+    await reads({ ...LIVE_ABOARD, riders: ['Léa', 'Tom'], sequence: 2 });
+    expect(store.riderNews()).toEqual(expect.objectContaining({ joined: ['Léa'], left: [] }));
+
+    await pass(RIDER_NEWS_MS);
+    expect(store.riderNews()).toBeNull();
   });
 
   it('en direct : connecté une fois à bord, l\'état poussé lance la manche, et la relecture s\'espace', async () => {

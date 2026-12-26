@@ -568,6 +568,7 @@ export interface LiveStateResponse {
     durations: DurationScore[];
     push: boolean;
     sequence: number;
+    riders: string[];
 
     [key: string]: any;
 }

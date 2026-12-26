@@ -20,7 +20,7 @@ export const LIVE_STOP: LiveStop = {
 export const LIVE_PARKED: LiveState = {
   phase: 'parked', aboard: false, nextInSeconds: null, pauseSeconds: 5, waitingForOthers: 0, stop: null, trip: null,
   durationScores: [{ seconds: 0.5, score: 1000 }, { seconds: 1, score: 850 }, { seconds: 3, score: 550 }],
-  push: false, sequence: 0,
+  push: false, sequence: 0, riders: [],
 };
 
 /** À bord, le premier morceau va partir. */
