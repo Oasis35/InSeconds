@@ -1883,7 +1883,8 @@
       "yourScore": "Ton score"
     },
     "share": {
-      "header": "{{ score }} pts · InSeconds {{ date }}"
+      "header": "{{ score }} pts · InSeconds {{ date }}",
+      "challenge": "Tu fais mieux ?"
     },
     "result": {
       "yourScore": "Ton score du jour",

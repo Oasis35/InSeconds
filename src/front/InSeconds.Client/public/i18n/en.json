@@ -1883,7 +1883,8 @@
       "yourScore": "Your score"
     },
     "share": {
-      "header": "{{ score }} pts · InSeconds {{ date }}"
+      "header": "{{ score }} pts · InSeconds {{ date }}",
+      "challenge": "Can you beat it?"
     },
     "result": {
       "yourScore": "Your score today",
