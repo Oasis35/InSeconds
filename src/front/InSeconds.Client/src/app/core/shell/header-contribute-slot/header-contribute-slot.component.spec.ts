@@ -1,7 +1,5 @@
 import { Component, Type } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
-import { flushMicrotasks } from '../../testing/settle';
-import { SessionStore } from '../../session/session.store';
+import { playerWith, renderSlot } from '../../testing/render-slot';
 import { HEADER_CONTRIBUTE } from './header-contribute-slot';
 import { HeaderContributeSlotComponent } from './header-contribute-slot.component';
 
@@ -9,25 +7,12 @@ import { HeaderContributeSlotComponent } from './header-contribute-slot.componen
 class FakeContributeComponent {}
 
 describe('HeaderContributeSlotComponent', () => {
-  const player = (permissions: string[]) => ({ id: 'p1', pseudo: 'Alice', email: 'a@example.com', isGuest: false, isAdmin: false, permissions });
-
-  function render(load: () => Promise<Type<unknown>>) {
-    TestBed.configureTestingModule({ providers: [{ provide: HEADER_CONTRIBUTE, useValue: { load } }] });
-    const session = TestBed.inject(SessionStore);
-    const fixture = TestBed.createComponent(HeaderContributeSlotComponent);
-    const settle = async () => {
-      fixture.detectChanges();
-      await flushMicrotasks();
-      await fixture.whenStable();
-      fixture.detectChanges();
-    };
-    return { session, settle, element: fixture.nativeElement as HTMLElement };
-  }
+  const render = (load: () => Promise<Type<unknown>>) => renderSlot(HeaderContributeSlotComponent, HEADER_CONTRIBUTE, load);
 
   it('ne charge rien pour un compte sans le droit', async () => {
     const load = vi.fn(async () => FakeContributeComponent);
     const { session, settle, element } = render(load);
-    session.signedIn(player(['players.tester']));
+    session.signedIn(playerWith(['players.tester']));
 
     await settle();
 
@@ -41,9 +26,9 @@ describe('HeaderContributeSlotComponent', () => {
     await settle();
     expect(load).not.toHaveBeenCalled();
 
-    session.signedIn(player(['catalogue.contribute']));
+    session.signedIn(playerWith(['catalogue.contribute']));
     await settle();
-    session.signedIn(player(['catalogue.contribute', 'players.tester']));
+    session.signedIn(playerWith(['catalogue.contribute', 'players.tester']));
     await settle();
 
     expect(load).toHaveBeenCalledTimes(1);
@@ -52,7 +37,7 @@ describe('HeaderContributeSlotComponent', () => {
 
   it('un composant qui ne se charge pas ne casse rien', async () => {
     const { session, settle, element } = render(() => Promise.reject(new Error('réseau')));
-    session.signedIn(player(['catalogue.contribute']));
+    session.signedIn(playerWith(['catalogue.contribute']));
 
     await settle();
 

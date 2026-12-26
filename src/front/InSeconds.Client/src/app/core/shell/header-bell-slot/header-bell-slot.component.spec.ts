@@ -1,7 +1,5 @@
 import { Component, Type } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
-import { flushMicrotasks } from '../../testing/settle';
-import { SessionStore } from '../../session/session.store';
+import { playerWith, renderSlot } from '../../testing/render-slot';
 import { HEADER_BELL } from './header-bell-slot';
 import { HeaderBellSlotComponent } from './header-bell-slot.component';
 
@@ -9,25 +7,12 @@ import { HeaderBellSlotComponent } from './header-bell-slot.component';
 class FakeBellComponent {}
 
 describe('HeaderBellSlotComponent', () => {
-  const player = (permissions: string[]) => ({ id: 'p1', pseudo: 'Alice', email: 'a@example.com', isGuest: false, isAdmin: false, permissions });
-
-  function render(load: () => Promise<Type<unknown>>) {
-    TestBed.configureTestingModule({ providers: [{ provide: HEADER_BELL, useValue: { load } }] });
-    const session = TestBed.inject(SessionStore);
-    const fixture = TestBed.createComponent(HeaderBellSlotComponent);
-    const settle = async () => {
-      fixture.detectChanges();
-      await flushMicrotasks();
-      await fixture.whenStable();
-      fixture.detectChanges();
-    };
-    return { session, settle, element: fixture.nativeElement as HTMLElement };
-  }
+  const render = (load: () => Promise<Type<unknown>>) => renderSlot(HeaderBellSlotComponent, HEADER_BELL, load);
 
   it('ne charge rien pour un compte sans le droit', async () => {
     const load = vi.fn(async () => FakeBellComponent);
     const { session, settle, element } = render(load);
-    session.signedIn(player(['catalogue.contribute']));
+    session.signedIn(playerWith(['catalogue.contribute']));
 
     await settle();
 
@@ -41,9 +26,9 @@ describe('HeaderBellSlotComponent', () => {
     await settle();
     expect(load).not.toHaveBeenCalled();
 
-    session.signedIn(player(['playlists.access']));
+    session.signedIn(playerWith(['playlists.access']));
     await settle();
-    session.signedIn(player(['playlists.access', 'catalogue.contribute']));
+    session.signedIn(playerWith(['playlists.access', 'catalogue.contribute']));
     await settle();
 
     expect(load).toHaveBeenCalledTimes(1);
@@ -52,7 +37,7 @@ describe('HeaderBellSlotComponent', () => {
 
   it('un composant qui ne se charge pas ne casse rien', async () => {
     const { session, settle, element } = render(() => Promise.reject(new Error('réseau')));
-    session.signedIn(player(['playlists.access']));
+    session.signedIn(playerWith(['playlists.access']));
 
     await settle();
 
