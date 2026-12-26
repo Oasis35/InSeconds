@@ -43,6 +43,9 @@ public static class RateLimitPolicies
     /// </summary>
     public const string PlaylistsRead = "playlists-read";
 
+    /// <summary>L'avancement des playlists en préparation, relu toutes les 3 s.</summary>
+    public const string PlaylistsImports = "playlists-imports";
+
     /// <summary>Signaler un problème sur une playlist : par joueur, très basse ; chaque appel envoie un mail à l'éditeur.</summary>
     public const string PlaylistsReport = "playlists-report";
 

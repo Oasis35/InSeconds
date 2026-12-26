@@ -29,7 +29,8 @@ public sealed record MyPlaylistResponse(
     int SeenTracks = 0, int? PlayableTracks = null, int? NewTracks = null, int? CurrentPlayableTracks = null, int? SilentTracks = null, int SentSilentTracks = 0);
 
 /// <param name="Refreshing">Combien de vérifications viennent d'être mises en file à cette ouverture : la liste se relit une fois dans quelques secondes pour les voir.</param>
-public sealed record MyPlaylistsResponse(IReadOnlyList<MyPlaylistResponse> Playlists, int Refreshing = 0);
+/// <param name="Imports">Les playlists en préparation (ou dont la préparation a échoué), de la plus récente à la moins récente.</param>
+public sealed record MyPlaylistsResponse(IReadOnlyList<MyPlaylistResponse> Playlists, int Refreshing = 0, IReadOnlyList<PlaylistImportResponse>? Imports = null);
 
 /// <param name="Allowed">Le joueur a le droit testeur.</param>
 /// <param name="Infos">Ce que l'on sait de ses playlists lues chez un service (taille, compteurs, accessibilité).</param>
@@ -38,13 +39,14 @@ public sealed record MyPlaylistsResponse(IReadOnlyList<MyPlaylistResponse> Playl
 /// <param name="PoolChecks">Les vérifications d'extraits mises en file pour les pools stockés chez nous (playlist faite à la main, morceaux retrouvés d'une playlist Spotify).</param>
 public sealed record MyPlaylistsLoaded(
     bool Allowed, IReadOnlyList<MyPlaylistRow> Rows, IReadOnlyDictionary<long, PlaylistSourceInfo> Infos, IReadOnlyList<long> Claimed, IReadOnlySet<long>? Warm = null,
-    IReadOnlyList<RefreshPlaylistSource>? PoolChecks = null, IReadOnlyDictionary<long, string>? Origins = null, IReadOnlyDictionary<long, PoolCounts>? PoolCounts = null);
+    IReadOnlyList<RefreshPlaylistSource>? PoolChecks = null, IReadOnlyDictionary<long, string>? Origins = null, IReadOnlyDictionary<long, PoolCounts>? PoolCounts = null,
+    IReadOnlyList<PlaylistImportResponse>? Imports = null);
 
 public static class MyPlaylistsEndpoint
 {
     public static async Task<MyPlaylistsLoaded> LoadAsync(
         ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPlaylistSourceStore sources, IPoolAdditionStore pool, ITrackSubstitutions substitutions,
-        PlaylistsRules rules, PlaylistRefreshBacklog backlog, TimeProvider time, CancellationToken ct)
+        PlaylistsRules rules, PlaylistRefreshBacklog backlog, TimeProvider time, IPlaylistImportStore imports, IPlaylistConversions conversions, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
         if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
@@ -72,7 +74,9 @@ public static class MyPlaylistsEndpoint
         // Les muets qui ont une version jouable n'en sont plus : « Que faire ? » ne compte que ce qui reste sans solution.
         var poolCounts = await PoolSubstitutions.AdjustCountsAsync(await pool.CountByPlaylistAsync(playerId, ct), playerId, pool, substitutions, ct);
 
-        return new MyPlaylistsLoaded(true, rows, infos, claimed, warm, poolChecks, origins, poolCounts);
+        var preparing = await PlaylistImportResponse.ListAsync(playerId, imports, conversions, time, ct);
+
+        return new MyPlaylistsLoaded(true, rows, infos, claimed, warm, poolChecks, origins, poolCounts, preparing);
     }
 
     public static ProblemDetails Validate(MyPlaylistsLoaded loaded) => loaded.Allowed ? WolverineContinue.NoProblems : PlaylistsProblems.NotAllowed();
@@ -118,6 +122,6 @@ public static class MyPlaylistsEndpoint
             messages.Add(new RefreshPlaylistSource(id, loaded.Warm?.Contains(id) == true, OriginReference: loaded.Origins?.GetValueOrDefault(id)));
         foreach (var check in loaded.PoolChecks ?? [])
             messages.Add(check);
-        return (new MyPlaylistsResponse(playlists, loaded.Claimed.Count), messages);
+        return (new MyPlaylistsResponse(playlists, loaded.Claimed.Count, loaded.Imports ?? []), messages);
     }
 }

@@ -65,6 +65,8 @@ public static class WolverineSetup
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.LookupCandidateMusicBrainz>().Sequential();
         // Une vérification de playlist à la fois, en mémoire : perdue au redémarrage sans conséquence, la liste « Tes playlists » la remet en file.
         opts.LocalQueueFor<InSeconds.Api.Modules.Playlists.Application.RefreshPlaylistSource>().Sequential().BufferedInMemory();
+        // Une playlist en préparation à la fois, gardée en base : un redémarrage ne la perd pas.
+        opts.LocalQueueFor<InSeconds.Api.Modules.Playlists.Application.ImportPlaylist>().Sequential();
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.FindClipsInBackground>().Sequential();
         // La recherche d'une version jouable appelle Deezer (même quota, piège 16) : jamais deux messages à la fois.
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.ResolveSubstitutions>().Sequential();
@@ -98,6 +100,7 @@ public static class WolverineSetup
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.MusicBrainz.IRecordingLookup>();
         // La lecture d'une playlist (Catalogue) s'appuie sur ces ports : le code généré la demande au conteneur, un test y met un faux Deezer.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Catalogue.Contracts.IPlaylistSource>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Catalogue.Contracts.IPlaylistConversions>();
         // L'usage des morceaux est fourni par chaque mode (plusieurs ITrackUsage enregistrés) et réuni par Catalogue : le code généré ne peut pas
         // construire cette réunion lui-même, il la demande au conteneur ; le tirage du Daily demande de même son propre port.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Catalogue.Contracts.ITrackPoolUsage>();

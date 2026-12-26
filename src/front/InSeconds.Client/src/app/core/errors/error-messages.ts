@@ -115,6 +115,8 @@ export const ERROR_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'playlists.playlist_not_found': 'errors.playlists.playlist_not_found',
   'playlists.not_enough_tracks': 'errors.playlists.not_enough_tracks',
   'playlists.limit_reached': 'errors.playlists.limit_reached',
+  'playlists.import_not_found': 'errors.playlists.import_not_found',
+  'playlists.too_many_imports': 'errors.playlists.too_many_imports',
   'playlists.challenge_not_found': 'errors.playlists.challenge_not_found',
   'playlists.group_not_found': 'errors.playlists.group_not_found',
   'playlists.group_challenge_active': 'errors.playlists.group_challenge_active',

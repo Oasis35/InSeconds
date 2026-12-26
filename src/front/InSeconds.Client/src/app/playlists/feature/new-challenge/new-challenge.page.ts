@@ -13,6 +13,8 @@ import { GroupNews } from '../../data-access/group-news';
 import { startPlaylistsHeartbeat } from '../../data-access/playlists-heartbeat';
 import { GroupAlert } from '../../domain/group-alert';
 import { MyPlaylist } from '../../domain/my-playlists';
+import { PlaylistImport } from '../../domain/imports';
+import { pollWhilePreparing } from '../../data-access/imports-polling';
 import { MyPlaylistsComponent } from '../my-playlists/my-playlists.component';
 import { CreatedChallenge, PLAYLIST_INPUT_MAX, isLooping, isTruncated } from '../../domain/challenge';
 import { PlaylistLauncher, launchMessageKey } from '../launch/playlist-launcher';
@@ -67,6 +69,8 @@ export class NewChallengePage {
   protected readonly composing = signal(this.router.getCurrentNavigation()?.extras.state?.['compose'] === true);
   /** Les playlists déjà collées : `'loading'` pendant la lecture, vide si le compte n'en a pas (ou si la lecture échoue : le formulaire suffit). */
   protected readonly hub = signal<readonly MyPlaylist[] | 'loading'>('loading');
+  /** Les playlists en préparation. */
+  protected readonly hubImports = signal<readonly PlaylistImport[]>([]);
   /** Les défis de groupe du joueur (ouverts, envoyés, terminés depuis moins de 7 jours) ; vide si la lecture échoue : pas d'onglet. */
   protected readonly groupAlerts = signal<readonly GroupAlert[]>([]);
   protected readonly hubPlaylists = computed(() => { const hub = this.hub(); return hub === 'loading' ? [] : hub; });
@@ -79,6 +83,7 @@ export class NewChallengePage {
     effect(() => {
       if (this.session.isLinked()) untracked(() => void this.loadHub());
     });
+    pollWhilePreparing(this.hubImports, () => this.api.imports(), () => void this.loadHub());
     // Tant que le joueur est là, la liste se relit toute seule : le serveur vérifie ses playlists à chaque relecture, et ce qu'il a changé chez Deezer apparaît ici.
     startPlaylistsHeartbeat(() => {
       if (this.session.isLinked() && this.challenge() === null && !this.busy()) void this.loadHub();
@@ -94,6 +99,11 @@ export class NewChallengePage {
     switch (result.kind) {
       case 'started':
       case 'cancelled':
+        break;
+      case 'queued':
+        // En préparation : le champ se vide et la ligne apparaît dans « Tes playlists ».
+        this.text.set('');
+        await this.loadHub();
         break;
       case 'ready':
         // Un défi qui mérite un coup d'œil (petite playlist, ou très longue) passe par « Défi prêt », où cela se lit.
@@ -172,7 +182,10 @@ export class NewChallengePage {
       this.news.sync(alerts);
     }
     // Une relecture qui échoue (le battement) garde la liste affichée ; seule la première lecture retombe sur le formulaire.
-    if (view !== null || this.hub() === 'loading') this.hub.set(view?.playlists ?? []);
+    if (view !== null || this.hub() === 'loading') {
+      this.hub.set(view?.playlists ?? []);
+      this.hubImports.set(view?.imports ?? []);
+    }
     // Le serveur vérifie en silence les playlists pas revues depuis un moment : on relit la liste une fois, le temps qu'il ait fini.
     if (view !== null && view.refreshing > 0 && !this.reloadedAfterRefresh) {
       this.reloadedAfterRefresh = true;

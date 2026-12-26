@@ -36,12 +36,17 @@ internal sealed class ScriptedPlaylistSource : IPlaylistSource
     /// <summary>Le dernier texte qu'on a demandé de lire (ce que le défi sait de sa source).</summary>
     public string? LastInput { get; private set; }
 
-    public Task<PlaylistReading> ReadAsync(string input, int maxTracks, CancellationToken ct)
+    /// <summary>Attendu avant de rendre une lecture : de quoi retenir une conversion en cours.</summary>
+    public Func<CancellationToken, Task>? BeforeRead { get; set; }
+
+    public async Task<PlaylistReading> ReadAsync(string input, int maxTracks, CancellationToken ct)
     {
+        if (BeforeRead is not null)
+            await BeforeRead(ct);
         LastInput = input;
         Interlocked.Increment(ref _reads);
         CacheEmpty &= Reading is not PlaylistReading.Found;
-        return Task.FromResult(Reading);
+        return Reading;
     }
 
     /// <summary>Les lectures « sans attendre Deezer » (le nouveau tirage) : elles rendent la même lecture que <see cref="ReadAsync"/>, comptées à part.</summary>

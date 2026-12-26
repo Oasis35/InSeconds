@@ -23,6 +23,7 @@ public static class PlaylistsModule
         services.AddSingleton<PlaylistsRules>();
         services.AddScoped<IChallengeStore, EfChallengeStore>();
         services.AddScoped<IPoolAdditionStore, EfPoolAdditionStore>();
+        services.AddScoped<IPlaylistImportStore, EfPlaylistImportStore>();
         services.AddScoped<IGroupChallengeStore, EfGroupChallengeStore>();
         services.AddScoped<GroupChallengeViewer>();
         services.AddScoped<IPlaylistSourceStore, EfPlaylistSourceStore>();

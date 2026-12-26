@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { flushMicrotasks } from '../../../core/testing/settle';
 import { MemoryStoragePort, StoragePort } from '../../../core/storage/storage.port';
-import { CHALLENGE, FakePlaylistsApi, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
+import { CHALLENGE, FakePlaylistsApi, IMPORT, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
 import { GroupAlert } from '../../domain/group-alert';
 import { MyPlaylist } from '../../domain/my-playlists';
 import { MyPlaylistsComponent } from './my-playlists.component';
@@ -310,5 +310,29 @@ describe('MyPlaylistsComponent', () => {
       expect(el.querySelector('[data-testid="tab-groups-new"]')).toBeNull();
       expect(el.querySelector('[data-testid="group-row-new"]')).not.toBeNull();
     });
+  });
+
+  it('montre une préparation au-dessus des autres ; ✕ la retire et la page relit', async () => {
+    const { fixture, el, click } = render([make(1)]);
+    const changed = vi.fn();
+    fixture.componentInstance.importsChanged.subscribe(changed);
+    fixture.componentRef.setInput('imports', [IMPORT]);
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="import-title"]')?.textContent).toContain('Sons du week-end');
+    await click('import-remove');
+
+    expect(api.calls).toContain('deleteImport:i1');
+    expect(changed).toHaveBeenCalled();
+  });
+
+  it('↻ relance une préparation en échec', async () => {
+    const { fixture, click } = render([]);
+    fixture.componentRef.setInput('imports', [{ ...IMPORT, status: 'failed', errorCode: 'playlists.spotify_unavailable' }]);
+    fixture.detectChanges();
+
+    await click('import-retry');
+
+    expect(api.calls).toContain(`import:${IMPORT.link}`);
   });
 });

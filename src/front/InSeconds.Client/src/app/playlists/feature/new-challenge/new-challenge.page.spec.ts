@@ -6,7 +6,7 @@ import { ShareService } from '../../../core/share/share.service';
 import { flushMicrotasks } from '../../../core/testing/settle';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { signIn } from '../../../social/feature/testing/session';
-import { CHALLENGE, FakePlaylistsApi, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
+import { CHALLENGE, FakePlaylistsApi, IMPORT, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
 import { NewChallengePage } from './new-challenge.page';
 
 describe('NewChallengePage', () => {
@@ -50,6 +50,23 @@ describe('NewChallengePage', () => {
   }
 
   const text = (el: HTMLElement, testid: string) => el.querySelector(`[data-testid="${testid}"]`)?.textContent?.trim();
+
+  it('une playlist Spotify collée part en préparation : le champ se vide et sa ligne apparaît', async () => {
+    const { el, submit, settle } = render();
+    await settle();
+    // Le champ est affiché avec le lien avant la validation, comme quand on le colle.
+    const input = el.querySelector<HTMLInputElement>('[data-testid="new-challenge-input"]')!;
+    input.value = IMPORT.link;
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    api.mineImports = [IMPORT];
+
+    await submit(IMPORT.link);
+
+    expect(api.calls).toEqual([`import:${IMPORT.link}`]);
+    expect(el.querySelector<HTMLInputElement>('[data-testid="new-challenge-input"]')!.value).toBe('');
+    expect(text(el, 'import-title')).toBe('Sons du week-end');
+  });
 
   it('crée le défi sur le lien collé et montre le défi prêt : titre, image, morceaux vus', async () => {
     const { el, submit } = render();

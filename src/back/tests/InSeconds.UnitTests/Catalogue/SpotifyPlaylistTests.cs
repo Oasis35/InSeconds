@@ -26,6 +26,28 @@ public class SpotifyPlaylistTests
     }
 
     [Fact]
+    public async Task Read_AConversionReportsItsProgressByBatch_ThenNothingWhenDone()
+    {
+        var progress = new ConversionProgressTracker();
+        var reference = $"https://open.spotify.com/playlist/{Id}";
+        var seen = new List<ConversionProgress?>();
+        var search = new FakeSearch(_ =>
+        {
+            seen.Add(progress.Of(reference));
+            return new SearchLookup.Found([]);
+        });
+        var source = new SpotifyPlaylistSource(
+            new FakeSpotify(Playlist(4)), new CachedTrackSearch(search, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
+            new FixedOptionsMonitor<CatalogueOptions>(new CatalogueOptions()), new FixedOptionsMonitor<RefreshOptions>(new RefreshOptions { BatchSize = 3, BatchDelay = TimeSpan.Zero }),
+            TimeProvider.System, progress: progress);
+
+        await source.ReadAsync(Id, 100, CancellationToken.None);
+
+        Assert.Equal([new(0, 4), new(0, 4), new(0, 4), new(3, 4)], seen);
+        Assert.Null(progress.Of(reference));
+    }
+
+    [Fact]
     public void Link_TheCanonicalLinkIsReadBack()
     {
         Assert.Equal(Id, SpotifyPlaylistLink.TryGetId(SpotifyPlaylistLink.CanonicalLink(Id)));
@@ -186,6 +208,24 @@ public class SpotifyPlaylistTests
             spotify, new CachedTrackSearch(search, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
             new FixedOptionsMonitor<CatalogueOptions>(new CatalogueOptions()), new FixedOptionsMonitor<RefreshOptions>(new RefreshOptions { BatchSize = 3, BatchDelay = TimeSpan.Zero }),
             TimeProvider.System);
+    }
+
+    [Fact]
+    public async Task Piege16_Read_AConversionTakesItsTurnForEachRealSearch()
+    {
+        using var budget = new DeezerRequestBudget(new FixedOptionsMonitor<DeezerOptions>(
+            new DeezerOptions { BulkRequestsPerWindow = 5, RequestWindowSeconds = 60 }));
+        var search = new FakeSearch(_ => new SearchLookup.Found([]));
+        var playlist = new SpotifyLookup.Found(new SpotifyPlaylist("Turns", "Playlist", [.. Enumerable.Range(1, 8).Select(i => new SpotifyTrack("Artiste", $"Tour {i}"))]));
+        var source = new SpotifyPlaylistSource(
+            new FakeSpotify(playlist), new CachedTrackSearch(search, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
+            new FixedOptionsMonitor<CatalogueOptions>(new CatalogueOptions()), new FixedOptionsMonitor<RefreshOptions>(new RefreshOptions { BatchSize = 10, BatchDelay = TimeSpan.Zero }),
+            TimeProvider.System, budget: budget);
+        using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => source.ReadAsync("Turns", 100, cancel.Token));
+
+        Assert.Equal(5, search.Calls);
     }
 
     private sealed class SlowSearch : ITrackSearch

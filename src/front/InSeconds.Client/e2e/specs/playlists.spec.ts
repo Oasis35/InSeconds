@@ -293,7 +293,7 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('edit-title')).toHaveValue('Modifiée E2E');
   });
 
-  test('un testeur colle un lien Spotify et joue tout de suite, puis retrouve un morceau perdu par le « i » de « Tes playlists »', async ({ page, api }) => {
+  test('un testeur colle un lien Spotify, la playlist se prépare puis se joue, et un morceau perdu se retrouve par le « i » de « Tes playlists »', async ({ page, api }) => {
     const playerId = await loginAsPlayer(page, 'testeur-spotify@e2e.test', 'TesteurSpotify');
     await api.grantPermission(playerId, 'players.tester');
     // L'image de la playlist vient du serveur d'images de Spotify : le test la remplace par un pixel, rien ne sort du poste.
@@ -302,7 +302,11 @@ test.describe('Blind test maison', () => {
     await page.getByTestId('new-challenge-input').fill('https://open.spotify.com/playlist/E2ESPOTIFYPLAYLIST0001');
     await page.getByTestId('new-challenge-submit').click();
 
-    // Comme une playlist Deezer : le jeu s'ouvre sur le premier morceau, sans écran « Défi prêt ».
+    // En préparation en arrière-plan : le champ se vide, puis la playlist prête rejoint « Tes playlists » et son ▶ ouvre le jeu.
+    await expect(page.getByTestId('new-challenge-input')).toHaveValue('');
+    await expect(page.getByTestId('mine-row')).toHaveCount(1);
+    await expect(page.getByTestId('import-row')).toHaveCount(0);
+    await page.getByTestId('row-play').click();
     await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
     await expect(page.getByTestId('play-header-count')).toHaveAttribute('data-current', '1');
 
