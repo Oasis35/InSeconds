@@ -13,7 +13,7 @@ export const LIVE_OTHERS: readonly LiveOther[] = [
 ];
 
 export const LIVE_STOP: LiveStop = {
-  number: 7, remainingSeconds: 60, totalSeconds: 60, playing: true, previewUrl: 'https://cdn.example/a.mp3', waveform: null, listenedSeconds: 0, reveal: null, others: [],
+  number: 7, remainingSeconds: 60, totalSeconds: 60, playing: true, previewUrl: 'https://cdn.example/a.mp3', waveform: null, listenedSeconds: 0, reveal: null, others: [], answered: [],
 };
 
 /** Un train à l'arrêt, personne à bord. */

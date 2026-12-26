@@ -42,6 +42,8 @@ export interface LiveStop {
   readonly reveal: LiveReveal | null;
   /** Les autres joueurs de ce morceau ; vide tant que le joueur n'a pas son propre résultat. */
   readonly others: readonly LiveOther[];
+  /** Les pseudos des autres qui ont répondu : le fait seul, connu même en cherchant encore. */
+  readonly answered: readonly string[];
 }
 
 export interface LiveTripStop {

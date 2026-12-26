@@ -627,4 +627,17 @@ public class LiveTrainTests
         Run(Timings.Absence.TotalSeconds, _lea);
         Assert.Empty(_train.RidersFor(_lea, _now, Timings));
     }
+
+    [Fact]
+    public void QuiARepondu_SeSaitAvantSaPropreReponse_SansCeQuIlATrouve()
+    {
+        Board(_lea, _tom);
+        Run(Timings.Pause.TotalSeconds, _lea, _tom);
+        Assert.Empty(_train.AnsweredAt(_train.Stop!, _lea, _now));
+
+        Answer(_tom);
+
+        Assert.Equal(["Tom"], _train.AnsweredAt(_train.Stop!, _lea, _now));
+        Assert.Empty(_train.OthersAt(_train.Stop!, _lea, _now, Timings));
+    }
 }

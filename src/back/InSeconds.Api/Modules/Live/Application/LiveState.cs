@@ -33,9 +33,10 @@ public sealed record LiveStateResponse(
 /// <param name="ListenedSeconds">Ce que le serveur l'a vu écouter : le plancher, retrouvé après un rechargement (piège 35).</param>
 /// <param name="Reveal">Son résultat, une fois répondu ou le temps écoulé.</param>
 /// <param name="Others">Les autres joueurs de ce morceau, seulement une fois son propre résultat connu.</param>
+/// <param name="Answered">Les pseudos des autres qui ont répondu : le fait seul, donné même avant son propre résultat.</param>
 public sealed record LiveStopResponse(
     int Number, double RemainingSeconds, int TotalSeconds, bool Playing, string? PreviewUrl, string? Waveform, decimal ListenedSeconds, LiveRevealResponse? Reveal,
-    IReadOnlyList<LiveOtherResponse> Others);
+    IReadOnlyList<LiveOtherResponse> Others, IReadOnlyList<string> Answered);
 
 /// <summary>Un autre joueur du même morceau : ce qu'il a trouvé et en combien d'écoute, jamais ce qu'il a tapé ni son score.</summary>
 /// <param name="Done">Faux : il cherche encore (le reste est alors vide).</param>
@@ -89,7 +90,7 @@ public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatch
         var remaining = stop.IsOpen ? Until(stop.EndsAt, now) : 0;
         var total = (int)(stop.EndsAt - stop.StartsAt).TotalSeconds;
         if (passenger?.StopNumber != stop.Number)
-            return new LiveStopResponse(stop.Number, remaining, total, false, null, null, 0, null, []);
+            return new LiveStopResponse(stop.Number, remaining, total, false, null, null, 0, null, [], []);
 
         var track = stop.Track;
         var reveal = passenger!.ResultAt(stop.Number) is { } result
@@ -99,7 +100,8 @@ public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatch
             : null;
         return new LiveStopResponse(
             stop.Number, remaining, total, true, track.PreviewUrl, track.Waveform is { } shape ? Convert.ToBase64String(shape) : null, passenger.Round.ListenedSeconds, reveal,
-            [.. train.OthersAt(stop, playerId, now, timings).Select(Other)]);
+            [.. train.OthersAt(stop, playerId, now, timings).Select(Other)],
+            train.AnsweredAt(stop, playerId, now));
     }
 
     private static LiveOtherResponse Other(OtherPlayer other) => other.Result is { } result

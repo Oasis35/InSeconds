@@ -25,7 +25,7 @@ describe('LiveApi', () => {
     const call = api.state();
     http.expectOne('/api/live').flush(body({
       phase: 'playing', aboard: true, pauseSeconds: 5, waitingForOthers: 1, stop: { number: 3, remainingSeconds: 12.5, totalSeconds: 60, playing: true, listenedSeconds: 1,
-        others: [{ pseudo: 'Tom', done: true, artistCorrect: true, titleCorrect: false, listenedSeconds: 3 }] },
+        others: [{ pseudo: 'Tom', done: true, artistCorrect: true, titleCorrect: false, listenedSeconds: 3 }], answered: ['Tom'] },
       trip: { length: 5, totalScore: 0, completed: false, stops: [] }, durations: [{ seconds: 0.5, score: 1000 }],
     }));
     expect(await call).toEqual({
@@ -33,7 +33,7 @@ describe('LiveApi', () => {
       state: {
         phase: 'playing', aboard: true, nextInSeconds: null, pauseSeconds: 5, waitingForOthers: 1,
         stop: { number: 3, remainingSeconds: 12.5, totalSeconds: 60, playing: true, previewUrl: null, waveform: null, listenedSeconds: 1, reveal: null,
-          others: [{ pseudo: 'Tom', done: true, artistCorrect: true, titleCorrect: false, listenedSeconds: 3 }] },
+          others: [{ pseudo: 'Tom', done: true, artistCorrect: true, titleCorrect: false, listenedSeconds: 3 }], answered: ['Tom'] },
         trip: { length: 5, totalScore: 0, completed: false, averageAnswerSeconds: null, averageWaitSeconds: null, stops: [] }, durationScores: [{ seconds: 0.5, score: 1000 }],
       },
     });
