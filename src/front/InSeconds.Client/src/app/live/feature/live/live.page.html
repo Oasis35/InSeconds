@@ -6,13 +6,8 @@
     <header class="pb-2.5">
       @if (store.screen() === 'round') {
         <app-live-header [remaining]="store.reveal() ? null : store.remaining()" [trackSeconds]="store.trackSeconds()" [position]="store.position()" [length]="store.trip()?.length ?? 5" [total]="store.trip()?.totalScore ?? 0" />
-        <app-live-riders class="pt-1" [riders]="store.riders()" [news]="store.riderNews()" [answered]="store.answered()" />
       }
     </header>
-
-    @if (store.offline()) {
-      <output class="block pb-2 text-center text-sm text-(--text-error)" data-testid="live-offline">{{ 'live.offline' | translate }}</output>
-    }
 
     @switch (store.screen()) {
       @case ('loading') {
@@ -25,9 +20,6 @@
         <div class="screen-enter flex-1 flex flex-col justify-start pt-2.5">
           <app-track-round [result]="store.roundResult()" [showStats]="false" [timeUp]="store.timeUp()" (answered)="onAnswered($event)">
             <button roundLinks type="button" class="inline-flex items-center min-h-11 px-2 text-[15px] underline underline-offset-4 touch-manipulation text-(--text-light)" (click)="leave()" data-testid="live-leave">{{ 'live.leave' | translate }}</button>
-            @if (store.waitingReveal()) {
-              <p roundAids class="text-center text-[15px] text-(--text-light)" data-testid="live-sent">{{ 'live.sent' | translate }}</p>
-            }
             <app-round-score roundScore [score]="store.reveal()?.score ?? 0" [breakdown]="store.breakdown()" [deezerTrackId]="store.reveal()?.deezerTrackId ?? null" [lang]="language.current()" />
             <div roundNext class="w-full" data-testid="live-after">
               @if (store.others().length) {
@@ -56,6 +48,13 @@
               }
             </div>
           </app-track-round>
+          <!-- Tout ce qui vient du direct se lit sous la saisie : le lecteur et la réponse ne bougent jamais, à la même hauteur qu'au Défi du jour. -->
+          @if (store.waitingReveal()) {
+            <p class="pt-2 text-center text-[15px] text-(--text-light)" data-testid="live-sent">{{ 'live.sent' | translate }}</p>
+          }
+          @if (!store.reveal() || store.riderNews()) {
+            <app-live-riders class="pt-2" [riders]="store.riders()" [news]="store.riderNews()" [answered]="store.answered()" />
+          }
         </div>
       }
 
@@ -117,6 +116,10 @@
           }
         </section>
       }
+    }
+
+    @if (store.offline()) {
+      <output class="block pt-3 text-center text-sm text-(--text-error)" data-testid="live-offline">{{ 'live.offline' | translate }}</output>
     }
   </main>
 </div>

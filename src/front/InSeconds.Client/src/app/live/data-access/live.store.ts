@@ -191,6 +191,12 @@ export const LiveStore = signalStore(
       if (changes.joined.length || changes.left.length) patchState(store, { news: { ...changes, until: now + RIDER_NEWS_MS } });
     };
 
+    /** Réponse déjà partie (page rechargée, envoi cru perdu) : la manche attend le résultat sans rien renvoyer. */
+    const awaitResult = () => {
+      if (round.phase() === 'submit-error') round.retrySubmission();
+      else if (round.phase() !== 'submitting') round.timeUp({ artist: null, title: null });
+    };
+
     const receive = (incoming: LiveState) => {
       const now = performance.now();
       const latest = store.train();
@@ -224,9 +230,7 @@ export const LiveStore = signalStore(
         return;
       }
       if (stop.number !== store.startedStop()) startRound(stop, train);
-      // Réponse déjà partie (page rechargée) : la manche attend le résultat sans rien renvoyer.
-      if (stop.sent && round.phase() === 'submit-error') round.retrySubmission();
-      else if (stop.sent && round.phase() !== 'submitting') round.timeUp({ artist: null, title: null });
+      if (stop.sent) awaitResult();
       showReveal(stop);
       patchState(store, { others: stop.others });
     };
