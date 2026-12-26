@@ -68,6 +68,8 @@ public sealed class LiveRules(IOptionsMonitor<LiveOptions> options, IRoundRules 
 
     public bool PushEnabled => options.CurrentValue is { Enabled: true, PushEnabled: true };
 
+    public IReadOnlyList<DurationScore> DurationScores => round.DurationScores;
+
     /// <summary>Les faux adversaires du morceau qui part ; aucun quand le réglage est fermé.</summary>
     public IReadOnlyList<SimulatedPlayer> DrawBots(TimeSpan track)
     {

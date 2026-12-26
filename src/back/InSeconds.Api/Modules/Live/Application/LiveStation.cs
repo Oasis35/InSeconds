@@ -16,11 +16,13 @@ public sealed class LiveStation : IDisposable
     private readonly Lock _gate = new();
     private readonly LiveTrain _train;
     private readonly ITimer _wake;
+    private long _sequence;
 
     public LiveStation(LiveRules rules, TimeProvider time, ILogger<LiveStation> logger)
     {
         (_rules, _time, _logger) = (rules, time, logger);
         _train = new LiveTrain(rules.DrawBots);
+        _sequence = time.GetUtcNow().ToUnixTimeMilliseconds();
         _wake = time.CreateTimer(_ => Wake(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
@@ -72,6 +74,20 @@ public sealed class LiveStation : IDisposable
             Moved?.Invoke(true);
         return result;
     }
+
+    /// <summary>Lit le train tel qu'il est, sans le faire avancer ni signaler quoi que ce soit : pour l'envoi qui suit un changement.</summary>
+    public T Read<T>(Func<LiveTrain, DateTimeOffset, LiveTimings, T> read)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        lock (_gate)
+            return read(_train, _time.GetUtcNow(), _rules.Timings);
+    }
+
+    /// <summary>
+    /// Le rang d'un état montré à un joueur, pris sous le verrou : un téléphone qui reçoit par deux chemins écarte le plus ancien. Il part de l'heure, pour
+    /// continuer de monter après un redéploiement.
+    /// </summary>
+    public long NextSequence() => Interlocked.Increment(ref _sequence);
 
     /// <summary>Vrai si c'est à l'appelant de préparer le prochain morceau : il finit alors par <see cref="Load"/>, quoi qu'il arrive.</summary>
     public bool TryBeginPreparation() => Visit((train, now) => train.TryBeginPreparation(now));

@@ -86,6 +86,13 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
 
     public LivePassenger? Find(Guid playerId) => _passengers.GetValueOrDefault(playerId);
 
+    /// <summary>Les joueurs à bord qui donnent signe de vie : ceux à qui le direct envoie leur état.</summary>
+    public IReadOnlyList<Guid> PresentPlayers(DateTimeOffset now, LiveTimings timings)
+    {
+        ArgumentNullException.ThrowIfNull(timings);
+        return [.. _passengers.Values.Where(p => p.IsPresent(now, timings.Absence)).Select(p => p.PlayerId)];
+    }
+
     /// <summary>Combien de joueurs ont pris cet arrêt.</summary>
     public int PlayersAt(int stopNumber) => _passengers.Values.Count(p => p.StopNumber == stopNumber);
 

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.SignalR;
 using System.Globalization;
 using System.Security.Claims;
 using InSeconds.Api.Infrastructure.Auth;
@@ -50,4 +51,14 @@ public sealed class ClaimsCurrentPlayer(IHttpContextAccessor accessor) : ICurren
             : null;
 
     public bool IsAdmin => User?.IsInRole(Roles.Admin) == true;
+}
+
+/// <summary>L'utilisateur d'une connexion SignalR est le joueur : <c>Clients.User(playerId.ToString())</c> ne parle qu'à lui.</summary>
+public sealed class PlayerUserIdProvider : IUserIdProvider
+{
+    public string? GetUserId(HubConnectionContext connection)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        return Guid.TryParse(connection.User?.FindFirstValue(PlayerClaims.PlayerId), out var id) ? id.ToString() : null;
+    }
 }
