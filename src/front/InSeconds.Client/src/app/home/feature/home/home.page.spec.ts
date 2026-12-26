@@ -20,9 +20,7 @@ class FakeBrand {
   readonly bursts = input(false);
 }
 @Component({ selector: 'app-decor-background', template: '' })
-class FakeDecor {
-  readonly snow = input(false);
-}
+class FakeDecor {}
 @Component({ selector: 'app-account-link', template: '<i data-testid="account-link"></i>' })
 class FakeAccountLink {}
 @Component({ selector: 'app-header-bell-slot', template: '' })

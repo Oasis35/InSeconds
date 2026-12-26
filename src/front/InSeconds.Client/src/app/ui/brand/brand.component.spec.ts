@@ -13,21 +13,6 @@ describe('BrandComponent', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideTranslateService()] }));
   afterEach(() => vi.useRealTimers());
 
-  it('pose le bonnet de Noël sur la barre du logo le 17 décembre', () => {
-    vi.useFakeTimers({ now: new Date('2026-12-17T10:00:00') });
-    const fixture = TestBed.createComponent(BrandComponent);
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.brand-slash [data-testid="santa-hat"]')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('.brand-slash')?.textContent).toBe('//');
-  });
-
-  it('ne pose pas le bonnet le 26 décembre', () => {
-    vi.useFakeTimers({ now: new Date('2026-12-26T00:00:00') });
-    const fixture = TestBed.createComponent(BrandComponent);
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[data-testid="santa-hat"]')).toBeNull();
-  });
-
   it('pose la pastille 2026 et fait clignoter les barres le 31 décembre sur l\'accueil', () => {
     vi.useFakeTimers({ now: new Date('2026-12-31T10:00:00') });
     const fixture = TestBed.createComponent(BrandComponent);
