@@ -1,4 +1,6 @@
 using System.Net.Mail;
+using InSeconds.Api.Modules.Players.Contracts;
+using InSeconds.Api.Modules.Playlists.Domain;
 using InSeconds.Api.Infrastructure.Errors;
 using InSeconds.Api.Modules.Gameplay.Contracts;
 using Microsoft.AspNetCore.Mvc;
@@ -29,6 +31,10 @@ public sealed class PlaylistsOptions
     public const int DefaultRefreshMaxIntervalSeconds = 3600;
     public const int DefaultSpotifyRefreshMinIntervalSeconds = 900;
     public const string DefaultReportEmail = "contact@inseconds.cc";
+
+    /// <summary>Ouvre la création de défis à tous les comptes. Fermé (le défaut) : aux testeurs seulement. Le jeu par le lien est toujours ouvert.</summary>
+    [HotSetting(Group = "playlists")]
+    public bool OpenToAll { get; set; }
 
     /// <summary>Morceaux tirés par défi (de 1 à 10) ; une playlist doit en offrir au moins autant de jouables.</summary>
     [HotSetting(Group = "playlists", Min = 1, Max = 10, Effective = nameof(EffectiveTracksPerChallenge))]
@@ -126,6 +132,8 @@ public sealed class PlaylistsOptions
 /// </summary>
 public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IRoundRules round)
 {
+    public bool OpenToAll => options.CurrentValue.OpenToAll;
+
     public int TracksPerChallenge => options.CurrentValue.EffectiveTracksPerChallenge;
 
     /// <summary>Le minimum de morceaux jouables d'une playlist : le nombre de morceaux d'un défi.</summary>
@@ -195,10 +203,14 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IR
 /// ce que les autres ont joué : le défi ne garde aucune partie.
 /// </summary>
 public sealed record PlaylistsDataExport(
-    IReadOnlyList<PlaylistChallengeExport> Challenges, IReadOnlyList<PlaySessionExport> Sessions, IReadOnlyList<PlaylistAdditionExport> Additions);
+    IReadOnlyList<PlaylistChallengeExport> Challenges, IReadOnlyList<PlaySessionExport> Sessions, IReadOnlyList<PlaylistAdditionExport> Additions,
+    IReadOnlyList<PlaylistImportExport> Imports);
 
 /// <summary>Un morceau que le joueur a ajouté à la main au pool d'une playlist Spotify : le morceau Deezer (artiste, titre) et la date.</summary>
 public sealed record PlaylistAdditionExport(string Artist, string Title, DateTimeOffset AddedAt);
+
+/// <summary>Une playlist en préparation (ou dont la préparation a échoué) : son nom, son lien et la date.</summary>
+public sealed record PlaylistImportExport(string Title, string Link, DateTimeOffset CreatedAt);
 
 /// <summary>Une partie jouée par le joueur : le défi (son lien), l'état, le score et le verdict de chaque morceau ; jamais le texte tapé.</summary>
 public sealed record PlaySessionExport(
@@ -219,7 +231,7 @@ public sealed record PlaylistTrackExport(int Position, string Artist, string Tit
 /// <summary>Codes d'erreur stables de l'API des défis sur playlist (le front les traduit : ne jamais en renommer un).</summary>
 public static class PlaylistsErrorCodes
 {
-    /// <summary>Créer un défi est réservé aux comptes qui ont le droit testeur (un invité n'en a jamais).</summary>
+    /// <summary>Créer un défi est réservé aux comptes qui ont l'accès au mode (un invité n'en a jamais).</summary>
     public const string NotAllowed = "playlists.not_allowed";
 
     /// <summary>Le texte collé n'est ni un identifiant ni un lien de playlist Deezer.</summary>
@@ -230,6 +242,12 @@ public static class PlaylistsErrorCodes
 
     /// <summary>La playlist a moins de morceaux jouables (avec un extrait) que le défi n'en tire.</summary>
     public const string NotEnoughTracks = "playlists.not_enough_tracks";
+
+    /// <summary>La préparation demandée n'existe pas, ou n'est pas à ce joueur.</summary>
+    public const string ImportNotFound = "playlists.import_not_found";
+
+    /// <summary>Le joueur a déjà le nombre maximal de playlists en préparation.</summary>
+    public const string TooManyImports = "playlists.too_many_imports";
 
     /// <summary>Le compte a déjà le nombre maximal de défis.</summary>
     public const string LimitReached = "playlists.limit_reached";
@@ -301,6 +319,17 @@ public static class PlaylistsErrorCodes
     public const string DeletedPlaylistNotFound = "playlists.deleted_playlist_not_found";
 }
 
+/// <summary>Le titre d'une playlist tel qu'on le montre.</summary>
+internal static class PlaylistTitles
+{
+    /// <summary>Un texte libre de la source, montré à qui a le lien : coupé à la longueur gardée, et remplacé s'il se fait passer pour le jeu (« Admin », « InSeconds »…).</summary>
+    public static string Shown(string title, IReservedNames reservedNames)
+    {
+        var shown = title.Length > Challenge.PlaylistTitleLength ? title[..Challenge.PlaylistTitleLength] : title;
+        return reservedNames.IsReserved(shown) ? Challenge.GenericTitle : shown;
+    }
+}
+
 internal static class PlaylistsProblems
 {
     public static ProblemDetails NotAllowed() =>
@@ -308,6 +337,12 @@ internal static class PlaylistsProblems
 
     public static ProblemDetails InvalidPlaylist() =>
         ApiProblem.Of(StatusCodes.Status400BadRequest, PlaylistsErrorCodes.InvalidPlaylist, "Colle le lien d'une playlist Deezer.");
+
+    public static ProblemDetails ImportNotFound() =>
+        ApiProblem.Of(StatusCodes.Status404NotFound, PlaylistsErrorCodes.ImportNotFound, "Cette préparation n'existe plus.");
+
+    public static ProblemDetails TooManyImports() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.TooManyImports, "Des playlists sont déjà en préparation : attends qu'elles soient prêtes.");
 
     public static ProblemDetails PlaylistNotFound() =>
         ApiProblem.Of(StatusCodes.Status404NotFound, PlaylistsErrorCodes.PlaylistNotFound, "Playlist introuvable : vérifie qu'elle existe et qu'elle est publique.");
@@ -417,6 +452,9 @@ internal static partial class PlaylistsLog
 
     [LoggerMessage(EventId = 1905, Level = LogLevel.Information, Message = "{Count} défis de groupe marqués clos (date de fin passée)")]
     public static partial void GroupChallengesClosed(ILogger logger, int count);
+
+    [LoggerMessage(EventId = 1908, Level = LogLevel.Warning, Message = "Préparation d'une playlist en échec ({ErrorType})")]
+    public static partial void ImportFailed(ILogger logger, string errorType);
 
     [LoggerMessage(EventId = 1906, Level = LogLevel.Information, Message = "Signalement envoyé par mail pour le défi playlist {ChallengeId}")]
     public static partial void ReportSent(ILogger logger, int challengeId);

@@ -5,7 +5,7 @@ import { SessionStore } from '../../session/session.store';
 import { HEADER_BELL } from './header-bell-slot';
 
 /**
- * L'emplacement de la cloche (`HEADER_BELL`). Le composant n'est chargé que pour un testeur (`players.tester`, les défis de groupe sont en test) : les autres
+ * L'emplacement de la cloche (`HEADER_BELL`). Le composant n'est chargé que pour un compte qui a accès aux playlists (`playlists.access`) : les autres
  * joueurs ne téléchargent rien. Un composant qui ne se charge pas n'empêche rien, l'échec est remonté en avertissement.
  */
 @Component({
@@ -28,7 +28,7 @@ export class HeaderBellSlotComponent {
     const reporting = inject(ErrorReportingService);
     let requested = false;
     effect(() => {
-      if (requested || !slot || !session.has('players.tester')) return;
+      if (requested || !slot || !session.has('playlists.access')) return;
       requested = true;
       slot.load().then(
         type => this.component.set(type),

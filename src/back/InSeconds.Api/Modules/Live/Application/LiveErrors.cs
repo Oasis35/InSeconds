@@ -59,4 +59,7 @@ internal static partial class LiveLog
 
     [LoggerMessage(EventId = 1703, Level = LogLevel.Error, Message = "Live : la préparation du morceau a échoué, le train réessaiera")]
     public static partial void PreparationCrashed(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1704, Level = LogLevel.Warning, Message = "Live : envoi en direct en échec, les téléphones relisent l'état")]
+    public static partial void PushFailed(ILogger logger, Exception exception);
 }

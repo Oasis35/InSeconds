@@ -78,12 +78,12 @@
             <button type="button" class="min-h-11 px-3 text-sm underline text-(--text-light)" data-testid="new-challenge-compose" (click)="composing.set(true)">{{ 'playlists.create.compose' | translate }}</button>
           </p>
         </section>
-        @if (hubPlaylists().length === 0) {
+        @if (hubPlaylists().length === 0 && hubImports().length === 0) {
           <a routerLink="/" class="self-center text-sm underline py-3 px-4 text-(--text-muted)">{{ 'playlists.create.cancel' | translate }}</a>
         }
       </form>
-      @if (hubPlaylists().length > 0 || groupAlerts().length > 0) {
-        <app-my-playlists [playlists]="hubPlaylists()" [alerts]="groupAlerts()" [initialTab]="initialTab" (groupsChanged)="reloadGroups()" (deleted)="reloadPlaylists()" />
+      @if (hubPlaylists().length > 0 || hubImports().length > 0 || groupAlerts().length > 0) {
+        <app-my-playlists [playlists]="hubPlaylists()" [alerts]="groupAlerts()" [imports]="hubImports()" (importsChanged)="reloadPlaylists()" [initialTab]="initialTab" (groupsChanged)="reloadGroups()" (deleted)="reloadPlaylists()" />
       }
     }
   </main>

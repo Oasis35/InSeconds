@@ -39,11 +39,13 @@ namespace Internal.Generated.WolverineHandlers
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efCatalogueQueries = new InSeconds.Api.Modules.Catalogue.Persistence.EfCatalogueQueries(inSecondsDbContext, _timeProvider);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
+            var trackFeedbackTotals = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Catalogue.Application.TrackFeedbackTotals>(serviceScope.ServiceProvider);
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var trackPoolUsage = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Catalogue.Contracts.ITrackPoolUsage>(serviceScope.ServiceProvider);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.GetTracksEndpoint").SetTag("http.route", "/api/admin/catalogue/tracks").SetTag("http.request.method", "GET");
             
             // The actual HTTP request handler execution
-            var trackListItemIReadOnlyList_response = await InSeconds.Api.Modules.Catalogue.Application.GetTracksEndpoint.Get(efCatalogueQueries, trackPoolUsage, _optionsMonitorOfCatalogueOptions, httpContext.RequestAborted).ConfigureAwait(false);
+            var trackListItemIReadOnlyList_response = await InSeconds.Api.Modules.Catalogue.Application.GetTracksEndpoint.Get(efCatalogueQueries, trackPoolUsage, trackFeedbackTotals, _optionsMonitorOfCatalogueOptions, httpContext.RequestAborted).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, trackListItemIReadOnlyList_response, 404);

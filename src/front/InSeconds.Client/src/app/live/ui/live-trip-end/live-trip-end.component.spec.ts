@@ -14,6 +14,7 @@ describe('LiveTripEndComponent', () => {
     });
     fixture.componentRef.setInput('outcome', outcome);
     fixture.componentRef.setInput('maxScore', 1000);
+    fixture.componentRef.setInput('companions', outcome ? ['Léa', 'Tom'] : []);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     return (id: string) => [...el.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)];
@@ -24,6 +25,7 @@ describe('LiveTripEndComponent', () => {
     expect(q('live-total')[0].textContent).toContain('850');
     expect(q('live-record-outcome')[0].dataset['kind']).toBe('below');
     expect(q('live-bar').map(b => b.lastElementChild!.getAttribute('style'))).toEqual(['height: 56px;', 'height: 3px;']);
+    expect(q('live-riders')[0].textContent).toContain('live.riders.playedWith');
     expect(q('live-averages')[0].textContent).toMatch(/24.*11/s);
   });
 
@@ -31,5 +33,6 @@ describe('LiveTripEndComponent', () => {
     const q = render(null, { answer: null, wait: null });
     expect(q('live-record-outcome')).toHaveLength(0);
     expect(q('live-averages')).toHaveLength(0);
+    expect(q('live-riders')).toHaveLength(0);
   });
 });

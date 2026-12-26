@@ -163,7 +163,7 @@ describe('DeezerSearchStore', () => {
       const added = { id: 5, deezerTrackId: 42, artist: 'E2E Artist', title: 'E2E Track' };
       setup();
       api.listTracks.mockResolvedValueOnce([{
-        ...added, releaseYear: null, preview: 'available', previewMissingSince: null, isDisabled: false, isUsed: false, usages: [], genres: [], themeIds: [], altTitles: [], inCurrentChallenge: false,
+        ...added, releaseYear: null, preview: 'available', previewMissingSince: null, isDisabled: false, isUsed: false, usages: [], genres: [], themeIds: [], altTitles: [], feedback: null, inCurrentChallenge: false,
       }]);
 
       await store.add(42);

@@ -109,6 +109,9 @@ const STREAK_BUCKETS: ReadonlySet<string> = new Set(['oneDay', 'short', 'long'])
 
     @if (selected(); as player) {
       <app-admin-detail [heading]="player.pseudo ?? '-'" [mode]="wide() ? 'panel' : 'modal'" (closed)="detail.close()">
+        @if (notificationAction(player.id)?.error; as notificationError) {
+          <app-error-message [messageKey]="messageKey(notificationError.code)" [traceId]="notificationError.traceId" />
+        }
         @if (store.permissionError(); as permissionError) {
           <div data-testid="permission-error">
             <app-error-message [messageKey]="messageKey(permissionError.code)" [traceId]="permissionError.traceId" />
@@ -118,6 +121,8 @@ const STREAK_BUCKETS: ReadonlySet<string> = new Set(['oneDay', 'short', 'long'])
           [contributes]="contributes(player)" [contribution]="store.selectedContribution()?.contributor ?? null" [contributionStatus]="store.selectedContribution()?.status ?? 'loading'"
           [history]="store.selectedHistory()?.games ?? null" [historyStatus]="store.selectedHistory()?.status ?? 'loading'"
           [pseudoPending]="store.pseudoResetPending().includes(player.id)" [pseudoErrorKey]="pseudoErrorKey()"
+          [notificationPending]="notificationAction(player.id)?.pending ?? false" [notificationResults]="notificationAction(player.id)?.results ?? null"
+          (notificationTested)="store.testNotification(player.id)" (notificationResetAsked)="resetNotifications(player)"
           (permissionToggled)="changePermission(player, $event)" (pseudoResetConfirmed)="store.resetPseudo(player.id)" />
       </app-admin-detail>
     }
@@ -200,6 +205,23 @@ export class PlayersPage {
       if (!confirmed) return;
     }
     await this.store.setPermission(player.id, change.key, change.enabled);
+  }
+
+  /** La dernière action sur les notifications, si elle concerne ce compte. */
+  protected notificationAction(playerId: string) {
+    const action = this.store.notificationAction();
+    return action?.playerId === playerId ? action : null;
+  }
+
+  protected async resetNotifications(player: RegisteredPlayer): Promise<void> {
+    const confirmed = await this.modal.confirm({
+      title: this.translate.instant('admin.players.notificationResetTitle'),
+      body: this.translate.instant('admin.players.notificationResetBody', { pseudo: player.pseudo ?? '-' }),
+      confirmLabel: this.translate.instant('admin.players.notificationResetYes'),
+      cancelLabel: this.translate.instant('admin.players.permissionCancel'),
+      tone: 'danger',
+    });
+    if (confirmed) await this.store.resetNotifications(player.id);
   }
 
   /** La clé de traduction du dernier refus d'une remise à zéro de pseudo (un seul compte est ouvert à la fois), sinon `null`. */

@@ -22,7 +22,7 @@ Aucun texte n'interdit les jeux ni de jouer une partie de l'extrait. La charte l
 La discussion communauté répond à la même question (un blind test qui fait deviner l'année ou le titre) :
 > « If it's not for commercial purposes, then yes, you can. Don't forget to mention that the information and audio are from Deezer, and that's all :) »
 
-Cette réponse vient d'un membre de la communauté, pas d'un employé de Deezer : elle est cohérente avec les conditions mais ne les engage pas. Par contraste, Spotify interdit expressément les jeux et quiz dans ses conditions développeur ; Deezer ne contient rien de tel. Le « Blind test maison » lit pourtant, pour les testeurs seulement, la page d'intégration publique d'une playlist Spotify (artiste, titre et adresse de l'image de la playlist, servie par `i.scdn.co` ou `*.spotifycdn.com` : jamais d'audio ni d'image) : risque connu et assumé, voir `architecture/decisions.md`. Le piège 47 vaut pour Deezer ; les noms lus chez Spotify ne sont pas gardés au-delà du défi.
+Cette réponse vient d'un membre de la communauté, pas d'un employé de Deezer : elle est cohérente avec les conditions mais ne les engage pas. Par contraste, Spotify interdit expressément les jeux et quiz dans ses conditions développeur ; Deezer ne contient rien de tel. Le « Blind test maison » lit pourtant la page d'intégration publique d'une playlist Spotify (artiste, titre et adresse de l'image de la playlist, servie par `i.scdn.co` ou `*.spotifycdn.com` : jamais d'audio ni d'image) : risque connu et assumé, voir `architecture/decisions.md`. Le piège 47 vaut pour Deezer ; les noms lus chez Spotify ne sont pas gardés au-delà du défi.
 
 ### 2. Lecture des extraits dans le navigateur : conforme
 
@@ -33,7 +33,7 @@ Cette réponse vient d'un membre de la communauté, pas d'un employé de Deezer 
 ### 3. Attribution : conforme
 
 - Le badge officiel « À écouter sur Deezer » et le lien vers la page Deezer de chaque morceau répondent à la demande de mentionner Deezer. Utiliser le badge tel quel, sans le modifier (les conditions intègrent les « Trademark Guidelines », art. II).
-- Le **logo de Deezer** (`public/logos/deezer.svg`, version blanche du kit de marque, ni déformé ni recoloré) n'apparaît que dans l'écran admin du sas, pour attribuer à Deezer le rang et les fans de l'artiste (ligne « Deezer » de la carte, intitulé du groupe Deezer de l'écran Sources), et dans les maquettes `docs/admin/maquettes/sas-indicateurs/` : une image statique de l'application, pas un contenu de l'API, jamais dans une page publique.
+- Le **logo de Deezer** (`public/logos/deezer.svg`, version blanche du kit de marque, ni déformé ni recoloré) n'apparaît que dans l'écran admin du sas, pour attribuer à Deezer le rang et les fans de l'artiste (ligne « Deezer » de la carte, intitulé du groupe Deezer de l'écran Sources) : une image statique de l'application, pas un contenu de l'API, jamais dans une page publique.
 - La page `/legal` (mentions légales) a une section « Contenus musicaux » : contenus fournis par Deezer, site non affilié.
 
 ### 4. Usage non commercial : conforme, avec une nuance
@@ -57,9 +57,11 @@ C'est ce que fait le cache des playlists (`infra.deezer_cache`, 14 h sans lectur
 
 ### 6. Captures d'écran versionnées : aucune pochette
 
-Le dépôt est public : une capture de l'app qui montrerait une pochette y stockerait une image Deezer. Les captures de `docs/**/maquettes/` se prennent pochettes remplacées par un aplat (le navigateur de capture intercepte `cdn-images.dzcdn.net`) ; le catalogue de test porte de vrais hash de pochette, une capture prise sans cette précaution les montrerait. Le badge officiel « À écouter sur Deezer » y reste, tel quel (§ 3).
+Le dépôt est public : une capture de l'app qui montrerait une pochette y stockerait une image Deezer. Toute capture versée au dépôt se prend pochettes remplacées par un aplat (le navigateur de capture intercepte `cdn-images.dzcdn.net`) ; le catalogue de test porte de vrais hash de pochette, une capture prise sans cette précaution les montrerait. Le badge officiel « À écouter sur Deezer » y reste, tel quel (§ 3).
 
 **Exception assumée** : dix captures d'un ancien modèle de maquettes (`maquettes/app/*.png`, retirées du dépôt depuis) ont été versées une fois avec de vraies pochettes, remplacées par un aplat au commit suivant ; elles restent dans l'historique git, qui n'est pas réécrit. Toute nouvelle capture suit la règle ci-dessus.
+
+**Image d'en-tête des README** (`docs/screenshot-fr.jpg`, `docs/screenshot-en.jpg`) : l'écran de réponse montre en vignette la pochette d'un seul morceau (Justice, « Neverender »), fournie par Clément et choisie par lui, pas récupérée chez Deezer.
 
 ## Ce que les pages publiques disent
 

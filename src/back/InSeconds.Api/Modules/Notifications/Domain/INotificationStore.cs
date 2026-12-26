@@ -13,6 +13,9 @@ public interface INotificationStore
     /// <summary>L'abonnement de cet identifiant, suivi pour être supprimé.</summary>
     Task<PushSubscription?> FindAsync(int subscriptionId, CancellationToken ct);
 
+    /// <summary>Les abonnements d'un joueur, suivis pour être supprimés.</summary>
+    Task<IReadOnlyList<PushSubscription>> ListByPlayerAsync(Guid playerId, CancellationToken ct);
+
     void Add(PushSubscription subscription);
 
     void Remove(PushSubscription subscription);

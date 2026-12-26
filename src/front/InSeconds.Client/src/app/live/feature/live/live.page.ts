@@ -14,9 +14,13 @@ import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-bac
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { SecondsPipe } from '../../../ui/format/seconds.pipe';
 import { LiveStore } from '../../data-access/live.store';
+import { LiveBadgeComponent } from '../../ui/live-badge/live-badge.component';
 import { LiveClockComponent } from '../../ui/live-clock/live-clock.component';
 import { LiveHeaderComponent } from '../../ui/live-header/live-header.component';
 import { LiveTripEndComponent } from '../../ui/live-trip-end/live-trip-end.component';
+import { LiveReactionsComponent } from '../../ui/live-reactions/live-reactions.component';
+import { LiveRidersComponent } from '../../ui/live-riders/live-riders.component';
+import { LiveVoteComponent } from '../../ui/live-vote/live-vote.component';
 import { LiveOthersComponent } from '../../ui/live-others/live-others.component';
 
 /**
@@ -27,7 +31,7 @@ import { LiveOthersComponent } from '../../ui/live-others/live-others.component'
   selector: 'app-live-page',
   imports: [
     TranslatePipe, RouterLink, PointsPipe, SecondsPipe, BrandComponent, ButtonComponent, DecorBackgroundComponent, TrackRoundComponent, RoundScoreComponent, RoundNextComponent,
-    LiveClockComponent, LiveHeaderComponent, LiveOthersComponent, LiveTripEndComponent,
+    LiveBadgeComponent, LiveClockComponent, LiveHeaderComponent, LiveOthersComponent, LiveRidersComponent, LiveReactionsComponent, LiveTripEndComponent, LiveVoteComponent,
   ],
   providers: [LiveStore, TrackRoundStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,6 +52,9 @@ export class LivePage {
     effect(() => chrome.setImmersive(['waiting', 'round'].includes(this.store.screen())));
     inject(DestroyRef).onDestroy(() => chrome.setImmersive(false));
   }
+
+  /** « En direct » sur tous les écrans du mode, pas sur ceux qui disent qu'on n'y a pas accès. */
+  protected readonly onAir = computed(() => ['board', 'waiting', 'round', 'ended'].includes(this.store.screen()));
 
   protected readonly ceil = Math.ceil;
 

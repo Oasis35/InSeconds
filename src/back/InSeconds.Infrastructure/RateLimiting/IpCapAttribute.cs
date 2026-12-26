@@ -19,4 +19,7 @@ public static class IpCaps
     /// un réseau d'entreprise ou d'opérateur partage une IP entre beaucoup de joueurs légitimes.
     /// </summary>
     public const string Start = "start-per-ip";
+
+    /// <summary>Les signalements envoyés par mail.</summary>
+    public const string Report = "report";
 }

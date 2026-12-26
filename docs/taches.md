@@ -30,21 +30,18 @@
 
 - [ ] Tests sur vrai appareil iOS (Safari + Chrome iOS)
 - [ ] Tests sur vrai appareil Android (Chrome)
+- [ ] Installation de l'application sur l'écran d'accueil (iOS et Android) : recette sur vrais appareils
 - [ ] Vérifier l'audio en mode silencieux iOS (lecteur sur élément `Audio`)
-- [x] Installation de la PWA sur l'écran d'accueil (iOS et Android) : ligne d'accueil et entrée du Profil, à recetter sur vrais appareils (cases ci-dessus)
 
-## Polish & conformité
+## Polish
 
-- [ ] Soft 404 : les URLs inexistantes renvoient 200 (fallback SPA), la page 404 n'est rendue que côté Angular
 - [ ] Charte graphique / `@theme` Tailwind (palette déjà centralisée en variables CSS `:root`)
-- [ ] Audit accessibilité WCAG 2.1 AA
-- [ ] CGU minimales (les mentions légales sont sur `/legal`)
 
 ## Dette connue
 
 Les décisions déjà prises vivent dans [`architecture/decisions.md`](architecture/decisions.md).
 
 - Playlists : le test de création simultanée ne prouve pas le verrou d'attribution des codes (le tirage est aléatoire) : un générateur de code injectable le permettrait.
-- Playlists : « Tes playlists » liste déjà les playlists (une ligne par playlist), mais aucun moyen de supprimer un défi ou de retirer une playlist de la liste, et l'état « à réparer » ne vit que sur l'appareil : seule la purge à 90 jours libère la limite de 100. `LastDrawnByCreatorAsync` relit tous les défis du créateur sur la playlist (pas de table des morceaux vus).
+- Playlists : l'état « à réparer » d'une playlist ne vit que sur l'appareil. `LastDrawnByCreatorAsync` relit tous les défis du créateur sur la playlist (pas de table des morceaux vus).
 - Playlists : `ForTurn` (le refus d'un tour en `ProblemDetails`) est écrit dans `DailyErrors` et dans `PlaylistsSupport`, avec chacun ses codes. Pas de test de concurrence sur les routes de partie (deux démarrages, deux réponses). `MarkPlayed` écrit sur le défi à chaque réponse.
 - Playlists Spotify (risque et décision : `architecture/decisions.md`). Suites : un identifiant de source explicite à la place de l'id négatif (laissé : l'id négatif sert de clé stable du tirage, le lien relisible est déjà dans `origin_reference`), un test d'intégration du 503 de bout en bout.

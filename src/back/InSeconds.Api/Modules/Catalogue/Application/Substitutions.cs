@@ -11,7 +11,7 @@ namespace InSeconds.Api.Modules.Catalogue.Application;
 
 /// <summary>
 /// Réglages du remplacement automatique des extraits (<c>Catalogue:Substitution:*</c>), relus à chaud (piège 58). Toujours actif : aucun interrupteur
-/// (le mode playlist est déjà réservé au droit testeur). Une valeur hors bornes retombe sur le défaut. Voir <c>.claude/rules/back/catalogue-deezer.md</c>.
+/// (la création d'une playlist est déjà réservée aux comptes qui ont accès au mode). Une valeur hors bornes retombe sur le défaut. Voir <c>.claude/rules/back/catalogue-remplacements.md</c>.
 /// </summary>
 public sealed class SubstitutionOptions
 {

@@ -17,9 +17,10 @@ public sealed record StopResult(int StopNumber, bool ArtistCorrect, bool TitleCo
 
 /// <summary>Un autre joueur du même morceau, tel qu'on le montre.</summary>
 /// <param name="Result">Vide : il cherche encore.</param>
-public sealed record OtherPlayer(string Pseudo, StopResult? Result);
+/// <param name="Reaction">Sa réaction à ce morceau (<see cref="LiveReactions"/>) ; vide s'il n'en a pas envoyé.</param>
+public sealed record OtherPlayer(string Pseudo, StopResult? Result, string? Reaction);
 
-/// <summary>Un joueur à bord et son trajet, en mémoire seulement (rien n'est écrit en base).</summary>
+/// <summary>Un joueur à bord et son trajet, en mémoire seulement (rien de lui n'est écrit en base).</summary>
 public sealed class LivePassenger
 {
     private readonly List<StopResult> _results = [];
@@ -33,7 +34,7 @@ public sealed class LivePassenger
 
     public Guid PlayerId { get; }
 
-    /// <summary>Son pseudo, tel qu'il était quand il est monté ; montré aux autres joueurs du même morceau, jamais dans un journal.</summary>
+    /// <summary>Son pseudo, tel qu'il était quand il est monté ; montré à tout testeur qui ouvre le live (<see cref="LiveTrain.RidersFor"/>), jamais dans un journal.</summary>
     public string Pseudo { get; internal set; }
 
     /// <summary>Le dernier signe de vie (le téléphone relit l'état toutes les deux secondes).</summary>
@@ -43,6 +44,16 @@ public sealed class LivePassenger
     public IReadOnlyList<StopResult> Results => _results;
 
     public int TotalScore => _results.Sum(r => r.Score);
+
+    /// <summary>
+    /// Le trajet tel qu'il se montre : sans le morceau dont le résultat est retenu, ni ses points ni sa ligne ne disent ce qui a été trouvé.
+    /// </summary>
+    /// <param name="withheld">L'arrêt retenu (<see cref="LiveTrain.WithheldStop"/>) ; vide : tout se montre.</param>
+    public (IReadOnlyList<StopResult> Results, int TotalScore, bool Completed) TripShown(int? withheld)
+    {
+        var shown = _results.Where(r => r.StopNumber != withheld).ToList();
+        return (shown, shown.Sum(r => r.Score), shown.Count >= LiveTrain.StopsPerTrip);
+    }
 
     /// <summary>Le temps moyen mis à répondre sur ce trajet ; vide avant le premier résultat. Avec <see cref="AverageWait"/>, de quoi régler les durées du mode.</summary>
     public TimeSpan? AverageAnswer => Average(_results.Select(r => r.AnswerTime));
@@ -60,6 +71,12 @@ public sealed class LivePassenger
 
     /// <summary>Son résultat à <see cref="LastStopNumber"/> ; vide tant qu'il cherche.</summary>
     internal StopResult? LastResult { get; private set; }
+
+    /// <summary>Sa réaction au dernier arrêt qu'il a joué.</summary>
+    public string? Reaction { get; internal set; }
+
+    /// <summary>Son vote sur ce même morceau (<see cref="LiveVotes"/>) ; vu de lui seul, seul le compteur du morceau est gardé.</summary>
+    public string? Vote { get; internal set; }
 
     /// <summary>Ce que le serveur l'a vu écouter à cet arrêt : le plancher (piège 35).</summary>
     public TrackRound Round { get; private set; } = TrackRound.Start;
@@ -82,6 +99,7 @@ public sealed class LivePassenger
     {
         StopNumber = LastStopNumber = stop.Number;
         LastResult = null;
+        Reaction = Vote = null;
         Round = TrackRound.Start;
     }
 

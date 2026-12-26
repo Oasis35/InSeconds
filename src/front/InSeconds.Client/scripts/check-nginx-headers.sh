@@ -158,7 +158,7 @@ for path in / /i18n/fr.json /ngsw.json; do
 done
 if [[ -n "$js_file" ]]; then
   csp=$(header "/$js_file" content-security-policy-report-only)
-  for fragment in "script-src 'self' https://static.cloudflareinsights.com;" "img-src 'self' data: blob: https://*.dzcdn.net https://i.scdn.co https://*.spotifycdn.com;" "connect-src 'self' https://api.inseconds.cc https://*.dzcdn.net https://i.scdn.co https://*.spotifycdn.com https://static.cloudflareinsights.com https://api.github.com;" "media-src 'self' blob: https://*.dzcdn.net;" "frame-src https://www.youtube-nocookie.com;" "object-src 'none'" "frame-ancestors 'none'; report-uri https://api.inseconds.cc/api/csp-reports; report-to csp"; do
+  for fragment in "script-src 'self' https://static.cloudflareinsights.com;" "img-src 'self' data: blob: https://*.dzcdn.net https://i.scdn.co https://*.spotifycdn.com;" "connect-src 'self' https://api.inseconds.cc wss://api.inseconds.cc https://*.dzcdn.net https://i.scdn.co https://*.spotifycdn.com https://static.cloudflareinsights.com https://api.github.com;" "media-src 'self' blob: https://*.dzcdn.net;" "frame-src https://www.youtube-nocookie.com;" "object-src 'none'" "frame-ancestors 'none'; report-uri https://api.inseconds.cc/api/csp-reports; report-to csp"; do
     if [[ "$csp" != *"$fragment"* ]]; then
       echo "FAIL /$js_file: la CSP ne contient pas \"$fragment\" ($csp)"
       fail=1
@@ -221,6 +221,36 @@ for page in /history/daily /daily /admin; do
     fail=1
   else
     echo "OK   $page -> coquille vide"
+  fi
+done
+
+# Canonique et og:url des pages publiques : posées au prérendu (index.html n'en a plus en dur).
+for page in / /legal /privacy /how-it-works; do
+  html=$(curl -sS "$BASE$page")
+  if ! grep -q 'rel="canonical"' <<<"$html" || ! grep -q 'property="og:url"' <<<"$html"; then
+    echo "FAIL $page: canonique ou og:url absente de la page prérendue"
+    fail=1
+  fi
+done
+
+# Aperçus des liens partagés : la coquille, avec le titre de l'invitation ou du défi, sans og:url (sinon Facebook
+# afficherait l'accueil), avec les mêmes en-têtes que la page.
+for entry in "/ranking/join/ABCD2345?utm_source=share|Viens jouer avec nous" "/p/ABCD2345|Tu les reconnais ?"; do
+  path=${entry%%|*}
+  title=${entry#*|}
+  check_status "$path" 200
+  check_header "$path" "$NO_CACHE"
+  page=$(curl -sS "$BASE$path")
+  if ! grep -q "<meta property=\"og:title\" content=\"$title\">" <<<"$page" || ! grep -q '<app-root></app-root>' <<<"$page" \
+    || grep -q 'property="og:url"\|rel="canonical"' <<<"$page"; then
+    echo "FAIL $path: aperçu attendu \"$title\", coquille vide, sans og:url ni canonique"
+    fail=1
+  else
+    echo "OK   $path -> $title"
+  fi
+  if [[ "$(header "$path" x-content-type-options)" != "nosniff" || -z "$(header "$path" content-security-policy-report-only)" ]]; then
+    echo "FAIL $path: en-têtes de sécurité manquants"
+    fail=1
   fi
 done
 

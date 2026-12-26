@@ -1,6 +1,6 @@
 # InSeconds et les conditions de l'API YouTube
 
-Lecture des textes de YouTube (décembre 2026). Ce n'est pas un avis juridique. Les règles qui en découlent pour le code sont résumées dans le piège 56 du [`CLAUDE.md`](../../CLAUDE.md#pièges-connus) ; le détail technique est dans `.claude/rules/back/catalogue-deezer.md` (section YouTube) et `.claude/rules/front/core-pwa.md` (CSP).
+Lecture des textes de YouTube (décembre 2026). Ce n'est pas un avis juridique. Les règles qui en découlent pour le code sont résumées dans le piège 56 du [`CLAUDE.md`](../../CLAUDE.md#pièges-connus) ; le détail technique est dans `.claude/rules/back/catalogue-sas.md` (section YouTube) et `.claude/rules/front/core-pwa.md` (CSP).
 
 **Limite de cette lecture** : les pages de documentation (Player Parameters, IFrame Player API, politique développeur section III.E.4, conditions des services d'API) ont été lues par des **résumés produits par un petit modèle, pas dans leur texte intégral**. Les règles ci-dessous sont donc une interprétation prudente, à recouper avec les pages elles-mêmes avant tout changement de fond ou toute demande d'audit à YouTube. Ce qui n'est pas dit clairement (cookies du mode renforcé, portée exacte de la règle des 30 jours pour un identifiant) est marqué comme interprétation.
 

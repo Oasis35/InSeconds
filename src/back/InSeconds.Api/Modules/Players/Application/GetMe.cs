@@ -4,7 +4,7 @@ using Wolverine.Http;
 namespace InSeconds.Api.Modules.Players.Application;
 
 /// <param name="IsGuest">Vrai tant que le joueur n'a pas de compte.</param>
-/// <param name="Permissions">Ses droits (<see cref="IPlayerPermissions"/>), vide pour un invité.</param>
+/// <param name="Permissions">Ses droits (<see cref="IPlayerPermissions"/>) et les accès ouverts par les modules (<see cref="IPlayerFeatures"/>), vide pour un invité.</param>
 public sealed record PlayerMeResponse(Guid PlayerId, bool IsGuest, string? Email, string? Pseudo, bool IsAdmin, IReadOnlyList<string> Permissions);
 
 /// <summary>Lectures du module Players, en projections directes.</summary>
@@ -28,6 +28,6 @@ public static class GetMeEndpoint
     /// </summary>
     [WolverineGet("/api/players/me", OperationId = "getMe")]
     [NoContentIfMissing]
-    public static async Task<PlayerMeResponse?> Get(ICurrentPlayer current, IPlayerQueries queries, CancellationToken ct) =>
-        current.PlayerId is { } playerId ? await queries.FindMeAsync(playerId, ct) : null;
+    public static async Task<PlayerMeResponse?> Get(ICurrentPlayer current, IPlayerQueries queries, PlayerFeatures features, CancellationToken ct) =>
+        current.PlayerId is { } playerId && await queries.FindMeAsync(playerId, ct) is { } me ? await features.AddToAsync(me, ct) : null;
 }

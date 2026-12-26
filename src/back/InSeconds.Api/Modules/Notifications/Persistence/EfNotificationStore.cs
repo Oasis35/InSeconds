@@ -18,6 +18,9 @@ public sealed class EfNotificationStore(InSecondsDbContext db) : INotificationSt
     public Task<PushSubscription?> FindAsync(int subscriptionId, CancellationToken ct) =>
         db.Set<PushSubscription>().FirstOrDefaultAsync(s => s.Id == subscriptionId, ct);
 
+    public async Task<IReadOnlyList<PushSubscription>> ListByPlayerAsync(Guid playerId, CancellationToken ct) =>
+        await db.Set<PushSubscription>().Where(s => s.PlayerId == playerId).ToListAsync(ct);
+
     public void Add(PushSubscription subscription) => db.Add(subscription);
 
     public void Remove(PushSubscription subscription) => db.Remove(subscription);

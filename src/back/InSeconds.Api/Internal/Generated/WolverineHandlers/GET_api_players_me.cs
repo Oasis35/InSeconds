@@ -37,10 +37,12 @@ namespace Internal.Generated.WolverineHandlers
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efPlayerQueries = new InSeconds.Api.Modules.Players.Persistence.EfPlayerQueries(inSecondsDbContext);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
+            var playerFeatures = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Players.Application.PlayerFeatures>(serviceScope.ServiceProvider);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Players.Application.GetMeEndpoint").SetTag("http.route", "/api/players/me").SetTag("http.request.method", "GET");
             
             // The actual HTTP request handler execution
-            var playerMeResponse_response = await InSeconds.Api.Modules.Players.Application.GetMeEndpoint.Get(claimsCurrentPlayer, efPlayerQueries, httpContext.RequestAborted).ConfigureAwait(false);
+            var playerMeResponse_response = await InSeconds.Api.Modules.Players.Application.GetMeEndpoint.Get(claimsCurrentPlayer, efPlayerQueries, playerFeatures, httpContext.RequestAborted).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, playerMeResponse_response, 204);

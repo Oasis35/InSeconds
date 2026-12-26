@@ -1,24 +1,26 @@
 import { LiveOther, LiveReveal, LiveState, LiveStop } from '../../domain/live-state';
 import { RoundSubmission } from '../../../gameplay/domain/track-round';
-import { LiveApi, LiveOutcome } from '../live.api';
+import { LiveApi, LiveEntry, LiveOutcome } from '../live.api';
+import { LiveFeed } from '../live.feed';
 
 export const LIVE_REVEAL: LiveReveal = {
   artistCorrect: true, titleCorrect: true, score: 850, listenedSeconds: 1, answered: true, correctArtist: 'Daft Punk', correctTitle: 'Get Lucky', coverUrl: null, deezerTrackId: 42,
 };
 
 export const LIVE_OTHERS: readonly LiveOther[] = [
-  { pseudo: 'Léa', done: false, artistCorrect: false, titleCorrect: false, listenedSeconds: 0 },
-  { pseudo: 'Tom', done: true, artistCorrect: true, titleCorrect: true, listenedSeconds: 1 },
+  { pseudo: 'Léa', done: false, artistCorrect: false, titleCorrect: false, listenedSeconds: 0, reaction: null },
+  { pseudo: 'Tom', done: true, artistCorrect: true, titleCorrect: true, listenedSeconds: 1, reaction: 'bravo' },
 ];
 
 export const LIVE_STOP: LiveStop = {
-  number: 7, remainingSeconds: 60, totalSeconds: 60, playing: true, previewUrl: 'https://cdn.example/a.mp3', waveform: null, listenedSeconds: 0, reveal: null, others: [],
+  number: 7, remainingSeconds: 60, totalSeconds: 60, playing: true, previewUrl: 'https://cdn.example/a.mp3', waveform: null, listenedSeconds: 0, reveal: null, others: [], answered: [], reaction: null, sent: false, vote: null,
 };
 
 /** Un train à l'arrêt, personne à bord. */
 export const LIVE_PARKED: LiveState = {
   phase: 'parked', aboard: false, nextInSeconds: null, pauseSeconds: 5, waitingForOthers: 0, stop: null, trip: null,
   durationScores: [{ seconds: 0.5, score: 1000 }, { seconds: 1, score: 850 }, { seconds: 3, score: 550 }],
+  push: false, sequence: 0, riders: [],
 };
 
 /** À bord, le premier morceau va partir. */
@@ -38,6 +40,7 @@ export const ok = (state: LiveState): LiveOutcome => ({ kind: 'ok', state });
 /** Un faux adaptateur du live : il rend ce qu'on lui a posé et note les appels (sauf les relectures, comptées à part). */
 export class FakeLiveApi {
   open = true;
+  players = 0;
   current: LiveOutcome = ok(LIVE_PARKED);
   boarded: LiveOutcome = ok(LIVE_ABOARD);
   answered: LiveOutcome = ok(LIVE_ANSWERED);
@@ -46,9 +49,9 @@ export class FakeLiveApi {
   reads = 0;
   readonly calls: string[] = [];
 
-  isOpen(): Promise<boolean> {
-    this.calls.push('isOpen');
-    return Promise.resolve(this.open);
+  access(): Promise<LiveEntry> {
+    this.calls.push('access');
+    return Promise.resolve({ open: this.open, players: this.players });
   }
 
   async state(): Promise<LiveOutcome> {
@@ -70,6 +73,16 @@ export class FakeLiveApi {
     return Promise.resolve(this.answered);
   }
 
+  react(stopNumber: number, reaction: string): Promise<LiveOutcome> {
+    this.calls.push(`react:${stopNumber}:${reaction}`);
+    return Promise.resolve(this.current);
+  }
+
+  vote(stopNumber: number, vote: string): Promise<LiveOutcome> {
+    this.calls.push(`vote:${stopNumber}:${vote}`);
+    return Promise.resolve(this.current);
+  }
+
   listened(stopNumber: number, seconds: number): Promise<void> {
     this.calls.push(`listened:${stopNumber}:${seconds}`);
     return Promise.resolve();
@@ -81,4 +94,32 @@ export class FakeLiveApi {
   }
 }
 
-export const provideFakeLiveApi = (fake: FakeLiveApi) => ({ provide: LiveApi, useValue: fake });
+/** Un faux direct : `push` livre un état comme le ferait le serveur. */
+export class FakeLiveFeed {
+  connected = false;
+  opens = 0;
+  private receive: (state: LiveState) => void = () => undefined;
+
+  onState(receive: (state: LiveState) => void): void {
+    this.receive = receive;
+  }
+
+  open(): Promise<void> {
+    if (!this.connected) this.opens++;
+    this.connected = true;
+    return Promise.resolve();
+  }
+
+  close(): void {
+    this.connected = false;
+  }
+
+  push(state: LiveState): void {
+    this.receive(state);
+  }
+}
+
+export const provideFakeLiveApi = (fake: FakeLiveApi, feed = new FakeLiveFeed()) => [
+  { provide: LiveApi, useValue: fake },
+  { provide: LiveFeed, useValue: feed },
+];

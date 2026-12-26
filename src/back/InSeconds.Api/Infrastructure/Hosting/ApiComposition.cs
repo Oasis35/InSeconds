@@ -108,6 +108,7 @@ public static class ApiComposition
         app.UseRateLimiter();
         app.MapInSecondsHealth();
         app.MapInSecondsEndpoints();
+        app.MapLive();
         app.MapInSecondsJobsDashboard();
         return app;
     }

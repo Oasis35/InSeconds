@@ -1,6 +1,7 @@
 using FluentValidation;
 using InSeconds.Api.Modules.Gameplay.Contracts;
 using InSeconds.Api.Modules.Live.Domain;
+using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Infrastructure.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,7 +12,7 @@ using Wolverine.Http;
 namespace InSeconds.Api.Modules.Live.Application;
 
 // Les routes du live. Le train est en mémoire : l'action se fait dans LoadAsync, vérification et changement sous le même verrou, Validate traduit le refus et Post
-// rend l'état. Rien n'est écrit en base (NonTransactional).
+// rend l'état. Rien n'est écrit en base, sauf le compteur d'un vote (une seule instruction, hors du verrou), d'où NonTransactional.
 
 /// <summary>Le joueur a écouté ce palier sur ce morceau.</summary>
 public sealed record ListenLive(int StopNumber, decimal ListenedSeconds);
@@ -43,8 +44,33 @@ public sealed class AnswerLiveValidator : AbstractValidator<AnswerLive>
     }
 }
 
+/// <summary>Une réaction au morceau, choisie parmi <see cref="LiveReactions.All"/>.</summary>
+public sealed record ReactLive(int StopNumber, string Reaction);
+
+public sealed class ReactLiveValidator : AbstractValidator<ReactLive>
+{
+    public ReactLiveValidator()
+    {
+        RuleFor(x => x.StopNumber).GreaterThan(0);
+        RuleFor(x => x.Reaction).Must(r => LiveReactions.All.Contains(r)).WithMessage("Réaction inconnue.");
+    }
+}
+
+/// <summary>Le vote du joueur sur le morceau qu'il vient d'entendre : <c>more</c> (encore) ou <c>less</c> (moins souvent).</summary>
+public sealed record VoteLive(int StopNumber, string Vote);
+
+public sealed class VoteLiveValidator : AbstractValidator<VoteLive>
+{
+    public VoteLiveValidator()
+    {
+        RuleFor(x => x.StopNumber).GreaterThan(0);
+        RuleFor(x => x.Vote).Must(v => LiveVotes.All.Contains(v)).WithMessage("Vote inconnu.");
+    }
+}
+
 /// <summary>Le live est-il ouvert à ce joueur ? Sans erreur ni signe de présence : c'est l'accueil qui demande, pour montrer son bouton.</summary>
-public sealed record LiveAccessResponse(bool Open);
+/// <param name="Players">Combien d'autres joueurs y sont, sans dire lesquels ; 0 si le mode est fermé pour lui.</param>
+public sealed record LiveAccessResponse(bool Open, int Players);
 
 public static class GetLiveAccessEndpoint
 {
@@ -55,8 +81,10 @@ public static class GetLiveAccessEndpoint
     [EnableRateLimiting(RateLimitPolicies.LivePlay)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-    public static async Task<LiveAccessResponse> Get(LiveGate gate, CancellationToken ct) =>
-        new(await gate.CheckAsync(ct) == LiveAccess.Open);
+    public static async Task<LiveAccessResponse> Get(LiveGate gate, LiveStation station, ICurrentPlayer current, CancellationToken ct) =>
+        await gate.CheckAsync(ct) == LiveAccess.Open
+            ? new LiveAccessResponse(true, station.Look((train, now, timings) => train.RidersFor(current.PlayerId!.Value, now, timings).Count))
+            : new LiveAccessResponse(false, 0);
 }
 
 public static class GetLiveEndpoint
@@ -140,6 +168,47 @@ public static class AnswerLiveEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public static LiveStateResponse Post(AnswerLive request, LiveStateReader reader) => reader.Read();
+}
+
+public static class ReactLiveEndpoint
+{
+    public static Task<LiveTurn> LoadAsync(ReactLive request, LiveGate gate, LiveRules rules, CancellationToken ct) =>
+        gate.EnterAsync((train, playerId, _) => train.React(playerId, request.StopNumber, request.Reaction, rules.RevealTogether), ct);
+
+    public static ProblemDetails Validate(LiveTurn turn) => LiveProblems.For(turn);
+
+    /// <summary><c>POST /api/live/reactions</c> : réagit au morceau, une fois son résultat connu ; les autres la voient. Ni gardée en base, ni journalisée.</summary>
+    [NonTransactional]
+    [Authorize]
+    [WolverinePost("/api/live/reactions", OperationId = "reactLive")]
+    [EnableRateLimiting(RateLimitPolicies.LivePlay)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public static LiveStateResponse Post(ReactLive request, LiveStateReader reader) => reader.Read();
+}
+
+public static class VoteLiveEndpoint
+{
+    public static Task<LiveTurn> LoadAsync(VoteLive request, LiveBallot ballot, CancellationToken ct) => ballot.VoteAsync(request.StopNumber, request.Vote, ct);
+
+    public static ProblemDetails Validate(LiveTurn turn) => LiveProblems.For(turn);
+
+    /// <summary><c>POST /api/live/votes</c> : vote sur le morceau une fois son résultat connu, et peut changer d'avis tant que ce morceau est celui du train. Seul le compteur du morceau est gardé.</summary>
+    [NonTransactional]
+    [Authorize]
+    [WolverinePost("/api/live/votes", OperationId = "voteLive")]
+    [EnableRateLimiting(RateLimitPolicies.LivePlay)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public static LiveStateResponse Post(VoteLive request, LiveStateReader reader) => reader.Read();
 }
 
 public static class LeaveLiveEndpoint

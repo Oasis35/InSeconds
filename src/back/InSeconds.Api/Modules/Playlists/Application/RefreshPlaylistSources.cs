@@ -129,6 +129,8 @@ public static class RefreshPlaylistSourceHandler
 
     // Pas de transaction Wolverine : l'appel à Deezer et la pause qui suit ne doivent pas retenir une connexion ; les écritures du store partent tout de suite.
     [NonTransactional]
+    // Une relecture Spotify convertit la liste : son tour dans le quota Deezer et la place d'une autre conversion dépassent le délai d'un message (60 s).
+    [MessageTimeout(300)]
     public static async Task Handle(
         RefreshPlaylistSource command, IPlaylistSource source, IPlaylistSourceStore store, IPoolAdditionStore pool, IChallengeStore challenges, ITrackSubstitutions substitutions,
         IRefreshJournal journal, PlaylistsRules rules, PlaylistRefreshBacklog backlog, PlaylistsMetrics metrics, TimeProvider time, ILogger<RefreshPlaylistSource> logger, CancellationToken ct)

@@ -8,8 +8,8 @@ import { MemoryStoragePort, StoragePort } from '../../core/storage/storage.port'
 import { LIVE_RECORD_KEY } from './live-record';
 import { LiveOutcome } from './live.api';
 import { LiveState, LiveStop } from '../domain/live-state';
-import { LIVE_POLL_MS, LiveStore } from './live.store';
-import { FakeLiveApi, LIVE_ABOARD, LIVE_ANSWERED, LIVE_PARKED, LIVE_PLAYING, LIVE_STOP, ok, provideFakeLiveApi } from './testing/fake-live-api';
+import { LIVE_POLL_MS, LIVE_SAFETY_POLL_MS, LiveStore, RIDER_NEWS_MS } from './live.store';
+import { FakeLiveApi, LIVE_ABOARD, LIVE_ANSWERED, LIVE_PARKED, LIVE_PLAYING, LIVE_STOP, FakeLiveFeed, ok, provideFakeLiveApi } from './testing/fake-live-api';
 
 const LIVE_DONE: LiveState = { ...LIVE_ANSWERED, trip: { ...LIVE_ANSWERED.trip!, completed: true } };
 /** Le train est reparti sans ce joueur. */
@@ -18,6 +18,7 @@ const SUBMISSION = { trackId: 7, listenedSeconds: 1, wasExtended: false, artist:
 
 describe('LiveStore', () => {
   let api: FakeLiveApi;
+  let feed: FakeLiveFeed;
   let audio: FakeAudioPort;
   let storage: MemoryStoragePort;
   let store: InstanceType<typeof LiveStore>;
@@ -26,12 +27,13 @@ describe('LiveStore', () => {
   beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance'] });
     api = new FakeLiveApi();
+    feed = new FakeLiveFeed();
     audio = new FakeAudioPort();
     storage = new MemoryStoragePort();
     storage.set(LIVE_RECORD_KEY, '600');
     TestBed.configureTestingModule({
       providers: [
-        provideFakeLiveApi(api), provideFakeAudio(audio), provideFakeWaveform(new FakeWaveformPort()),
+        provideFakeLiveApi(api, feed), provideFakeAudio(audio), provideFakeWaveform(new FakeWaveformPort()),
         { provide: StoragePort, useValue: storage },
         { provide: SoundPort, useValue: new FakeSoundPort() }, provideSoundsAvailable(), TrackRoundStore, LiveStore,
       ],
@@ -59,6 +61,119 @@ describe('LiveStore', () => {
     TestBed.resetTestingModule();
     await vi.advanceTimersByTimeAsync(LIVE_POLL_MS * 3);
     expect(api.reads).toBe(4);
+  });
+
+  it('à bord, l\'état se relit pile à la fin du compte à rebours', async () => {
+    await store.board();
+    await reads({ ...LIVE_ABOARD, nextInSeconds: 1.2 });
+    const before = api.reads;
+
+    await pass(1200);
+    expect(api.reads).toBe(before);
+    await pass(50);
+    expect(api.reads).toBe(before + 1);
+  });
+
+  it('une arrivée à bord s\'annonce un instant, jamais à la montée', async () => {
+    api.boarded = ok({ ...LIVE_ABOARD, riders: ['Tom'], sequence: 1 });
+    await store.board();
+    expect(store.riders()).toEqual(['Tom']);
+    expect(store.riderNews()).toBeNull();
+
+    await reads({ ...LIVE_ABOARD, riders: ['Léa', 'Tom'], sequence: 2 });
+    expect(store.riderNews()).toEqual(expect.objectContaining({ joined: ['Léa'], left: [] }));
+
+    await pass(RIDER_NEWS_MS);
+    expect(store.riderNews()).toBeNull();
+  });
+
+  it('retient avec qui la partie se joue, et repart de personne à la suivante', async () => {
+    await store.board();
+    expect(store.you()).toBeNull();
+    await reads(LIVE_PLAYING);
+    await reads(LIVE_ANSWERED);
+    expect(store.you()?.listenedSeconds).toBe(1);
+    expect(store.companions()).toEqual(['Léa', 'Tom']);
+    // Tom est parti depuis : il a quand même joué.
+    await reads({ ...LIVE_ANSWERED, stop: { ...LIVE_ANSWERED.stop!, others: LIVE_ANSWERED.stop!.others.slice(0, 1) } });
+    expect(store.companions()).toEqual(['Léa', 'Tom']);
+
+    await store.board();
+    expect(store.companions()).toEqual([]);
+  });
+
+  it('réagit au morceau dont il voit le résultat, et garde la réaction que le serveur rend', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    await reads(LIVE_ANSWERED);
+    expect(store.canReact()).toBe(true);
+    api.current = ok({ ...LIVE_ANSWERED, stop: { ...LIVE_ANSWERED.stop!, reaction: 'love' } });
+
+    await store.react('love');
+
+    expect(api.calls).toContain('react:7:love');
+    expect(store.reaction()).toBe('love');
+  });
+
+  it('vote sur le morceau dont il voit le résultat, même seul, et garde le vote que le serveur rend', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    expect(store.canVote()).toBe(false);
+    await reads({ ...LIVE_ANSWERED, stop: { ...LIVE_ANSWERED.stop!, others: [] } });
+    expect([store.canVote(), store.canReact()]).toEqual([true, false]);
+    api.current = ok({ ...LIVE_ANSWERED, stop: { ...LIVE_ANSWERED.stop!, vote: 'less' } });
+
+    await store.castVote('less');
+
+    expect(api.calls).toContain('vote:7:less');
+    expect(store.vote()).toBe('less');
+  });
+
+  it('en révélation ensemble, la réponse partie attend le résultat de tout le monde', async () => {
+    await store.board();
+    await reads({ ...LIVE_PLAYING, stop: { ...LIVE_STOP, sent: true } });
+    expect(store.waitingReveal()).toBe(true);
+    expect(round.phase()).toBe('submitting');
+    expect(api.calls.filter(c => c.startsWith('answer:'))).toEqual([]);
+
+    await reads(LIVE_ANSWERED);
+    expect(round.phase()).toBe('revealed');
+    expect(store.waitingReveal()).toBe(false);
+  });
+
+  it('en révélation ensemble, un nouvel envoi refusé « déjà répondu » n\'est pas un échec', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    api.answered = { kind: 'refused' };
+    api.current = ok({ ...LIVE_PLAYING, stop: { ...LIVE_STOP, sent: true } });
+    round.timeUp({ artist: 'Daft Punk', title: null });
+
+    await store.submit(SUBMISSION);
+
+    expect(round.phase()).toBe('submitting');
+  });
+
+  it('en direct : connecté une fois à bord, l\'état poussé lance la manche, et la relecture s\'espace', async () => {
+    api.boarded = ok({ ...LIVE_ABOARD, push: true, sequence: 10 });
+    api.current = api.boarded;
+    expect(feed.opens).toBe(0);
+    await store.board();
+    expect(feed.connected).toBe(true);
+
+    feed.push({ ...LIVE_PLAYING, push: true, sequence: 11 });
+    expect(store.screen()).toBe('round');
+
+    // Une relecture plus ancienne que l'état poussé ne ramène pas au compte à rebours.
+    await pass(LIVE_POLL_MS);
+    expect(store.isPlaying()).toBe(true);
+    const reads = api.reads;
+    await pass(LIVE_SAFETY_POLL_MS - 1);
+    expect(api.reads).toBe(reads);
+    await pass(1);
+    expect(api.reads).toBe(reads + 1);
+
+    await store.leave();
+    expect(feed.connected).toBe(false);
   });
 
   it('monter déverrouille le son dans le clic, puis attend le départ', async () => {

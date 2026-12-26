@@ -8,15 +8,20 @@ import { answerSound } from '../../gameplay/domain/answer-sound';
 import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
 import { stakeAt } from '../../gameplay/domain/stake';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
-import { LiveOther, LiveReveal, LiveState, LiveStop, LiveTrip, secondsLeft, toRoundResult, tripPosition } from '../domain/live-state';
+import { LiveOther, LiveReaction, LiveReveal, LiveState, LiveStop, LiveTrip, LiveVote, RiderChanges, secondsLeft, refreshDelay, riderChanges, ownLine, toRoundResult, tripPosition, withCompanions } from '../domain/live-state';
 import { RecordOutcome, recordOutcome } from '../domain/record-outcome';
 import { LiveRecord } from './live-record';
 import { LiveApi, LiveOutcome } from './live.api';
+import { LiveFeed } from './live.feed';
 
 /** L'état du train se relit à ce rythme : c'est aussi le signe de présence du joueur (le serveur n'attend plus un absent après 10 s). */
 export const LIVE_POLL_MS = 2000;
 /** Les chronos avancent sur l'appareil entre deux relectures. */
 export const LIVE_TICK_MS = 200;
+/** En direct, la relecture n'est plus qu'un filet et le signe de présence : sous le délai d'absence du serveur (6 s au moins). */
+export const LIVE_SAFETY_POLL_MS = 4000;
+/** Une arrivée ou un départ s'annonce ce temps-là. */
+export const RIDER_NEWS_MS = 4000;
 /** Une ou deux relectures ratées ne se disent pas ; au-delà, l'écran le dit et continue d'essayer. */
 const FAILURES_BEFORE_OFFLINE = 3;
 
@@ -44,6 +49,10 @@ interface LiveStoreState {
   reveal: LiveReveal | null;
   /** Les autres joueurs de cet arrêt, une fois son résultat connu ; gardés comme lui. */
   others: readonly LiveOther[];
+  /** Ceux avec qui ce trajet s'est joué, dès que cette page les a vus sur un de ses morceaux. */
+  companions: readonly string[];
+  /** La dernière arrivée ou le dernier départ, et jusqu'à quand l'annoncer. */
+  news: (RiderChanges & { readonly until: number }) | null;
   /** « Voir le résultat » : le trajet terminé à l'écran, gardé même si le serveur l'oublie. */
   ended: LiveTrip | null;
   /** Le meilleur trajet sur cet appareil ; `null` avant le premier. */
@@ -54,7 +63,7 @@ interface LiveStoreState {
 
 const initialState: LiveStoreState = {
   train: null, receivedAt: 0, now: 0, refusal: null, failures: 0, joined: false, boarding: false, boardFailed: false,
-  startedStop: 0, reveal: null, others: [], ended: null, record: null, outcome: null,
+  startedStop: 0, reveal: null, others: [], companions: [], news: null, ended: null, record: null, outcome: null,
 };
 
 /**
@@ -78,6 +87,20 @@ export const LiveStore = signalStore(
         return store.startedStop() > 0 ? 'round' : 'waiting';
       }),
       remaining,
+      riders: computed(() => store.train()?.riders ?? []),
+      /** Sa propre ligne parmi les joueurs du morceau, une fois son résultat connu. */
+      you: computed(() => { const r = store.reveal(); return r ? ownLine(r) : null; }),
+      /** Sa réaction au morceau dont le résultat est à l'écran ; `canReact` : ce morceau est encore celui du train et d'autres y sont. */
+      reaction: computed((): LiveReaction | null => { const s = stop(); return s && s.number === store.startedStop() ? s.reaction : null; }),
+      canReact: computed(() => stop()?.number === store.startedStop() && store.reveal() !== null && store.others().length > 0),
+      /** Son vote sur ce même morceau ; `canVote` : seul aussi, dès que son résultat est à l'écran. */
+      vote: computed((): LiveVote | null => { const s = stop(); return s && s.number === store.startedStop() ? s.vote : null; }),
+      canVote: computed(() => stop()?.number === store.startedStop() && store.reveal() !== null),
+      /** Sa réponse est partie, le résultat arrive pour tout le monde à la fin du morceau. */
+      waitingReveal: computed(() => { const s = stop(); return !!s && s.number === store.startedStop() && s.sent && !store.reveal(); }),
+      /** Qui a répondu au morceau qu'il cherche encore ; vide une fois son résultat à l'écran, qui en dit plus. */
+      answered: computed((): readonly string[] => { const s = stop(); return s && s.number === store.startedStop() && !store.reveal() ? s.answered : []; }),
+      riderNews: computed((): RiderChanges | null => { const news = store.news(); return news && store.now() < news.until ? news : null; }),
       /** Les durées pleines, pour l'anneau des chronos. */
       trackSeconds: computed(() => stop()?.totalSeconds ?? 0),
       /** Les points d'un morceau entièrement trouvé au premier palier. */
@@ -100,7 +123,7 @@ export const LiveStore = signalStore(
       breakdown: computed(() => { const r = store.reveal(); return r ? scoreBreakdown({ durationScores: store.train()?.durationScores ?? [] }, r) : null; }),
     };
   }),
-  withMethods((store, api = inject(LiveApi), round = inject(TrackRoundStore), sounds = inject(SoundService), records = inject(LiveRecord)) => {
+  withMethods((store, api = inject(LiveApi), round = inject(TrackRoundStore), sounds = inject(SoundService), records = inject(LiveRecord), feed = inject(LiveFeed)) => {
     let disposed = false;
     /** Monte à chaque demande : seule la réponse à la dernière compte, une plus ancienne arrivée en retard rendrait un état dépassé. */
     let epoch = 0;
@@ -162,9 +185,36 @@ export const LiveStore = signalStore(
       }
     };
 
-    const receive = (train: LiveState) => {
+    /** Le direct se connecte une fois à bord, s'il est ouvert ; sinon il se referme. */
+    const follow = (train: LiveState) => {
+      if (train.push && store.joined()) void feed.open();
+      else feed.close();
+    };
+
+    /** En montant, on découvre qui est là : ce n'est pas une arrivée. */
+    const announce = (before: LiveState | null, after: LiveState, now: number) => {
+      if (!before?.aboard || !after.aboard) return;
+      const changes = riderChanges(before.riders, after.riders);
+      if (changes.joined.length || changes.left.length) patchState(store, { news: { ...changes, until: now + RIDER_NEWS_MS } });
+    };
+
+    /** Réponse déjà partie (page rechargée, envoi cru perdu) : la manche attend le résultat sans rien renvoyer. */
+    const awaitResult = () => {
+      if (round.phase() === 'submit-error') round.retrySubmission();
+      else if (round.phase() !== 'submitting') round.timeUp({ artist: null, title: null });
+    };
+
+    const receive = (incoming: LiveState) => {
       const now = performance.now();
-      patchState(store, { train, receivedAt: now, now, failures: 0, refusal: null });
+      const latest = store.train();
+      // Un état arrivé en retard (route et direct se croisent) ne remplace pas un plus récent, déjà là : on rejoue celui-ci.
+      const train = latest && incoming.sequence < latest.sequence ? latest : incoming;
+      if (train === latest) patchState(store, { now, failures: 0, refusal: null });
+      else {
+        patchState(store, { train, receivedAt: now, now, failures: 0, refusal: null });
+        announce(latest, train, now);
+      }
+      follow(train);
       // Avant tout le reste : un trajet terminé pendant que la page était fermée compte aussi pour le record.
       if (train.trip?.completed) settle(train.trip);
       if (store.ended()) {
@@ -187,8 +237,9 @@ export const LiveStore = signalStore(
         return;
       }
       if (stop.number !== store.startedStop()) startRound(stop, train);
+      if (stop.sent) awaitResult();
       showReveal(stop);
-      patchState(store, { others: stop.others });
+      patchState(store, { others: stop.others, companions: withCompanions(store.companions(), stop.others) });
     };
 
     const accept = (outcome: LiveOutcome): boolean => {
@@ -199,6 +250,7 @@ export const LiveStore = signalStore(
       }
       if (outcome.kind === 'closed' || outcome.kind === 'not_allowed') {
         round.reset();
+        feed.close();
         patchState(store, { refusal: outcome.kind, joined: false, startedStop: 0, reveal: null, others: [], ended: null });
       } else if (outcome.kind === 'error') {
         patchState(store, { failures: store.failures() + 1 });
@@ -222,6 +274,11 @@ export const LiveStore = signalStore(
       },
       dispose(): void {
         disposed = true;
+        feed.close();
+      },
+      /** L'état poussé par le direct : il passe par le même chemin qu'une relecture. */
+      pushed(train: LiveState): void {
+        if (!disposed) receive(train);
       },
 
       /** « Monter », « Reprendre » ou « Rester à bord » : toujours un clic, il déverrouille le son pour tout le trajet. */
@@ -239,7 +296,9 @@ export const LiveStore = signalStore(
           round.reset();
           ride++;
           settled = false;
-          patchState(store, { joined: true, outcome: null, ended: null, startedStop: 0, reveal: null, others: [] });
+          // Un trajet repris garde ceux que cette page a déjà vus ; un nouveau repart de personne.
+          const resumed = !!outcome.state.trip?.stops.length;
+          patchState(store, { joined: true, outcome: null, ended: null, startedStop: 0, reveal: null, others: [], companions: resumed ? store.companions() : [] });
         }
         accept(outcome);
       },
@@ -253,7 +312,24 @@ export const LiveStore = signalStore(
         epoch++;
         if (accept(outcome) || disposed) return;
         if (outcome.kind === 'refused') await refresh();
-        if (submission.trackId === store.startedStop() && round.phase() === 'submitting') round.submissionFailed();
+        // Réponse déjà reçue et résultat retenu : la manche l'attend, ce n'est pas un échec.
+        if (submission.trackId === store.startedStop() && round.phase() === 'submitting' && !store.waitingReveal()) round.submissionFailed();
+      },
+
+      /** Le refus ou la panne ne se disent pas : la réaction ne s'allume simplement pas. */
+      async react(reaction: LiveReaction): Promise<void> {
+        epoch++;
+        const outcome = await api.react(store.startedStop(), reaction);
+        epoch++;
+        if (outcome.kind === 'ok') accept(outcome);
+      },
+
+      /** Comme une réaction : perdu, le bouton ne s'allume pas et se retouche. */
+      async castVote(vote: LiveVote): Promise<void> {
+        epoch++;
+        const outcome = await api.vote(store.startedStop(), vote);
+        epoch++;
+        if (outcome.kind === 'ok') accept(outcome);
       },
 
       syncListening(stopNumber: number, seconds: number): void {
@@ -271,6 +347,7 @@ export const LiveStore = signalStore(
         epoch++;
         ride++;
         round.reset();
+        feed.close();
         patchState(store, { joined: false, ended: null, startedStop: 0, reveal: null, others: [] });
         await api.leave();
         epoch++;
@@ -280,13 +357,19 @@ export const LiveStore = signalStore(
   withHooks({
     onInit(store) {
       const doc = inject(DOCUMENT);
+      const feed = inject(LiveFeed);
+      feed.onState(train => store.pushed(train));
       store.loadRecord();
       let timer: ReturnType<typeof setTimeout> | undefined;
       let stopped = false;
-      // Une relecture à la fois : la suivante part deux secondes après la réponse de la précédente.
+      const pause = () => {
+        if (feed.connected) return LIVE_SAFETY_POLL_MS;
+        return store.joined() ? refreshDelay(store.train(), performance.now() - store.receivedAt(), LIVE_POLL_MS) : LIVE_POLL_MS;
+      };
+      // Une relecture à la fois : la suivante part deux secondes après la réponse de la précédente, ou pile au départ du prochain morceau.
       const loop = async (): Promise<void> => {
         await store.refresh();
-        if (!stopped) timer = setTimeout(() => void loop(), LIVE_POLL_MS);
+        if (!stopped) timer = setTimeout(() => void loop(), pause());
       };
       const ticker = setInterval(() => store.tick(), LIVE_TICK_MS);
       // Le retour sur la page n'attend pas : les minuteries d'un onglet caché dorment.

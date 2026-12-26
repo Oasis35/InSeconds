@@ -1,17 +1,21 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { MyPlaylistResponse, PlaylistChallengeResponse, PlaylistsClient } from '../../api/playlists/api.generated';
+import { MyPlaylistResponse, PlaylistChallengeResponse, PlaylistImportResponse, PlaylistsClient } from '../../api/playlists/api.generated';
 import { ClientInfo } from '../../core/diagnostics/client-description';
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { CreatedChallenge, HandMadePool, LostTrack, SearchHit } from '../domain/challenge';
 import { DeletionImpact, MyPlaylist, MyPlaylistsView, PlaylistKind } from '../domain/my-playlists';
 import { UnavailableTracks } from '../domain/unavailable';
+import { PlaylistImport } from '../domain/imports';
 import { GroupAlert, GroupChallengeDetail } from '../domain/group-alert';
 import { CreatorGroup } from '../domain/play';
 
 /** Les refus que l'écran de création connaît : ils deviennent des issues, pas des erreurs. */
-const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'spotify_unavailable', 'challenge_not_found', 'track_not_playable', 'group_not_found', 'group_challenge_active', 'group_challenge_not_found', 'not_a_hand_made_playlist'] as const;
+const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'spotify_unavailable', 'challenge_not_found', 'track_not_playable', 'group_not_found', 'group_challenge_active', 'group_challenge_not_found', 'not_a_hand_made_playlist', 'too_many_imports'] as const;
 export type PlaylistsRefusal = (typeof REFUSALS)[number] | 'too_many_requests';
+
+/** Ce que donne la mise en file d'une playlist. */
+export type StartImportOutcome = { readonly kind: 'ok' | PlaylistsRefusal | 'error' };
 
 /** Une création ou un nouveau tirage : réussi avec le défi, refusé pour une raison connue, ou en erreur. */
 export type CreateOutcome =
@@ -55,6 +59,36 @@ export class PlaylistsApi {
   /** Crée un défi sur la playlist collée : Deezer (lien, lien court ou identifiant) ou Spotify (lien). */
   create(playlist: string): Promise<CreateOutcome> {
     return this.write(() => firstValueFrom(this.client.createPlaylistChallenge({ playlist: playlist.trim() })));
+  }
+
+  /** Met en préparation une playlist à convertir (Spotify) : le serveur répond tout de suite, le défi se crée en arrière-plan et apparaît dans « Tes playlists ». */
+  async startImport(playlist: string): Promise<StartImportOutcome> {
+    try {
+      await firstValueFrom(this.client.startPlaylistImport({ playlist: playlist.trim() }));
+      return { kind: 'ok' };
+    } catch (error) {
+      return { kind: (await refusalOf(error)) ?? 'error' };
+    }
+  }
+
+  /** Les préparations et leur avancement ; `null` si la lecture échoue. */
+  async imports(): Promise<readonly PlaylistImport[] | null> {
+    try {
+      const response = await firstValueFrom(this.client.getPlaylistImports());
+      return response.imports.map(toImport);
+    } catch {
+      return null;
+    }
+  }
+
+  /** Retire une préparation (en file, en cours ou en échec) ; `false` si elle n'a pas pu l'être. Déjà disparue : c'est fait. */
+  async deleteImport(id: string): Promise<boolean> {
+    try {
+      await firstValueFrom(this.client.deletePlaylistImport(id));
+      return true;
+    } catch (error) {
+      return (await toAppError(error)).code === 'playlists.import_not_found';
+    }
   }
 
   /** Pas assez de titres jouables : lit la playlist et cherche, par lots, la version jouable de ses titres sans extrait ; à rappeler tant qu'il en reste (`left` > 0). Ne crée rien. */
@@ -179,7 +213,7 @@ export class PlaylistsApi {
   async mine(): Promise<MyPlaylistsView | null> {
     try {
       const response = await firstValueFrom(this.client.getMyPlaylists());
-      return { playlists: response.playlists.map(toMyPlaylist), refreshing: response.refreshing ?? 0 };
+      return { playlists: response.playlists.map(toMyPlaylist), refreshing: response.refreshing ?? 0, imports: (response.imports ?? []).map(toImport) };
     } catch {
       return null;
     }
@@ -265,6 +299,11 @@ function toChallenge(response: PlaylistChallengeResponse): CreatedChallenge {
     playableTracks: response.playableTracks, seenTracks: response.seenTracks, smallPlaylist: response.smallPlaylist,
     truncatedFrom: response.truncatedFrom ?? null, truncatedAt: response.truncatedAt ?? null,
   };
+}
+
+function toImport(row: PlaylistImportResponse): PlaylistImport {
+  const status = row.status === 'waiting' || row.status === 'failed' ? row.status : 'preparing';
+  return { id: row.id, link: row.link, title: row.title, coverUrl: row.coverUrl ?? null, status, done: row.done, total: row.total, ahead: row.ahead ?? 0, errorCode: row.errorCode ?? null };
 }
 
 function toMyPlaylist(row: MyPlaylistResponse): MyPlaylist {

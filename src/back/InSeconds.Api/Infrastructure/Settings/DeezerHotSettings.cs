@@ -43,6 +43,13 @@ public static class DeezerHotSettings
             Max = 1000,
             Effective = nameof(DeezerOptions.EffectiveRequestsPerWindow),
         },
+        [nameof(DeezerOptions.BulkRequestsPerWindow)] = new HotSettingAttribute
+        {
+            Group = "deezer",
+            Min = DeezerOptions.MinRequestsPerWindow,
+            Max = 1000,
+            Effective = nameof(DeezerOptions.EffectiveBulkRequestsPerWindow),
+        },
         [nameof(DeezerOptions.RequestWindowSeconds)] = new NotHotSettingAttribute("la fenêtre de 5 s de Deezer (le plafond de la cohérence s'y calcule) : réglée en SQL"),
         [nameof(DeezerOptions.MaxQueuedRequests)] = new HotSettingAttribute
         {

@@ -26,7 +26,21 @@ export interface LiveOther {
   readonly artistCorrect: boolean;
   readonly titleCorrect: boolean;
   readonly listenedSeconds: number;
+  /** Sa réaction à ce morceau ; `null` s'il n'en a pas envoyé. */
+  readonly reaction: LiveReaction | null;
 }
+
+/** Les réactions possibles après sa réponse : des choix fermés, jamais de texte libre. */
+export const LIVE_REACTIONS = ['bravo', 'hard', 'love'] as const;
+export type LiveReaction = (typeof LIVE_REACTIONS)[number];
+
+export const asReaction = (value: string | null | undefined): LiveReaction | null => LIVE_REACTIONS.find(r => r === value) ?? null;
+
+/** Son avis sur le morceau entendu : le revoir encore, ou moins souvent. */
+export const LIVE_VOTES = ['more', 'less'] as const;
+export type LiveVote = (typeof LIVE_VOTES)[number];
+
+export const asVote = (value: string | null | undefined): LiveVote | null => LIVE_VOTES.find(v => v === value) ?? null;
 
 /** Le morceau en cours, ou le dernier pendant le compte à rebours. */
 export interface LiveStop {
@@ -42,6 +56,14 @@ export interface LiveStop {
   readonly reveal: LiveReveal | null;
   /** Les autres joueurs de ce morceau ; vide tant que le joueur n'a pas son propre résultat. */
   readonly others: readonly LiveOther[];
+  /** Les pseudos des autres qui ont répondu : le fait seul, connu même en cherchant encore. */
+  readonly answered: readonly string[];
+  /** La réaction qu'il a envoyée à ce morceau. */
+  readonly reaction: LiveReaction | null;
+  /** Sa réponse est partie et son résultat est retenu jusqu'à la fin du morceau (révélation ensemble). */
+  readonly sent: boolean;
+  /** Son vote sur ce morceau, vu de lui seul. */
+  readonly vote: LiveVote | null;
 }
 
 export interface LiveTripStop {
@@ -73,10 +95,57 @@ export interface LiveState {
   readonly stop: LiveStop | null;
   readonly trip: LiveTrip | null;
   readonly durationScores: RoundScoring['durationScores'];
+  /** Le direct est ouvert : on peut se connecter au hub. */
+  readonly push: boolean;
+  /** Monte à chaque état rendu par le serveur : de deux états reçus, le plus petit est le plus ancien. */
+  readonly sequence: number;
+  /** Les pseudos des autres joueurs à bord, connus aussi avant de monter. */
+  readonly riders: readonly string[];
 }
+
+/** Qui est monté et qui est descendu entre deux états. */
+export interface RiderChanges {
+  readonly joined: readonly string[];
+  readonly left: readonly string[];
+}
+
+export function riderChanges(before: readonly string[], after: readonly string[]): RiderChanges {
+  return { joined: after.filter(name => !before.includes(name)), left: before.filter(name => !after.includes(name)) };
+}
+
+/** « Léa, Tom et Nina », dans la langue de l'interface. */
+export const joinNames = (names: readonly string[], lang: string): string => new Intl.ListFormat(lang, { type: 'conjunction' }).format(names);
+
+/** Ceux avec qui la partie s'est jouée : les joueurs déjà croisés, plus ceux de ce morceau, sans doublon et par ordre alphabétique. */
+export function withCompanions(met: readonly string[], others: readonly LiveOther[]): readonly string[] {
+  const added = others.map(o => o.pseudo).filter(pseudo => !met.includes(pseudo));
+  return added.length ? [...met, ...added].sort((a, b) => a.localeCompare(b)) : met;
+}
+
+/** Le joueur lui-même, sur la même ligne que les autres ; son nom est « Toi ». */
+export const ownLine = (reveal: LiveReveal): LiveOther => ({
+  pseudo: '', done: true, artistCorrect: reveal.artistCorrect, titleCorrect: reveal.titleCorrect, listenedSeconds: reveal.listenedSeconds, reaction: null,
+});
 
 /** Ce qu'il reste d'une durée reçue il y a `elapsedMs`, jamais négatif. */
 export const secondsLeft = (seconds: number, elapsedMs: number): number => Math.max(0, seconds - elapsedMs / 1000);
+
+/** Au plus tôt entre deux relectures calées sur un départ. */
+const MIN_REFRESH_MS = 100;
+/** La relecture visée tombe juste après le départ, pas juste avant. */
+const DEPARTURE_MARGIN_MS = 50;
+/** Le morceau se fait attendre (Deezer) : on redemande plus souvent, sans dépasser la limite d'appels du serveur. */
+export const LATE_DEPARTURE_MS = 1000;
+
+/**
+ * Dans combien de temps relire l'état : au rythme habituel, sauf à l'approche d'un départ, relu pile à la fin du compte à rebours pour que les téléphones
+ * partent presque ensemble. `elapsedMs` : le temps passé depuis la réception de l'état.
+ */
+export function refreshDelay(state: LiveState | null, elapsedMs: number, pollMs: number): number {
+  if (!state?.aboard || state.phase !== 'countdown' || state.nextInSeconds === null) return pollMs;
+  if (state.nextInSeconds === 0) return Math.min(pollMs, LATE_DEPARTURE_MS);
+  return Math.min(pollMs, Math.max(MIN_REFRESH_MS, state.nextInSeconds * 1000 - elapsedMs + DEPARTURE_MARGIN_MS));
+}
 
 /** Le numéro du morceau dans le trajet : il avance au départ du suivant, pas à la réponse (`answered` : le résultat est à l'écran). */
 export function tripPosition(trip: LiveTrip | null, answered: boolean): number {

@@ -33,11 +33,25 @@ describe('PlaylistLauncher', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['Deezer', 'https://link.deezer.com/s/3xK9'],
-    ['Spotify', 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M'],
-  ])('une playlist %s sans réserve ouvre le jeu tout de suite, sans chercher d\'abord les titres sans extrait', async (_name, link) => {
+  it('une playlist Spotify part en préparation, sans ouvrir le jeu', async () => {
     const { launcher, navigate } = setup();
+    const link = 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M';
+
+    expect(await launcher.create(link)).toEqual({ kind: 'queued' });
+    expect(api.calls).toEqual([`import:${link}`]);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('un refus de la mise en préparation est rendu tel quel', async () => {
+    const { launcher } = setup();
+    api.startImportOutcome = { kind: 'too_many_imports' };
+
+    expect(await launcher.create('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M')).toEqual({ kind: 'too_many_imports' });
+  });
+
+  it('une playlist Deezer sans réserve ouvre le jeu tout de suite, sans chercher d\'abord les titres sans extrait', async () => {
+    const { launcher, navigate } = setup();
+    const link = 'https://link.deezer.com/s/3xK9';
 
     expect(await launcher.create(link)).toEqual({ kind: 'started' });
     expect(api.calls).toEqual([`create:${link}`]);

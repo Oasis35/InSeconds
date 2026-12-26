@@ -18,7 +18,7 @@ describe('GroupHistoryPage', () => {
     api.groupAlertsOutcome = alerts;
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideTranslateService({ fallbackLang: 'fr' }), provideFakePlaylistsApi(api)] });
     const session = TestBed.inject(SessionStore);
-    session.signedIn({ id: 'p1', pseudo: 'Alice', email: 'a@example.com', isGuest: false, isAdmin: false, permissions: tester ? ['players.tester'] : [] });
+    session.signedIn({ id: 'p1', pseudo: 'Alice', email: 'a@example.com', isGuest: false, isAdmin: false, permissions: tester ? ['playlists.access'] : [] });
     session.markLoaded();
     const fixture = TestBed.createComponent(GroupHistoryPage);
     fixture.detectChanges();
@@ -42,7 +42,7 @@ describe('GroupHistoryPage', () => {
     expect(element.querySelectorAll('[data-testid="group-row"]')).toHaveLength(2);
   });
 
-  it("dit qu'il n'y a rien à montrer, y compris à qui n'est pas testeur", async () => {
+  it("dit qu'il n'y a rien à montrer, y compris à qui n'y a pas accès", async () => {
     expect((await render([])).querySelector('[data-testid="group-history-empty"]')).not.toBeNull();
     TestBed.resetTestingModule();
     expect((await render(null, false)).querySelector('[data-testid="group-history-empty"]')).not.toBeNull();

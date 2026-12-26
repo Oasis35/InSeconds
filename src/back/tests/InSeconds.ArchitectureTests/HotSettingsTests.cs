@@ -86,8 +86,12 @@ public partial class HotSettingsTests
     [Fact]
     public void LesBornesDeLEcran_SontCellesQueLeJeuApplique()
     {
-        // Le plafond du cache dépend de la durée glissante : sa valeur effective n'est pas fonction de lui seul.
-        var dependent = new HashSet<string> { $"{nameof(DeezerOptions)}.{nameof(DeezerOptions.CacheMaxHours)}" };
+        // Le plafond du cache dépend de la durée glissante, et la part des conversions du budget commun : ces valeurs effectives ne sont pas fonction d'elles seules.
+        var dependent = new HashSet<string>
+        {
+            $"{nameof(DeezerOptions)}.{nameof(DeezerOptions.CacheMaxHours)}",
+            $"{nameof(DeezerOptions)}.{nameof(DeezerOptions.BulkRequestsPerWindow)}",
+        };
         var offenders = new List<string>();
         foreach (var type in HotOptionTypes())
         {

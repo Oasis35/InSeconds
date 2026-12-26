@@ -78,6 +78,8 @@ public static class CatalogueModule
         // Le journal HTTP de la plateforme écrit l'adresse complète de chaque appel : retiré, quel que soit le niveau de journalisation (piège 36).
         .RemoveAllLoggers();
         services.AddScoped<ConvertedPlaylistCache>();
+        services.AddSingleton<ConversionProgressTracker>();
+        services.AddScoped<IPlaylistConversions, SpotifyConversions>();
         services.AddScoped<SpotifyPlaylistSource>();
         services.AddScoped<IPlaylistSourceAdapter>(p => p.GetRequiredService<DeezerPlaylistSource>());
         services.AddScoped<IPlaylistSourceAdapter>(p => p.GetRequiredService<SpotifyPlaylistSource>());
@@ -89,6 +91,8 @@ public static class CatalogueModule
         services.AddScoped<IWaveformLock, PostgresWaveformLock>();
         // L'usage des morceaux est fourni par chaque mode (ITrackUsage, ajouté, jamais remplacé) ; Catalogue les réunit.
         services.AddScoped<ITrackPoolUsage, TrackPoolUsage>();
+        // L'avis des joueurs, recueilli par chaque mode (ITrackFeedback, ajouté, jamais remplacé) ; Catalogue les additionne pour l'admin.
+        services.AddScoped<TrackFeedbackTotals>();
         // Ce que chaque mode qui garde des playlists dit à la revue des remplacements (ISubstitutionUsage, ajouté, jamais remplacé) ; Catalogue les réunit.
         services.AddScoped<SubstitutionPlaylistLinks>();
         services.AddScheduledJob<RefreshPreviewsJob>(RefreshPreviewsJob.Id, RefreshPreviewsJob.DefaultCron);

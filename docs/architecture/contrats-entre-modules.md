@@ -18,7 +18,7 @@ Modules/Players/
 
 C'est le principe d'une « API interne » : `Contracts/` est la vitrine, le reste est la cuisine.
 
-Quatre modules sont des **noyaux** : Players (le joueur), Catalogue (les morceaux), Social (les groupes entre amis et leurs classements) et Notifications (les notifications sur le téléphone). Daily (le défi du jour), Playlists (les défis sur playlist, en construction) et Live (le train, en test) sont les **modes de jeu**. Gameplay porte la mécanique d'une manche, faite pour être partagée par les modes, sans table ni route. Un noyau ne connaît aucun mode : quand il a besoin de ce qu'un mode sait, il déclare un contrat dans ses propres `Contracts/` et le mode l'implémente.
+Quatre modules sont des **noyaux** : Players (le joueur), Catalogue (les morceaux), Social (les groupes entre amis et leurs classements) et Notifications (les notifications sur le téléphone). Daily (le défi du jour), Playlists (les défis sur playlist) et Live (le train, en test) sont les **modes de jeu**. Gameplay porte la mécanique d'une manche, faite pour être partagée par les modes, sans table ni route. Un noyau ne connaît aucun mode : quand il a besoin de ce qu'un mode sait, il déclare un contrat dans ses propres `Contracts/` et le mode l'implémente.
 
 ## 2. Ce qu'on met dans `Contracts/`
 
@@ -37,7 +37,8 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `ICurrentPlayer` | Players | `ClaimsCurrentPlayer` (`Players/Auth`, claims du cookie) | Players, Daily, Social, Live |
 | `IPlayerSessions` | Players | `EfPlayerSessions` | l'authentification par cookie (`Players/Auth`) |
 | `IPlayerDirectory` | Players | `EfPlayerDirectory` | Daily, Social, Playlists, Live (pseudos affichés) ; Playlists aussi pour l'adresse du joueur qui signale un problème (`FindContactAsync`) |
-| `IPlayerPermissions`, `IPermissionDeclaration` | Players | `EfPlayerPermissions` ; chaque module déclare ses droits par `IPermissionDeclaration` (Players : `players.tester`, Catalogue : `catalogue.contribute`) | les modes en test, Playlists et Live (le droit `players.tester`) |
+| `IPlayerFeatures` | Players | les accès qu'un mode ouvre sans ligne en base (Playlists : `playlists.access`) | `GET /api/players/me` |
+| `IPlayerPermissions`, `IPermissionDeclaration` | Players | `EfPlayerPermissions` ; chaque module déclare ses droits par `IPermissionDeclaration` (Players : `players.tester`, Catalogue : `catalogue.contribute`) | les modes en test, Live et Playlists (le droit `players.tester`) |
 | `IPlayerDevices` | Players | `EfPlayerDevices` | Notifications (les appareils encore connectés) |
 | `INotificationSource` | Notifications | `DailyNotifications` ; chaque mode déclare ses notifications | Notifications |
 | `PseudoRules` | Players | règle pure (caractères permis) | Players (pseudos), Social (noms de groupe) |
@@ -46,6 +47,7 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `ITrackPreviews` | Catalogue | `DeezerTrackPreviews` | Daily (adresse de l'extrait), Live (au départ d'un morceau) |
 | `ITrackSubstitutions` | Catalogue | `TrackSubstitutions` | Playlists (le pool stocké, l'écran de l'admin, les titres indisponibles, le réalignement des défis déjà tirés sur les couples refusés) |
 | `ISubstitutionUsage` | Catalogue | `PlaylistSubstitutionUsage` **dans Playlists** (les titres d'origine qu'une playlist utilise, les playlists qui utilisent un titre ; lecture seule, rien d'appelé chez Deezer ni Spotify, ni pseudo ni code de lien) | Catalogue, la revue des remplacements de l'admin (`?playlist=`, « Utilisé dans »), par `SubstitutionPlaylistLinks`, qui réunit les modes |
+| `ITrackFeedback` | Catalogue | `EfLiveVoteStore` **dans Live** (les votes « Encore » et « Moins souvent » par morceau : des totaux, jamais un joueur) | Catalogue, la liste des morceaux de l'admin, par `TrackFeedbackTotals`, qui additionne les modes |
 | `IPlaylistSearchListener` | Catalogue | `PlaylistCountsAfterSearch` **dans Playlists** (recompte les jouables et les muets) | Catalogue, à la fin de la recherche en arrière-plan des versions jouables d'une playlist Deezer (`ResolveSubstitutionsHandler`) |
 | `IPlaylistSource` | Catalogue | `PlaylistSourceRouter` (Deezer, Spotify) | Playlists (lire et vérifier une playlist collée, chercher un morceau ; `PeekAsync` : ce que le cache garde, sans appel ni écriture, pour l'admin et les titres indisponibles) |
 | `ITrackWaveforms` | Catalogue | `EfTrackWaveforms`, enveloppé par `LoggedTrackWaveforms` | Daily (forme d'onde envoyée avec le morceau), Live |

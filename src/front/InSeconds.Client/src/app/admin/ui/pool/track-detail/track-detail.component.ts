@@ -57,6 +57,12 @@ import { PoolStatusComponent } from '../pool-status/pool-status.component';
             <span class="text-xs text-(--text-faint)" data-testid="detail-found-count">({{ 'admin.pool.answersCount' | translate: { count: answers() } }})</span></dd>
         </div>
       }
+      @if (track().feedback; as votes) {
+        <div>
+          <dt class="text-xs text-(--text-muted)">{{ 'admin.pool.colVotes' | translate }}</dt>
+          <dd class="tabular-nums text-(--text-hi)" data-testid="detail-votes">{{ 'admin.pool.votes' | translate: { more: votes.more, less: votes.less } }}</dd>
+        </div>
+      }
     </dl>
 
     <div class="flex flex-col gap-2" data-testid="track-detail-actions">

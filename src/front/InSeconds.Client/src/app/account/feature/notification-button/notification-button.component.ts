@@ -41,7 +41,7 @@ import { InstallFirstDialog } from '../install-first/install-first.dialog';
       }
     }
     @if (tester() && store.failed()) {
-      <p class="mt-1 text-[13px] text-(--text-muted)" role="alert">{{ 'account.notifications.failed' | translate }}</p>
+      <p class="mt-1 text-[13px] text-(--text-muted)" role="alert">{{ (store.failed() === 'push' ? 'account.notifications.pushFailed' : 'account.notifications.failed') | translate }}</p>
     }
   `,
 })

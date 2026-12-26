@@ -83,6 +83,53 @@ internal sealed class GroupChallengeConfiguration : IEntityTypeConfiguration<Gro
     }
 }
 
+internal sealed class PlaylistImportConfiguration : IEntityTypeConfiguration<PlaylistImport>
+{
+    public void Configure(EntityTypeBuilder<PlaylistImport> builder)
+    {
+        builder.ToTable("playlist_imports", DbSchemas.Playlists);
+        builder.HasKey(i => i.Id);
+        builder.Property(i => i.Id).ValueGeneratedNever();
+        builder.Property(i => i.Link).HasMaxLength(PlaylistImport.LinkLength).IsRequired();
+        builder.Property(i => i.Title).HasMaxLength(Challenge.PlaylistTitleLength).IsRequired();
+        builder.Property(i => i.CoverUrl).HasMaxLength(Challenge.PlaylistCoverUrlLength);
+        builder.Property(i => i.ErrorCode).HasMaxLength(PlaylistImport.ErrorCodeLength);
+        builder.HasIndex(i => i.CreatorId);
+        builder.HasOne("InSeconds.Api.Modules.Players.Domain.Player", navigationName: null).WithMany()
+            .HasForeignKey(nameof(PlaylistImport.CreatorId)).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class EfPlaylistImportStore(InSecondsDbContext db) : IPlaylistImportStore
+{
+    public void Add(PlaylistImport import) => db.Add(import);
+
+    public Task<PlaylistImport?> FindAsync(Guid id, CancellationToken ct) => db.Set<PlaylistImport>().FirstOrDefaultAsync(i => i.Id == id, ct);
+
+    public async Task<IReadOnlyList<PlaylistImport>> ListAsync(Guid creatorId, CancellationToken ct) =>
+        await db.Set<PlaylistImport>().Where(i => i.CreatorId == creatorId).OrderByDescending(i => i.CreatedAt).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<DateTimeOffset>> PendingCreatedAtAsync(DateTimeOffset now, CancellationToken ct)
+    {
+        var waitingSince = now - PlaylistImport.StaleWaitingAfter;
+        var runningSince = now - PlaylistImport.StaleRunningAfter;
+        return await db.Set<PlaylistImport>()
+            .Where(i => i.ErrorCode == null && (i.StartedAt == null ? i.CreatedAt > waitingSince : i.StartedAt > runningSince))
+            .Select(i => i.CreatedAt)
+            .ToListAsync(ct);
+    }
+
+    public Task MarkStartedAsync(Guid id, DateTimeOffset now, CancellationToken ct) =>
+        db.Set<PlaylistImport>().Where(i => i.Id == id).ExecuteUpdateAsync(s => s.SetProperty(i => i.StartedAt, (DateTimeOffset?)now), ct);
+
+    public Task FailAsync(Guid id, string errorCode, CancellationToken ct) =>
+        db.Set<PlaylistImport>().Where(i => i.Id == id).ExecuteUpdateAsync(s => s.SetProperty(i => i.ErrorCode, errorCode), ct);
+
+    public async Task<bool> DeleteAsync(Guid id, CancellationToken ct) => await db.Set<PlaylistImport>().Where(i => i.Id == id).ExecuteDeleteAsync(ct) > 0;
+
+    public Task<int> PurgeBeforeAsync(DateTimeOffset cutoff, CancellationToken ct) => db.Set<PlaylistImport>().Where(i => i.CreatedAt < cutoff).ExecuteDeleteAsync(ct);
+}
+
 internal sealed class PlaylistSourceConfiguration : IEntityTypeConfiguration<PlaylistSource>
 {
     public void Configure(EntityTypeBuilder<PlaylistSource> builder)
@@ -770,6 +817,7 @@ public sealed class PlaylistsPlayerData(InSecondsDbContext db) : IPlayerDataCont
             .AsSplitQuery()
             .ToListAsync(ct);
         var additions = await db.Set<PoolAddition>().AsNoTracking().Where(a => a.CreatorId == playerId).OrderBy(a => a.AddedAt).ToListAsync(ct);
+        var imports = await db.Set<PlaylistImport>().AsNoTracking().Where(i => i.CreatorId == playerId).OrderBy(i => i.CreatedAt).ToListAsync(ct);
         return new PlaylistsDataExport(
             [.. challenges.Select(c => new PlaylistChallengeExport(
                 c.Code, c.PlaylistTitle, c.OriginReference, c.CreatedAt, c.LastPlayedAt,
@@ -778,7 +826,8 @@ public sealed class PlaylistsPlayerData(InSecondsDbContext db) : IPlayerDataCont
                 x.Code, x.Session.Status == PlayStatus.Completed, x.Session.Status == PlayStatus.Abandoned, x.Session.StartedAt, x.Session.EndedAt, x.Session.TotalScore,
                 [.. x.Session.Answers.OrderBy(a => a.Position).Select(a => new PlayAnswerExport(
                     a.Position, a.ArtistCorrect, a.TitleCorrect, a.Score, a.ListenedSeconds, a.HintLevel, a.AnsweredAt))]))],
-            [.. additions.Select(a => new PlaylistAdditionExport(a.Artist, a.Title, a.AddedAt))]);
+            [.. additions.Select(a => new PlaylistAdditionExport(a.Artist, a.Title, a.AddedAt))],
+            [.. imports.Select(i => new PlaylistImportExport(i.Title, i.Link, i.CreatedAt))]);
     }
 
     // Exécuté tout de suite, dans la transaction de l'appelant (pas de SaveChanges : la ligne du joueur part juste après). Les morceaux partent avec leur
@@ -789,6 +838,7 @@ public sealed class PlaylistsPlayerData(InSecondsDbContext db) : IPlayerDataCont
         // Le journal des vérifications de ses playlists à la main : leur liste est un goût personnel, elle part avec lui sans attendre la purge.
         await db.Set<RefreshRun>().Where(r => db.Set<Challenge>().Any(c => c.CreatorId == playerId && c.HandMade && c.PlaylistId == r.PlaylistId)).ExecuteDeleteAsync(ct);
         await db.Set<PoolAddition>().Where(a => a.CreatorId == playerId).ExecuteDeleteAsync(ct);
+        await db.Set<PlaylistImport>().Where(i => i.CreatorId == playerId).ExecuteDeleteAsync(ct);
         var sessions = await db.Set<PlaySession>().Where(s => s.PlayerId == playerId).ExecuteDeleteAsync(ct);
         await db.Set<Challenge>().Where(c => c.CreatorId == playerId).ExecuteDeleteAsync(ct);
         return sessions;

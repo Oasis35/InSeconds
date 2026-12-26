@@ -34,6 +34,14 @@ public sealed class LiveOptions
     [HotSetting(Group = "live", Min = 6, Max = 60, Effective = nameof(EffectiveAbsenceSeconds))]
     public int AbsenceSeconds { get; set; } = DefaultAbsenceSeconds;
 
+    /// <summary>Le direct : le serveur mène le train et prévient les téléphones. Fermé : ils relisent l'état, comme avant.</summary>
+    [HotSetting(Group = "live")]
+    public bool PushEnabled { get; set; }
+
+    /// <summary>La réponse s'affiche pour tous à la fin du morceau, plutôt qu'à chacun dès sa réponse. Fermé par défaut.</summary>
+    [HotSetting(Group = "live")]
+    public bool RevealTogether { get; set; }
+
     /// <summary>De faux adversaires jouent chaque morceau, pour essayer le live seul. Fermé : de vrais joueurs seulement.</summary>
     [HotSetting(Group = "live")]
     public bool BotsEnabled { get; set; }
@@ -61,6 +69,12 @@ public sealed class LiveOptions
 public sealed class LiveRules(IOptionsMonitor<LiveOptions> options, IRoundRules round)
 {
     public bool Enabled => options.CurrentValue.Enabled;
+
+    public bool PushEnabled => options.CurrentValue is { Enabled: true, PushEnabled: true };
+
+    public bool RevealTogether => options.CurrentValue.RevealTogether;
+
+    public IReadOnlyList<DurationScore> DurationScores => round.DurationScores;
 
     /// <summary>Les faux adversaires du morceau qui part ; aucun quand le réglage est fermé.</summary>
     public IReadOnlyList<SimulatedPlayer> DrawBots(TimeSpan track)

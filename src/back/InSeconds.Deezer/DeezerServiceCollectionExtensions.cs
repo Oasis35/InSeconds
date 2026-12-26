@@ -64,6 +64,13 @@ public sealed class DeezerOptions
     /// </summary>
     public int MaxQueuedRequests { get; set; } = DefaultMaxQueuedRequests;
 
+    /// <summary>
+    /// La part du budget que les lectures en masse (la conversion d'une playlist Spotify, une recherche par morceau) peuvent prendre par fenêtre :
+    /// elles attendent leur tour, ensemble, et le reste du budget reste au jeu. Jamais plus des sept dixièmes du budget (sauf le plancher de <see cref="MinRequestsPerWindow"/>) (<see cref="EffectiveBulkRequestsPerWindow"/>). Relu à chaud ; hors bornes : le défaut.
+    /// </summary>
+    public int BulkRequestsPerWindow { get; set; } = DefaultBulkRequestsPerWindow;
+
+    public const int DefaultBulkRequestsPerWindow = 15;
     public const int DefaultRequestsPerWindow = 35;
     public const int DefaultRequestWindowSeconds = 5;
     public const int DefaultMaxQueuedRequests = 14;
@@ -71,6 +78,10 @@ public sealed class DeezerOptions
     public const int MinMaxQueuedRequests = 5;
 
     public int EffectiveRequestsPerWindow => RequestsPerWindow is >= MinRequestsPerWindow and <= 1000 ? RequestsPerWindow : DefaultRequestsPerWindow;
+
+    public int EffectiveBulkRequestsPerWindow => Math.Min(
+        BulkRequestsPerWindow is >= MinRequestsPerWindow and <= 1000 ? BulkRequestsPerWindow : DefaultBulkRequestsPerWindow,
+        Math.Max(MinRequestsPerWindow, EffectiveRequestsPerWindow * 7 / 10));
 
     public int EffectiveRequestWindowSeconds => RequestWindowSeconds is >= 1 and <= 60 ? RequestWindowSeconds : DefaultRequestWindowSeconds;
 

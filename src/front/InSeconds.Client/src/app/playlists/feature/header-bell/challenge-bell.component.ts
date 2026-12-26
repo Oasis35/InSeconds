@@ -7,7 +7,7 @@ import { ModalService } from '../../../ui/modal/modal.service';
 import { GroupNews } from '../../data-access/group-news';
 import { providePlaylistsApi } from '../../data-access/playlists.providers';
 import { GroupAlert, alertKey, bellAlerts, isToPlay, isUnread } from '../../domain/group-alert';
-import { PLAYLISTS_TESTER_PERMISSION } from '../../domain/tester';
+import { PLAYLISTS_ACCESS } from '../../domain/access';
 import { GroupChallengeSheetComponent, GroupChallengeSheetData } from '../group-challenge-sheet/group-challenge-sheet.component';
 import { NotificationsData, NotificationsSheetComponent } from '../notifications-sheet/notifications-sheet.component';
 
@@ -46,7 +46,7 @@ export class ChallengeBellComponent {
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
 
-  protected readonly items = computed(() => (this.session.has(PLAYLISTS_TESTER_PERMISSION) ? bellAlerts(this.news.alerts()) : []));
+  protected readonly items = computed(() => (this.session.has(PLAYLISTS_ACCESS) ? bellAlerts(this.news.alerts()) : []));
   protected readonly unread = computed(() => this.items().filter(alert => isUnread(alert, this.news.bellSeen())).length);
 
   protected async open(): Promise<void> {

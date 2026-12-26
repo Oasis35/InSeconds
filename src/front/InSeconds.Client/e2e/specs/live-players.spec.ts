@@ -26,7 +26,8 @@ test.describe('Live à deux', () => {
   test.beforeEach(async ({ api }) => {
     await api.reset();
     // Un compte à rebours qui laisse aux deux le temps de monter avant le premier départ.
-    await api.setLive(true, 8);
+    // En direct : les états arrivent par le WebSocket, la relecture n'étant plus qu'un filet.
+    await api.setLive(true, 8, true);
   });
 
   test.afterAll(async () => {
@@ -36,19 +37,32 @@ test.describe('Live à deux', () => {
   test('l\'autre joueur apparaît après sa propre réponse, et le morceau suivant attend tout le monde', async ({ browser, api }) => {
     const tom = await arriveAs(browser, api, 'TomLive');
     const zoe = await arriveAs(browser, api, 'ZoeLive');
+    // Le direct passe bien par le WebSocket, à travers le proxy : un état y arrive.
+    const pushed = tom.waitForEvent('websocket', ws => ws.url().includes('/api/live/hub'))
+      .then(ws => ws.waitForEvent('framereceived', frame => String(frame.payload).includes('"state"')));
     await tom.getByTestId('live-board-button').click();
+    // Pas encore rejoint, Zoé voit déjà qui joue.
+    await expect(zoe.getByTestId('live-riders')).toContainText('TomLive');
     await zoe.getByTestId('live-board-button').click();
+    await pushed;
     const tomRound = new BlindRoundPage(tom);
     const zoeRound = new BlindRoundPage(zoe);
     await expect(tomRound.answerInput).toBeVisible({ timeout: 25_000 });
     await expect(zoeRound.answerInput).toBeVisible({ timeout: 10_000 });
 
+    const heights = async () => [await zoe.locator('app-round-player').boundingBox(), await zoeRound.answerInput.boundingBox()];
+    const before = await heights();
     // Tom répond : il voit que Zoé cherche encore. Zoé ne voit rien de lui.
     await tomRound.submitEmpty();
     const zoeLine = tom.getByTestId('live-other');
     await expect(zoeLine).toContainText('ZoeLive');
     await expect(zoeLine).toHaveAttribute('data-outcome', 'searching');
     await expect(tom.getByTestId('live-waiting-others')).toBeVisible();
+    // Zoé sait que Tom est là et qu'il a répondu, rien de plus.
+    await expect(zoe.getByTestId('live-riders')).toContainText('TomLive');
+    // Le direct s'écrit sous la saisie : ni le lecteur ni le champ n'ont bougé.
+    expect(await heights()).toEqual(before);
+    expect((await zoe.getByTestId('live-riders').boundingBox())!.y).toBeGreaterThan(before[1]!.y);
     await expect(zoe.getByTestId('live-others')).toHaveCount(0);
 
     // Zoé répond à son tour : chacun voit l'autre, et le compte à rebours part pour les deux.
@@ -58,6 +72,16 @@ test.describe('Live à deux', () => {
     await expect(zoeLine).toHaveAttribute('data-outcome', 'missed');
     await expect(tom.getByTestId('live-next')).toBeVisible();
     await expect(zoe.getByTestId('live-next')).toBeVisible();
+
+    // Une réaction de Tom arrive chez Zoé.
+    await tom.getByTestId('live-react-bravo').click();
+    await expect(tom.getByTestId('live-react-bravo')).toHaveAttribute('aria-pressed', 'true');
+    await expect(zoe.getByTestId('live-other-reaction')).toBeVisible();
+
+    // Son vote sur le morceau reste à lui : Zoé ne voit pas le sien s'allumer.
+    await tom.getByTestId('live-vote-less').click();
+    await expect(tom.getByTestId('live-vote-less')).toHaveAttribute('aria-pressed', 'true');
+    await expect(zoe.getByTestId('live-vote-less')).toHaveAttribute('aria-pressed', 'false');
 
     await tom.getByTestId('live-leave').click();
     await zoe.getByTestId('live-leave').click();

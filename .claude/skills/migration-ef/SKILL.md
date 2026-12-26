@@ -10,7 +10,7 @@ Argument : `$ARGUMENTS` (nom en PascalCase, qui dit ce que fait la migration).
 
 ## Avant
 
-- Chaque entité déclare son schéma (celui de son module : `players`, `catalogue`, `daily`, `social`, `playlists`, `infra`), **rien dans `public`** ; noms en snake_case.
+- Chaque entité déclare son schéma (celui de son module : `players`, `catalogue`, `daily`, `social`, `playlists`, `live`, `infra`), **rien dans `public`** ; noms en snake_case.
 - Pas de navigation EF entre modules : un identifiant, et une clé étrangère déclarée par le nom du type.
 - Table avec une colonne `player_id` : à ajouter au contributeur RGPD du module (piège 48, `Players/PlayerDataTests` lit toutes les colonnes `player_id`).
 
@@ -39,5 +39,6 @@ Puis depuis `src/back` : `dotnet test --solution InSeconds.slnx` (Docker requis 
 ## Après
 
 - Les migrations s'appliquent au démarrage de l'API et par `--migrate-only` au déploiement : une migration doit passer sur la base de prod (pas de `NOT NULL` sans valeur par défaut sur une table remplie).
+- Table ajoutée ou retirée : mettre à jour la liste des schémas du `CLAUDE.md` racine et `.claude/rules/back/modele-de-donnees.md`.
 - Commiter la migration, son `.Designer.cs` et `InSecondsDbContextModelSnapshot.cs` ensemble.
 - Ne jamais modifier une migration déjà mergée dans `env/staging` : en ajouter une nouvelle.

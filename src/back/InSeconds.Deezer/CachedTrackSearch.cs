@@ -11,11 +11,17 @@ namespace InSeconds.Deezer;
 /// </summary>
 public sealed class CachedTrackSearch(ITrackSearch inner, IMemoryCache cache, IOptionsMonitor<DeezerOptions> options) : ITrackSearch
 {
-    public async Task<SearchLookup> SearchAsync(string query, int limit, CancellationToken ct = default)
+    public Task<SearchLookup> SearchAsync(string query, int limit, CancellationToken ct = default) => SearchAsync(query, limit, null, ct);
+
+    /// <summary>La même recherche, avec <paramref name="beforeCall"/> attendu avant un appel à Deezer (jamais pour une réponse en mémoire) : le tour d'une lecture en masse.</summary>
+    public async Task<SearchLookup> SearchAsync(string query, int limit, Func<CancellationToken, ValueTask>? beforeCall, CancellationToken ct)
     {
         var key = $"deezer:search:{limit}:{query.Trim().ToLowerInvariant()}";
         if (cache.TryGetValue(key, out SearchLookup.Found? cached) && cached is not null)
             return cached;
+
+        if (beforeCall is not null)
+            await beforeCall(ct);
 
         var lookup = await inner.SearchAsync(query, limit, ct);
 

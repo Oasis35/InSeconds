@@ -4,7 +4,7 @@ import { LiveClient, LiveStateResponse, LiveStopResponse } from '../../api/live/
 import { toAppError } from '../../core/errors/app-error';
 import { retrySubmission } from '../../core/errors/retry-submission';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
-import { LivePhase, LiveState, LiveStop } from '../domain/live-state';
+import { LivePhase, LiveState, LiveReaction, LiveStop, LiveVote, asReaction, asVote } from '../domain/live-state';
 
 /** Une relecture restée sans réponse (veille, changement de réseau) est abandonnée : la suivante doit partir, c'est elle qui dit la présence. */
 export const STATE_TIMEOUT_MS = 5000;
@@ -14,17 +14,24 @@ export type LiveOutcome =
   | { readonly kind: 'ok'; readonly state: LiveState }
   | { readonly kind: 'closed' | 'not_allowed' | 'refused' | 'error' };
 
+/** Ce que l'accueil sait du live. */
+export interface LiveEntry {
+  readonly open: boolean;
+  readonly players: number;
+}
+
 /** Adaptateur de l'API du live : seule porte d'entrée vers le client généré ; il rend des types du domaine et des promesses qui n'échouent pas. */
 @Injectable()
 export class LiveApi {
   private readonly client = inject(LiveClient);
 
-  /** Le bouton de l'accueil peut-il s'afficher ? Une coupure passagère est retentée, une panne qui dure le laisse caché. */
-  async isOpen(): Promise<boolean> {
+  /** Le bouton de l'accueil : le mode est-il ouvert, et combien d'autres y jouent. Une coupure passagère est retentée, une panne qui dure le laisse caché. */
+  async access(): Promise<LiveEntry> {
     try {
-      return (await firstValueFrom(this.client.getLiveAccess().pipe(retrySubmission()))).open;
+      const { open, players } = await firstValueFrom(this.client.getLiveAccess().pipe(retrySubmission()));
+      return { open, players };
     } catch {
-      return false;
+      return { open: false, players: 0 };
     }
   }
 
@@ -34,6 +41,16 @@ export class LiveApi {
 
   board(): Promise<LiveOutcome> {
     return this.outcome(this.client.boardLive().pipe(timeout(STATE_TIMEOUT_MS)));
+  }
+
+  /** Sans nouvelle tentative : une réaction perdue se renvoie d'un toucher. */
+  react(stopNumber: number, reaction: LiveReaction): Promise<LiveOutcome> {
+    return this.outcome(this.client.reactLive({ stopNumber, reaction }).pipe(timeout(STATE_TIMEOUT_MS)));
+  }
+
+  /** Sans nouvelle tentative, comme une réaction. */
+  vote(stopNumber: number, vote: LiveVote): Promise<LiveOutcome> {
+    return this.outcome(this.client.voteLive({ stopNumber, vote }).pipe(timeout(STATE_TIMEOUT_MS)));
   }
 
   /** Une coupure réseau ou une erreur serveur est retentée ; un refus applicatif (4xx) remonte tout de suite. */
@@ -70,7 +87,7 @@ export class LiveApi {
   }
 }
 
-function toState(response: LiveStateResponse): LiveState {
+export function toState(response: LiveStateResponse): LiveState {
   const { trip } = response;
   return {
     phase: response.phase as LivePhase,
@@ -87,6 +104,9 @@ function toState(response: LiveStateResponse): LiveState {
         }
       : null,
     durationScores: response.durations.map(d => ({ seconds: d.seconds, score: d.score })),
+    push: response.push,
+    sequence: response.sequence,
+    riders: response.riders,
   };
 }
 
@@ -103,7 +123,11 @@ function toStop(stop: LiveStopResponse): LiveStop {
         }
       : null,
     others: stop.others.map(o => ({
-      pseudo: o.pseudo, done: o.done, artistCorrect: o.artistCorrect, titleCorrect: o.titleCorrect, listenedSeconds: o.listenedSeconds,
+      pseudo: o.pseudo, done: o.done, artistCorrect: o.artistCorrect, titleCorrect: o.titleCorrect, listenedSeconds: o.listenedSeconds, reaction: asReaction(o.reaction),
     })),
+    answered: stop.answered,
+    reaction: asReaction(stop.reaction),
+    sent: stop.sent,
+    vote: asVote(stop.vote),
   };
 }

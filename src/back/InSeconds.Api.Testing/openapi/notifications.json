@@ -5,6 +5,61 @@
     "version": "v2"
   },
   "paths": {
+    "/api/admin/notifications/{playerId}/test": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "sendAdminTestNotification",
+        "parameters": [
+          {
+            "name": "playerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTestResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/notifications/{playerId}": {
+      "delete": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "resetAdminNotificationSubscriptions",
+        "parameters": [
+          {
+            "name": "playerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/admin/notifications": {
       "get": {
         "tags": [
@@ -228,6 +283,38 @@
           }
         }
       },
+      "AdminTestResponse": {
+        "required": [
+          "results"
+        ],
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminTestResult"
+            }
+          }
+        }
+      },
+      "AdminTestResult": {
+        "required": [
+          "device",
+          "outcome"
+        ],
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "outcome": {
+            "type": "string"
+          }
+        }
+      },
       "HttpValidationProblemDetails": {
         "type": "object",
         "properties": {
@@ -372,7 +459,13 @@
       "name": "ReportNotificationPromptEndpoint"
     },
     {
+      "name": "ResetSubscriptionsEndpoint"
+    },
+    {
       "name": "SaveSubscriptionEndpoint"
+    },
+    {
+      "name": "SendTestNotificationEndpoint"
     }
   ]
 }

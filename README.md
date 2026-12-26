@@ -6,44 +6,56 @@
 
 [![CI](https://github.com/Oasis35/InSeconds/actions/workflows/ci.yml/badge.svg)](https://github.com/Oasis35/InSeconds/actions/workflows/ci.yml)
 
-![InSeconds screenshots](docs/screenshot.jpg)
+> A daily music blind test. Five tracks, the same for everyone. The less you listen, the more you score.
 
-> Daily music blind test. Listen as briefly as you can, guess artist + title. Less time = more points. Same challenge for everyone, every day.
+![InSeconds: home, listening, answer and result screens](docs/screenshot-en.jpg)
 
-## How it works
+## The game
 
-- Each day at midnight UTC, a new set of tracks is automatically selected (only tracks with an active Deezer preview, outside a reuse cooldown that follows the pool size: a configurable share of the playable pool stays blocked); if the midnight job fails, the challenge is regenerated automatically when the first player arrives (deterministic selection: same challenge for everyone)
-- Preview availability is re-checked nightly against Deezer (rate-limit aware, batched calls), along with the genres of each track's album (one call per album); admins can also re-run it on demand from the scheduled-jobs dashboard (`/jobs`)
-- Playback starts automatically at the shortest step (0.5s); extend step by step (1, 1.5, 2, 3, 5, 10s) with "listen more" before attempting artist + title
-- Free, unlimited "listen more" extensions per track (up to the last duration tier) - scoring is always based on the final tier listened, no penalty for extending
-- The player shows the clip's real waveform (computed once per clip on the server and kept as about 2 KB of numbers, never any audio) and the points at stake, which drop as you extend; the play button pulses with the bass
-- A "Skip (0 pts)" button (with confirmation) moves on to the next track without answering
-- Scoring is entirely server-side - no client-side manipulation possible
-- On each reveal, see a histogram of how long other players needed to guess that track
-- Guest mode: play without signing up (only the anonymous global stats of the day; friend groups need an account)
-- History of the daily challenge: a calendar of the month (one square per day, tinted by your score), the answers of every past day with your friends' scores that day, "Listen again" (the tracks you missed) and your "ear profile" (your average over time against the players, your best streak, when you find)
-- Optional linked accounts (open signup, passwordless magic-link login, with an email alert on each new sign-in) - keeps history/streak across devices; guest play stays fully open regardless
-- Daily streak shown under the Start button (details panel on tap), with streak freezes for linked accounts (1 free on signup, +1 every 7 days, 2 max, used automatically on a missed day)
-- After playing, a single "today's result" screen: your score with your game as five small bars, the countdown, one line under the score (your standout moment when there is one, otherwise the share of players you beat, from 5 players), an equalizer of today's scores (lowest, median, highest), your tracks folded away
-- On the home page, under today's challenge, a friends card: who in your group has played today (no scores) until you finish your own challenge, then the top of the day in your group; an account without a group can create one from there
-- Share your score (one line per track: ✅ / ❌ for the artist, then the title, and the listening time), starting with the score, name and date, through the phone's share menu (clipboard on a computer)
-- Available in French and English - auto-detected from the browser, switchable anytime from the footer (choice saved in localStorage)
-- How it works (rules for newcomers) at `/how-it-works`
-- Legal notice at `/legal` (also `/mentions-legales`) and privacy policy at `/privacy` (also `/confidentialite`)
-- Installable on the home screen (PWA), updated automatically at a safe moment (never in the middle of a round)
-- List of the devices signed in to your account, sign out one device or all the others
-- Your data (GDPR): download a JSON copy of all your data and permanently delete your account ("Your data" section of the profile); devices unseen for 91 days and accounts inactive for 3 years are deleted automatically every night; what you type as an answer is never stored
-- Friend groups for every account: a private ranking on the daily challenge (this week and today), with an invite link
+- Playback starts with **0.5 s**. Listen more, step by step, up to 10 s, then guess the artist and the title. No penalty for extending: only the last step listened counts.
+- Artist and title are scored separately: only one right is worth half.
+- Not quite right? You get **one last try**, for fewer points.
+- **Two hints** for the whole challenge (decade, country, initials), to use where you want.
+- A new challenge every day at midnight UTC. All scoring happens on the server.
 
-## Quick start
+| Listened | 0.5 s | 1 s | 1.5 s | 2 s | 3 s | 5 s | 10 s |
+|---|---|---|---|---|---|---|---|
+| Points | 1000 | 850 | 700 | 550 | 400 | 250 | 100 |
 
-### Prerequisites
+## Friends and account
 
-- Docker (dev PostgreSQL database, and integration tests)
-- .NET 11 SDK
-- Node.js 24 (24.15 or later, required by Angular CLI 22.2) and npm
+- Play as a guest, no sign-up. An account is optional (passwordless magic link) and keeps your history and daily streak across devices, with streak freezes.
+- Friend groups (with an account): a private ranking on the daily challenge, today and this week, joined by invite link.
+- Past days, your answers and your "ear profile" are in the history. Share your score without spoiling the tracks.
+- French and English, installable on your phone (PWA). With an account, you can download or delete your data from your profile. What you type as an answer is never stored.
 
-### Run the database and the API
+## Under the hood
+
+| Layer | Tech |
+|-------|------|
+| Backend | .NET 11 modular monolith, Wolverine, EF Core, FluentValidation, Hangfire |
+| Database | PostgreSQL 17, one schema per module |
+| Frontend | Angular 22 (zoneless, signals), NgRx SignalStore, Tailwind CSS v4, HTML audio, PWA |
+| Music data | Deezer (tracks and 30 s previews), MusicBrainz, YouTube (admin), Spotify playlists |
+| Tests | xUnit v3, Testcontainers, NetArchTest, Vitest, Sheriff, Playwright |
+| Hosting | Docker on an OVH VPS behind Caddy and Cloudflare, GitHub Actions, OpenTelemetry to Grafana Cloud |
+
+```mermaid
+flowchart LR
+    front["Angular app"] --> api_modules
+    subgraph api_modules["InSeconds API"]
+        modes["Modes: Daily, Playlists, Live"] --> core["Core: Players, Catalogue, Social, Notifications"]
+        modes --> gameplay["Shared: Gameplay"]
+    end
+    api_modules --> db[("PostgreSQL")]
+    api_modules --> ext["Deezer, MusicBrainz, YouTube"]
+```
+
+Three choices that shape the code: the server computes every score, no audio is ever stored, and a module only uses another through its contracts (checked in CI). Playlist challenges, live play and notifications are in the code but still restricted.
+
+## Run it locally
+
+You need Docker, the .NET 11 SDK and Node.js 24 (24.15 or later).
 
 ```bash
 cp .env.example .env   # first time only, then fill in DB_PASSWORD
@@ -54,9 +66,7 @@ ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=insecond
   dotnet run --project InSeconds.Api.Testing
 ```
 
-`InSeconds.Api.Testing` is the API with a fake Deezer, a fake email sender and the `/api/e2e/*` routes (never in the production image); `InSeconds.Api` is the real API. Migrations are applied at startup.
-
-### Run the frontend
+In a second terminal:
 
 ```bash
 cd src/front/InSeconds.Client
@@ -64,97 +74,31 @@ npm ci        # first time only
 npm start
 ```
 
-Open `http://localhost:5176`.
+Open `http://localhost:5176`. `InSeconds.Api.Testing` is the API with a fake Deezer, a fake email sender and test routes; `InSeconds.Api` is the real one. Migrations run at startup. The API also serves `/health`, `/health/ready` and the job dashboard `/jobs` (admin) on port 5175.
 
-### Useful URLs
-
-| URL | Purpose |
-|-----|---------|
-| `http://localhost:5176` | Frontend (Angular dev server, proxies `/api` to the API) |
-| `http://localhost:5175/health` | API liveness - also returns the build date (`build`) |
-| `http://localhost:5175/health/ready` | API readiness (database reachable) |
-| `http://localhost:5175/jobs` | Hangfire dashboard for scheduled jobs (admin account) |
-
-## Stack
-
-| Layer | Tech |
-|-------|------|
-| Backend | .NET 11, modular monolith (Players, Catalogue, Gameplay, Daily, Social), Wolverine (HTTP endpoints, transactions, outbox), FluentValidation, EF Core 11, Hangfire |
-| Database | PostgreSQL 17, one schema per module (Docker in dev, shared Postgres container on the VPS in production) |
-| Frontend | Angular 22 (standalone, zoneless, signals), NgRx SignalStore, Tailwind CSS v4, HTML audio element, PWA |
-| Music | Deezer API (search, 30s previews, covers) |
-| Tests | xUnit v3 + Testcontainers, NetArchTest, Vitest (browser mode), Sheriff, Playwright |
-| Observability | OpenTelemetry (OTLP logs, traces, metrics) → Grafana Cloud; frontend errors relayed through the API; error code shown to the player |
-| Deployment | OVH VPS (Debian), Docker Compose behind Caddy and Cloudflare, GitHub Actions CI/CD |
-
-## Repository structure
-
-```
-InSeconds/
-├── deploy/                    # VPS: shared Postgres and backups, Caddy, deploy scripts, Grafana dashboards
-├── docs/                      # Documentation (FR): entry point, game rules, tasks, architecture, operations, compliance, history
-├── src/
-│   ├── back/                  # InSeconds.slnx: Api (modules), Infrastructure, Deezer, Waveform, Api.Testing, tests/
-│   └── front/InSeconds.Client/  # Angular app (account, gameplay, daily, social, admin domains)
-├── docker-compose.yml         # Dev: database
-├── docker-compose.staging.yml # Staging
-├── docker-compose.prod.yml    # Production
-└── README.md / README.fr.md
-```
-
-## Continuous integration
-
-A GitHub Actions workflow runs on every push: backend, frontend, NSwag clients, nginx headers and end-to-end tests, only for the areas a branch changes (everything on `main` and `env/staging`).
-The **"CI OK"** check aggregates them and is the one branch protection requires. Jobs, and what to do when one fails: [`docs/exploitation/ci.md`](docs/exploitation/ci.md).
-
-Delivery: pull requests target `env/staging`, which is deployed to the staging site once "CI OK" passes; after testing there, `env/staging` is merged into `main` (merge commit), which deploys production the same way. Details: [`docs/exploitation/deploiement.md`](docs/exploitation/deploiement.md).
-
-## Testing
-
-### Backend
+## Tests and delivery
 
 ```bash
-cd src/back
-dotnet test --solution InSeconds.slnx   # unit + architecture + integration (Docker required)
-```
+(cd src/back && dotnet test --solution InSeconds.slnx)        # Docker required
 
-Four projects in `tests/`: unit (domain rules, no database), architecture (module boundaries, NetArchTest), integration (Testcontainers: a real PostgreSQL with a fresh database per test class, the API in memory) and the VPS scripts (`deploy/vps` SQL scripts, `deploy/infra` backup scripts).
-
-### Frontend
-
-```bash
 cd src/front/InSeconds.Client
-npx ng test --watch=false   # Vitest in a real Chromium
-npm run lint:arch           # domain boundaries (Sheriff)
-```
-
-### E2E (Playwright)
-
-```bash
-cd src/front/InSeconds.Client
+npx ng test --watch=false && npm run lint:arch
 E2E_DB_CONNECTION="Host=localhost;Port=5432;Database=inseconds_e2e;Username=inseconds;Password=<DB_PASSWORD>" npm run e2e
 ```
 
-`playwright.config.ts` starts the test host (port 5177) and `ng serve` (port 5178). The specs cover the game, login, profile, devices, your data, streak and freezes, groups, admin…
+Pull requests target `env/staging`, deployed to the staging site once the **"CI OK"** check passes; `env/staging` is then merged into `main` (merge commit), which deploys production. See [CI](docs/exploitation/ci.md) and [deployment](docs/exploitation/deploiement.md).
 
-## Documentation
+## Documentation and contributing
 
 The detailed docs are in French.
 
-- [`docs/README.md`](docs/README.md) - entry point: where to find what
-- [`CLAUDE.md`](CLAUDE.md) - hard rules, conventions, data model, index of known pitfalls (read before contributing)
-- [`src/back/CLAUDE.md`](src/back/CLAUDE.md) and [`src/front/CLAUDE.md`](src/front/CLAUDE.md) - commands, structure, recipes and tests of each side
-- `.claude/rules/` - the knowledge of each module, frontend domain and the deployment, as path-scoped rules: each file declares its `paths` and is loaded only when a matching file is touched (settings table in `back/reglages.md`)
-- [`docs/architecture/`](docs/architecture/) - decisions, module boundaries
-- [`docs/regles-du-jeu.md`](docs/regles-du-jeu.md) - game rules (scoring, extensions, anti-cheat, streak) - what is actually enforced vs merely configured
-- [`docs/exploitation/`](docs/exploitation/) - VPS deployment, staging, backups, CI, emergency access
-- [`docs/conformite/`](docs/conformite/) - Deezer API terms, GDPR
-- [`docs/taches.md`](docs/taches.md) - what is left to do
-- [`docs/historique/`](docs/historique/) - the project's history
+- [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
+- [Documentation index](docs/README.md), [game rules](docs/regles-du-jeu.md), [architecture decisions](docs/architecture/decisions.md)
+- [`CLAUDE.md`](CLAUDE.md), [`src/back/CLAUDE.md`](src/back/CLAUDE.md), [`src/front/CLAUDE.md`](src/front/CLAUDE.md): code rules, structure and commands
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE) - free to use, modify and distribute for any noncommercial purpose (personal, educational, hobby, research). Commercial use requires a separate agreement with the author.
+[PolyForm Noncommercial 1.0.0](LICENSE): free to use, modify and distribute for any noncommercial purpose. Commercial use requires a separate agreement with the author.
 
 ## Contact
 

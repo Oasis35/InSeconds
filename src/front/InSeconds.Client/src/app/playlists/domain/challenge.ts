@@ -46,7 +46,7 @@ export function challengePath(code: string): string {
 
 /** Le lien complet à envoyer à un ami. */
 export function challengeUrl(appUrl: string, code: string): string {
-  return `${appUrl}${challengePath(code)}`;
+  return `${appUrl}${challengePath(code)}?utm_source=share`;
 }
 
 /** Tous les morceaux ont déjà été vus : le prochain tirage reboucle, sans l'annoncer, mais l'écran suggère d'ajouter une autre playlist. */

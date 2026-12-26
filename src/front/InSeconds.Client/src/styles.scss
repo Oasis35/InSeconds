@@ -21,6 +21,7 @@
   --rgb-youtube:   255 0 0;      /* le rouge de la marque YouTube : ce qui vient de YouTube dans le sas « À valider » de l'admin (jamais --color-fail) */
   --rgb-success:   16 185 129;
   --rgb-danger:    255 61 90;
+  --rgb-live:      255 77 94;    /* le rouge du direct : le point et les mots « En direct » du Live, son entrée sur l'accueil (jamais « faux », qui est --rgb-danger) */
   --rgb-warning:   240 180 0;
 
   /* Fonds */
@@ -62,6 +63,7 @@
   --color-accent-2: rgb(var(--rgb-accent-2));
   --color-accent-3: rgb(var(--rgb-accent-3));
   --color-violet:   rgb(var(--rgb-violet));
+  --color-live:     rgb(var(--rgb-live));
   --color-sky:      rgb(var(--rgb-sky));
   /* Les pastilles des autres joueurs d'un classement : quatre teintes de la famille du violet, données au pseudo (jamais à une couleur de sens). */
   --avatar-1: rgb(130 95 215);

@@ -3,7 +3,7 @@
 #   CSP_HEADER_NAME : Content-Security-Policy-Report-Only (observation) ou Content-Security-Policy (bloquant)
 #   CSP_API_ORIGIN  : origine de l'API de l'environnement (https://api.inseconds.cc, https://api-dev.inseconds.cc)
 # Origines autorisées, et pourquoi :
-#   - API : fetch/XHR (connect-src) ;
+#   - API : fetch/XHR (connect-src) et le WebSocket du live en direct (__CSP_API_WS_ORIGIN__, la même en wss) ;
 #   - *.dzcdn.net : extraits audio, lus par un élément audio (media-src), pochettes (img-src), et un octet
 #     d'un extrait illisible demandé par fetch pour connaître la réponse du CDN (connect-src, diagnostic AudioError),
 #     et l'extrait entier relu par fetch pour la waveform du lecteur (connect-src, DecodedWaveform : cache no-store,
@@ -27,4 +27,4 @@
 # avant le démarrage d'Angular. report-to (Reporting API, groupe « csp » déclaré par Reporting-Endpoints) pour Chrome et
 # Edge, report-uri pour Firefox et Safari ; un navigateur qui connaît report-to ignore report-uri.
 add_header Reporting-Endpoints 'csp="__CSP_API_ORIGIN__/api/csp-reports"' always;
-add_header __CSP_HEADER_NAME__ "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.dzcdn.net https://i.scdn.co https://*.spotifycdn.com; media-src 'self' blob: https://*.dzcdn.net; connect-src 'self' __CSP_API_ORIGIN__ https://*.dzcdn.net https://i.scdn.co https://*.spotifycdn.com https://static.cloudflareinsights.com https://api.github.com; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri __CSP_API_ORIGIN__/api/csp-reports; report-to csp" always;
+add_header __CSP_HEADER_NAME__ "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.dzcdn.net https://i.scdn.co https://*.spotifycdn.com; media-src 'self' blob: https://*.dzcdn.net; connect-src 'self' __CSP_API_ORIGIN__ __CSP_API_WS_ORIGIN__ https://*.dzcdn.net https://i.scdn.co https://*.spotifycdn.com https://static.cloudflareinsights.com https://api.github.com; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri __CSP_API_ORIGIN__/api/csp-reports; report-to csp" always;

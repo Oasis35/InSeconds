@@ -8,10 +8,13 @@ import { PlaylistsApi } from '../../data-access/playlists.api';
 import { startPlaylistsHeartbeat } from '../../data-access/playlists-heartbeat';
 import { providePlaylistsApi } from '../../data-access/playlists.providers';
 import { MyPlaylist } from '../../domain/my-playlists';
+import { PlaylistImport, isPending } from '../../domain/imports';
+import { pollWhilePreparing } from '../../data-access/imports-polling';
+import { PlaylistImportCardComponent } from '../../ui/playlist-import-card/playlist-import-card.component';
 import { PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
 import { PlaylistCoverCardComponent } from '../../ui/playlist-cover-card/playlist-cover-card.component';
 import { AddPlaylistSheetComponent, AddPlaylistSheetData } from '../add-playlist-sheet/add-playlist-sheet.component';
-import { PLAYLISTS_TESTER_PERMISSION } from '../../domain/tester';
+import { PLAYLISTS_ACCESS } from '../../domain/access';
 import { PlaylistLauncher, launchMessageKey } from '../launch/playlist-launcher';
 
 /** Combien de pochettes la bande montre : les plus récentes, la bande défile, « Voir tout » mène à toutes. */
@@ -32,12 +35,12 @@ const ADD_PLACES: Readonly<Record<number, { circle: string; line: string }>> = {
 /**
  * La tuile « Blind test maison » de l'accueil (entrée `HOME_MODE_ENTRIES`, après la carte amis, ou avant le pitch « Créer un groupe » d'un compte sans groupe une fois le défi fait). Sans cadre. Sans playlist : cinq ronds « + »
  * (le premier nommé « Ajouter ») qui ouvrent le champ dans un panneau bas (`AddPlaylistSheetComponent`), où l'on trouve aussi la composition à la main. Avec : « Tes playlists », une bande de pochettes rondes (un toucher = ▶) finie par un rond « Ajouter » (le même panneau) quand il s'y voit sans défiler (sinon « Ajouter » est sur la ligne du bas), et « Voir tout » au bout du titre. La petite tuile compte les playlists à jouer. Elle ne prend jamais la tête de l'accueil : le défi, puis son
- * résultat, gardent le seul focus. Sa place est gardée pendant la lecture de « Tes playlists ». Au lancement, elle ne s'affiche qu'aux testeurs. Elle embarque son propre client d'API (la tuile est chargée à la demande).
+ * résultat, gardent le seul focus. Sa place est gardée pendant la lecture de « Tes playlists ». Elle ne s'affiche qu'aux comptes qui ont accès au mode (`PLAYLISTS_ACCESS`). Elle embarque son propre client d'API (la tuile est chargée à la demande).
  */
 @Component({
   selector: 'app-playlists-home-entry',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslatePipe, PlaylistCoverCardComponent, BlockTileComponent],
+  imports: [RouterLink, TranslatePipe, PlaylistCoverCardComponent, PlaylistImportCardComponent, BlockTileComponent],
   providers: [providePlaylistsApi(), PlaylistLauncher],
   host: { class: 'block' },
   template: `
@@ -50,17 +53,17 @@ const ADD_PLACES: Readonly<Record<number, { circle: string; line: string }>> = {
           @if (playable(); as count) { <app-block-tile [top]="'playlists.tile.toPlay' | translate" [value]="count" data-testid="playlists-tile-count" /> }
           <div class="min-w-0 flex-1">
             <div class="flex items-center justify-between gap-3">
-              <h2 class="min-w-0 font-(--font-display) text-lg min-[360px]:text-xl font-extrabold leading-tight text-(--text-hi)" [class.slash-title]="playable() === 0">{{ (recent().length === 0 ? 'playlists.tile.title' : 'playlists.tile.titleMine') | translate }}</h2>
-              @if (recent().length > 0) {
+              <h2 class="min-w-0 font-(--font-display) text-lg min-[360px]:text-xl font-extrabold leading-tight text-(--text-hi)" [class.slash-title]="playable() === 0">{{ (isEmpty() ? 'playlists.tile.title' : 'playlists.tile.titleMine') | translate }}</h2>
+              @if (!isEmpty()) {
                 <!-- La zone de toucher (44 px) dépasse de la ligne : le titre et sa phrase restent serrés contre la tuile. -->
                 <a routerLink="/playlists/new" class="-my-2 flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap text-[15px] font-bold text-(--text-light) touch-manipulation" data-testid="playlists-tile-all"
-                   [attr.aria-label]="'playlists.tile.all' | translate: { count: all().length }">{{ 'common.seeAll' | translate }} <span aria-hidden="true">›</span></a>
+                   [attr.aria-label]="'playlists.tile.all' | translate: { count: all().length + imports().length }">{{ 'common.seeAll' | translate }} <span aria-hidden="true">›</span></a>
               }
             </div>
-            <p class="text-sm leading-snug text-(--text-muted)" [class.truncate]="recent().length > 0" data-testid="playlists-tile-line">{{ line().key | translate: line().params }}</p>
+            <p class="text-sm leading-snug text-(--text-muted)" [class.truncate]="!isEmpty()" data-testid="playlists-tile-line">{{ line().key | translate: line().params }}</p>
           </div>
         </div>
-        @if (recent().length === 0) {
+        @if (isEmpty()) {
           <!-- Cinq ronds à remplir, à la taille des pochettes : tous ouvrent le champ ; seul le premier est nommé (et le seul que lit un lecteur d'écran). -->
           <div class="-ml-1 -mr-5 mt-3.5 flex items-start gap-3.5 overflow-hidden py-1 pl-1" data-testid="playlists-tile-slots">
             @for (opacity of slots; track $index) {
@@ -77,6 +80,9 @@ const ADD_PLACES: Readonly<Record<number, { circle: string; line: string }>> = {
         } @else {
           <!-- La bande de pochettes : elle déborde jusqu'au bord de l'écran (le défilement garde la place des ronds ▶ et des pastilles). -->
           <div class="-mx-5 mt-3.5 flex snap-x scroll-px-5 gap-3.5 overflow-x-auto px-5 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="playlists-tile-recent">
+            @for (item of imports(); track item.id) {
+              <app-playlist-import-card [item]="item" />
+            }
             @for (playlist of recent(); track playlist.code) {
               <app-playlist-cover-card [title]="playlist.title" [coverUrl]="playlist.coverUrl" [state]="stateOf(playlist)"
                                        [fresh]="playlist.newTracks ?? null" (played)="replay(playlist)" />
@@ -97,7 +103,7 @@ const ADD_PLACES: Readonly<Record<number, { circle: string; line: string }>> = {
           </button>
         }
         @if (error(); as key) {
-          @if (recent().length > 0) {
+          @if (!isEmpty()) {
             <p class="mt-2 text-sm text-(--text-error)" role="alert" data-testid="playlists-tile-error">{{ key | translate }}</p>
           }
         }
@@ -112,23 +118,30 @@ export class PlaylistsHomeEntryComponent {
   private readonly injector = inject(Injector);
   private readonly modal = inject(ModalService);
 
-  protected readonly visible = computed(() => this.session.has(PLAYLISTS_TESTER_PERMISSION));
+  protected readonly visible = computed(() => this.session.has(PLAYLISTS_ACCESS));
   /** Les ronds à remplir de la tuile sans playlist, de plus en plus pâles. */
   protected readonly slots = [1, 0.75, 0.6, 0.45, 0.3];
   protected readonly error = signal<string | null>(null);
   /** Les playlists déjà collées, la plus récemment active d'abord (vide tant que la lecture n'a pas répondu, ou si elle échoue : le champ suffit). */
   protected readonly all = signal<readonly MyPlaylist[]>([]);
   protected readonly recent = computed(() => this.all().slice(0, HOME_RECENT_COUNT));
+  /** Les playlists en préparation, en tête de la bande. */
+  protected readonly imports = signal<readonly PlaylistImport[]>([]);
+  protected readonly isEmpty = computed(() => this.recent().length === 0 && this.imports().length === 0);
   /** Le chiffre de la petite tuile : ses playlists, sans celles que la source ne retrouve plus. */
   protected readonly playable = computed(() => this.all().filter(playlist => !playlist.gone).length);
   /** La phrase sous le titre : la playlist la plus récemment active (jouée ou ajoutée, le serveur ne dit pas lequel) ; sans playlist, l'invitation à en ajouter une. */
   protected readonly line = computed(() => {
+    const preparing = [...this.imports()].reverse().find(isPending);
+    if (preparing) return { key: 'playlists.import.tileLine', params: { title: preparing.title } };
     const latest = this.recent()[0];
+    const failed = this.imports().at(0);
+    if (!latest && failed) return { key: 'playlists.import.tileFailed', params: { title: failed.title } };
     if (!latest) return { key: 'playlists.tile.emptyBody', params: {} };
     return { key: 'playlists.tile.latest', params: { title: latest.title } };
   });
   /** Les classes du rond « Ajouter » et de sa ligne (`null` : trop de pochettes, la ligne seule). */
-  protected readonly addPlace = computed(() => ADD_PLACES[this.recent().length] ?? null);
+  protected readonly addPlace = computed(() => ADD_PLACES[this.recent().length + this.imports().length] ?? null);
   /** La lecture de « Tes playlists » a répondu (réussie ou non) : avant, la tuile garde sa place, vide, pour que ce qui la suit ne saute pas quand elle arrive. */
   protected readonly loaded = signal(false);
   /** Le code de la ligne dont le tirage est en cours, et celles que la source a refusées pendant cette visite. */
@@ -145,12 +158,16 @@ export class PlaylistsHomeEntryComponent {
     startPlaylistsHeartbeat(() => {
       if (this.visible() && this.session.isLinked() && this.loadingCode() === null) void this.load();
     });
+    pollWhilePreparing(this.imports, () => this.api.imports(), () => void this.load());
   }
 
   /** « Ajouter » (ou un rond de la tuile sans playlist) : le champ du lien s'ouvre dans un panneau bas, avec le client d'API et le lanceur de la tuile. */
   protected openAdd(): void {
     this.error.set(null);
-    this.modal.openSheet<void, AddPlaylistSheetData, AddPlaylistSheetComponent>(AddPlaylistSheetComponent, { data: { offerCompose: this.recent().length === 0 }, injector: this.injector });
+    const ref = this.modal.openSheet<'queued', AddPlaylistSheetData, AddPlaylistSheetComponent>(AddPlaylistSheetComponent, { data: { offerCompose: this.isEmpty() }, injector: this.injector });
+    ref.closed.subscribe(result => {
+      if (result === 'queued') void this.load();
+    });
   }
 
   protected stateOf(playlist: MyPlaylist): PlaylistRowState {
@@ -187,7 +204,10 @@ export class PlaylistsHomeEntryComponent {
   private async load(): Promise<void> {
     const view = await this.api.mine();
     // Une relecture qui échoue (le battement) garde la liste affichée ; seule la première lecture retombe sur le champ.
-    if (view !== null || !this.loaded()) this.all.set(view?.playlists ?? []);
+    if (view !== null || !this.loaded()) {
+      this.all.set(view?.playlists ?? []);
+      this.imports.set(view?.imports ?? []);
+    }
     this.loaded.set(true);
   }
 }

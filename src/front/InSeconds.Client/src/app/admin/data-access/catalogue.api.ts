@@ -343,6 +343,7 @@ function toPoolTrack(item: TrackListItem): PoolTrack {
     genres: item.genres,
     themeIds: item.themeIds ?? [],
     altTitles: item.altTitles ?? [],
+    feedback: item.feedback ? { more: item.feedback.more, less: item.feedback.less } : null,
     inCurrentChallenge: item.usages.some(usage => usage.inCurrentChallenge),
   };
 }

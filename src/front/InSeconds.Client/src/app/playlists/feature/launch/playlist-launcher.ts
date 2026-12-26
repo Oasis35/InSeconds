@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { PlaylistsApi, PlaylistsRefusal } from '../../data-access/playlists.api';
 import { CreatedChallenge, isPlaylistInputValid, isTruncated } from '../../domain/challenge';
+import { isQueuedLink } from '../../domain/imports';
 import { PlayWarningComponent, PlayWarningData } from '../../ui/play-warning/play-warning.component';
 
 /** Ce que donne un lancement : le jeu s'ouvre, le défi est prêt mais demande un choix avant de jouer, le joueur a renoncé, ou une issue qui n'est pas une réussite. */
@@ -11,10 +12,12 @@ export type LaunchResult =
   | { readonly kind: 'started' }
   | { readonly kind: 'ready'; readonly challenge: CreatedChallenge }
   | { readonly kind: 'cancelled' }
+  /** La playlist est en préparation : elle apparaîtra dans « Tes playlists ». */
+  | { readonly kind: 'queued' }
   | { readonly kind: PlaylistsRefusal }
   | { readonly kind: 'error' };
 
-/** Un défi qui mérite un coup d'œil avant de jouer : une playlist très longue ou une petite. Toute autre, Deezer comme Spotify, ouvre le jeu tout de suite. */
+/** Un défi qui mérite un coup d'œil avant de jouer : une playlist très longue ou une petite. Toute autre playlist Deezer ouvre le jeu tout de suite (une Spotify passe par la file). */
 function needsReview(challenge: CreatedChallenge): boolean {
   return isTruncated(challenge) || challenge.smallPlaylist;
 }
@@ -37,7 +40,7 @@ interface PrepareState {
 }
 
 /** Ce que donne un ▶ : jamais « prêt », le défi se rejoue sans passer par l'écran du défi prêt. */
-export type ReplayResult = Exclude<LaunchResult, { readonly kind: 'ready' }>;
+export type ReplayResult = Exclude<LaunchResult, { readonly kind: 'ready' | 'queued' }>;
 
 /**
  * Le chemin le plus court vers le premier son, partagé par l'accueil, l'écran de création et « Rejouer » : le lien collé devient un défi, puis le jeu
@@ -97,6 +100,11 @@ export class PlaylistLauncher {
    */
   async create(text: string): Promise<LaunchResult> {
     if (!isPlaylistInputValid(text)) return { kind: 'invalid_playlist' };
+    // Spotify : une recherche par morceau, faite en file d'attente sur le serveur ; rien à attendre ici.
+    if (isQueuedLink(text)) {
+      const queued = await this.api.startImport(text);
+      return { kind: queued.kind === 'ok' ? 'queued' : queued.kind };
+    }
     let outcome = await this.api.create(text);
     if (outcome.kind === 'not_enough_tracks') {
       const refused = await this.prepare(text);

@@ -2,7 +2,10 @@
 paths:
   - "src/back/InSeconds.Api/Modules/Players/**"
   - "src/back/InSeconds.Api/Infrastructure/Auth/**"
+  - "src/back/InSeconds.Api/Infrastructure/Hosting/RotateDataProtectionKeyCommand.cs"
+  - "src/back/InSeconds.Api/Infrastructure/Security/OriginCheck.cs"
   - "src/back/tests/**/Players/**"
+  - "src/back/tests/**/Security/{DataProtection,OriginCheck}Tests.cs"
 ---
 # Module Players et authentification
 
@@ -66,3 +69,17 @@ Identité, compte, appareils, rôle admin, droits RGPD. Point d'entrée `Players
 - Classe d'appareil (`players.players.device_class`) : **plus notée** ; la colonne garde les valeurs d'avant, lues par le seul export et effacées avec le joueur. `IPlayerDirectory.ListArrivalsAsync` (jour, source) sert la page Audience de l'admin. Test : `Invite_NeNotePlusLaClasseDeSonAppareil`.
 - `GET /api/players/me` ne crée jamais de joueur (204 sans identité) ; seul `POST /api/players/guest` en crée un (S11).
 - Modération : `Application/AdminPseudo.cs` remet à zéro le pseudo d'un compte (« Joueur » et un nombre libre) ou retire celui d'un invité ; ses routes `api/admin/accounts` sont dans le document OpenAPI de Players.
+
+## Pièges numérotés : le détail
+
+L'index est dans le [`CLAUDE.md`](../../../CLAUDE.md#pièges-connus) racine.
+
+**Piège 7 : cookie same-site, jamais `SameSite=None`** : front et API sont same-site ; `__Host-inseconds` en `Lax; Secure; HttpOnly` en prod et staging, `inseconds` en `Strict` en dev et test (`AuthSetup`). `None` fait purger le cookie par Safari (ITP). Le piège 23 en est le corollaire. Sûr par défaut : seuls Development et Testing sortent un cookie sans `Secure`, tout autre environnement (nom inattendu compris) est `Secure` (alerte CodeQL `cs/web/cookie-secure-not-set`). Tests : `Piege7_…` dans `GuestTests` (staging et production) et `AuthSetupTests`.
+
+**Piège 17 : clés Data Protection en base, chiffrées par certificat** (`secrets/dataprotection.pfx`, exigé en prod et staging) ; une clé neuve après chaque copie de base (`--rotate-data-protection-key`). Tests : `DataProtectionTests` (`Piege17_…` pour la rotation).
+
+**Piège 22 : origine de confiance sur la vérification du lien magique** (seul `POST` public qui pose un cookie à partir d'un secret) : `Origin` ou l'autorité exacte du `Referer` dans `Cors:AllowedOrigins` + `Auth:TrustedOrigins`. Un port de front oublié dans l'hôte de test casse les E2E en silence ; la même liste sert au contrôle d'origine des routes qui écrivent (`Security:OriginCheck:Mode` : `Enforce` en prod et au staging par leur `appsettings`, 403 ; `Observe` par défaut ailleurs, journal 1120). Tests : `MagicLinkTests`, `TrustedOriginsTests`.
+
+**Piège 52 : droits des comptes : relus en base, jamais dans le cookie** : `players.account_permissions` (clé `module.droit`) se lit avec l'appareil (cache d'une minute, vidé tout de suite par `ForgetPlayer` à chaque octroi ou retrait) ; les claims sont reconstruits à chaque requête. Un droit est effacé avec le joueur (clé étrangère `RESTRICT`, supprimé avant lui) et exporté ; un nouveau compte au même pseudo n'hérite de rien. Le rôle admin reste à part (piège 5). Tests : `PermissionsTests` (`Piege52_…`), `PermissionPolicyTests`, `DeviceSessionValidatorTests`.
+
+**Piège 53 : jamais zéro admin** : retirer `players.admin` au dernier compte qui l'a, ou effacer ce compte (bouton du profil, `--delete-player` ; la purge des inactifs ignore déjà les admins), est refusé (409 `players.last_admin`, `--delete-player` sort avec le code 3). Le décompte se fait sous un verrou consultatif de transaction, pour que deux retraits ou effacements simultanés n'en laissent pas zéro. Tests : `LastAdminTests` (`Piege53_…`), `AdminInPermissionsMigrationTests`.

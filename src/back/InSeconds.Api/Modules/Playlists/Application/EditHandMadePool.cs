@@ -22,7 +22,7 @@ public sealed record HandMadePoolResponse(string Title, IReadOnlyList<HandMadePo
 /// <param name="Lookups">Ce que Deezer dit des morceaux nouveaux (ceux qui ne sont pas déjà dans la liste), seulement si l'accès est accordé.</param>
 public sealed record HandMadeEdit(PoolAccess Access, IReadOnlyList<PoolAddition> Existing, IReadOnlyList<PlaylistTrackLookup> Lookups)
 {
-    /// <summary>Le premier refus, ou <c>null</c> : droit testeur, défi du joueur, défi composé à la main.</summary>
+    /// <summary>Le premier refus, ou <c>null</c> : accès au mode, défi du joueur, défi composé à la main.</summary>
     public ProblemDetails? Refusal() => Access switch
     {
         { Allowed: false } => PlaylistsProblems.NotAllowed(),
@@ -36,9 +36,9 @@ public static class HandMadePoolLoader
 {
     /// <summary>L'accès à la liste d'une playlist faite à la main : mêmes règles que celui des morceaux à retrouver, avec l'autre sorte de défi.</summary>
     public static async Task<HandMadeEdit> LoadAsync(
-        string code, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions, CancellationToken ct)
+        string code, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, IPoolAdditionStore additions, CancellationToken ct)
     {
-        var access = await PoolAccessLoader.LoadAsync(code, current, permissions, store, ct);
+        var access = await PoolAccessLoader.LoadAsync(code, current, playlistsAccess, store, ct);
         var edit = new HandMadeEdit(access, [], []);
         if (edit.Refusal() is not null)
             return edit;
@@ -49,13 +49,13 @@ public static class HandMadePoolLoader
 public static class GetHandMadePoolEndpoint
 {
     public static Task<HandMadeEdit> LoadAsync(
-        string code, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions, CancellationToken ct) =>
-        HandMadePoolLoader.LoadAsync(code, current, permissions, store, additions, ct);
+        string code, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, IPoolAdditionStore additions, CancellationToken ct) =>
+        HandMadePoolLoader.LoadAsync(code, current, playlistsAccess, store, additions, ct);
 
     public static ProblemDetails Validate(HandMadeEdit loaded) => loaded.Refusal() ?? WolverineContinue.NoProblems;
 
     /// <summary>
-    /// <c>GET /api/playlists/{code}/pool</c> : la liste d'une playlist composée à la main, réservée à son créateur (droit testeur), pour l'éditer : nom, et pour chaque
+    /// <c>GET /api/playlists/{code}/pool</c> : la liste d'une playlist composée à la main, réservée à son créateur (accès au mode), pour l'éditer : nom, et pour chaque
     /// morceau l'identifiant Deezer, l'artiste, le titre et s'il n'a plus d'extrait. Aucun appel chez Deezer, aucune pochette. 403 <c>playlists.not_allowed</c>, 404
     /// <c>playlists.challenge_not_found</c> (défi inconnu ou d'un autre), 409 <c>playlists.not_a_hand_made_playlist</c>.
     /// </summary>
@@ -90,10 +90,10 @@ public sealed class EditHandMadePoolValidator : AbstractValidator<EditHandMadePo
 public static class EditHandMadePoolEndpoint
 {
     public static async Task<HandMadeEdit> LoadAsync(
-        string code, EditHandMadePool request, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions,
+        string code, EditHandMadePool request, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, IPoolAdditionStore additions,
         IPlaylistSource source, PlaylistsRules rules, CancellationToken ct)
     {
-        var access = await PoolAccessLoader.LoadAsync(code, current, permissions, store, ct);
+        var access = await PoolAccessLoader.LoadAsync(code, current, playlistsAccess, store, ct);
         var edit = new HandMadeEdit(access, [], []);
         if (edit.Refusal() is not null)
             return edit;
@@ -125,7 +125,7 @@ public static class EditHandMadePoolEndpoint
 
     /// <summary>
     /// <c>PUT /api/playlists/{code}/pool</c> : remplace la liste d'une playlist composée à la main (jusqu'à 50 morceaux, au moins le minimum de jouables, un nom facultatif), réservé à son créateur
-    /// (droit testeur). Un morceau resté dans la liste garde son état ; un morceau retiré (un sans extrait qu'on remplace, par exemple) disparaît sans trace ; seuls
+    /// (accès au mode). Un morceau resté dans la liste garde son état ; un morceau retiré (un sans extrait qu'on remplace, par exemple) disparaît sans trace ; seuls
     /// les morceaux nouveaux sont vérifiés chez Deezer. Les défis déjà tirés ne changent pas (ni leurs morceaux, ni leurs parties) : la liste compte pour les prochains
     /// « Tirer 5 autres ». Un nouveau nom s'applique à tous les défis de la playlist. 400, 403 <c>playlists.not_allowed</c>, 404 <c>playlists.challenge_not_found</c>, 409
     /// <c>playlists.not_a_hand_made_playlist</c>, <c>playlists.not_enough_tracks</c> ou <c>playlists.track_not_playable</c>, 503 <c>playlists.deezer_unavailable</c>.

@@ -138,6 +138,7 @@ public static class E2EEndpoints
         {
             await settings.SetAsync($"{LiveOptions.Section}:{nameof(LiveOptions.PauseSeconds)}", request.PauseSeconds, ct);
             await settings.SetAsync($"{LiveOptions.Section}:{nameof(LiveOptions.Enabled)}", request.Enabled, ct);
+            await settings.SetAsync($"{LiveOptions.Section}:{nameof(LiveOptions.PushEnabled)}", request.PushEnabled, ct);
             return Results.NoContent();
         });
 
@@ -202,7 +203,7 @@ public sealed record YoutubeSettingsRequest(bool Enabled, bool FindClipsEnabled)
 
 public sealed record LiveTrackAnswer(string Artist, string Title);
 
-public sealed record LiveSettingsRequest(bool Enabled, int PauseSeconds);
+public sealed record LiveSettingsRequest(bool Enabled, int PauseSeconds, bool PushEnabled = false);
 
 public sealed record SeedPlaylistJournalRequest(long PlaylistId);
 

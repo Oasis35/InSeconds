@@ -4263,6 +4263,23 @@
           }
         }
       },
+      "TrackFeedback": {
+        "required": [
+          "more",
+          "less"
+        ],
+        "type": "object",
+        "properties": {
+          "more": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "less": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "TrackListItem": {
         "required": [
           "id",
@@ -4369,6 +4386,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "feedback": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TrackFeedback"
+              }
+            ]
           }
         }
       },

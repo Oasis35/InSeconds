@@ -81,37 +81,85 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
     /// <summary>Écarte un morceau que Deezer dit sans extrait, jusqu'au prochain tour du pool.</summary>
     public void Exclude(int trackId) => _played.Add(trackId);
 
-    /// <summary>Le pool a fait le tour : tout peut repasser.</summary>
-    public void StartNewRound() => _played.Clear();
+    /// <summary>Le pool a fait le tour : tout peut repasser, sauf ceux qui sautent ce tour-ci (<see cref="LiveOdds"/>).</summary>
+    public void StartNewRound(IEnumerable<int> skipping)
+    {
+        _played.Clear();
+        _played.UnionWith(skipping);
+    }
 
     public LivePassenger? Find(Guid playerId) => _passengers.GetValueOrDefault(playerId);
 
+    /// <summary>Les joueurs à bord qui donnent signe de vie : ceux à qui le direct envoie leur état.</summary>
+    public IReadOnlyList<Guid> PresentPlayers(DateTimeOffset now, LiveTimings timings)
+    {
+        ArgumentNullException.ThrowIfNull(timings);
+        return [.. _passengers.Values.Where(p => p.IsPresent(now, timings.Absence)).Select(p => p.PlayerId)];
+    }
+
+    /// <summary>
+    /// L'arrêt dont personne ne connaît encore le résultat : en révélation ensemble, celui qui se joue. Ni résultat, ni autres joueurs, ni réaction, ni
+    /// points de trajet ne s'en montrent (piège 31).
+    /// </summary>
+    public int? WithheldStop(bool together) => together && Stop is { IsOpen: true } stop ? stop.Number : null;
+
     /// <summary>Combien de joueurs ont pris cet arrêt.</summary>
     public int PlayersAt(int stopNumber) => _passengers.Values.Count(p => p.StopNumber == stopNumber);
+
+    /// <summary>
+    /// Qui d'autre est à bord : les pseudos des joueurs qui donnent signe de vie, faux adversaires du morceau compris, par ordre alphabétique. Donné aussi
+    /// à qui n'est pas encore monté, sauf train à l'arrêt : ceux qui restent ont fini leur trajet, personne ne joue. Un pseudo seul ne dit rien du
+    /// morceau (piège 31).
+    /// </summary>
+    public IReadOnlyList<string> RidersFor(Guid playerId, DateTimeOffset now, LiveTimings timings)
+    {
+        ArgumentNullException.ThrowIfNull(timings);
+        if (Phase == LivePhase.Parked && Find(playerId) is null)
+            return [];
+        return [.. _passengers.Values
+            .Where(p => p.PlayerId != playerId && p.IsPresent(now, timings.Absence))
+            .Select(p => p.Pseudo)
+            .Concat(Stop?.Simulated.Select(s => s.Pseudo) ?? [])
+            .Order(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>
+    /// Les autres qui ont répondu au morceau en cours, par ordre alphabétique : le fait seul, jamais ce qu'ils ont trouvé. C'est tout ce qu'un joueur
+    /// qui cherche encore apprend des autres.
+    /// </summary>
+    public IReadOnlyList<string> AnsweredAt(LiveStop stop, Guid playerId, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(stop);
+        return [.. _passengers.Values
+            .Where(p => p.PlayerId != playerId && p.ResultAt(stop.Number) is { Answered: true })
+            .Select(p => p.Pseudo)
+            .Concat(stop.Simulated.Where(s => s.ResultAt(stop, now) is { } result && now - stop.StartsAt >= s.AnswerTime).Select(s => s.Pseudo))
+            .Order(StringComparer.OrdinalIgnoreCase)];
+    }
 
     /// <summary>
     /// Les autres joueurs de l'arrêt en cours, et où ils en sont : **personne tant que ce joueur n'a pas son propre résultat** (savoir qu'un autre a trouvé
     /// en 0,5 s est déjà un indice). Un absent qui n'a pas répondu n'y est pas : on ne l'attend plus. Les faux adversaires y sont comme les autres.
     /// Par ordre alphabétique : ni classement, ni ordre d'arrivée.
     /// </summary>
-    public IReadOnlyList<OtherPlayer> OthersAt(LiveStop stop, Guid playerId, DateTimeOffset now, LiveTimings timings)
+    public IReadOnlyList<OtherPlayer> OthersAt(LiveStop stop, Guid playerId, DateTimeOffset now, LiveTimings timings, bool together = false)
     {
         ArgumentNullException.ThrowIfNull(stop);
         ArgumentNullException.ThrowIfNull(timings);
-        if (Find(playerId)?.ResultAt(stop.Number) is null)
+        if (Find(playerId)?.ResultAt(stop.Number) is null || WithheldStop(together) == stop.Number)
             return [];
         return [.. _passengers.Values
             .Where(p => p.PlayerId != playerId && p.LastStopNumber == stop.Number && (p.LastResult is not null || p.IsPresent(now, timings.Absence)))
-            .Select(p => new OtherPlayer(p.Pseudo, p.LastResult))
-            .Concat(stop.Simulated.Select(s => new OtherPlayer(s.Pseudo, s.ResultAt(stop, now))))
+            .Select(p => new OtherPlayer(p.Pseudo, p.LastResult, p.Reaction))
+            .Concat(stop.Simulated.Select(s => new OtherPlayer(s.Pseudo, s.ResultAt(stop, now), null)))
             .OrderBy(p => p.Pseudo, StringComparer.OrdinalIgnoreCase)];
     }
 
     /// <summary>
     /// Le joueur monte. Déjà en route (page rechargée, double toucher) : son trajet continue ; trajet terminé : il en commence un nouveau.
     /// </summary>
-    /// <param name="pseudo">Montré aux autres joueurs du même morceau (<see cref="OthersAt"/>).</param>
-    public void Board(Guid playerId, string pseudo, DateTimeOffset now)
+    /// <param name="pseudo">Montré à tout testeur qui ouvre le live, à bord ou non (<see cref="RidersFor"/>) ; jamais dans un journal.</param>
+    public void Board(Guid playerId, string pseudo, DateTimeOffset now, bool together = false)
     {
         ForgetIfGone(playerId, now);
         if (!_passengers.TryGetValue(playerId, out var passenger))
@@ -119,7 +167,8 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
         else
         {
             passenger.Pseudo = pseudo;
-            if (passenger.TripCompleted)
+            // En révélation ensemble, le dernier résultat n'est pas encore montré : remonter (page rechargée) garde le trajet.
+            if (passenger.TripCompleted && (WithheldStop(together) is not { } withheld || passenger.StopNumber != withheld))
                 passenger.NewTrip();
         }
         See(playerId, now);
@@ -163,9 +212,97 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
         return LiveRefusal.None;
     }
 
+    /// <summary>
+    /// Pose sa réaction au morceau en cours, ou au dernier pendant le compte à rebours : une seule, la dernière gagne. Seulement une fois son propre
+    /// résultat connu (<see cref="OthersAt"/> : c'est aussi ce qui permet de voir celles des autres).
+    /// </summary>
+    public LiveRefusal React(Guid playerId, int stopNumber, string reaction, bool afterClose)
+    {
+        if (KnowingResult(playerId, stopNumber, afterClose) is not { } passenger)
+            return LiveRefusal.NotPlaying;
+        passenger.Reaction = reaction;
+        return LiveRefusal.None;
+    }
+
+    /// <summary>
+    /// Pose ou change son vote sur ce morceau, aux mêmes conditions que <see cref="React"/>. À l'appelant de reporter le changement sur les compteurs, hors
+    /// du verrou ; s'il n'y arrive pas, <see cref="UndoVote"/>.
+    /// </summary>
+    /// <returns>Le changement à reporter ; vide si le vote est déjà celui-là, ou refusé.</returns>
+    public (LiveRefusal Refusal, VoteChange? Change) Vote(Guid playerId, int stopNumber, string vote, bool afterClose)
+    {
+        if (KnowingResult(playerId, stopNumber, afterClose) is not { } passenger)
+            return (LiveRefusal.NotPlaying, null);
+        if (passenger.Vote == vote)
+            return (LiveRefusal.None, null);
+        var change = new VoteChange(Stop!.Track.TrackId, passenger.Vote, vote);
+        passenger.Vote = vote;
+        return (LiveRefusal.None, change);
+    }
+
+    /// <summary>Le vote n'a pas pu être compté : le joueur retrouve celui d'avant, sauf s'il en a posé un autre depuis.</summary>
+    public void UndoVote(Guid playerId, int stopNumber, VoteChange change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        if (Find(playerId) is { } passenger && passenger.LastStopNumber == stopNumber && passenger.Vote == change.Next)
+            passenger.Vote = change.Previous;
+    }
+
     /// <summary>Combien d'autres joueurs cherchent encore le morceau en cours, faux adversaires compris.</summary>
     public int WaitingForOthers(Guid playerId, DateTimeOffset now, LiveTimings timings) =>
         Awaited(now, timings).Count(p => p.PlayerId != playerId) + SimulatedAwaited(now, timings);
+
+    /// <summary>
+    /// Le prochain moment où le temps seul change quelque chose : départ, fin du morceau, réponse d'un faux adversaire, joueur qui n'est plus attendu,
+    /// trajet oublié, nouvel essai de préparation. Vide : rien ne bougera sans une demande. Toujours après <paramref name="now"/>.
+    /// </summary>
+    public DateTimeOffset? NextDeadline(DateTimeOffset now, LiveTimings timings)
+    {
+        ArgumentNullException.ThrowIfNull(timings);
+        var moments = new List<DateTimeOffset?>
+        {
+            NextStartsAt,
+            _nextTrack is null && !_preparing && NextStartsAt is not null ? _prepareFrom : null,
+            Stop?.ClosedAt + ForgottenAfter,
+        };
+        foreach (var passenger in _passengers.Values)
+        {
+            moments.Add(passenger.LastSeenAt + timings.Absence);
+            moments.Add(passenger.LastSeenAt + ForgottenAfter);
+        }
+
+        if (Stop is { IsOpen: true } stop)
+        {
+            moments.Add(stop.EndsAt + AnswerGrace);
+            moments.AddRange(stop.Simulated.Select(s => (DateTimeOffset?)(stop.StartsAt + s.AnswerTime)));
+        }
+
+        return moments.Where(m => m > now).Min();
+    }
+
+    /// <summary>
+    /// Une empreinte de ce que les joueurs voient du train, hors les durées qui s'écoulent : elle change quand il faut le leur redire.
+    /// </summary>
+    public int Fingerprint(DateTimeOffset now, LiveTimings timings)
+    {
+        ArgumentNullException.ThrowIfNull(timings);
+        var hash = new HashCode();
+        hash.Add(Stop?.Number);
+        hash.Add(Stop?.ClosedAt);
+        hash.Add(NextStartsAt);
+        foreach (var passenger in _passengers.Values)
+        {
+            hash.Add(passenger.PlayerId);
+            hash.Add(passenger.StopNumber);
+            hash.Add(passenger.Results.Count);
+            hash.Add(passenger.Reaction);
+            hash.Add(passenger.IsPresent(now, timings.Absence));
+        }
+
+        if (Stop is { } stop)
+            hash.Add(stop.Simulated.Count(s => s.ResultAt(stop, now) is not null));
+        return hash.ToHashCode();
+    }
 
     /// <summary>Fait avancer le train jusqu'à maintenant : fin d'un morceau, compte à rebours, départ du suivant, ou arrêt sans joueur.</summary>
     public void Advance(DateTimeOffset now, LiveTimings timings)
@@ -244,6 +381,13 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
 
     /// <summary>Préparé il y a trop longtemps, ou la veille : à minuit UTC il a pu entrer dans le nouveau Défi du jour (piège 31).</summary>
     private bool IsStale(DateTimeOffset now) => now - _loadedAt >= PreparedTrackLifetime || now.UtcDateTime.Date != _loadedAt.UtcDateTime.Date;
+
+    /// <summary>Le joueur, s'il a pris ce morceau, encore celui du train, et qu'il en connaît le résultat ; sinon vide.</summary>
+    /// <param name="afterClose">Révélation ensemble : le résultat n'est connu qu'une fois le morceau fini pour tous.</param>
+    private LivePassenger? KnowingResult(Guid playerId, int stopNumber, bool afterClose) =>
+        Find(playerId) is { } passenger && Stop?.Number == stopNumber && passenger.StopNumber == stopNumber && passenger.ResultAt(stopNumber) is not null && !(afterClose && Stop.IsOpen)
+            ? passenger
+            : null;
 
     private LiveRefusal RefusalFor(Guid playerId, int stopNumber, DateTimeOffset now)
     {

@@ -21,7 +21,7 @@ E2E_DB_CONNECTION="Host=localhost;…;Database=inseconds_e2e;…" npm run e2e   
 
 ## Couches et dossiers
 
-- `src/app/<domaine>/` pour `gameplay`, `daily`, `social`, `account`, `admin`, `contribution`, chacun en quatre couches : `domain/` (TypeScript pur), `data-access/` (stores, adaptateurs de l'API), `feature/` (pages routées, fenêtres, `provide-*.ts`, gardes, routes), `ui/` (présentation).
+- `src/app/<domaine>/` pour chaque domaine de `DOMAINS` (`sheriff.config.ts`), chacun en quatre couches : `domain/` (TypeScript pur), `data-access/` (stores, adaptateurs de l'API), `feature/` (pages routées, fenêtres, `provide-*.ts`, gardes, routes), `ui/` (présentation).
 - `core/` : transverse (session, erreurs, langue, version, santé, partage, presse-papier, stockage, bruitages, coque) ; `ui/` : kit visuel de la DA ; `api/<module>/api.generated.ts` : clients NSwag générés.
 - `app.ts`, `app.config.ts`, `app.routes.ts` : la composition (seuls fichiers qui voient toutes les couches `feature`).
 - Dans `feature/` et `ui/`, un composant = un dossier à son nom (`login/login.page.ts`, `daily-progress/daily-progress.component.ts`) avec son `.spec.ts`. Restent à la racine de la couche : routes, `provide-*.ts`, gardes, `reload-moment.ts`.
@@ -29,17 +29,7 @@ E2E_DB_CONNECTION="Host=localhost;…;Database=inseconds_e2e;…" npm run e2e   
 
 ## Frontières (Sheriff)
 
-`npm run lint:arch` = `sheriff verify src/main.ts` + `node scripts/check-pure-domain.mjs` + `node scripts/check-home-split.mjs` + `node scripts/check-library-facades.mjs` (`gsap` et `chart.js` ne s'importent que par `ui/motion/motion.ts` et `ui/charts/chart.ts`) + `node scripts/check-conventions.mjs` (tout composant en `OnPush` ; aucune couleur hexadécimale dans un attribut de template ; aucun texte sous 12 px dans un template (`text-[Npx]`, `font-size: Npx`), sauf le graphique des temps ; un `.spec.ts` pour tout composant, `scripts/components-without-spec.json` (vide) est un cliquet : un composant sans spec échoue, et l'y inscrire est le dernier recours ; le `Dialog` du CDK ne s'importe que dans `ModalService` (`ModalPresence` dit, sans le CDK, si une fenêtre est ouverte)) + leurs tests `node --test scripts/check-home-split.test.mjs scripts/check-library-facades.test.mjs scripts/check-conventions.test.mjs scripts/e2e-flaky.test.mjs scripts/check-pure-domain.test.mjs` (job CI `front` ; `check-home-split` garde l'accueil `/` du jeu du jour sans la manche `/daily`, chargée à la demande : seul `gameplay/data-access/shared-audio` lui est permis). Ce que chaque domaine importe en plus de lui-même, de `core`, `ui` et `api` (`DOMAIN_DEPENDENCIES` de `sheriff.config.ts`) :
-
-```ts
-gameplay: [],
-daily: ['domain:gameplay', 'domain:account'],
-social: [],
-contribution: ['domain:account'],
-account: [],
-admin: ['domain:account', 'domain:gameplay'],
-live: ['domain:gameplay'],
-```
+`npm run lint:arch` = `sheriff verify src/main.ts` + `node scripts/check-pure-domain.mjs` + `node scripts/check-home-split.mjs` + `node scripts/check-library-facades.mjs` (`gsap`, `chart.js` et `@microsoft/signalr` ne s'importent que par `ui/motion/motion.ts`, `ui/charts/chart.ts` et `live/data-access/live.feed.ts`) + `node scripts/check-conventions.mjs` (tout composant en `OnPush` ; aucune couleur hexadécimale dans un attribut de template ; aucun texte sous 12 px dans un template (`text-[Npx]`, `font-size: Npx`), sauf le graphique des temps ; un `.spec.ts` pour tout composant, `scripts/components-without-spec.json` (vide) est un cliquet : un composant sans spec échoue, et l'y inscrire est le dernier recours ; le `Dialog` du CDK ne s'importe que dans `ModalService` (`ModalPresence` dit, sans le CDK, si une fenêtre est ouverte)) + leurs tests `node --test scripts/check-home-split.test.mjs scripts/check-library-facades.test.mjs scripts/check-conventions.test.mjs scripts/e2e-flaky.test.mjs scripts/check-pure-domain.test.mjs` (job CI `front` ; `check-home-split` garde l'accueil `/` du jeu du jour sans la manche `/daily`, chargée à la demande : seul `gameplay/data-access/shared-audio` lui est permis). Ce que chaque domaine importe en plus de lui-même, de `core`, `ui` et `api` : la table `DOMAIN_DEPENDENCIES` de `sheriff.config.ts`, avec la raison de chaque dépendance (elle n'est pas recopiée ici). En bref, `gameplay`, `social`, `account` et `home` n'importent aucun domaine, et deux modes ne se voient jamais.
 
 Règles des couches (`depRules`) :
 - `layer:domain` n'importe que `layer:domain` ; `check-pure-domain.mjs` y refuse `@angular/`, `@ngrx/`, `rxjs`, `@ngx-translate/` (Sheriff ne voit pas les bibliothèques).
@@ -64,7 +54,7 @@ Un client par module dans `src/app/api/<module>/api.generated.ts` (fichier gén�
 ## Stores et adaptateurs
 
 - **Adaptateur `XApi`** (`data-access/`, seule porte vers son client généré) : rend des types du domaine. Le JSON livre les dates en texte alors que le client les annonce en `Date`, `undefined` devient `null`, un `204` levé par le client devient `null`. Un refus attendu rend une issue typée (`{ kind: 'ok', … } | { kind: 'already_played' } | …`), pas une exception. **Le store ne lit jamais un DTO NSwag.**
-- **Store** (`signalStore`) : méthodes `async`/`await` avec `try/catch`, statut local par action (`…Status`) ou `withRequestStatus()` (`core/store/`, optionnel : `setPending()`, `setFulfilled()`, `setError(await toAppError(e))`). Une lecture qui peut être doublée garde un compteur (`let latest = 0`) et ignore une réponse périmée. L'historique d'un mois d'un mode (`DailyHistoryStore`, `RunHistoryStore`) est `withMonthHistory<H>(() => lecture)` de `core/store/` : le mode ne fournit que sa lecture. Minuteries et abonnements libérés dans `withHooks({ onDestroy })`.
+- **Store** (`signalStore`) : méthodes `async`/`await` avec `try/catch`, statut local par action (`…Status`) ou `withRequestStatus()` (`core/store/`, optionnel : `setPending()`, `setFulfilled()`, `setError(await toAppError(e))`). Une lecture qui peut être doublée garde un compteur (`let latest = 0`) et ignore une réponse périmée. L'historique d'un mois d'un mode (`DailyHistoryStore`) est `withMonthHistory<H>(() => lecture)` de `core/store/` : le mode ne fournit que sa lecture. Minuteries et abonnements libérés dans `withHooks({ onDestroy })`.
 - État protégé (défaut de SignalStore), exposé en lecture seule, modifié par les méthodes. Un nom d'état n'est jamais celui d'une méthode du même store (ils se masquent : suffixe `…Status`).
 - Après une écriture, relire plutôt que muter l'état localement (règle de l'admin et des groupes).
 
@@ -74,6 +64,7 @@ Un client par module dans `src/app/api/<module>/api.generated.ts` (fichier gén�
 - Composants standalone, `ChangeDetectionStrategy.OnPush`, `input()` / `output()`, contrôle de flux `@if` / `@for`, écouteurs globaux dans `host: {}`, `TranslatePipe` dans chaque composant qui affiche du texte, `data-testid` sur ce que les tests visent.
 - Gabarit en ligne par défaut, `templateUrl` quand il est long. Styles en Tailwind et tokens `var(--…)` ; pas de `.scss` de composant sauf exception (`ui/button`). Règles visuelles : `direction-artistique.md`.
 - Modales et panneaux bas uniquement par `ModalService` (`ui/modal`), avec `injector: inject(Injector)` pour retrouver les stores de la page ; boutons par `appButton`.
+- Couleurs en classe (`text-(--text-hi)`, `bg-(--bg-surface)`) plutôt qu'en `style="…"`, jamais de hex dans un template ; texte de 12 px au moins (`text-xs`), seule exception les graduations de `guess-time-chart` (8 colonnes dans 216 px, à 10 px) ; un champ sans `.app-input` prend l'anneau de focus global de `styles.scss` ; durées par `appSeconds` / `formatSeconds` (« 0,5 s » en français).
 - Zoneless : l'écran ne se met à jour que sur un signal, un événement du gabarit ou un `markForCheck()`.
 
 ## Erreurs
@@ -122,7 +113,8 @@ Un client par module dans `src/app/api/<module>/api.generated.ts` (fichier gén�
 |---|---|
 | 14 (extrait expiré, côté front), 33, 40, 44, 46, 50 (forme d'onde, côté front) | `gameplay-audio.md` |
 | 32 (réponse perdue), 41 (stats du jour) | `daily.md` |
-| 28 (filtre multi-champs), 42 (fenêtre d'écoute) | `admin.md` |
+| 28 (filtre multi-champs) | `admin-contenu.md` |
+| 42 (fenêtre d'écoute) | `admin.md` |
 | 45 (presse-papier), 49 (service worker et CSP, côté front) | `core-pwa.md` |
 | 10 (E2E ; le 9 est à la racine) | `e2e.md` |
 | 21, 30 (lien magique) | `account.md` |
@@ -134,8 +126,10 @@ Un client par module dans `src/app/api/<module>/api.generated.ts` (fichier gén�
 - `daily.md` : le jeu du jour, sa coque, la série, le partage, les jours passés.
 - `contribution.md` : les contributeurs, l'écran « Proposer » et le bouton « Contribuer ».
 - `social.md` : les groupes et leurs classements, la coque de l'interface.
-- `playlists.md` : le Blind test maison : la tuile, l'écran de création, le défi prêt.
+- `home.md` : l'accueil et ses emplacements.
+- `playlists.md` : le Blind test maison : la tuile, la création, le jeu par le lien, les défis de groupe.
+- `live.md` : l'écran du live, en test.
 - `account.md` : identité, lien magique, profil, droits RGPD.
-- `admin.md` : coquille, onglets, panneau technique.
+- `admin.md` : l'admin, ce qui vaut pour toutes ses pages (coque, navigation, feuille de détail) ; le détail des pages dans `admin-pilotage.md`, `admin-contenu.md`, `admin-sas.md`, `admin-revue.md` et `admin-communaute.md`.
 - `core-pwa.md` : coque de l'app, nouvelle version, service worker, CSP, remontée des erreurs, partage.
 - `e2e.md` : Playwright, hôte de test, répartition en CI.

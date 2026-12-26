@@ -16,7 +16,10 @@ public sealed class SpotifyPlaylistSource(
     ISpotifyPlaylists spotify, CachedTrackSearch search, IOptionsMonitor<CatalogueOptions> catalogue, IOptionsMonitor<RefreshOptions> refresh, TimeProvider time,
     ConvertedPlaylistCache? converted = null,
     // Facultatif pour les constructions à la main des tests (sans remplacement) ; le conteneur le fournit toujours (CatalogueModule).
-    ITrackSubstitutions? substitutions = null) : IPlaylistSourceAdapter
+    ITrackSubstitutions? substitutions = null,
+    DeezerRequestBudget? budget = null,
+    TimeSpan? gateWait = null,
+    ConversionProgressTracker? progress = null) : IPlaylistSourceAdapter
 {
     /// <summary>Au-delà de cette part de recherches sans réponse de Deezer, la conversion n'est pas fiable : on réessaiera plus tard.</summary>
     private const double MaxUnavailableShare = 0.2;
@@ -24,10 +27,16 @@ public sealed class SpotifyPlaylistSource(
     private const int ResultsPerSearch = 5;
 
     /// <summary>
-    /// Conversions menées en même temps dans le processus : une conversion de 100 morceaux dure ~14 s et occupe le quota Deezer, qui est partagé. Les suivantes attendent
-    /// leur tour (l'attente suit l'annulation de la requête) plutôt que d'épuiser le quota et de faire échouer toutes les conversions.
+    /// Conversions menées en même temps dans le processus : une conversion de 100 morceaux prend sa part du quota Deezer, partagé avec le jeu
+    /// (<see cref="DeezerRequestBudget.WaitBulkTurnAsync"/>), pendant ~30 s. Les suivantes attendent leur tour (l'attente suit l'annulation de la requête) : menées à deux,
+    /// elles finiraient toutes les deux plus tard.
     /// </summary>
-    public const int MaxConcurrentConversions = 2;
+    public const int MaxConcurrentConversions = 1;
+
+    /// <summary>
+    /// L'attente d'une place au plus : au-delà, « réessaie » (<see cref="PlaylistReading.SpotifyUnavailable"/>) plutôt qu'une requête qui dépasse le délai de Cloudflare (~100 s).
+    /// </summary>
+    private static readonly TimeSpan DefaultGateWait = TimeSpan.FromSeconds(45);
 
     private static readonly SemaphoreSlim ConversionGate = new(MaxConcurrentConversions, MaxConcurrentConversions);
 
@@ -88,9 +97,14 @@ public sealed class SpotifyPlaylistSource(
         if (converted is not null && await converted.GetAsync(playlist.Id, maxTracks, ct) is { } hit && hit.Fingerprint == fingerprint)
             return new PlaylistReading.Found(hit.Content);
 
-        await ConversionGate.WaitAsync(ct);
+        if (!await ConversionGate.WaitAsync(gateWait ?? DefaultGateWait, ct))
+            return new PlaylistReading.SpotifyUnavailable();
         try
         {
+            // La même playlist a pu être convertie pendant l'attente : rien à refaire.
+            if (converted is not null && await converted.GetAsync(playlist.Id, maxTracks, ct) is { } done2 && done2.Fingerprint == fingerprint)
+                return new PlaylistReading.Found(done2.Content);
+
             var (reading, complete) = await ConvertGatedAsync(playlist, maxTracks, ct);
             if (converted is not null && complete && reading is PlaylistReading.Found done)
                 await converted.SetAsync(playlist.Id, maxTracks, new ConvertedPlaylistCache.Entry(fingerprint, done.Playlist), ct);
@@ -98,6 +112,7 @@ public sealed class SpotifyPlaylistSource(
         }
         finally
         {
+            progress?.Done(SpotifyPlaylistLink.CanonicalLink(playlist.Id));
             ConversionGate.Release();
         }
     }
@@ -142,6 +157,8 @@ public sealed class SpotifyPlaylistSource(
         var matched = new List<DeezerTrack?>();
         var lost = new List<LostTrack>();
         var unavailable = 0;
+        var reference = SpotifyPlaylistLink.CanonicalLink(playlist.Id);
+        progress?.Report(reference, 0, wanted.Count);
         for (var start = 0; start < wanted.Count; start += batchSize)
         {
             if (start > 0 && settings.BatchDelay > TimeSpan.Zero)
@@ -158,6 +175,8 @@ public sealed class SpotifyPlaylistSource(
                 else if (track is null)
                     lost.Add(new LostTrack(group[i].Artist, group[i].Title));
             }
+
+            progress?.Report(reference, matched.Count, wanted.Count);
         }
 
         if (wanted.Count > 0 && unavailable > wanted.Count * MaxUnavailableShare)
@@ -177,7 +196,8 @@ public sealed class SpotifyPlaylistSource(
     private async Task<(DeezerTrack? Track, bool Failed)> SearchOneAsync(SpotifyTrack wanted, CancellationToken ct)
     {
         var source = new SourceTrack(wanted.Artist, wanted.Title);
-        var lookup = await search.SearchAsync(DeezerMatching.Query(source), ResultsPerSearch, ct);
+        // Le tour se prend avant un vrai appel seulement (rien pour une réponse en mémoire) : une conversion laisse au jeu sa part du quota Deezer (piège 16).
+        var lookup = await search.SearchAsync(DeezerMatching.Query(source), ResultsPerSearch, budget is null ? null : budget.WaitBulkTurnAsync, ct);
         return lookup switch
         {
             SearchLookup.Found found => (DeezerMatching.Pick(source, found.Tracks), false),

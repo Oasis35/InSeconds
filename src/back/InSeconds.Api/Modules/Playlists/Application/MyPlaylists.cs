@@ -29,25 +29,27 @@ public sealed record MyPlaylistResponse(
     int SeenTracks = 0, int? PlayableTracks = null, int? NewTracks = null, int? CurrentPlayableTracks = null, int? SilentTracks = null, int SentSilentTracks = 0);
 
 /// <param name="Refreshing">Combien de vérifications viennent d'être mises en file à cette ouverture : la liste se relit une fois dans quelques secondes pour les voir.</param>
-public sealed record MyPlaylistsResponse(IReadOnlyList<MyPlaylistResponse> Playlists, int Refreshing = 0);
+/// <param name="Imports">Les playlists en préparation (ou dont la préparation a échoué), de la plus récente à la moins récente.</param>
+public sealed record MyPlaylistsResponse(IReadOnlyList<MyPlaylistResponse> Playlists, int Refreshing = 0, IReadOnlyList<PlaylistImportResponse>? Imports = null);
 
-/// <param name="Allowed">Le joueur a le droit testeur.</param>
+/// <param name="Allowed">Le joueur a l'accès au mode.</param>
 /// <param name="Infos">Ce que l'on sait de ses playlists lues chez un service (taille, compteurs, accessibilité).</param>
 /// <param name="Claimed">Les playlists (Deezer, Spotify) dont la vérification vient d'être mise en file.</param>
 /// <param name="Warm">Parmi elles, celles dont le cache est aussi réchauffé (les plus récemment jouées, <c>Playlists:WarmOnOpenMax</c>).</param>
 /// <param name="PoolChecks">Les vérifications d'extraits mises en file pour les pools stockés chez nous (playlist faite à la main, morceaux retrouvés d'une playlist Spotify).</param>
 public sealed record MyPlaylistsLoaded(
     bool Allowed, IReadOnlyList<MyPlaylistRow> Rows, IReadOnlyDictionary<long, PlaylistSourceInfo> Infos, IReadOnlyList<long> Claimed, IReadOnlySet<long>? Warm = null,
-    IReadOnlyList<RefreshPlaylistSource>? PoolChecks = null, IReadOnlyDictionary<long, string>? Origins = null, IReadOnlyDictionary<long, PoolCounts>? PoolCounts = null);
+    IReadOnlyList<RefreshPlaylistSource>? PoolChecks = null, IReadOnlyDictionary<long, string>? Origins = null, IReadOnlyDictionary<long, PoolCounts>? PoolCounts = null,
+    IReadOnlyList<PlaylistImportResponse>? Imports = null);
 
 public static class MyPlaylistsEndpoint
 {
     public static async Task<MyPlaylistsLoaded> LoadAsync(
-        ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPlaylistSourceStore sources, IPoolAdditionStore pool, ITrackSubstitutions substitutions,
-        PlaylistsRules rules, PlaylistRefreshBacklog backlog, TimeProvider time, CancellationToken ct)
+        ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, IPlaylistSourceStore sources, IPoolAdditionStore pool, ITrackSubstitutions substitutions,
+        PlaylistsRules rules, PlaylistRefreshBacklog backlog, TimeProvider time, IPlaylistImportStore imports, IPlaylistConversions conversions, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
-        if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
+        if (!await playlistsAccess.AllowsAsync(playerId, ct))
             return new MyPlaylistsLoaded(false, [], new Dictionary<long, PlaylistSourceInfo>(), []);
 
         var rows = await store.PlaylistsOfCreatorAsync(playerId, ct);
@@ -72,7 +74,9 @@ public static class MyPlaylistsEndpoint
         // Les muets qui ont une version jouable n'en sont plus : « Que faire ? » ne compte que ce qui reste sans solution.
         var poolCounts = await PoolSubstitutions.AdjustCountsAsync(await pool.CountByPlaylistAsync(playerId, ct), playerId, pool, substitutions, ct);
 
-        return new MyPlaylistsLoaded(true, rows, infos, claimed, warm, poolChecks, origins, poolCounts);
+        var preparing = await PlaylistImportResponse.ListAsync(playerId, imports, conversions, time, ct);
+
+        return new MyPlaylistsLoaded(true, rows, infos, claimed, warm, poolChecks, origins, poolCounts, preparing);
     }
 
     public static ProblemDetails Validate(MyPlaylistsLoaded loaded) => loaded.Allowed ? WolverineContinue.NoProblems : PlaylistsProblems.NotAllowed();
@@ -80,7 +84,7 @@ public static class MyPlaylistsEndpoint
     /// <summary>
     /// <c>GET /api/playlists/mine</c> : les playlists que ce créateur a déjà mises en défi, une ligne par playlist (titre, image, origine, dernière activité, et pour
     /// une playlist Deezer son nombre de titres, l'avertissement « plus longue que le plafond » et si elle a disparu), de la plus récente à la moins récente, pour
-    /// les rejouer sans recoller le lien (droit testeur). Met en file la vérification des playlists Deezer dont la dernière date de plus de
+    /// les rejouer sans recoller le lien (accès au mode). Met en file la vérification des playlists Deezer dont la dernière date de plus de
     /// <c>Playlists:RefreshOnOpenAfterSeconds</c>, sans attendre son résultat. 403 <c>playlists.not_allowed</c>.
     /// </summary>
     [Authorize]
@@ -118,6 +122,6 @@ public static class MyPlaylistsEndpoint
             messages.Add(new RefreshPlaylistSource(id, loaded.Warm?.Contains(id) == true, OriginReference: loaded.Origins?.GetValueOrDefault(id)));
         foreach (var check in loaded.PoolChecks ?? [])
             messages.Add(check);
-        return (new MyPlaylistsResponse(playlists, loaded.Claimed.Count), messages);
+        return (new MyPlaylistsResponse(playlists, loaded.Claimed.Count, loaded.Imports ?? []), messages);
     }
 }
