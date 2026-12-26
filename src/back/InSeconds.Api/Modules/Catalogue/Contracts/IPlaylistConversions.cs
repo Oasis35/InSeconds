@@ -6,6 +6,9 @@ namespace InSeconds.Api.Modules.Catalogue.Contracts;
 /// </summary>
 public interface IPlaylistConversions
 {
+    /// <summary>Ce texte désigne-t-il une playlist à convertir ? Rien n'est lu.</summary>
+    bool IsConvertible(string input);
+
     /// <summary>Lit la page de la playlist collée, sans aucune recherche chez Deezer. Le texte collé n'est jamais journalisé (piège 36).</summary>
     Task<ConversionPreview> PreviewAsync(string input, CancellationToken ct);
 

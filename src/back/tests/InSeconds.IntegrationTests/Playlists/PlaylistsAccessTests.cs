@@ -36,6 +36,11 @@ public class PlaylistsAccessTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Contains(PlaylistsAccess.Key, await PermissionsAsync(account));
         Assert.Equal(HttpStatusCode.Forbidden, await MineAsync(guest));
         Assert.Empty(await PermissionsAsync(guest));
+        Assert.Equal(HttpStatusCode.Forbidden, (await guest.Client.PostAsJsonAsync("/api/playlists", new CreatePlaylistChallenge("https://www.deezer.com/playlist/1"), Ct)).StatusCode);
+
+        await _game.SetSettingAsync("Playlists:OpenToAll", "false");
+
+        Assert.Equal(HttpStatusCode.Forbidden, await MineAsync(account));
     }
 
     private static async Task<HttpStatusCode> MineAsync(Gamer gamer) => (await gamer.Client.GetAsync("/api/playlists/mine", Ct)).StatusCode;

@@ -81,6 +81,8 @@ namespace Internal.Generated.WolverineHandlers
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var playlistSource = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Catalogue.Contracts.IPlaylistSource>(serviceScope.ServiceProvider);
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
+            var playlistConversions = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Catalogue.Contracts.IPlaylistConversions>(serviceScope.ServiceProvider);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Playlists.Application.PreparePlaylistEndpoint").SetTag("http.route", "/api/playlists/prepare").SetTag("http.request.method", "POST");
             // Reading the request body via JSON deserialization
             var (request, jsonContinue) = await ReadNonNullJsonAsync<InSeconds.Api.Modules.Playlists.Application.PreparePlaylist>(httpContext);
@@ -108,7 +110,7 @@ namespace Internal.Generated.WolverineHandlers
 
             try
             {
-                var playlistPreparation = await InSeconds.Api.Modules.Playlists.Application.PreparePlaylistEndpoint.LoadAsync(request, claimsCurrentPlayer, playlistsAccess, playlistSource, _playlistsRules, httpContext.RequestAborted).ConfigureAwait(false);
+                var playlistPreparation = await InSeconds.Api.Modules.Playlists.Application.PreparePlaylistEndpoint.LoadAsync(request, claimsCurrentPlayer, playlistsAccess, playlistConversions, playlistSource, _playlistsRules, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails2 = InSeconds.Api.Modules.Playlists.Application.PreparePlaylistEndpoint.Validate(playlistPreparation);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails2, Wolverine.Http.WolverineContinue.NoProblems)))

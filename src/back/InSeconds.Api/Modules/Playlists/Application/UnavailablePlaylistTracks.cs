@@ -21,7 +21,7 @@ public sealed record UnavailablePlaylistTracksResponse(IReadOnlyList<Unavailable
 /// <param name="Access">Le droit et le défi (<c>null</c> : inconnu, ou d'un autre joueur).</param>
 public sealed record UnavailablePlaylistTracksLoaded(PoolAccess Access, UnavailablePlaylistTracksResponse? Response = null)
 {
-    /// <summary>Le premier refus, ou <c>null</c> : droit testeur, défi du joueur. Toute sorte de playlist convient.</summary>
+    /// <summary>Le premier refus, ou <c>null</c> : accès au mode, défi du joueur. Toute sorte de playlist convient.</summary>
     public ProblemDetails? Refusal() => Access switch
     {
         { Allowed: false } => PlaylistsProblems.NotAllowed(),
@@ -64,7 +64,7 @@ public static class GetUnavailablePlaylistTracksEndpoint
     /// <summary>
     /// <c>GET /api/playlists/{code}/unavailable</c> : les titres d'une playlist qui ne sortiront pas dans le jeu (artiste et titre), pour le « i » de « Tes playlists » ; <c>tracks</c> vaut
     /// <c>null</c> quand la liste n'est pas en cache. Réservé à son créateur : 404 <c>playlists.challenge_not_found</c> pour un code inconnu comme pour le défi d'un autre, 403
-    /// <c>playlists.not_allowed</c> sans le droit testeur. N'appelle jamais Deezer ni Spotify et n'écrit rien.
+    /// <c>playlists.not_allowed</c> sans l'accès au mode. N'appelle jamais Deezer ni Spotify et n'écrit rien.
     /// Piège 31 : aucun de ces titres ne se tire, et un titre muet qui a une version jouable (celle qui sort) n'y figure pas ; la réponse ne dit rien d'un défi ni de ses morceaux.
     /// </summary>
     [Authorize]

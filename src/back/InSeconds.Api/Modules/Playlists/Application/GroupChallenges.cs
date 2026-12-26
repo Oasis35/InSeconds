@@ -30,7 +30,7 @@ public static class OpenGroupChallengeEndpoint
         IGroupChallengeStore store, IPlaylistPlayQueries plays, TimeProvider time, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
-        // Le droit testeur est relu en base : tant que le mode est en test, proposer un défi à un groupe lui est réservé.
+        // Le accès au mode est relu en base : tant que le mode est en test, proposer un défi à un groupe lui est réservé.
         if (!await playlistsAccess.AllowsAsync(playerId, ct))
             return new GroupChallengeOpening(playerId, false, null, null, false);
         var challenge = ChallengeCode.Normalize(code) is { } normalized ? await challenges.FindByCodeAsync(normalized, ct) : null;
@@ -58,8 +58,8 @@ public static class OpenGroupChallengeEndpoint
     };
 
     /// <summary>
-    /// <c>POST /api/playlists/{code}/groups/{groupId}</c> : « Défier ce groupe » : propose ce défi à un groupe dont le joueur est membre, par son créateur seulement (droit
-    /// testeur). Le défi dure jusqu'à minuit UTC à la fin du jour d'ouverture plus <c>Playlists:GroupChallengeDays</c> jours ; un groupe n'a qu'un défi ouvert à la fois
+    /// <c>POST /api/playlists/{code}/groups/{groupId}</c> : « Défier ce groupe » : propose ce défi à un groupe dont le joueur est membre, par son créateur seulement (accès au
+    /// mode). Le défi dure jusqu'à minuit UTC à la fin du jour d'ouverture plus <c>Playlists:GroupChallengeDays</c> jours ; un groupe n'a qu'un défi ouvert à la fois
     /// (409 <c>playlists.group_challenge_active</c>), mais un défi que tout le groupe a joué est terminé : le nouveau le remplace tout de suite. 404 <c>playlists.challenge_not_found</c> (défi inconnu ou d'un autre) ou <c>playlists.group_not_found</c> (groupe
     /// inconnu ou dont le joueur n'est pas membre, sans distinction). Rien n'est envoyé aux membres : ils le voient dans l'appli.
     /// </summary>
@@ -214,7 +214,7 @@ public static class GetCreatorGroupsEndpoint
 
     /// <summary>
     /// <c>GET /api/playlists/{code}/groups</c> : les groupes du créateur de ce défi (les siens seulement : un groupe reste privé), pour choisir à qui le proposer en fin de partie ;
-    /// chacun dit s'il a déjà un défi en cours et si c'est celui-ci. Droit testeur ; défi inconnu ou d'un autre : 404.
+    /// chacun dit s'il a déjà un défi en cours et si c'est celui-ci. Accès au mode ; défi inconnu ou d'un autre : 404.
     /// </summary>
     [Authorize]
     [WolverineGet("/api/playlists/{code}/groups", OperationId = "getPlaylistCreatorGroups")]
@@ -246,7 +246,7 @@ public static class GetGroupChallengeAlertsEndpoint
 {
     /// <summary>
     /// Les défis de groupe des groupes **de ce joueur** seulement (un groupe reste privé) : les ouverts, et ceux terminés ou clos depuis moins de
-    /// <see cref="GroupChallenge.FollowedEndedDays"/> jours. Y compris ceux qu'il a envoyés (<c>IsMine</c>) : c'est son suivi. Droit testeur, comme tout le mode tant qu'il est en test.
+    /// <see cref="GroupChallenge.FollowedEndedDays"/> jours. Y compris ceux qu'il a envoyés (<c>IsMine</c>) : c'est son suivi. Accès au mode, comme tout le mode tant qu'il est en test.
     /// </summary>
     public static async Task<GroupChallengeAlertsLoad> LoadAsync(
         ICurrentPlayer current, PlaylistsAccess playlistsAccess, IGroupMemberships groups, IGroupChallengeStore store, IChallengeStore challenges, IPlaylistPlayQueries plays,
@@ -298,7 +298,7 @@ public static class GetGroupChallengeAlertsEndpoint
     /// <summary>
     /// <c>GET /api/playlists/group-challenges</c> : les défis de groupe que ce joueur peut jouer ou suivre, du plus récent au plus ancien (« Tes défis » et la cloche de l'accueil,
     /// l'onglet « Défis de groupe » de « Tes playlists » et le point de l'onglet Groupes). Seuls ses groupes comptent ; rien n'est rendu d'un groupe dont il n'est pas membre.
-    /// Droit testeur (403 sinon).
+    /// Accès au mode (403 sinon).
     /// </summary>
     [Authorize]
     [WolverineGet("/api/playlists/group-challenges", OperationId = "getPlaylistGroupChallenges")]
@@ -364,7 +364,7 @@ public static class GetGroupChallengeDetailEndpoint
     };
 
     /// <summary>
-    /// <c>GET /api/playlists/{code}/groups/{groupId}</c> : le défi de ce groupe, pour tout membre du groupe (droit testeur, 403 sinon) : défi inconnu
+    /// <c>GET /api/playlists/{code}/groups/{groupId}</c> : le défi de ce groupe, pour tout membre du groupe (accès au mode, 403 sinon) : défi inconnu
     /// 404 <c>playlists.challenge_not_found</c> ; groupe inconnu ou dont il n'est pas (ou plus) membre 404 <c>playlists.group_not_found</c> (le même pour un groupe privé) ; défi jamais proposé à ce groupe 404
     /// <c>playlists.group_challenge_not_found</c>. Lecture seule, rien n'est stocké.
     /// </summary>

@@ -26,11 +26,15 @@ public sealed record PlaylistPreparation(bool Allowed, PlaylistReading? Reading)
 public static class PreparePlaylistEndpoint
 {
     public static async Task<PlaylistPreparation> LoadAsync(
-        PreparePlaylist request, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IPlaylistSource source, PlaylistsRules rules, CancellationToken ct)
+        PreparePlaylist request, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IPlaylistConversions conversions, IPlaylistSource source, PlaylistsRules rules,
+        CancellationToken ct)
     {
-        // Même droit que la création (testeur, relu en base). Le texte collé n'est jamais journalisé (piège 36).
+        // Même accès que la création. Le texte collé n'est jamais journalisé (piège 36).
         if (!await playlistsAccess.AllowsAsync(current.PlayerId!.Value, ct))
             return new PlaylistPreparation(false, null);
+        // Une playlist à convertir n'a rien à préparer ici : la lire la convertirait tout de suite, hors de la file (POST /api/playlists/imports).
+        if (conversions.IsConvertible(request.Playlist))
+            return new PlaylistPreparation(true, null);
         return new PlaylistPreparation(true, await source.ReadAsync(request.Playlist, rules.MaxPlaylistTracksRead, ct));
     }
 

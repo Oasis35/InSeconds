@@ -18,7 +18,7 @@ Modules/Players/
 
 C'est le principe d'une « API interne » : `Contracts/` est la vitrine, le reste est la cuisine.
 
-Quatre modules sont des **noyaux** : Players (le joueur), Catalogue (les morceaux), Social (les groupes entre amis et leurs classements) et Notifications (les notifications sur le téléphone). Daily (le défi du jour), Playlists (les défis sur playlist, en construction) et Live (le train, en test) sont les **modes de jeu**. Gameplay porte la mécanique d'une manche, faite pour être partagée par les modes, sans table ni route. Un noyau ne connaît aucun mode : quand il a besoin de ce qu'un mode sait, il déclare un contrat dans ses propres `Contracts/` et le mode l'implémente.
+Quatre modules sont des **noyaux** : Players (le joueur), Catalogue (les morceaux), Social (les groupes entre amis et leurs classements) et Notifications (les notifications sur le téléphone). Daily (le défi du jour), Playlists (les défis sur playlist) et Live (le train, en test) sont les **modes de jeu**. Gameplay porte la mécanique d'une manche, faite pour être partagée par les modes, sans table ni route. Un noyau ne connaît aucun mode : quand il a besoin de ce qu'un mode sait, il déclare un contrat dans ses propres `Contracts/` et le mode l'implémente.
 
 ## 2. Ce qu'on met dans `Contracts/`
 

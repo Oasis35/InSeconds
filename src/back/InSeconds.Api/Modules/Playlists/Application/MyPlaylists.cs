@@ -32,7 +32,7 @@ public sealed record MyPlaylistResponse(
 /// <param name="Imports">Les playlists en préparation (ou dont la préparation a échoué), de la plus récente à la moins récente.</param>
 public sealed record MyPlaylistsResponse(IReadOnlyList<MyPlaylistResponse> Playlists, int Refreshing = 0, IReadOnlyList<PlaylistImportResponse>? Imports = null);
 
-/// <param name="Allowed">Le joueur a le droit testeur.</param>
+/// <param name="Allowed">Le joueur a l'accès au mode.</param>
 /// <param name="Infos">Ce que l'on sait de ses playlists lues chez un service (taille, compteurs, accessibilité).</param>
 /// <param name="Claimed">Les playlists (Deezer, Spotify) dont la vérification vient d'être mise en file.</param>
 /// <param name="Warm">Parmi elles, celles dont le cache est aussi réchauffé (les plus récemment jouées, <c>Playlists:WarmOnOpenMax</c>).</param>
@@ -84,7 +84,7 @@ public static class MyPlaylistsEndpoint
     /// <summary>
     /// <c>GET /api/playlists/mine</c> : les playlists que ce créateur a déjà mises en défi, une ligne par playlist (titre, image, origine, dernière activité, et pour
     /// une playlist Deezer son nombre de titres, l'avertissement « plus longue que le plafond » et si elle a disparu), de la plus récente à la moins récente, pour
-    /// les rejouer sans recoller le lien (droit testeur). Met en file la vérification des playlists Deezer dont la dernière date de plus de
+    /// les rejouer sans recoller le lien (accès au mode). Met en file la vérification des playlists Deezer dont la dernière date de plus de
     /// <c>Playlists:RefreshOnOpenAfterSeconds</c>, sans attendre son résultat. 403 <c>playlists.not_allowed</c>.
     /// </summary>
     [Authorize]

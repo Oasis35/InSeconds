@@ -107,7 +107,7 @@ public static class CreateHandMadePlaylistEndpoint
     }
 }
 
-/// <param name="Allowed">Le joueur a le droit testeur.</param>
+/// <param name="Allowed">Le joueur a l'accès au mode.</param>
 /// <param name="Search">La recherche, faite seulement si le droit est accordé et la requête cherchable.</param>
 public sealed record HandMadeSearch(bool Allowed, PlaylistSearch? Search);
 
@@ -131,7 +131,7 @@ public static class SearchHandMadeTracksEndpoint
         : WolverineContinue.NoProblems;
 
     /// <summary>
-    /// <c>GET /api/playlists/tracks/search?q=</c> : cherche chez Deezer un morceau à mettre dans une playlist faite à la main (droit testeur). Seuls les morceaux
+    /// <c>GET /api/playlists/tracks/search?q=</c> : cherche chez Deezer un morceau à mettre dans une playlist faite à la main (accès au mode). Seuls les morceaux
     /// avec un extrait sont rendus, avec son adresse (signée, périssable), sans pochette ; une requête trop courte ou trop longue rend une liste vide. 403
     /// <c>playlists.not_allowed</c>, 503 <c>playlists.deezer_unavailable</c>.
     /// </summary>

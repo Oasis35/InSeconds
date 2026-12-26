@@ -85,6 +85,7 @@ public static class RateLimitingServiceCollectionExtensions
         new Dictionary<string, (int, TimeSpan)>
         {
             [IpCaps.Start] = (300, TimeSpan.FromMinutes(10)),
+            [IpCaps.Report] = (10, TimeSpan.FromDays(1)),
         };
 
     /// <param name="playerKey">

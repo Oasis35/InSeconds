@@ -231,7 +231,7 @@ public sealed record PlaylistTrackExport(int Position, string Artist, string Tit
 /// <summary>Codes d'erreur stables de l'API des défis sur playlist (le front les traduit : ne jamais en renommer un).</summary>
 public static class PlaylistsErrorCodes
 {
-    /// <summary>Créer un défi est réservé aux comptes qui ont le droit testeur (un invité n'en a jamais).</summary>
+    /// <summary>Créer un défi est réservé aux comptes qui ont l'accès au mode (un invité n'en a jamais).</summary>
     public const string NotAllowed = "playlists.not_allowed";
 
     /// <summary>Le texte collé n'est ni un identifiant ni un lien de playlist Deezer.</summary>

@@ -19,7 +19,7 @@ public sealed record PoolAccess(Guid PlayerId, bool Allowed, Challenge? Challeng
 {
     public bool IsConverted => Challenge?.OriginReference is not null;
 
-    /// <summary>Le premier refus, ou <c>null</c> : droit testeur, défi du joueur, défi tiré de Spotify.</summary>
+    /// <summary>Le premier refus, ou <c>null</c> : accès au mode, défi du joueur, défi tiré de Spotify.</summary>
     public ProblemDetails? Refusal() => this switch
     {
         { Allowed: false } => PlaylistsProblems.NotAllowed(),
@@ -73,7 +73,7 @@ public static class SearchPoolTracksEndpoint
 
     /// <summary>
     /// <c>GET /api/playlists/{code}/search?q=</c> : cherche chez Deezer un morceau à ajouter à la main au pool d'un défi tiré d'une playlist Spotify, réservé à
-    /// son créateur (droit testeur). Seuls les morceaux avec un extrait sont rendus, avec son adresse (signée, périssable), sans pochette ; une requête trop
+    /// son créateur (accès au mode). Seuls les morceaux avec un extrait sont rendus, avec son adresse (signée, périssable), sans pochette ; une requête trop
     /// courte ou trop longue rend une liste vide. 403 <c>playlists.not_allowed</c>, 404 <c>playlists.challenge_not_found</c> (défi inconnu ou d'un autre), 409
     /// <c>playlists.not_a_spotify_playlist</c>, 503 <c>playlists.deezer_unavailable</c>.
     /// </summary>

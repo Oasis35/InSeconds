@@ -79,7 +79,7 @@ public static class ChallengeCreationFlow
         Guid playerId, PlaylistsAccess playlistsAccess, IChallengeStore store, PlaylistsRules rules, Func<Task<PlaylistReading>> read, bool handMade,
         CancellationToken ct)
     {
-        // Le droit testeur n'appartient qu'aux comptes : il couvre « créer exige un compte ». Relu en base (cache d'une minute), jamais dans le cookie.
+        // Le accès au mode n'appartient qu'aux comptes : il couvre « créer exige un compte ». Relu en base (cache d'une minute), jamais dans le cookie.
         if (!await playlistsAccess.AllowsAsync(playerId, ct))
             return new ChallengeCreation(playerId, false, false, null);
         // Le quota de Deezer n'est touché qu'une fois le droit et la limite vérifiés. Le texte collé n'est jamais journalisé (piège 36).
@@ -190,7 +190,7 @@ public static class CreatePlaylistChallengeEndpoint
 
     /// <summary>
     /// <c>POST /api/playlists</c> : crée un défi sur une playlist Deezer publique (cinq morceaux tirés au hasard et figés) et rend son code. 403
-    /// <c>playlists.not_allowed</c> sans le droit testeur (un invité n'en a pas), 400 <c>playlists.invalid_playlist</c>, 404
+    /// <c>playlists.not_allowed</c> sans l'accès au mode (un invité n'en a pas), 400 <c>playlists.invalid_playlist</c>, 404
     /// <c>playlists.playlist_not_found</c> (inexistante ou privée), 409 <c>playlists.not_enough_tracks</c> ou <c>playlists.limit_reached</c>, 503
     /// <c>playlists.deezer_unavailable</c>, 429 au-delà de 10 créations en 10 minutes.
     /// </summary>
