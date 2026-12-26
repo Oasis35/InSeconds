@@ -201,8 +201,8 @@ jobs:
         uses: ./.github/actions/stop-run
 
   # La doc ne lance aucun job de zone : ce job-ci, toujours joué, vérifie que ce que CLAUDE.md, les règles par chemin et
-  # docs/ citent existe (classes de test, `PiegeNN_…`, specs, chemins, liens, globs `paths`) et que le numéro du prochain
-  # piège suit le dernier. Le script et ses tests : .github/scripts/check-doc-coherence.*.
+  # docs/ citent existe (classes de test, `PiegeNN_…`, specs, chemins, liens, globs `paths`), que le numéro du prochain
+  # piège suit le dernier et qu'aucun `CLAUDE.md` ni règle ne dépasse 40 000 caractères. Le script et ses tests : .github/scripts/check-doc-coherence.*.
   doc-coherence:
     name: "Garde-fous : cohérence de la doc"
     runs-on: ubuntu-latest
