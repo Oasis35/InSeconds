@@ -1,5 +1,3 @@
-using Hangfire;
-using InSeconds.Api.Infrastructure.Jobs;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.YouTube;
 using Microsoft.Extensions.Options;

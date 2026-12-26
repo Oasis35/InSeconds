@@ -40,7 +40,8 @@ public enum LiveRefusal
 /// Sans joueur il s'arrête. **Pas protégé contre les accès simultanés** : l'appelant tient le verrou (<c>LiveStation</c>).
 /// </para>
 /// </summary>
-public sealed class LiveTrain
+/// <param name="drawSimulated">Tire les faux adversaires d'un morceau qui part, selon le temps qui lui est donné ; vide : jamais aucun.</param>
+public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? drawSimulated = null)
 {
     /// <summary>Le nombre de morceaux d'un trajet : le record se compare à nombre égal.</summary>
     public const int StopsPerTrip = 5;
@@ -90,7 +91,8 @@ public sealed class LiveTrain
 
     /// <summary>
     /// Les autres joueurs de l'arrêt en cours, et où ils en sont : **personne tant que ce joueur n'a pas son propre résultat** (savoir qu'un autre a trouvé
-    /// en 0,5 s est déjà un indice). Un absent qui n'a pas répondu n'y est pas : on ne l'attend plus. Par ordre alphabétique : ni classement, ni ordre d'arrivée.
+    /// en 0,5 s est déjà un indice). Un absent qui n'a pas répondu n'y est pas : on ne l'attend plus. Les faux adversaires y sont comme les autres.
+    /// Par ordre alphabétique : ni classement, ni ordre d'arrivée.
     /// </summary>
     public IReadOnlyList<OtherPlayer> OthersAt(LiveStop stop, Guid playerId, DateTimeOffset now, LiveTimings timings)
     {
@@ -100,8 +102,9 @@ public sealed class LiveTrain
             return [];
         return [.. _passengers.Values
             .Where(p => p.PlayerId != playerId && p.LastStopNumber == stop.Number && (p.LastResult is not null || p.IsPresent(now, timings.Absence)))
-            .OrderBy(p => p.Pseudo, StringComparer.OrdinalIgnoreCase)
-            .Select(p => new OtherPlayer(p.Pseudo, p.LastResult))];
+            .Select(p => new OtherPlayer(p.Pseudo, p.LastResult))
+            .Concat(stop.Simulated.Select(s => new OtherPlayer(s.Pseudo, s.ResultAt(stop, now))))
+            .OrderBy(p => p.Pseudo, StringComparer.OrdinalIgnoreCase)];
     }
 
     /// <summary>
@@ -160,9 +163,9 @@ public sealed class LiveTrain
         return LiveRefusal.None;
     }
 
-    /// <summary>Combien d'autres joueurs cherchent encore le morceau en cours.</summary>
+    /// <summary>Combien d'autres joueurs cherchent encore le morceau en cours, faux adversaires compris.</summary>
     public int WaitingForOthers(Guid playerId, DateTimeOffset now, LiveTimings timings) =>
-        Awaited(now, timings).Count(p => p.PlayerId != playerId);
+        Awaited(now, timings).Count(p => p.PlayerId != playerId) + SimulatedAwaited(now, timings);
 
     /// <summary>Fait avancer le train jusqu'à maintenant : fin d'un morceau, compte à rebours, départ du suivant, ou arrêt sans joueur.</summary>
     public void Advance(DateTimeOffset now, LiveTimings timings)
@@ -181,7 +184,7 @@ public sealed class LiveTrain
             var deadline = stop.EndsAt + AnswerGrace;
             if (now >= deadline)
                 Close(stop, deadline);
-            else if (!Awaited(now, timings).Any())
+            else if (!Awaited(now, timings).Any() && SimulatedAwaited(now, timings) == 0)
                 Close(stop, now);
             else
                 return;
@@ -255,6 +258,12 @@ public sealed class LiveTrain
     private IEnumerable<LivePassenger> Awaited(DateTimeOffset now, LiveTimings timings) =>
         Stop is { IsOpen: true } stop ? _passengers.Values.Where(p => p.IsPlaying(stop) && p.IsPresent(now, timings.Absence)) : [];
 
+    /// <summary>Les faux adversaires qui cherchent encore ; aucun si plus aucun vrai joueur de ce morceau n'est là pour les attendre.</summary>
+    private int SimulatedAwaited(DateTimeOffset now, LiveTimings timings) =>
+        Stop is { IsOpen: true } stop && _passengers.Values.Any(p => p.LastStopNumber == stop.Number && p.IsPresent(now, timings.Absence))
+            ? stop.Simulated.Count(s => s.ResultAt(stop, now) is null)
+            : 0;
+
     /// <summary>Ceux que le prochain morceau emmène : présents, et leur trajet n'est pas terminé.</summary>
     private IEnumerable<LivePassenger> Riders(DateTimeOffset now, LiveTimings timings) =>
         _passengers.Values.Where(p => p.IsPresent(now, timings.Absence) && !p.TripCompleted);
@@ -275,7 +284,7 @@ public sealed class LiveTrain
     private void Start(LiveTrack track, DateTimeOffset now, LiveTimings timings)
     {
         _played.Add(track.TrackId);
-        Stop = new LiveStop(++_stopCount, track, now, timings.Track);
+        Stop = new LiveStop(++_stopCount, track, now, timings.Track, drawSimulated?.Invoke(timings.Track) ?? []);
         _nextTrack = null;
         NextStartsAt = null;
         foreach (var rider in Riders(now, timings).ToList())

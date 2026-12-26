@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Sockets;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -133,9 +135,24 @@ public static class RateLimitingServiceCollectionExtensions
             ? "player:" + player
             : "ip:" + ClientIp(httpContext);
 
-    /// <summary>IP du joueur, une fois <c>X-Forwarded-For</c> déroulé par <c>UseForwardedHeaders</c>.</summary>
-    internal static string ClientIp(HttpContext httpContext) =>
-        httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    /// <summary>
+    /// IP du joueur, une fois <c>X-Forwarded-For</c> déroulé par <c>UseForwardedHeaders</c>. En IPv6, son bloc /64 : un abonné en a des
+    /// milliards d'adresses, qui auraient sinon chacune leur compteur.
+    /// </summary>
+    internal static string ClientIp(HttpContext httpContext)
+    {
+        var address = httpContext.Connection.RemoteIpAddress;
+        if (address is null)
+            return "unknown";
+        if (address.IsIPv4MappedToIPv6)
+            return address.MapToIPv4().ToString();
+        if (address.AddressFamily != AddressFamily.InterNetworkV6)
+            return address.ToString();
+
+        var bytes = address.GetAddressBytes();
+        Array.Clear(bytes, 8, 8);
+        return new IPAddress(bytes) + "/64";
+    }
 
     /// <summary>Un 429 au même format que les autres erreurs (ProblemDetails, code et traceId).</summary>
     private static async ValueTask WriteProblemAsync(OnRejectedContext context, CancellationToken ct)

@@ -22,8 +22,10 @@ public sealed class CapturingEmailSender(TimeProvider timeProvider) : IEmailSend
     }
 
     /// <summary>Dernier email envoyé à cette adresse (comparaison sans casse), ou <c>null</c>.</summary>
-    public CapturedEmail? LastTo(string to) =>
-        _sent.LastOrDefault(e => string.Equals(e.To, to, StringComparison.OrdinalIgnoreCase));
+    /// <param name="containing">Seulement un email dont le corps contient ce texte (le chemin d'un lien).</param>
+    public CapturedEmail? LastTo(string to, string? containing = null) =>
+        _sent.LastOrDefault(e => string.Equals(e.To, to, StringComparison.OrdinalIgnoreCase)
+            && (containing is null || e.HtmlBody.Contains(containing, StringComparison.Ordinal)));
 
     public void Clear() => _sent.Clear();
 }

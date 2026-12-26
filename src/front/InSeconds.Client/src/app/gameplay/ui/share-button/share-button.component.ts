@@ -2,8 +2,6 @@ import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, input, 
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent, ButtonVariant } from '../../../ui/button/button.component';
 import { pop } from '../../../ui/motion/motion';
-import { christmasNow } from '../../../ui/santa-hat/christmas';
-import { SantaHatComponent } from '../../../ui/santa-hat/santa-hat.component';
 import { ToastService } from '../../../ui/toast/toast.service';
 
 /**
@@ -13,7 +11,7 @@ import { ToastService } from '../../../ui/toast/toast.service';
  */
 @Component({
   selector: 'app-share-button',
-  imports: [TranslatePipe, ButtonComponent, SantaHatComponent],
+  imports: [TranslatePipe, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './share-button.component.html',
 })
@@ -27,9 +25,6 @@ export class ShareButtonComponent {
   /** Principal (le Daily) ; neutre quand une autre action est la principale de l'écran. */
   readonly variant = input<ButtonVariant>('primary');
   readonly share = output<void>();
-  /** Décor de saison : le bonnet de Noël sur l'angle droit du bouton (le Daily seulement, jamais un autre mode), du 1er au 25 décembre. */
-  readonly festive = input(false);
-  protected readonly christmas = christmasNow();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly toasts = inject(ToastService);

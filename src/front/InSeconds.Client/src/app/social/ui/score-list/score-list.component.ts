@@ -1,57 +1,45 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { formatOrdinal } from '../../../ui/format/ordinal';
-import { avatarOf, initialOf } from '../../domain/group';
 import { ScoreRow } from '../../domain/group-scores';
 
-/** Sous le podium, le rang s'écrit en ordinal (« 2e ») ; dans les lignes, le chiffre seul ; sans rang, un tiret. */
-function placeOf(rank: number | null, onPodium: boolean, lang: 'fr' | 'en'): string {
-  if (rank === null) return '–';
-  return onPodium ? formatOrdinal(rank, lang) : `${rank}`;
-}
-
 /**
- * Le classement d'un groupe au Défi du jour, sans cadre. Avec au moins deux joueurs classés, les trois premiers forment un podium (le 1er au
- * milieu et en grand) ; les autres suivent en lignes : rang, pastille, pseudo, points (la semaine) ou score (le jour) et, pour la semaine,
- * un trait par jour, allumé les jours joués (le plus ancien à gauche, le jour en cours à droite). La ligne du joueur est en orange (le
- * joueur), celles des autres en violet (les autres joueurs) ; un membre sans partie ferme la liste, sans rang. L'ordre du document reste
- * celui du classement : seule la grille place le 2e à gauche du 1er.
+ * Le classement d'un groupe au Défi du jour, sans cadre : une ligne par membre, toutes pareilles, pour que chacun se compare aux autres. Rang,
+ * pseudo, pour la semaine les jours joués (« 6/7 j »), points (la semaine) ou score (le jour) et, dessous, une barre à la mesure du premier.
+ * La ligne du joueur est en orange (le joueur), les barres des autres en violet (les autres joueurs) ; un membre sans partie ferme la liste,
+ * sans rang ni barre.
  */
 @Component({
   selector: 'app-score-list',
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ol class="grid grid-cols-3 items-end gap-x-2 gap-y-4 m-0 p-0 list-none" data-testid="score-list">
+    <ol class="flex flex-col m-0 p-0 list-none" data-testid="score-list">
       @for (row of view(); track $index) {
-        <li data-testid="score-row" [attr.data-me]="row.isMe ? 'true' : null" [attr.data-podium]="row.podium"
-            [class]="row.podium ? 'row-start-1 min-w-0 flex flex-col items-center gap-1 text-center ' + columns[row.podium - 1] : 'col-span-3 flex items-center gap-3 min-h-14'">
-          <span class="tabular-nums shrink-0" [class]="row.podium ? 'order-last text-sm' : 'w-5 text-sm font-bold'"
-                [style.color]="row.isMe ? 'var(--color-accent-3)' : 'var(--text-muted)'" data-testid="score-rank">{{ row.place }}</span>
-          <span class="flex items-center justify-center shrink-0 rounded-full font-extrabold" aria-hidden="true"
-                [class]="row.podium === 1 ? 'w-24 h-24 text-4xl' : row.podium ? 'w-16 h-16 text-2xl' : 'w-12 h-12 text-lg'"
-                style="font-family:var(--font-display)"
-                [style.background]="row.isMe ? 'var(--color-accent-3)' : 'var(--avatar-' + row.avatar + ')'"
-                [style.color]="row.isMe ? 'var(--bg-page)' : 'var(--text-hi)'">{{ row.initial }}</span>
-          <span [class]="row.podium ? 'w-full min-w-0 flex flex-col items-center gap-1' : 'flex-1 min-w-0 flex flex-col gap-1.5'">
-            <span [class]="row.podium ? 'w-full min-w-0 flex flex-col items-center' : 'flex items-baseline justify-between gap-3'">
-              <span class="truncate max-w-full text-base font-bold" [style.color]="row.isMe ? 'var(--color-accent-3)' : 'var(--text-hi)'" data-testid="score-pseudo">
+        <li class="flex items-center gap-3 min-h-16" data-testid="score-row" [attr.data-me]="row.isMe ? 'true' : null">
+          <span class="w-5 shrink-0 text-sm font-bold tabular-nums" data-testid="score-rank"
+                [class]="row.isMe ? 'text-(--color-accent-3)' : 'text-(--text-muted)'">{{ row.rank ?? '–' }}</span>
+          <span class="flex-1 min-w-0 flex flex-col gap-1.5">
+            <span class="flex items-baseline gap-2">
+              <span class="min-w-0 truncate text-base font-bold" data-testid="score-pseudo" [class]="row.isMe ? 'text-(--color-accent-3)' : 'text-(--text-hi)'">
                 @if (row.isMe) { {{ 'social.ranking.me' | translate }} } @else { {{ row.pseudo }} }
               </span>
+              @if (row.days; as days) {
+                <span class="shrink-0 text-xs tabular-nums text-(--text-muted)" data-testid="score-days" [attr.data-played]="row.played">
+                  <span aria-hidden="true">{{ 'social.scores.daysShort' | translate: { count: row.played, total: days.length } }}</span>
+                  <span class="sr-only">{{ (row.played === 1 ? 'social.scores.daysPlayedOne' : 'social.scores.daysPlayed') | translate: { count: row.played, total: days.length } }}</span>
+                </span>
+              }
               @if (row.value !== null) {
-                <span class="shrink-0 font-extrabold leading-tight tabular-nums" [class]="row.podium === 1 ? 'text-3xl' : row.podium ? 'text-xl' : 'text-2xl'"
-                      style="font-family:var(--font-score)" [style.color]="row.isMe ? 'var(--color-accent-3)' : 'var(--color-violet)'" data-testid="score-value">{{ row.value }}</span>
+                <span class="ml-auto shrink-0 text-xl font-extrabold leading-tight tabular-nums" style="font-family:var(--font-score)" data-testid="score-value"
+                      [class]="row.isMe ? 'text-(--color-accent-3)' : 'text-(--text-hi)'">{{ row.value }}</span>
               } @else {
-                <span class="shrink-0 text-xs text-(--text-muted)" data-testid="score-unplayed">{{ unplayedKey() | translate }}</span>
+                <span class="ml-auto shrink-0 text-xs text-(--text-muted)" data-testid="score-unplayed">{{ unplayedKey() | translate }}</span>
               }
             </span>
-            @if (row.days; as days) {
-              <span class="flex gap-[3px]" [class]="row.podium ? 'w-16' : 'w-full'" role="img" data-testid="score-days" [attr.data-played]="row.played"
-                    [attr.aria-label]="(row.played === 1 ? 'social.scores.daysPlayedOne' : 'social.scores.daysPlayed') | translate: { count: row.played, total: days.length }">
-                @for (played of days; track $index) {
-                  <span class="flex-1 rounded-xs" [class]="row.podium ? 'h-1.5' : 'h-2.5'" aria-hidden="true" data-testid="score-day" [attr.data-on]="played ? 'true' : null"
-                        [style.background]="played ? (row.isMe ? 'var(--color-accent-3)' : 'var(--color-violet)') : 'rgb(var(--rgb-text) / 0.09)'"></span>
-                }
+            @if (row.share !== null) {
+              <span class="block h-2.5 rounded-full bg-[rgb(var(--rgb-text)/0.09)]" aria-hidden="true">
+                <span class="block h-full rounded-full" data-testid="score-bar" [style.width.%]="row.share"
+                      [class]="row.isMe ? 'bg-(--color-accent-3)' : 'bg-(--color-violet)'"></span>
               </span>
             }
           </span>
@@ -67,21 +55,13 @@ export class ScoreListComponent {
   /** Ce qui remplace la valeur d'un membre qui n'a pas joué (sur la semaine, ou aujourd'hui). */
   readonly unplayedKey = input('social.ranking.unplayed');
 
-  /** La colonne de la grille du 1er (au milieu), du 2e (à gauche) et du 3e (à droite). */
-  protected readonly columns = ['col-start-2', 'col-start-1', 'col-start-3'];
-
   protected readonly view = computed(() => {
     const numbers = new Intl.NumberFormat(this.lang());
-    const lang = this.lang() === 'en' ? 'en' : 'fr';
-    // Un podium seulement s'il y a au moins deux joueurs classés : les lignes arrivent dans l'ordre du classement.
-    const podium = this.rows().filter(row => row.rank !== null).length >= 2;
-    return this.rows().map((row, index) => ({
+    const best = Math.max(1, ...this.rows().map(row => row.value ?? 0));
+    return this.rows().map(row => ({
       ...row,
-      podium: podium && index < 3 && row.rank !== null ? index + 1 : null,
-      place: placeOf(row.rank, podium && index < 3, lang),
-      initial: initialOf(row.pseudo),
-      avatar: avatarOf(row.pseudo),
       value: row.value === null ? null : numbers.format(row.value),
+      share: row.value === null ? null : (100 * row.value) / best,
       played: row.days?.filter(Boolean).length ?? 0,
     }));
   });

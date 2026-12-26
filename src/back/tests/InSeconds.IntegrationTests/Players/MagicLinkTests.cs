@@ -1,7 +1,9 @@
+using Wolverine;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
-using System.Net.Http.Json;
 using InSeconds.Api.Modules.Players.Application;
 using InSeconds.Api.Modules.Players.Domain;
+using InSeconds.Api.Modules.Players.Email;
 using Microsoft.AspNetCore.Mvc;
 
 namespace InSeconds.IntegrationTests.Players;
@@ -22,6 +24,32 @@ public class MagicLinkTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    [Fact]
+    public async Task Alerte_CompteEffaceEntreTemps_RienNePart()
+    {
+        using var scope = _app.Api.Services.CreateScope();
+
+        await scope.ServiceProvider.GetRequiredService<IMessageBus>()
+            .InvokeAsync(new SendNewSignInAlert(Guid.NewGuid(), "Chrome · Android", DateTimeOffset.UnixEpoch), Ct);
+
+        Assert.Empty(_app.Emails.Sent);
+    }
+
+    [Fact]
+    public async Task ConnexionAUnCompteExistant_AlerteParEmail_PasALaCreation()
+    {
+        const string email = "alerte@example.com";
+        await _app.SignInAsync(_app.Browser(), email, "Alerte");
+
+        await _app.SignInDeviceAsync(email, userAgent: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36");
+
+        var alert = await _app.WaitForEmailAsync(email, 0, NewSignInEmailComposer.Subject);
+        // Une seule : la création du compte n'en envoie pas.
+        Assert.Single(_app.Emails.Sent, e => e.Subject == NewSignInEmailComposer.Subject);
+        Assert.Contains("Chrome · Android", WebUtility.HtmlDecode(alert.HtmlBody), StringComparison.Ordinal);
+        Assert.Contains("http://localhost:5176/account/profile", alert.HtmlBody, StringComparison.Ordinal);
+    }
 
     [Fact]
     public async Task Demande_204_EmailAvecLienVersLeFront_SeulLeHashEnBase()
@@ -65,6 +93,34 @@ public class MagicLinkTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NoContent, again.StatusCode);
         Assert.Single(_app.Emails.Sent, e => e.To == "presse@example.com");
         Assert.Equal(1L, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM players.auth_tokens WHERE email = 'presse@example.com'"));
+    }
+
+    [Fact]
+    public async Task AuPlafondHoraire_UneAdresseSansCompteNeRecoitPlusRien_UnCompteSi()
+    {
+        await _app.SignInAsync(_app.Browser(), "inscrite@example.com", "Inscrite");
+        await _app.Api.ScalarAsync<long>("""
+            WITH vieux AS (UPDATE players.auth_tokens SET created_at = now() - interval '2 minutes' RETURNING 1)
+            SELECT count(*) FROM vieux
+            """);
+        var alreadySent = _app.Emails.Sent.Count(e => e.To == "inscrite@example.com");
+        await _app.Api.ScalarAsync<long>($"""
+            WITH seed AS (
+                INSERT INTO players.auth_tokens (purpose, email, token_hash, created_at, expires_at)
+                SELECT 1, 'masse' || n || '@example.com', sha256(convert_to('masse' || n, 'UTF8')), now() - interval '30 minutes', now() - interval '15 minutes'
+                FROM generate_series(1, {SendMagicLinkEmailHandler.HourlyCap}) n
+                RETURNING 1)
+            SELECT count(*) FROM seed
+            """);
+
+        var response = await _app.Browser().PostAsJsonAsync("/api/players/auth/magic-link", new RequestMagicLink("plafond@example.com"), Ct);
+        await Waiting.MessagesHandledAsync(_app.Api, Ct);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.DoesNotContain(_app.Emails.Sent, e => e.To == "plafond@example.com");
+
+        await _app.Browser().PostAsJsonAsync("/api/players/auth/magic-link", new RequestMagicLink("inscrite@example.com"), Ct);
+        await _app.WaitForEmailAsync("inscrite@example.com", alreadySent);
     }
 
     [Fact]

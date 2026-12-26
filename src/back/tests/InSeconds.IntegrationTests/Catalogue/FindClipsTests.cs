@@ -1,9 +1,7 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.RegularExpressions;
 using InSeconds.Api.Modules.Catalogue.Application;
-using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Testing.YouTube;
 using InSeconds.YouTube;
 using Microsoft.Extensions.DependencyInjection;

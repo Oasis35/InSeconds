@@ -38,10 +38,12 @@ public class MusicBrainzClientTests
 
         var lookup = await client.LookupAsync("SEAYD7601020", Ct);
 
-        Assert.Equal(new RecordingLookup.Found(1976, "SE"), lookup);
+        // La fiche est celle de l'enregistrement le plus ancien.
+        Assert.Equal(new RecordingLookup.Found(1976, "SE", Guid.Parse("a502f559-f70c-4e0d-a5e5-e0cc319d0bd7")), lookup);
         var request = Assert.Single(_requests);
         Assert.Contains("/ws/2/isrc/SEAYD7601020", request.RequestUri!.AbsoluteUri, StringComparison.Ordinal);
-        Assert.Contains("inc=artist-credits", request.RequestUri.Query, StringComparison.Ordinal);
+        Assert.Contains("artist-credits", request.RequestUri.Query, StringComparison.Ordinal);
+        Assert.Contains("work-rels", request.RequestUri.Query, StringComparison.Ordinal);
         Assert.Contains("contact@inseconds.cc", request.Headers.UserAgent.ToString(), StringComparison.Ordinal);
     }
 
@@ -64,9 +66,35 @@ public class MusicBrainzClientTests
 
         var lookup = await client.LookupAsync("SEAYD7601020", Ct);
 
-        // Ni date ni pays : rien à retenir.
-        Assert.Equal(expected is null ? new RecordingLookup.NotFound() : new RecordingLookup.Found(null, expected), lookup);
+        // Ni date ni pays : il reste la fiche.
+        var found = Assert.IsType<RecordingLookup.Found>(lookup);
+        Assert.Null(found.Year);
+        Assert.Equal(expected, found.Country);
     }
+
+    // La reprise et le live sont des attributs de la relation « performance » vers l'œuvre ; la fiche retenue est celle
+    // qui la porte, même plus récente qu'un doublon sans relation.
+    [Fact]
+    public async Task LaRepriseEtLeLive_SeLisentSurLaRelationVersLOeuvre()
+    {
+        var client = Client(HttpStatusCode.OK, """
+            {"isrc":"USSM10104708","recordings":[
+              {"id":"f1b31f80-f59f-4ddb-9333-6805a21a55b3","title":"T","first-release-date":"1990"},
+              {"id":"a502f559-f70c-4e0d-a5e5-e0cc319d0bd7","title":"T","first-release-date":"2001","relations":[
+                {"type":"performance","type-id":"a3005666-a872-32c3-ad06-98af558e99b0","target-type":"work","direction":"forward",
+                 "attributes":["cover","live"],"work":{"id":"d87e52c5-bb8d-4da8-b941-9f4928627dc8","title":"T"}}]}]}
+            """);
+
+        var found = Assert.IsType<RecordingLookup.Found>(await client.LookupAsync("USSM10104708", Ct));
+
+        Assert.Equal(Guid.Parse("a502f559-f70c-4e0d-a5e5-e0cc319d0bd7"), found.RecordingId);
+        Assert.True(found.IsCover);
+        Assert.True(found.IsLive);
+    }
+
+    [Fact]
+    public async Task UnCodeSansEnregistrement_NestPasTrouve() =>
+        Assert.IsType<RecordingLookup.NotFound>(await Client(HttpStatusCode.OK, """{"isrc":"SEAYD7601020","recordings":[]}""").LookupAsync("SEAYD7601020", Ct));
 
     [Theory]
     [InlineData(HttpStatusCode.NotFound, typeof(RecordingLookup.NotFound))]

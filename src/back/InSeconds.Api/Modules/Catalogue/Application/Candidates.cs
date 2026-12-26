@@ -1,6 +1,4 @@
 using FluentValidation;
-using Hangfire;
-using InSeconds.Api.Infrastructure.Jobs;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Api.Modules.Players.Contracts;
@@ -108,7 +106,10 @@ public static class ReadCandidatesHandler
         // Le message re-filtre par le store (lu, ni écarté ni en cours d'ajout, sans clip ni état) : on envoie les identifiants tels quels.
         var toLookUp = firstRead.Select(c => c.Id).ToList();
         if (toLookUp.Count > 0)
+        {
             outgoing.Add(new LookupCandidateVideos(toLookUp));
+            outgoing.Add(new LookupCandidateMusicBrainz(toLookUp));
+        }
         return outgoing;
     }
 

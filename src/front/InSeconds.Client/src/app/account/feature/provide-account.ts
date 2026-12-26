@@ -1,5 +1,8 @@
+import { NOTIFICATIONS_PERMISSION } from '../domain/tester';
 import { isPlatformBrowser } from '@angular/common';
-import { EnvironmentProviders, PLATFORM_ID, inject, makeEnvironmentProviders, provideAppInitializer } from '@angular/core';
+import { EnvironmentProviders, Injector, PLATFORM_ID, effect, inject, makeEnvironmentProviders, provideAppInitializer, untracked } from '@angular/core';
+import { LanguageService } from '../../core/i18n/language.service';
+import { SessionStore } from '../../core/session/session.store';
 import { ArrivalSourceService } from '../data-access/arrival-source.service';
 import { providePlayersApi } from '../data-access/players.providers';
 import { SessionLoader } from '../data-access/session-loader';
@@ -18,6 +21,21 @@ export function provideAccount(): EnvironmentProviders {
       if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
       inject(ArrivalSourceService).capture();
       void inject(SessionLoader).ensureLoaded();
+      syncNotifications();
     }),
   ]);
+}
+
+/**
+ * Pour un testeur seulement, à la connexion et au changement de langue : renvoie au serveur l'abonnement que ce navigateur a déjà. Chargé à la
+ * demande, le code des notifications n'alourdit pas le démarrage des autres.
+ */
+function syncNotifications(): void {
+  const session = inject(SessionStore);
+  const injector = inject(Injector);
+  effect(() => {
+    if (!session.permissions().includes(NOTIFICATIONS_PERMISSION)) return;
+    const language = injector.get(LanguageService).current();
+    untracked(() => void import('../data-access/notification-sync').then(({ NotificationSync }) => injector.get(NotificationSync).sync(language)));
+  });
 }

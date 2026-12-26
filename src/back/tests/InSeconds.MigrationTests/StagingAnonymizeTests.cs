@@ -22,6 +22,8 @@ public class StagingAnonymizeTests(ScriptDatabase database)
             INSERT INTO players.device_sessions (id, created_at, last_seen_at, player_id) VALUES (1, now(), now(), '{other}');
             INSERT INTO players.legacy_tokens (player_id, token_hash) VALUES ('{other}', '\x01');
             INSERT INTO infra.data_protection_keys (friendly_name, xml) VALUES ('key', '<key/>');
+            INSERT INTO notifications.subscriptions (player_id, device_session_id, endpoint, p256dh, auth, language, disabled_types, created_at) VALUES ('{other}', 1, 'https://fcm.googleapis.com/x', 'p', 'a', 'fr', ARRAY[]::text[], now());
+            INSERT INTO notifications.vapid_keys (id, public_key, protected_private_key, created_at) VALUES (1, 'publique', 'privee', now());
             INSERT INTO infra.backup_runs (finished_at, off_site) VALUES (now(), true);
             INSERT INTO social.groups (id, name, invite_code, owner_id, created_at) VALUES (1, 'Les copains', 'ABCD2345', '{other}', now());
             INSERT INTO social.group_members (group_id, player_id, joined_at) VALUES (1, '{other}', now());
@@ -59,7 +61,7 @@ public class StagingAnonymizeTests(ScriptDatabase database)
         Assert.Equal(1L, await Count(cs, "infra.settings WHERE key = 'Daily:RetryScorePercent'"));
         // Le nom d'un groupe d'amis est un texte libre : remplacé ; le code d'invitation de la prod ne sert plus.
         Assert.Equal(1L, await Count(cs, "social.groups WHERE name = 'groupe-1' AND invite_code <> 'ABCD2345'"));
-        foreach (var table in new[] { "players.auth_tokens", "players.device_sessions", "players.legacy_tokens", "infra.data_protection_keys", "infra.backup_runs", "playlists.playlist_challenges", "playlists.playlist_challenge_tracks", "playlists.playlist_pool_additions" })
+        foreach (var table in new[] { "players.auth_tokens", "players.device_sessions", "notifications.subscriptions", "notifications.vapid_keys", "players.legacy_tokens", "infra.data_protection_keys", "infra.backup_runs", "playlists.playlist_challenges", "playlists.playlist_challenge_tracks", "playlists.playlist_pool_additions" })
             Assert.Equal(0L, await Count(cs, table));
         foreach (var queue in Queues)
             Assert.Equal(0L, await Count(cs, $"messaging.{queue}"));

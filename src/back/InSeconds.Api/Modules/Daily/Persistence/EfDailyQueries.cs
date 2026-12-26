@@ -7,6 +7,18 @@ namespace InSeconds.Api.Modules.Daily.Persistence;
 
 public sealed class EfDailyQueries(InSecondsDbContext db) : IDailyQueries
 {
+    public async Task<IReadOnlyDictionary<Guid, SessionStatus>> GetSessionStatusesAsync(
+        int challengeId, IReadOnlyCollection<Guid> playerIds, CancellationToken ct) =>
+        await db.Set<DailySession>().AsNoTracking()
+            .Where(s => s.ChallengeId == challengeId && playerIds.Contains(s.PlayerId))
+            .ToDictionaryAsync(s => s.PlayerId, s => s.Status, ct);
+
+    public async Task<IReadOnlyList<PlayerStreakRow>> ListStreaksAsync(IReadOnlyCollection<Guid> playerIds, CancellationToken ct) =>
+        await db.Set<DailyStreak>().AsNoTracking()
+            .Where(s => playerIds.Contains(s.PlayerId))
+            .Select(s => new PlayerStreakRow(s.PlayerId, s.CurrentStreak, s.LastPlayedDate, s.Freezes))
+            .ToListAsync(ct);
+
     public async Task<TodayRow?> GetTodayAsync(DateOnly day, Guid? playerId, CancellationToken ct)
     {
         var challenge = await db.Set<DailyChallenge>().AsNoTracking()

@@ -2,7 +2,6 @@ using System.Text.Json;
 using FluentValidation;
 using InSeconds.Api.Infrastructure.Errors;
 using Microsoft.AspNetCore.Mvc;
-using Wolverine;
 using Wolverine.Attributes;
 using Wolverine.Http;
 

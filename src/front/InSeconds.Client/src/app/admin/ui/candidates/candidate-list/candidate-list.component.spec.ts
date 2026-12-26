@@ -401,4 +401,13 @@ describe('CandidateListComponent', () => {
     const off = render([candidate({ id: 7, rank: null, artistFans: null, artistFoundPercent: null, playlistCount: null, proposalCount: 0 })], [], false, { videosConfigured: false });
     expect(off.el.querySelector('[data-testid="candidate-title-toggle"]')).toBeNull();
   });
+
+
+  it('dit « reprise » ou « live » sous l\'artiste, et rien pour les autres', () => {
+    const recording = { recordingId: 'abc', year: 2001, country: null, isCover: true, isLive: false };
+    const { rows } = render([candidate({ id: 1, musicBrainz: recording }), candidate({ id: 2, musicBrainz: { ...recording, isCover: false } })]);
+
+    expect(rows()[0].querySelector('[data-testid="candidate-recording-tags"]')!.textContent).toContain('admin.candidates.recording.cover');
+    expect(rows()[1].querySelector('[data-testid="candidate-recording-tags"]')).toBeNull();
+  });
 });

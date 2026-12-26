@@ -50,8 +50,8 @@ import { PlayerIconComponent } from '../player-icon/player-icon.component';
         }
       </span>
     </div>
-    @if (player().permissions.length > 0) {
-      <app-permission-chips class="mt-1.5" [keys]="player().permissions" />
+    @if (player().permissions.length > 0 || player().notifications) {
+      <app-permission-chips class="mt-1.5" [keys]="player().permissions" [notified]="!!player().notifications" />
     }
   `,
 })

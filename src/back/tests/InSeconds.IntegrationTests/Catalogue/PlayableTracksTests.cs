@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using Microsoft.Extensions.DependencyInjection;

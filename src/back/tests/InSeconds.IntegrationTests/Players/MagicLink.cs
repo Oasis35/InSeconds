@@ -1,7 +1,7 @@
-using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Players.Application;
+using InSeconds.Api.Modules.Players.Email;
 using InSeconds.Api.Testing.Email;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -61,7 +61,8 @@ internal sealed partial class MagicLinkApi : IAsyncDisposable
         var before = Emails.Sent.Count;
         var response = await (browser ?? Browser()).PostAsJsonAsync("/api/players/auth/magic-link", new RequestMagicLink(email), Ct);
         response.EnsureSuccessStatusCode();
-        var token = TokenOf(await WaitForEmailAsync(email, before));
+        // Par le sujet : l'alerte d'une connexion précédente peut arriver à la même adresse entre-temps.
+        var token = TokenOf(await WaitForEmailAsync(email, before, MagicLinkEmailComposer.Subject));
         await WaitForTokenAsync(token);
         return token;
     }
@@ -84,12 +85,12 @@ internal sealed partial class MagicLinkApi : IAsyncDisposable
     }
 
     /// <summary>Le prochain email envoyé à cette adresse, après les <paramref name="alreadySent"/> premiers.</summary>
-    public async Task<CapturedEmail> WaitForEmailAsync(string email, int alreadySent)
+    public async Task<CapturedEmail> WaitForEmailAsync(string email, int alreadySent, string? subject = null)
     {
         var deadline = DateTime.UtcNow.AddSeconds(15);
         while (DateTime.UtcNow < deadline)
         {
-            if (Emails.Sent.Skip(alreadySent).LastOrDefault(e => string.Equals(e.To, email, StringComparison.OrdinalIgnoreCase)) is { } sent)
+            if (Emails.Sent.Skip(alreadySent).LastOrDefault(e => string.Equals(e.To, email, StringComparison.OrdinalIgnoreCase) && (subject is null || e.Subject == subject)) is { } sent)
                 return sent;
             await Task.Delay(50, Ct);
         }

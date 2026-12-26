@@ -2,15 +2,18 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { DailyClient } from '../../api/daily/api.generated';
 import { PlayersClient } from '../../api/players/api.generated';
+import { AdminNotificationsApi } from './notifications.api';
 import { AdminPlayersApi } from './players.api';
 
 describe('AdminPlayersApi', () => {
   const client = { listPlayerDailyStats: vi.fn(), getPlayerHistory: vi.fn() };
   const players = { listRegisteredPlayers: vi.fn(), resetPlayerPseudo: vi.fn(), listPermissionDefinitions: vi.fn(), grantPermission: vi.fn(), revokePermission: vi.fn() };
 
+  const notifications = { subscribers: vi.fn(() => Promise.resolve(new Map([['a', { devices: ['Chrome · Android'], types: ['daily.reminder'] }]]))) };
+
   function create(): AdminPlayersApi {
     TestBed.configureTestingModule({
-      providers: [AdminPlayersApi, { provide: DailyClient, useValue: client }, { provide: PlayersClient, useValue: players }],
+      providers: [AdminPlayersApi, { provide: DailyClient, useValue: client }, { provide: PlayersClient, useValue: players }, { provide: AdminNotificationsApi, useValue: notifications }],
     });
     return TestBed.inject(AdminPlayersApi);
   }
@@ -35,6 +38,7 @@ describe('AdminPlayersApi', () => {
     expect(list.map(p => p.id)).toEqual(['a', 'b', 'c']);
     expect(list[0]).toMatchObject({ id: 'a', createdAt: '2026-09-01T10:00:00+00:00', lastSeenAt: '2026-09-24T09:00:00+00:00', isAdmin: true, permissions: ['players.tester'], gamesPlayed: 3, currentStreak: 2, streakFreezes: 1 });
     expect(list[1]).toMatchObject({ createdAt: '2026-09-02T10:00:00.000Z', lastSeenAt: null, streakProtected: true });
+    expect(list.map(p => p.notifications?.devices ?? null)).toEqual([['Chrome · Android'], null, null]);
     // Un compte que le jeu du jour ne connaît pas : ni partie ni série.
     expect(list[2]).toMatchObject({ gamesPlayed: 0, currentStreak: 0, streakFreezes: 0, streakProtected: false });
   });

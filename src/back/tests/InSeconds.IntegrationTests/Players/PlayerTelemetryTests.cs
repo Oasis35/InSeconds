@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
-using System.Net.Http.Json;
 using InSeconds.Api.Modules.Players.Application;
 using InSeconds.Api.Testing.Auth;
 using InSeconds.IntegrationTests.Testing;

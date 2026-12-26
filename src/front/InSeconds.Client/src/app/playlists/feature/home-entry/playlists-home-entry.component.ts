@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SessionStore } from '../../../core/session/session.store';
 import { ModalService } from '../../../ui/modal/modal.service';
@@ -109,7 +109,6 @@ export class PlaylistsHomeEntryComponent {
   private readonly session = inject(SessionStore);
   private readonly api = inject(PlaylistsApi);
   private readonly launcher = inject(PlaylistLauncher);
-  private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly modal = inject(ModalService);
 

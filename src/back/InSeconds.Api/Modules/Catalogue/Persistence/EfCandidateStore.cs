@@ -55,6 +55,16 @@ public sealed class EfCandidateStore(InSecondsDbContext db, TimeProvider clock) 
             var duration = candidate.DurationSeconds;
             var artistFans = candidate.ArtistFans;
             var readAt = candidate.ReadAt;
+            var isrc = candidate.Isrc;
+            // Un autre code : sa fiche MusicBrainz est à redemander. À part, pour ne pas écraser une fiche écrite entre-temps.
+            if (isrc is not null)
+                await db.Set<Candidate>().Where(c => c.Id == candidate.Id && c.Isrc != null && c.Isrc != isrc).ExecuteUpdateAsync(s => s
+                    .SetProperty(c => c.MusicBrainzRecordingId, (Guid?)null)
+                    .SetProperty(c => c.MusicBrainzYear, (short?)null)
+                    .SetProperty(c => c.MusicBrainzCountry, (string?)null)
+                    .SetProperty(c => c.MusicBrainzIsCover, false)
+                    .SetProperty(c => c.MusicBrainzIsLive, false)
+                    .SetProperty(c => c.MusicBrainzCheckedAt, (DateTimeOffset?)null), ct);
             await db.Set<Candidate>().Where(c => c.Id == candidate.Id).ExecuteUpdateAsync(s => s
                 .SetProperty(c => c.Status, status)
                 .SetProperty(c => c.Artist, artist)
@@ -67,11 +77,39 @@ public sealed class EfCandidateStore(InSecondsDbContext db, TimeProvider clock) 
                 .SetProperty(c => c.ArtistId, artistId)
                 .SetProperty(c => c.DurationSeconds, duration)
                 .SetProperty(c => c.ArtistFans, artistFans)
-                .SetProperty(c => c.ReadAt, readAt), ct);
+                .SetProperty(c => c.ReadAt, readAt)
+                .SetProperty(c => c.Isrc, isrc), ct);
         }
     }
 
     // Une requête par candidat, sur les deux colonnes seulement : un candidat écarté, ajouté ou supprimé pendant la lecture n'est jamais écrasé.
+    public async Task<IReadOnlyList<Candidate>> ListCandidatesForMusicBrainzAsync(
+        IReadOnlyCollection<int> ids, DateTimeOffset checkedBefore, CancellationToken ct) =>
+        await DueForMusicBrainz(checkedBefore).Where(c => ids.Contains(c.Id)).OrderBy(c => c.Id).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<int>> ListMusicBrainzCandidateIdsAsync(DateTimeOffset checkedBefore, int limit, CancellationToken ct) =>
+        await DueForMusicBrainz(checkedBefore)
+            .OrderBy(c => c.MusicBrainzCheckedAt != null).ThenBy(c => c.MusicBrainzCheckedAt).ThenBy(c => c.Id)
+            .Take(limit).Select(c => c.Id).ToListAsync(ct);
+
+    private IQueryable<Candidate> DueForMusicBrainz(DateTimeOffset checkedBefore) =>
+        db.Set<Candidate>().AsNoTracking().Where(c => c.Status == CandidateStatus.Ready && c.DismissedAt == null
+            && (c.MusicBrainzCheckedAt == null || c.MusicBrainzCheckedAt <= checkedBefore));
+
+    public async Task SaveCandidateMusicBrainzAsync(Candidate candidate, CancellationToken ct)
+    {
+        var (isrc, recordingId, year) = (candidate.Isrc, candidate.MusicBrainzRecordingId, candidate.MusicBrainzYear);
+        var (country, cover, live, checkedAt) = (candidate.MusicBrainzCountry, candidate.MusicBrainzIsCover, candidate.MusicBrainzIsLive, candidate.MusicBrainzCheckedAt);
+        await db.Set<Candidate>().Where(c => c.Id == candidate.Id).ExecuteUpdateAsync(s => s
+            .SetProperty(c => c.Isrc, isrc)
+            .SetProperty(c => c.MusicBrainzRecordingId, recordingId)
+            .SetProperty(c => c.MusicBrainzYear, year)
+            .SetProperty(c => c.MusicBrainzCountry, country)
+            .SetProperty(c => c.MusicBrainzIsCover, cover)
+            .SetProperty(c => c.MusicBrainzIsLive, live)
+            .SetProperty(c => c.MusicBrainzCheckedAt, checkedAt), ct);
+    }
+
     public async Task SaveArtistFansAsync(IReadOnlyCollection<Candidate> candidates, CancellationToken ct)
     {
         foreach (var candidate in candidates)

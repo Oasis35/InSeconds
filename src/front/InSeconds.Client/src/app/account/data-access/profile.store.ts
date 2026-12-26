@@ -5,6 +5,7 @@ import { SessionStore } from '../../core/session/session.store';
 import { isPlausibleEmail, normalizeEmail, sameEmail } from '../domain/email';
 import { normalizePseudo, pseudoIssue } from '../domain/pseudo';
 import { DataExportFile, PlayersApi } from './players.api';
+import { PushPort } from './push.port';
 
 /** Avancement d'une action du profil : au repos, en cours, réussie, ou en échec avec son code d'erreur. */
 export type ActionStatus = 'idle' | 'pending' | 'done' | { readonly error: AppError };
@@ -26,7 +27,7 @@ export const ProfileStore = signalStore(
   withState<ProfileState>({
     pseudoStatus: 'idle', emailStatus: 'idle', logoutStatus: 'idle', exportStatus: 'idle', deleteStatus: 'idle',
   }),
-  withMethods((store, api = inject(PlayersApi), session = inject(SessionStore)) => ({
+  withMethods((store, api = inject(PlayersApi), session = inject(SessionStore), push = inject(PushPort)) => ({
     clearPseudo: (): void => patchState(store, { pseudoStatus: 'idle' }),
     clearEmailChange: (): void => patchState(store, { emailStatus: 'idle' }),
     clearDelete: (): void => patchState(store, { deleteStatus: 'idle' }),
@@ -66,6 +67,8 @@ export const ProfileStore = signalStore(
       try {
         await api.logout();
         session.signedOut();
+        // Ce navigateur ne doit plus rien recevoir ; sans l'attendre, pour que la déconnexion ne dépende pas du service worker.
+        void push.unsubscribe().catch(() => undefined);
         patchState(store, { logoutStatus: 'done' });
         return true;
       } catch (error) {
@@ -93,6 +96,8 @@ export const ProfileStore = signalStore(
       try {
         await api.deleteMyAccount(pseudo.trim());
         session.signedOut();
+        // Ce navigateur ne doit plus rien recevoir ; sans l'attendre, pour que la déconnexion ne dépende pas du service worker.
+        void push.unsubscribe().catch(() => undefined);
         patchState(store, { deleteStatus: 'done' });
         return true;
       } catch (error) {

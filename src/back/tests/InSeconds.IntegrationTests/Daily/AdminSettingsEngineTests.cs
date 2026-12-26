@@ -1,7 +1,5 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text;
-using System.Text.Json;
 using InSeconds.Api.Infrastructure.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using InSeconds.Api.Modules.Daily.Application;

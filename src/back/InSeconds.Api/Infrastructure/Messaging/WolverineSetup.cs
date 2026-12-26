@@ -61,6 +61,8 @@ public static class WolverineSetup
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.SuggestNewTracks>().Sequential();
         // Les recherches de clips YouTube lot après lot (le passage de la tâche attend aussi son tour : ClipFinder).
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.LookupCandidateVideos>().Sequential();
+        // Les fiches MusicBrainz des candidats, un lot après l'autre (une requête par seconde).
+        opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.LookupCandidateMusicBrainz>().Sequential();
         // Une vérification de playlist à la fois, en mémoire : perdue au redémarrage sans conséquence, la liste « Tes playlists » la remet en file.
         opts.LocalQueueFor<InSeconds.Api.Modules.Playlists.Application.RefreshPlaylistSource>().Sequential().BufferedInMemory();
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.FindClipsInBackground>().Sequential();
@@ -116,6 +118,9 @@ public static class WolverineSetup
         // La création d'un compte appelle ce que chaque mode ajoute (plusieurs IAccountCreationHook enregistrés, dont le gel de Daily) : les tests les
         // remplacent (RecordingStreakGrants), et le code commité, qu'ils relisent, construirait sinon DailyStreakGrants en dur.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Players.Application.AccountSignIn>();
+        // Les sources de notifications (une par mode) et l'envoi (client HTTP typé, remplacé en test) : le conteneur les assemble.
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Notifications.Application.NotificationCatalogue>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Notifications.Application.IPushSender>();
         // Compilateur à l'exécution (Wolverine ne l'embarque pas), branché partout : il compile tout en développement
         // (Dynamic) et, en test (Auto), les seuls handlers absents d'Internal/Generated. En prod et en staging (Static),
         // le code de Internal/Generated est lu tel quel.

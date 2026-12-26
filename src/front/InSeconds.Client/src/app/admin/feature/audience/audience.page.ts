@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { errorMessageKey } from '../../../core/errors/error-messages';
 import { LanguageService } from '../../../core/i18n/language.service';
+import { AdminNotificationsApi } from '../../data-access/notifications.api';
 import { StatsStore } from '../../data-access/stats.store';
 import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 import { AudienceFiguresComponent } from '../../ui/stats/audience-figures/audience-figures.component';
@@ -28,6 +29,12 @@ import { StatsPeriodComponent } from '../../ui/stats/stats-period/stats-period.c
 
       @if (store.error(); as error) {
         <app-admin-load-error class="lg:col-span-2" [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" (retry)="store.load(store.period())" />
+      }
+
+      @if (notified() !== null) {
+        <p class="lg:col-span-2 rounded-(--radius-card) p-4 text-sm bg-(--bg-surface)" data-testid="audience-notifications">
+          {{ 'admin.audience.notified' | translate: { count: notified() } }}
+        </p>
       }
 
       @if (store.stats(); as stats) {
@@ -57,7 +64,14 @@ export class AudiencePage {
   protected readonly language = inject(LanguageService);
   protected readonly errorMessageKey = errorMessageKey;
 
+  /** Les comptes qui reçoivent des notifications aujourd'hui (pas sur la période) ; `null` : pas encore lu, ou la lecture a échoué. */
+  protected readonly notified = signal<number | null>(null);
+
   constructor() {
     void this.store.load(this.store.period());
+    void inject(AdminNotificationsApi)
+      .subscribers()
+      .then(subscribers => this.notified.set(subscribers.size))
+      .catch(() => undefined);
   }
 }

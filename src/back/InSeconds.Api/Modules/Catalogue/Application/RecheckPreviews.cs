@@ -1,11 +1,8 @@
 using FluentValidation;
-using Hangfire;
-using InSeconds.Api.Infrastructure.Jobs;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Deezer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
-using Wolverine;
 using Wolverine.Attributes;
 using Wolverine.Http;
 

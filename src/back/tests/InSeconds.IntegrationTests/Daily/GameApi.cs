@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Net.Http.Json;
 using InSeconds.Api.Infrastructure.Settings;
 using InSeconds.Api.Modules.Daily.Application;
 using InSeconds.Api.Modules.Players.Application;

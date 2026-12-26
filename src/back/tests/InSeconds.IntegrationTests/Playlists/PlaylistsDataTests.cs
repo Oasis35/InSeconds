@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using InSeconds.Api.Infrastructure.Persistence;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Players.Application;

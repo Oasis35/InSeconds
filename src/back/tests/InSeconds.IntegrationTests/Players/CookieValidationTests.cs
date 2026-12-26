@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using InSeconds.Api.Infrastructure.Errors;
 using InSeconds.Api.Modules.Players.Application;
 using InSeconds.Api.Modules.Players.Contracts;

@@ -4,13 +4,10 @@ import { RouterOutlet } from '@angular/router';
 
 import { environment } from '../environments/environment';
 import { HealthService } from './core/health/health.service';
-import { consumeLegacyUrlFlag } from './core/shell/legacy-url';
 import { BottomBarSlotComponent } from './core/shell/bottom-bar-slot/bottom-bar-slot.component';
-import { LegacyUrlNoticeComponent } from './core/shell/legacy-url-notice/legacy-url-notice.component';
 import { ServiceDownComponent } from './core/shell/service-down/service-down.component';
 import { UpdatePromptComponent } from './core/shell/update-prompt/update-prompt.component';
 import { EnvBannerComponent } from './ui/env-banner/env-banner.component';
-import { ModalService } from './ui/modal/modal.service';
 import { ToastHostComponent } from './ui/toast/toast-host.component';
 
 /** Drapeaux posés par les tests E2E (`addInitScript`). */
@@ -41,8 +38,5 @@ export class App {
     const flags = window as E2EFlags;
     if (flags.__disableAnimations === true) document.documentElement.classList.add('no-anim');
     if (flags.__disableHealthPolling !== true) this.health.start();
-    if (consumeLegacyUrlFlag(window.location, window.history)) {
-      inject(ModalService).open(LegacyUrlNoticeComponent, { maxWidth: '28rem' });
-    }
   }
 }

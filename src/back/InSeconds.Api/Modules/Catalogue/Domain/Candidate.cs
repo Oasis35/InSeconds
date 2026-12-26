@@ -113,6 +113,27 @@ public sealed class Candidate
     /// <summary>Combien de recherches ont déjà été faites pour ce candidat.</summary>
     public short YoutubeSearchAttempts { get; private set; }
 
+    /// <summary>Le code ISRC lu chez Deezer : ce qui est envoyé à MusicBrainz.</summary>
+    public string? Isrc { get; private set; }
+
+    /// <summary>La fiche MusicBrainz retenue ; vide : pas demandée, ou code inconnu de MusicBrainz.</summary>
+    public Guid? MusicBrainzRecordingId { get; private set; }
+
+    /// <summary>L'année de première sortie selon MusicBrainz (l'année du candidat reste celle de Deezer).</summary>
+    public short? MusicBrainzYear { get; private set; }
+
+    /// <summary>Le pays de l'artiste selon MusicBrainz (deux lettres).</summary>
+    public string? MusicBrainzCountry { get; private set; }
+
+    /// <summary>MusicBrainz dit que l'enregistrement est une reprise.</summary>
+    public bool MusicBrainzIsCover { get; private set; }
+
+    /// <summary>MusicBrainz dit que l'enregistrement est un live.</summary>
+    public bool MusicBrainzIsLive { get; private set; }
+
+    /// <summary>Quand MusicBrainz a répondu (avec ou sans information) ; vide : à demander.</summary>
+    public DateTimeOffset? MusicBrainzCheckedAt { get; private set; }
+
     /// <summary>D'où vient le candidat ; l'écran de l'admin pourra filtrer dessus.</summary>
     public CandidateSource Source { get; private set; }
 
@@ -198,7 +219,29 @@ public sealed class Candidate
         if (ArtistId != metadata.ArtistId)
             ArtistFans = null;
         ArtistId = metadata.ArtistId;
+        RecordIsrc(metadata.Isrc);
         ReadAt = now;
+    }
+
+    /// <summary>Note le code lu chez Deezer. Un autre code que celui connu remet MusicBrainz à demander ; vide ou mal formé : ignoré.</summary>
+    public void RecordIsrc(string? isrc)
+    {
+        if (isrc is not { Length: Track.IsrcLength } || isrc == Isrc)
+            return;
+
+        Isrc = isrc;
+        RecordMusicBrainz(null, null, null, false, false, null);
+    }
+
+    /// <summary>Note la réponse de MusicBrainz (tout vide : il ne connaît pas le code, ou le morceau n'en a pas).</summary>
+    public void RecordMusicBrainz(Guid? recordingId, int? year, string? country, bool isCover, bool isLive, DateTimeOffset? checkedAt)
+    {
+        MusicBrainzRecordingId = recordingId;
+        MusicBrainzYear = year is > 0 and <= short.MaxValue ? (short)year : null;
+        MusicBrainzCountry = country is { Length: Track.CountryLength } ? country : null;
+        MusicBrainzIsCover = isCover;
+        MusicBrainzIsLive = isLive;
+        MusicBrainzCheckedAt = checkedAt;
     }
 
     /// <summary>Note les fans de l'artiste que Deezer vient de donner.</summary>

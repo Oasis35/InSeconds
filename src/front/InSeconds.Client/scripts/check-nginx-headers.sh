@@ -136,6 +136,10 @@ for path in / /i18n/fr.json /ngsw.json; do
     echo "FAIL $path: X-Content-Type-Options manquant"
     fail=1
   fi
+  if [[ "$(header "$path" strict-transport-security)" != "max-age=31536000" ]]; then
+    echo "FAIL $path: Strict-Transport-Security manquant"
+    fail=1
+  fi
 done
 if [[ -n "$js_file" && "$(header "/$js_file" x-frame-options)" != "DENY" ]]; then
   echo "FAIL /$js_file: X-Frame-Options manquant"
@@ -227,22 +231,5 @@ check_content_type "/sitemap.xml" "text/xml|application/xml"
 # L'extrait du faux Deezer des E2E (e2e/public/test-audio.mp3) n'est copié que par la configuration e2e : l'image de prod ne
 # l'a pas, l'adresse tombe sur l'index.html du fallback SPA.
 check_content_type "/test-audio.mp3" "text/html"
-
-# Ancienne adresse du front (code.run) : 301 vers inseconds.cc, chemin et query gardés, from=legacy
-# ajouté pour l'avis « l'adresse a changé » (repris de la v1).
-LEGACY_HOST="p01--front--b5cnx77tvxgb.code.run"
-check_legacy_redirect() {
-  local path="$1" expected="$2" code location
-  read -r code location < <(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' -H "Host: $LEGACY_HOST" "$BASE$path")
-  location=${location%$'\r'} # curl sous Windows termine la ligne par \r\n
-  if [[ "$code" != "301" || "$location" != "$expected" ]]; then
-    echo "FAIL $LEGACY_HOST$path: expected 301 to \"$expected\", got $code to \"$location\""
-    fail=1
-  else
-    echo "OK   $LEGACY_HOST$path -> 301 $location"
-  fi
-}
-check_legacy_redirect "/daily" "https://inseconds.cc/daily?from=legacy"
-check_legacy_redirect "/account/login/verify?token=abc" "https://inseconds.cc/account/login/verify?token=abc&from=legacy"
 
 exit $fail

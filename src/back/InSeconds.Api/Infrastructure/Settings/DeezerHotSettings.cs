@@ -1,5 +1,4 @@
 using InSeconds.Deezer;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace InSeconds.Api.Infrastructure.Settings;
 

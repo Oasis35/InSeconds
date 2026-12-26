@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using InSeconds.Api.Infrastructure.Errors;
 using Microsoft.Extensions.DependencyInjection;

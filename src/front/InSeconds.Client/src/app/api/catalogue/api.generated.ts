@@ -3659,12 +3659,23 @@ export interface CandidateItem {
     addedAt?: Date | undefined;
     youtubeVideoId?: string | undefined;
     youtubeState?: string | undefined;
+    musicBrainz?: CandidateRecording | undefined;
 
     [key: string]: any;
 }
 
 export interface CandidatePreview {
     url: string;
+
+    [key: string]: any;
+}
+
+export interface CandidateRecording {
+    recordingId: string;
+    year: number | undefined;
+    country: string | undefined;
+    isCover: boolean;
+    isLive: boolean;
 
     [key: string]: any;
 }

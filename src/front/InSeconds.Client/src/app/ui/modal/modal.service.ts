@@ -1,8 +1,10 @@
 import { Injectable, Injector, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ComponentType, createGlobalPositionStrategy } from '@angular/cdk/overlay';
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, merge } from 'rxjs';
 import { ConfirmDialogComponent, ConfirmDialogData } from './confirm-dialog.component';
+import { ModalPresence } from './modal-presence';
 
 export interface ModalOptions<D> {
   data?: D;
@@ -31,6 +33,13 @@ export interface ModalOptions<D> {
 export class ModalService {
   private readonly dialog = inject(Dialog);
   private readonly injector = inject(Injector);
+
+  constructor() {
+    const presence = inject(ModalPresence);
+    merge(this.dialog.afterOpened, this.dialog.afterAllClosed)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => presence.set(this.dialog.openDialogs.length > 0));
+  }
 
   open<R, D = unknown, C = unknown>(component: ComponentType<C>, options: ModalOptions<D> = {}): DialogRef<R, C> {
     return this.dialog.open<R, D, C>(component, {

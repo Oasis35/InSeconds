@@ -7,6 +7,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { fakePlayersApi, linkedPlayer, providePlayersApiFake } from '../../../account/data-access/testing/fake-players-api';
 import { ProfileStore } from '../../../account/data-access/profile.store';
 import { SessionLoader } from '../../../account/data-access/session-loader';
+import { HealthService } from '../../../core/health/health.service';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { provideAdminApi } from '../../data-access/admin-api.providers';
 import { FRONT_BUILD, SystemStore } from '../../data-access/system.store';
@@ -42,6 +43,15 @@ describe('SystemPage', () => {
     expect(element.querySelector('[data-testid="deployed-at"]')).not.toBeNull();
     expect(element.querySelector('app-browser-id')).toBeNull();
     expect(Array.from(element.querySelectorAll('button')).some(b => b.textContent?.includes('admin.logout'))).toBe(false);
+  });
+
+  it('sonde l\'API à l\'ouverture, pour afficher une latence récente', async () => {
+    const check = vi.spyOn(HealthService.prototype, 'check');
+
+    await render();
+
+    expect(check).toHaveBeenCalled();
+    check.mockRestore();
   });
 
   it('PC : « Demain » est dans le rail, pas dans la page', async () => {

@@ -6,7 +6,6 @@ using InSeconds.Infrastructure.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Wolverine;
 using Wolverine.Http;
 
 namespace InSeconds.Api.Modules.Playlists.Application;

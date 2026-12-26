@@ -288,4 +288,31 @@ describe('CandidateIndicatorsComponent', () => {
 
     expect(q('candidate-youtube-panel')).toBeNull();
   });
+
+
+  it('déplié, la tuile MusicBrainz dit reprise, live, première sortie et pays, et mène à la fiche', () => {
+    const recording = { recordingId: 'abc', year: 2001, country: 'US', isCover: true, isLive: true };
+    const { q } = render(candidate({ musicBrainz: recording }), true);
+
+    expect(q('candidate-recording-cover')).not.toBeNull();
+    expect(q('candidate-recording-live')).not.toBeNull();
+    expect(q('candidate-recording-year')!.textContent).toContain('2001');
+    expect(q('candidate-recording-country')!.textContent).toContain('États-Unis');
+    const link = q('candidate-recording-open') as HTMLAnchorElement;
+    expect(link.href).toBe('https://musicbrainz.org/recording/abc');
+    expect(link.rel).toBe('noopener noreferrer');
+  });
+
+  it('pas de tuile MusicBrainz sans fiche ni ligne repliée ; ce qui est inconnu n\'est pas écrit', () => {
+    expect(render(candidate(), true).q('candidate-musicbrainz-detail')).toBeNull();
+
+    TestBed.resetTestingModule();
+    const recording = { recordingId: 'abc', year: null, country: null, isCover: false, isLive: false };
+    expect(render(candidate({ musicBrainz: recording })).q('candidate-musicbrainz-detail')).toBeNull();
+
+    TestBed.resetTestingModule();
+    const open = render(candidate({ musicBrainz: recording }), true);
+    expect(open.q('candidate-recording-open')).not.toBeNull();
+    for (const id of ['candidate-recording-cover', 'candidate-recording-live', 'candidate-recording-year', 'candidate-recording-country']) expect(open.q(id)).toBeNull();
+  });
 });

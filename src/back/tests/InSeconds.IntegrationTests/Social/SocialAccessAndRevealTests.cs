@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using System.Text.Json;
 using InSeconds.Api.Modules.Social.Application;
 using InSeconds.IntegrationTests.Daily;

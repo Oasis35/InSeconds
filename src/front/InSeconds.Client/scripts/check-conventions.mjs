@@ -5,8 +5,7 @@
 //    avaient pas à l'introduction de ce contrôle sont listés dans `components-without-spec.json` (cliquet : un composant de plus
 //    sans spec échoue, et un composant de la liste qui en a reçu une doit en sortir) ;
 //  - aucun texte sous 12 px (`text-[Npx]` ou `font-size: Npx` avec N < 12), sauf les graduations de `TEXT_BELOW_12PX_ALLOWED` ;
-//  - les modales passent par `ModalService` : seuls `ui/modal/modal.service.ts` et `core/version/version.service.ts` (dialogue
-//    système de mise à jour, hors domaine) importent le `Dialog` du CDK (`DialogRef` et `DIALOG_DATA`, eux, se lisent partout).
+//  - les modales passent par `ModalService` : seul `ui/modal/modal.service.ts` importe le `Dialog` du CDK (`DialogRef` et `DIALOG_DATA`, eux, se lisent partout).
 // Limites : l'hexadécimal n'est lu que dans les attributs `style`, `fill`, `stroke`, `stop-color`, `[style.x]` et `[attr.fill|stroke|stop-color]`
 // (pas `[style]` ni `[ngStyle]`, pas les `styles:` d'un composant) ; `url(#id)` n'est pas une couleur.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -16,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 const APP = fileURLToPath(new URL('../src/app/', import.meta.url));
 const BASELINE = fileURLToPath(new URL('./components-without-spec.json', import.meta.url));
 
-export const DIALOG_IMPORTERS = ['ui/modal/modal.service.ts', 'core/version/version.service.ts'];
+export const DIALOG_IMPORTERS = ['ui/modal/modal.service.ts'];
 
 const HEX_COLOR = String.raw`(?<!url\()#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b`;
 const HEX_IN_TEMPLATE = new RegExp(

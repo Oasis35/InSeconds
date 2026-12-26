@@ -1,9 +1,9 @@
 import { DestroyRef, Injectable, InjectionToken, Injector, computed, effect, inject, signal, DOCUMENT } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { Dialog } from '@angular/cdk/dialog';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
-import { filter, fromEvent, interval, map, merge } from 'rxjs';
+import { filter, fromEvent, interval, map } from 'rxjs';
+import { ModalPresence } from '../../ui/modal/modal-presence';
 import { ErrorReportingService } from '../errors/error-reporting.service';
 
 /** Recharge la page. Jeton séparé pour que les tests n'aient pas à recharger le navigateur. */
@@ -120,15 +120,9 @@ export class VersionService {
     return MOMENT_ORDER[Math.max(...declared.map(moment => MOMENT_ORDER.indexOf(moment)))];
   });
 
-  private readonly dialogOpen: () => boolean;
+  private readonly dialogOpen = inject(ModalPresence).open;
 
   constructor() {
-    const dialog = inject(Dialog);
-    this.dialogOpen = toSignal(
-      merge(dialog.afterOpened, dialog.afterAllClosed).pipe(map(() => dialog.openDialogs.length > 0)),
-      { initialValue: dialog.openDialogs.length > 0 },
-    );
-
     if (!this.swUpdate.isEnabled) return;
     const destroyRef = inject(DestroyRef);
 

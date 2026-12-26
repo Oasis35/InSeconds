@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using InSeconds.Api.Infrastructure.Persistence;
 using InSeconds.Api.Modules.Players.Application;
 using InSeconds.Api.Modules.Players.Contracts;
@@ -37,7 +36,7 @@ public class PlayerDataContributorsTests(PostgresFixture postgres) : IAsyncLifet
 
         var export = (await device.Client.GetFromJsonAsync<PlayerDataExport>("/api/players/me/export", Ct))!;
 
-        Assert.Equal(["daily", "social", "catalogue", "playlists", "autre"], export.Modules.Keys);
+        Assert.Equal(["daily", "social", "catalogue", "playlists", "notifications", "autre"], export.Modules.Keys);
         Assert.Single(ExportReading.Daily(export).Games);
         Assert.Equal(3, ExportReading.Section<OtherSection>(export, "autre").Rounds);
         Assert.Equal([device.PlayerId], _log.Exported);
