@@ -4143,6 +4143,7 @@
       "PlaylistImportResponse": {
         "required": [
           "id",
+          "link",
           "title",
           "coverUrl",
           "status",
@@ -4154,6 +4155,9 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "link": {
+            "type": "string"
           },
           "title": {
             "type": "string"

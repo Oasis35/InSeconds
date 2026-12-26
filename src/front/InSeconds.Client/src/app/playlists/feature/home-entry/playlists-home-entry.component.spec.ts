@@ -5,8 +5,9 @@ import { of } from 'rxjs';
 import { SessionStore } from '../../../core/session/session.store';
 import { flushMicrotasks } from '../../../core/testing/settle';
 import { ModalService } from '../../../ui/modal/modal.service';
-import { CHALLENGE, FakePlaylistsApi, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
+import { CHALLENGE, FakePlaylistsApi, IMPORT, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
 import { MyPlaylist } from '../../domain/my-playlists';
+import { PlaylistImport } from '../../domain/imports';
 import { HOME_RECENT_COUNT } from './playlists-home-entry.component';
 import { AddPlaylistSheetComponent } from '../add-playlist-sheet/add-playlist-sheet.component';
 import { PlaylistLauncher } from '../launch/playlist-launcher';
@@ -20,11 +21,14 @@ describe('PlaylistsHomeEntryComponent', () => {
   let navigate: ReturnType<typeof vi.spyOn>;
 
   let openSheet: ReturnType<typeof vi.fn>;
+  let sheetResult: 'queued' | undefined;
 
-  function render(permissions: string[] | null, playlists: MyPlaylist[] | null = []) {
+  function render(permissions: string[] | null, playlists: MyPlaylist[] | null = [], imports: PlaylistImport[] = []) {
     api = new FakePlaylistsApi();
-    openSheet = vi.fn();
+    openSheet = vi.fn(() => ({ closed: of(sheetResult) }));
+    sheetResult = undefined;
     api.mineOutcome = playlists;
+    api.mineImports = imports;
     TestBed.configureTestingModule({
       providers: [provideTranslateService(), provideRouter([]), { provide: ModalService, useValue: { open: () => ({ closed: of(true) }), openSheet } }],
     });
@@ -38,6 +42,40 @@ describe('PlaylistsHomeEntryComponent', () => {
     const settle = async () => { await flushMicrotasks(); await fixture.whenStable(); fixture.detectChanges(); };
     return { el, fixture, settle, openSheet };
   }
+
+  it('une playlist en préparation est dans la bande, relue toutes les 3 s jusqu\'à ce qu\'elle soit prête', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const { el, fixture } = render(['players.tester'], [], [IMPORT]);
+      const settle = async () => { await vi.advanceTimersByTimeAsync(0); fixture.detectChanges(); };
+      await settle();
+
+      expect(el.querySelector('[data-testid="import-card-meta"]')?.textContent).toContain('38 / 100');
+      expect(el.querySelector('[data-testid="playlists-tile-line"]')?.textContent).toContain('playlists.import.tileLine');
+      expect(el.querySelector('[data-testid="playlists-tile-slots"]')).toBeNull();
+
+      api.mineImports = [];
+      api.mineOutcome = [make(1)];
+      await vi.advanceTimersByTimeAsync(3000);
+      await settle();
+
+      expect(el.querySelector('[data-testid="import-card"]')).toBeNull();
+      expect(el.querySelector('[data-testid="cover-play"]')).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('un panneau fermé sur une mise en préparation fait relire la liste', async () => {
+    const { el, settle } = render(['players.tester'], [make(1)]);
+    await settle();
+    sheetResult = 'queued';
+
+    el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-add"]')!.click();
+    await settle();
+
+    expect(api.mineCalls).toBe(2);
+  });
 
   it('garde la tuile quand la relecture du battement échoue', async () => {
     const { el, settle } = render(['players.tester'], [make(1)]);

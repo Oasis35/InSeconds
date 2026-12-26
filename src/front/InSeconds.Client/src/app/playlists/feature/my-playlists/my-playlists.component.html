@@ -48,12 +48,21 @@
   }
 
   <ul class="divide-y" style="border-color:var(--border-medium)">
+    @if (view() === 'all') {
+      @for (item of imports(); track item.id) {
+        <li data-testid="import-row">
+          <app-playlist-import-row [item]="item" (removed)="removeImport(item)" (retried)="retryImport(item)" />
+        </li>
+      }
+    }
     @for (playlist of visible(); track playlist.code; let first = $first) {
       <li data-testid="mine-row">
         <app-playlist-row [title]="playlist.title" [coverUrl]="playlist.coverUrl" [kind]="playlist.kind" [ago]="agoOf(playlist)" [state]="stateOf(playlist)" [accent]="first && view() === 'all'" [announced]="playlist.announcedTracks" [fresh]="playlist.newTracks ?? null" [locale]="locale()" (played)="play(playlist)" (opened)="explain(playlist)" />
       </li>
     } @empty {
+      @if (imports().length === 0 || query() !== '') {
       <li class="py-3 text-sm text-(--text-muted)" data-testid="mine-empty">{{ 'playlists.mine.noMatch' | translate }}</li>
+      }
     }
   </ul>
 

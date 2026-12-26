@@ -54,7 +54,7 @@ export interface AddPlaylistSheetData {
   `,
 })
 export class AddPlaylistSheetComponent {
-  protected readonly ref = inject<DialogRef<void>>(DialogRef);
+  protected readonly ref = inject<DialogRef<'queued'>>(DialogRef);
   protected readonly data = inject<AddPlaylistSheetData>(DIALOG_DATA);
   private readonly launcher = inject(PlaylistLauncher);
   private readonly router = inject(Router);
@@ -76,6 +76,10 @@ export class AddPlaylistSheetComponent {
     this.busy.set(false);
     this.ref.disableClose = false;
     switch (result.kind) {
+      case 'queued':
+        // En préparation : le panneau se ferme et la tuile la montre tout de suite.
+        this.ref.close('queued');
+        break;
       case 'started':
       case 'cancelled':
         this.ref.close();

@@ -23,12 +23,13 @@ public sealed class StartPlaylistImportValidator : AbstractValidator<StartPlayli
 }
 
 /// <summary>Une préparation de « Tes playlists ». Rien qui identifie un morceau (piège 31).</summary>
+/// <param name="Link">Le lien de la playlist, pour la relancer.</param>
 /// <param name="Status"><c>waiting</c> (d'autres passent avant), <c>preparing</c> ou <c>failed</c>.</param>
 /// <param name="Done">Les morceaux déjà cherchés, sur <paramref name="Total"/>.</param>
 /// <param name="Ahead">Les préparations, tous joueurs, qui passent avant celle-ci (un nombre seul).</param>
 /// <param name="ErrorCode">Pour <c>failed</c> : le code qu'aurait eu la création (<c>playlists.…</c>).</param>
 public sealed record PlaylistImportResponse(
-    Guid Id, string Title, string? CoverUrl, string Status, int Done, int Total, int Ahead = 0, string? ErrorCode = null)
+    Guid Id, string Link, string Title, string? CoverUrl, string Status, int Done, int Total, int Ahead = 0, string? ErrorCode = null)
 {
     public const string Waiting = "waiting";
     public const string Preparing = "preparing";
@@ -48,12 +49,12 @@ public sealed record PlaylistImportResponse(
     public static PlaylistImportResponse From(PlaylistImport import, DateTimeOffset now, IReadOnlyList<DateTimeOffset> queue, ConversionProgress? progress)
     {
         if (!import.IsPending(now))
-            return new(import.Id, import.Title, import.CoverUrl, Failed, 0, import.TrackCount, 0, import.ErrorCode ?? PlaylistsErrorCodes.SpotifyUnavailable);
+            return new(import.Id, import.Link, import.Title, import.CoverUrl, Failed, 0, import.TrackCount, 0, import.ErrorCode ?? PlaylistsErrorCodes.SpotifyUnavailable);
         var ahead = queue.Count(at => at < import.CreatedAt);
         // Une conversion en cours de la même playlist (la sienne, ou celle d'un autre : elle servira aux deux) fait avancer la barre.
         if (progress is not null)
-            return new(import.Id, import.Title, import.CoverUrl, Preparing, progress.Done, progress.Total);
-        return new(import.Id, import.Title, import.CoverUrl, ahead > 0 ? Waiting : Preparing, 0, import.TrackCount, ahead);
+            return new(import.Id, import.Link, import.Title, import.CoverUrl, Preparing, progress.Done, progress.Total);
+        return new(import.Id, import.Link, import.Title, import.CoverUrl, ahead > 0 ? Waiting : Preparing, 0, import.TrackCount, ahead);
     }
 }
 

@@ -1,3 +1,5 @@
+import { PlaylistImport } from './imports';
+
 /** D'où vient une playlist de « Tes playlists » : Deezer, Spotify (convertie) ou composée à la main. */
 export type PlaylistKind = 'deezer' | 'spotify' | 'hand';
 
@@ -27,6 +29,8 @@ export interface MyPlaylist {
 export interface MyPlaylistsView {
   readonly playlists: MyPlaylist[];
   readonly refreshing: number;
+  /** Les playlists en préparation, ou dont la préparation a échoué. */
+  readonly imports?: readonly PlaylistImport[];
 }
 
 /** Le dernier tirage a échoué : la playlist a disparu (ou devenue privée), ou sa source ne répond pas. */

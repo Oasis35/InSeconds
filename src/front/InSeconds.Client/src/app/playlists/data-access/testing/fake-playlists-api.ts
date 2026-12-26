@@ -3,6 +3,7 @@ import { DeletionImpact, MyPlaylist, MyPlaylistsView } from '../../domain/my-pla
 import { UnavailableTracks } from '../../domain/unavailable';
 import { GroupAlert, GroupChallengeDetail } from '../../domain/group-alert';
 import { CreatorGroup } from '../../domain/play';
+import { PlaylistImport } from '../../domain/imports';
 import { AddOutcome, CreateOutcome, DeleteOutcome, EditOutcome, PlaylistsApi, PrepareOutcome, ReportOutcome, SearchOutcome } from '../playlists.api';
 
 export const CHALLENGE: CreatedChallenge = {
@@ -20,6 +21,21 @@ export class FakePlaylistsApi {
   create(playlist: string): Promise<CreateOutcome> {
     this.calls.push(`create:${playlist.trim()}`);
     return this.next();
+  }
+
+  /** Les préparations que rend « Tes playlists », et le résultat d'une mise en file. */
+  mineImports: PlaylistImport[] = [];
+  startImportOutcome: { readonly kind: 'ok' | 'too_many_imports' | 'spotify_unavailable' | 'error' } = { kind: 'ok' };
+
+  startImport(playlist: string): Promise<{ readonly kind: 'ok' | 'too_many_imports' | 'spotify_unavailable' | 'error' }> {
+    this.calls.push(`import:${playlist.trim()}`);
+    return Promise.resolve(this.startImportOutcome);
+  }
+
+  deleteImport(id: string): Promise<boolean> {
+    this.calls.push(`deleteImport:${id}`);
+    this.mineImports = this.mineImports.filter(i => i.id !== id);
+    return Promise.resolve(true);
   }
 
   /** Les réponses successives de la préparation (la dernière se répète) ; vide : rien à chercher. */
@@ -85,7 +101,7 @@ export class FakePlaylistsApi {
 
   mine(): Promise<MyPlaylistsView | null> {
     this.mineCalls++;
-    return Promise.resolve(this.mineOutcome === null ? null : { playlists: this.mineOutcome, refreshing: this.mineRefreshing });
+    return Promise.resolve(this.mineOutcome === null ? null : { playlists: this.mineOutcome, refreshing: this.mineRefreshing, imports: [...this.mineImports] });
   }
 
   /** Les titres indisponibles d'une playlist ; `null` (par défaut) simule une lecture en échec. */
@@ -166,5 +182,10 @@ export class FakePlaylistsApi {
     return this.outcomes.shift() ?? { kind: 'ok', challenge: CHALLENGE };
   }
 }
+
+export const IMPORT: PlaylistImport = {
+  id: 'i1', link: 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M', title: 'Sons du week-end', coverUrl: null,
+  status: 'preparing', done: 38, total: 100, ahead: 0, errorCode: null,
+};
 
 export const provideFakePlaylistsApi = (fake: FakePlaylistsApi) => ({ provide: PlaylistsApi, useValue: fake });

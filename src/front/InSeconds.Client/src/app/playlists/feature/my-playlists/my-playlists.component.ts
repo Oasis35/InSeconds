@@ -9,7 +9,10 @@ import { GroupAlert, GroupSeen, hasAnyNews, pendingAlerts } from '../../domain/g
 import { ListView, MyPlaylist, PAGE_SIZE, RepairState, SEARCH_THRESHOLD, countIssues, filterPlaylists, staleAgo } from '../../domain/my-playlists';
 import { PlaylistRowComponent, PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
 import { GroupChallengesComponent } from '../group-challenges/group-challenges.component';
-import { PlaylistLauncher } from '../launch/playlist-launcher';
+import { PlaylistLauncher, launchMessageKey } from '../launch/playlist-launcher';
+import { PlaylistImport } from '../../domain/imports';
+import { PlaylistsApi } from '../../data-access/playlists.api';
+import { PlaylistImportRowComponent } from '../../ui/playlist-import-row/playlist-import-row.component';
 import { PlaylistInfoData, PlaylistInfoResult, PlaylistInfoSheetComponent } from '../playlist-info-sheet/playlist-info-sheet.component';
 
 /**
@@ -18,13 +21,17 @@ import { PlaylistInfoData, PlaylistInfoResult, PlaylistInfoSheetComponent } from
  */
 @Component({
   selector: 'app-my-playlists',
-  imports: [TranslatePipe, PlaylistRowComponent, GroupChallengesComponent],
+  imports: [TranslatePipe, PlaylistRowComponent, PlaylistImportRowComponent, GroupChallengesComponent],
   providers: [PlaylistLauncher],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './my-playlists.component.html',
 })
 export class MyPlaylistsComponent {
   readonly playlists = input.required<readonly MyPlaylist[]>();
+  /** Les playlists en préparation, au-dessus des autres. */
+  readonly imports = input<readonly PlaylistImport[]>([]);
+  /** Une préparation a été retirée ou relancée : la page relit la liste. */
+  readonly importsChanged = output<void>();
   /** Les défis de groupe du joueur : sans aucun, il n'y a pas d'onglet. */
   readonly alerts = input<readonly GroupAlert[]>([]);
   /** L'onglet ouvert à l'arrivée : « Playlists » par défaut, « Défis de groupe » quand on vient suivre un défi qu'on vient d'envoyer. */
@@ -36,6 +43,7 @@ export class MyPlaylistsComponent {
 
   private readonly launcher = inject(PlaylistLauncher);
   private readonly modal = inject(ModalService);
+  private readonly api = inject(PlaylistsApi);
   private readonly injector = inject(Injector);
   private readonly memory = inject(RepairMemory);
   private readonly language = inject(LanguageService);
@@ -43,7 +51,7 @@ export class MyPlaylistsComponent {
 
   /** L'onglet ouvert : celui demandé à l'arrivée (ou « Défis de groupe » quand le joueur n'a aucune playlist), ramené à « Playlists » sans défi ; le choix du joueur tient tant que l'un ou l'autre ne change pas. */
   protected readonly tab = linkedSignal<boolean, 'playlists' | 'groups'>({
-    source: () => this.alerts().length > 0 && (this.initialTab() === 'groups' || this.playlists().length === 0),
+    source: () => this.alerts().length > 0 && (this.initialTab() === 'groups' || (this.playlists().length === 0 && this.imports().length === 0)),
     computation: wantsGroups => (wantsGroups ? 'groups' : 'playlists'),
   });
   /** Ce que le joueur avait vu avant d'ouvrir l'onglet « Défis de groupe » : le point violet des lignes se lit dessus. */
@@ -128,6 +136,21 @@ export class MyPlaylistsComponent {
     if ((await firstValueFrom(ref.closed)) !== 'deleted') return;
     this.removed.update(codes => new Set(codes).add(playlist.code));
     this.deleted.emit();
+  }
+
+  /** « ✕ » : la préparation est abandonnée (ou l'échec oublié). */
+  protected async removeImport(item: PlaylistImport): Promise<void> {
+    this.error.set(null);
+    if (!(await this.api.deleteImport(item.id))) this.error.set('playlists.create.failed');
+    this.importsChanged.emit();
+  }
+
+  /** « ↻ » après un échec : la même playlist repart en file. */
+  protected async retryImport(item: PlaylistImport): Promise<void> {
+    this.error.set(null);
+    const outcome = await this.api.startImport(item.link);
+    if (outcome.kind !== 'ok') this.error.set(launchMessageKey(outcome.kind));
+    this.importsChanged.emit();
   }
 
   /** ▶ : un nouveau tirage sur la playlist, puis le jeu sur son premier morceau. */
