@@ -26,6 +26,28 @@ public class SpotifyPlaylistTests
     }
 
     [Fact]
+    public async Task Read_AConversionReportsItsProgressByBatch_ThenNothingWhenDone()
+    {
+        var progress = new ConversionProgressTracker();
+        var reference = $"https://open.spotify.com/playlist/{Id}";
+        var seen = new List<ConversionProgress?>();
+        var search = new FakeSearch(_ =>
+        {
+            seen.Add(progress.Of(reference));
+            return new SearchLookup.Found([]);
+        });
+        var source = new SpotifyPlaylistSource(
+            new FakeSpotify(Playlist(4)), new CachedTrackSearch(search, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
+            new FixedOptionsMonitor<CatalogueOptions>(new CatalogueOptions()), new FixedOptionsMonitor<RefreshOptions>(new RefreshOptions { BatchSize = 3, BatchDelay = TimeSpan.Zero }),
+            TimeProvider.System, progress: progress);
+
+        await source.ReadAsync(Id, 100, CancellationToken.None);
+
+        Assert.Equal([new(0, 4), new(0, 4), new(0, 4), new(3, 4)], seen);
+        Assert.Null(progress.Of(reference));
+    }
+
+    [Fact]
     public void Link_TheCanonicalLinkIsReadBack()
     {
         Assert.Equal(Id, SpotifyPlaylistLink.TryGetId(SpotifyPlaylistLink.CanonicalLink(Id)));

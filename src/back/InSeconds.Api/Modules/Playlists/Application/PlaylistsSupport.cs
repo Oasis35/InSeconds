@@ -1,4 +1,6 @@
 using System.Net.Mail;
+using InSeconds.Api.Modules.Players.Contracts;
+using InSeconds.Api.Modules.Playlists.Domain;
 using InSeconds.Api.Infrastructure.Errors;
 using InSeconds.Api.Modules.Gameplay.Contracts;
 using Microsoft.AspNetCore.Mvc;
@@ -311,6 +313,17 @@ public static class PlaylistsErrorCodes
     public const string DeletedPlaylistNotFound = "playlists.deleted_playlist_not_found";
 }
 
+/// <summary>Le titre d'une playlist tel qu'on le montre.</summary>
+internal static class PlaylistTitles
+{
+    /// <summary>Un texte libre de la source, montré à qui a le lien : coupé à la longueur gardée, et remplacé s'il se fait passer pour le jeu (« Admin », « InSeconds »…).</summary>
+    public static string Shown(string title, IReservedNames reservedNames)
+    {
+        var shown = title.Length > Challenge.PlaylistTitleLength ? title[..Challenge.PlaylistTitleLength] : title;
+        return reservedNames.IsReserved(shown) ? Challenge.GenericTitle : shown;
+    }
+}
+
 internal static class PlaylistsProblems
 {
     public static ProblemDetails NotAllowed() =>
@@ -433,6 +446,9 @@ internal static partial class PlaylistsLog
 
     [LoggerMessage(EventId = 1905, Level = LogLevel.Information, Message = "{Count} défis de groupe marqués clos (date de fin passée)")]
     public static partial void GroupChallengesClosed(ILogger logger, int count);
+
+    [LoggerMessage(EventId = 1908, Level = LogLevel.Warning, Message = "Préparation d'une playlist en échec ({ErrorType})")]
+    public static partial void ImportFailed(ILogger logger, string errorType);
 
     [LoggerMessage(EventId = 1906, Level = LogLevel.Information, Message = "Signalement envoyé par mail pour le défi playlist {ChallengeId}")]
     public static partial void ReportSent(ILogger logger, int challengeId);

@@ -68,6 +68,16 @@ export class PlaylistsApi {
     }
   }
 
+  /** Les préparations et leur avancement ; `null` si la lecture échoue. */
+  async imports(): Promise<readonly PlaylistImport[] | null> {
+    try {
+      const response = await firstValueFrom(this.client.getPlaylistImports());
+      return response.imports.map(toImport);
+    } catch {
+      return null;
+    }
+  }
+
   /** Retire une préparation (en file, en cours ou en échec) ; `false` si elle n'a pas pu l'être. Déjà disparue : c'est fait. */
   async deleteImport(id: string): Promise<boolean> {
     try {

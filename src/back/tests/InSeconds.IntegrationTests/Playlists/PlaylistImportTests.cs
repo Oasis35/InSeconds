@@ -3,10 +3,12 @@ using System.Net;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Players.Application;
 using InSeconds.Api.Modules.Playlists.Application;
+using InSeconds.Api.Modules.Playlists.Domain;
 using InSeconds.IntegrationTests.Daily;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Wolverine;
 
 namespace InSeconds.IntegrationTests.Playlists;
 
@@ -224,6 +226,44 @@ public class PlaylistImportTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(0, await CountAsync("playlist_challenges"));
     }
 
+    [Fact]
+    public async Task UnePreparationPerdue_SeDitEnEchec_PuisSeRelance_EtLaPurgeLaRetire()
+    {
+        _deezer.Reading = ScriptedPlaylistSource.FoundFromSpotify("Ma playlist verte", 20, 25);
+        _spotify.Hold();
+        var alice = await NewTesterAsync("Alice");
+        await StartAsync(alice);
+        await _spotify.Entered.WaitAsync(TimeSpan.FromSeconds(30), Ct);
+
+        _game.Time.Advance(PlaylistImport.StaleWaitingAfter + TimeSpan.FromMinutes(1));
+        var stale = Assert.Single((await MineAsync(alice)).Imports!);
+        Assert.Equal(PlaylistImportResponse.Failed, stale.Status);
+
+        _spotify.Release();
+        await MineUntilAsync(alice, m => m.Imports!.Count == 0);
+        await _game.Api.ExecuteAsync(
+            $"INSERT INTO playlists.playlist_imports (id, creator_id, link, title, track_count, created_at) VALUES (gen_random_uuid(), '{alice.Id}', 'l', 'Vieille', 1, '2000-01-01'), (gen_random_uuid(), '{alice.Id}', 'l', 'Récente', 1, '{_game.Time.GetUtcNow():O}')");
+        using var scope = _game.Api.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<IMessageBus>().InvokeAsync<int>(new PurgeUnplayedChallenges(), Ct);
+
+        Assert.Equal(["Récente"], (await MineAsync(alice)).Imports!.Select(i => i.Title));
+    }
+
+    [Fact]
+    public async Task LAvancement_SeLit_SansRelireToutesLesPlaylists()
+    {
+        _deezer.Reading = ScriptedPlaylistSource.FoundFromSpotify("Ma playlist verte", 20, 25);
+        _spotify.Hold();
+        var alice = await NewTesterAsync("Alice");
+        await StartAsync(alice);
+        _spotify.Progress = new ConversionProgress(10, 25);
+
+        var read = (await alice.Client.GetFromJsonAsync<PlaylistImportsResponse>("/api/playlists/imports", Ct))!;
+        _spotify.Release();
+
+        Assert.Equal(10, Assert.Single(read.Imports).Done);
+    }
+
     /// <summary>Faux <see cref="IPlaylistConversions"/> : un aperçu tiré du lien, une conversion retenue tant qu'on le demande.</summary>
     private sealed class ScriptedConversions : IPlaylistConversions
     {
@@ -236,7 +276,16 @@ public class PlaylistImportTests(PostgresFixture postgres) : IAsyncLifetime
 
         public void Release() => _held?.TrySetResult();
 
-        public Task WaitAsync(CancellationToken ct) => _held?.Task.WaitAsync(ct) ?? Task.CompletedTask;
+        private readonly TaskCompletionSource _entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>Une conversion est arrivée à la lecture : son début est noté.</summary>
+        public Task Entered => _entered.Task;
+
+        public Task WaitAsync(CancellationToken ct)
+        {
+            _entered.TrySetResult();
+            return _held?.Task.WaitAsync(ct) ?? Task.CompletedTask;
+        }
 
         public string Title { get; set; } = "Ma playlist verte";
 

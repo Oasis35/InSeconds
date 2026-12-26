@@ -10,6 +10,7 @@ describe('PlaylistImportRowComponent', () => {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(PlaylistImportRowComponent);
     fixture.componentRef.setInput('item', value);
+    fixture.componentRef.setInput('errorKey', 'errors.playlists.not_enough_tracks');
     fixture.detectChanges();
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }

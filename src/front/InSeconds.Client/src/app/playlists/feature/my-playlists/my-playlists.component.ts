@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, Injector, computed, effect, inject, input, linkedSignal, output, signal, untracked } from '@angular/core';
+import { errorMessageKey } from '../../../core/errors/error-messages';
 import { firstValueFrom } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageService } from '../../../core/i18n/language.service';
@@ -32,6 +33,10 @@ export class MyPlaylistsComponent {
   readonly imports = input<readonly PlaylistImport[]>([]);
   /** Une préparation a été retirée ou relancée : la page relit la liste. */
   readonly importsChanged = output<void>();
+
+  protected errorKeyOf(item: PlaylistImport): string {
+    return errorMessageKey(item.errorCode);
+  }
   /** Les défis de groupe du joueur : sans aucun, il n'y a pas d'onglet. */
   readonly alerts = input<readonly GroupAlert[]>([]);
   /** L'onglet ouvert à l'arrivée : « Playlists » par défaut, « Défis de groupe » quand on vient suivre un défi qu'on vient d'envoyer. */

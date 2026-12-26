@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace InSeconds.Api.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261226150531_PlaylistImports : Migration
+public partial class _20261226154933_PlaylistImports : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -23,7 +23,8 @@ public partial class _20261226150531_PlaylistImports : Migration
                 cover_url = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: true),
                 track_count = table.Column<int>(type: "integer", nullable: false),
                 error_code = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
-                created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                started_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
             },
             constraints: table =>
             {

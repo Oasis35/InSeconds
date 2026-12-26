@@ -27,6 +27,10 @@ export class FakePlaylistsApi {
   mineImports: PlaylistImport[] = [];
   startImportOutcome: { readonly kind: 'ok' | 'too_many_imports' | 'spotify_unavailable' | 'error' } = { kind: 'ok' };
 
+  imports(): Promise<readonly PlaylistImport[] | null> {
+    return Promise.resolve([...this.mineImports]);
+  }
+
   startImport(playlist: string): Promise<{ readonly kind: 'ok' | 'too_many_imports' | 'spotify_unavailable' | 'error' }> {
     this.calls.push(`import:${playlist.trim()}`);
     return Promise.resolve(this.startImportOutcome);

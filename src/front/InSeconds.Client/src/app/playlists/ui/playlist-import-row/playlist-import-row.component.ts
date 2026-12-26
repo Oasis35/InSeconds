@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { PlaylistImport, importRatio } from '../../domain/imports';
+import { PlaylistImport, importRatio, importStatusKey } from '../../domain/imports';
 import { ImportRingComponent } from '../import-ring/import-ring.component';
-import { importStatusKey } from '../import-status/import-status';
 import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.component';
 
 /** Une préparation dans « Tes playlists » : pastille, titre, où elle en est, « ✕ » pour la retirer, et à la place du ▶ l'anneau (ou ↻ après un échec). */
@@ -33,16 +32,18 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
       </button>
     } @else {
-      <span class="flex size-12 shrink-0 items-center justify-center"><app-import-ring class="size-9" [ratio]="ratio()" /></span>
+      <span class="flex size-12 shrink-0 items-center justify-center"><app-import-ring class="size-12" [ratio]="ratio()" [spinning]="item().status === 'preparing' && ratio() === null" /></span>
     }
   `,
 })
 export class PlaylistImportRowComponent {
   readonly item = input.required<PlaylistImport>();
+  /** Le message d'un échec (clé de traduction). */
+  readonly errorKey = input('');
   readonly removed = output<void>();
   readonly retried = output<void>();
 
-  protected readonly status = computed(() => importStatusKey(this.item()));
+  protected readonly status = computed(() => importStatusKey(this.item(), this.errorKey()));
   protected readonly ratio = computed(() => importRatio(this.item()));
   protected readonly initial = computed(() => Array.from(this.item().title.trim())[0]?.toUpperCase() ?? '♪');
 }

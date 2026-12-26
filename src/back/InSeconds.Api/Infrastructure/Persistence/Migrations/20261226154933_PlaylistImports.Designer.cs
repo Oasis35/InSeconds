@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace InSeconds.Api.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(InSecondsDbContext))]
-[Migration("20261226150531_PlaylistImports")]
-partial class _20261226150531_PlaylistImports
+[Migration("20261226154933_PlaylistImports")]
+partial class _20261226154933_PlaylistImports
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1927,6 +1927,10 @@ partial class _20261226150531_PlaylistImports
                     .HasMaxLength(300)
                     .HasColumnType("character varying(300)")
                     .HasColumnName("link");
+
+                b.Property<DateTimeOffset?>("StartedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("started_at");
 
                 b.Property<string>("Title")
                     .IsRequired()

@@ -54,10 +54,10 @@ const ADD_PLACES: Readonly<Record<number, { circle: string; line: string }>> = {
           <div class="min-w-0 flex-1">
             <div class="flex items-center justify-between gap-3">
               <h2 class="min-w-0 font-(--font-display) text-lg min-[360px]:text-xl font-extrabold leading-tight text-(--text-hi)" [class.slash-title]="playable() === 0">{{ (isEmpty() ? 'playlists.tile.title' : 'playlists.tile.titleMine') | translate }}</h2>
-              @if (recent().length > 0) {
+              @if (!isEmpty()) {
                 <!-- La zone de toucher (44 px) dépasse de la ligne : le titre et sa phrase restent serrés contre la tuile. -->
                 <a routerLink="/playlists/new" class="-my-2 flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap text-[15px] font-bold text-(--text-light) touch-manipulation" data-testid="playlists-tile-all"
-                   [attr.aria-label]="'playlists.tile.all' | translate: { count: all().length }">{{ 'common.seeAll' | translate }} <span aria-hidden="true">›</span></a>
+                   [attr.aria-label]="'playlists.tile.all' | translate: { count: all().length + imports().length }">{{ 'common.seeAll' | translate }} <span aria-hidden="true">›</span></a>
               }
             </div>
             <p class="text-sm leading-snug text-(--text-muted)" [class.truncate]="!isEmpty()" data-testid="playlists-tile-line">{{ line().key | translate: line().params }}</p>
@@ -135,6 +135,8 @@ export class PlaylistsHomeEntryComponent {
     const preparing = this.imports().filter(isPending).at(-1);
     if (preparing) return { key: 'playlists.import.tileLine', params: { title: preparing.title } };
     const latest = this.recent()[0];
+    const failed = this.imports().at(0);
+    if (!latest && failed) return { key: 'playlists.import.tileFailed', params: { title: failed.title } };
     if (!latest) return { key: 'playlists.tile.emptyBody', params: {} };
     return { key: 'playlists.tile.latest', params: { title: latest.title } };
   });
@@ -156,7 +158,7 @@ export class PlaylistsHomeEntryComponent {
     startPlaylistsHeartbeat(() => {
       if (this.visible() && this.session.isLinked() && this.loadingCode() === null) void this.load();
     });
-    pollWhilePreparing(this.imports, () => void this.load());
+    pollWhilePreparing(this.imports, () => this.api.imports(), () => void this.load());
   }
 
   /** « Ajouter » (ou un rond de la tuile sans playlist) : le champ du lien s'ouvre dans un panneau bas, avec le client d'API et le lanceur de la tuile. */

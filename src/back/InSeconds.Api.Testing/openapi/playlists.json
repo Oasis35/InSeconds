@@ -1466,6 +1466,44 @@
             }
           }
         }
+      },
+      "get": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "getPlaylistImports",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistImportsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/playlists/imports/{id}": {
@@ -4192,6 +4230,20 @@
           }
         }
       },
+      "PlaylistImportsResponse": {
+        "required": [
+          "imports"
+        ],
+        "type": "object",
+        "properties": {
+          "imports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaylistImportResponse"
+            }
+          }
+        }
+      },
       "PlaylistPreviewsResponse": {
         "required": [
           "tracks"
@@ -4693,6 +4745,9 @@
     },
     {
       "name": "GetPlaylistDeletionImpactEndpoint"
+    },
+    {
+      "name": "GetPlaylistImportsEndpoint"
     },
     {
       "name": "GetPlaylistPreviewsEndpoint"

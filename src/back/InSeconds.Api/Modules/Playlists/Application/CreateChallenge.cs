@@ -142,9 +142,7 @@ public static class ChallengeCreationFlow
         // Une playlist Deezer plus longue que le plafond de lecture n'est lue que jusqu'à lui : on le dit, pour que ce ne passe pas pour un bug.
         var truncated = !creation.HandMade && playlist.Origin is null && playlist.AnnouncedTrackCount > rules.MaxPlaylistTracksRead;
         var tracks = ChallengeDraw.Pick(playlist.Tracks, rules.TracksPerChallenge, seed, shuffle, lastDrawn);
-        // Le titre est un texte libre de Deezer, montré à qui a le lien : un titre qui se fait passer pour le jeu (« Admin », « InSeconds »…) est remplacé.
-        var shown = playlist.Title.Length > Challenge.PlaylistTitleLength ? playlist.Title[..Challenge.PlaylistTitleLength] : playlist.Title;
-        var title = reservedNames.IsReserved(shown) ? Challenge.GenericTitle : shown;
+        var title = PlaylistTitles.Shown(playlist.Title, reservedNames);
         // Le verrou tient jusqu'à la validation, qui ajoute le défi : une création simultanée voit ce code pris et en tire un autre.
         await store.LockCodeAllocationAsync(ct);
         var challenge = Challenge.Create(

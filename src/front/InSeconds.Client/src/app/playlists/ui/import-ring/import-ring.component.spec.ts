@@ -2,9 +2,10 @@ import { TestBed } from '@angular/core/testing';
 import { ImportRingComponent } from './import-ring.component';
 
 describe('ImportRingComponent', () => {
-  function render(ratio: number | null): HTMLElement {
+  function render(ratio: number | null, spinning = false): HTMLElement {
     const fixture = TestBed.createComponent(ImportRingComponent);
     fixture.componentRef.setInput('ratio', ratio);
+    fixture.componentRef.setInput('spinning', spinning);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -16,7 +17,13 @@ describe('ImportRingComponent', () => {
     expect(el.querySelector('svg')!.classList.contains('motion-safe:animate-spin')).toBe(false);
   });
 
-  it('tourne sans part à mesurer', () => {
-    expect(render(null).querySelector('svg')!.classList.contains('motion-safe:animate-spin')).toBe(true);
+  it('tourne au démarrage', () => {
+    expect(render(null, true).querySelector('svg')!.classList.contains('motion-safe:animate-spin')).toBe(true);
+  });
+
+  it('reste gris et immobile en attente', () => {
+    const el = render(null);
+    expect(el.querySelector('[data-testid="import-ring-value"]')).toBeNull();
+    expect(el.querySelector('svg')!.classList.contains('motion-safe:animate-spin')).toBe(false);
   });
 });

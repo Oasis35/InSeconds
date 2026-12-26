@@ -109,8 +109,18 @@ public sealed class EfPlaylistImportStore(InSecondsDbContext db) : IPlaylistImpo
     public async Task<IReadOnlyList<PlaylistImport>> ListAsync(Guid creatorId, CancellationToken ct) =>
         await db.Set<PlaylistImport>().Where(i => i.CreatorId == creatorId).OrderByDescending(i => i.CreatedAt).ToListAsync(ct);
 
-    public async Task<IReadOnlyList<DateTimeOffset>> PendingSinceAsync(DateTimeOffset since, CancellationToken ct) =>
-        await db.Set<PlaylistImport>().Where(i => i.ErrorCode == null && i.CreatedAt > since).Select(i => i.CreatedAt).ToListAsync(ct);
+    public async Task<IReadOnlyList<DateTimeOffset>> PendingCreatedAtAsync(DateTimeOffset now, CancellationToken ct)
+    {
+        var waitingSince = now - PlaylistImport.StaleWaitingAfter;
+        var runningSince = now - PlaylistImport.StaleRunningAfter;
+        return await db.Set<PlaylistImport>()
+            .Where(i => i.ErrorCode == null && (i.StartedAt == null ? i.CreatedAt > waitingSince : i.StartedAt > runningSince))
+            .Select(i => i.CreatedAt)
+            .ToListAsync(ct);
+    }
+
+    public Task MarkStartedAsync(Guid id, DateTimeOffset now, CancellationToken ct) =>
+        db.Set<PlaylistImport>().Where(i => i.Id == id).ExecuteUpdateAsync(s => s.SetProperty(i => i.StartedAt, (DateTimeOffset?)now), ct);
 
     public Task FailAsync(Guid id, string errorCode, CancellationToken ct) =>
         db.Set<PlaylistImport>().Where(i => i.Id == id).ExecuteUpdateAsync(s => s.SetProperty(i => i.ErrorCode, errorCode), ct);

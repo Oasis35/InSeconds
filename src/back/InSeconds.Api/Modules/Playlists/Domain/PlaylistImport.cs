@@ -12,11 +12,14 @@ public sealed class PlaylistImport
     /// <summary>Les préparations d'un joueur en même temps : de quoi en coller plusieurs, pas de quoi remplir la file à lui seul.</summary>
     public const int MaxPerPlayer = 3;
 
-    /// <summary>Au-delà, une préparation jamais aboutie (message perdu) se dit en échec.</summary>
-    public static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(30);
+    /// <summary>En file depuis plus que cela sans avoir commencé : le message est perdu, la préparation se dit en échec.</summary>
+    public static readonly TimeSpan StaleWaitingAfter = TimeSpan.FromHours(2);
 
-    /// <summary>Au-delà, la purge de nuit la retire.</summary>
-    public static readonly TimeSpan KeptFor = TimeSpan.FromDays(7);
+    /// <summary>Commencée depuis plus que cela sans aboutir (une conversion a 5 minutes au plus) : en échec.</summary>
+    public static readonly TimeSpan StaleRunningAfter = TimeSpan.FromMinutes(10);
+
+    /// <summary>Au-delà, la purge de nuit la retire : avec la purge d'une nuit à l'autre, une semaine au plus (<c>/privacy</c>).</summary>
+    public static readonly TimeSpan KeptFor = TimeSpan.FromDays(6);
 
     private PlaylistImport()
     {
@@ -34,23 +37,28 @@ public sealed class PlaylistImport
     public string? ErrorCode { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
 
+    /// <summary>Le début de la conversion ; <c>null</c> : elle attend son tour.</summary>
+    public DateTimeOffset? StartedAt { get; private set; }
+
     public static PlaylistImport Create(Guid creatorId, string link, string title, string? coverUrl, int trackCount, DateTimeOffset now) => new()
     {
         Id = Guid.CreateVersion7(now),
         CreatorId = creatorId,
         Link = link,
-        Title = title,
-        CoverUrl = coverUrl,
+        Title = title.Length > Challenge.PlaylistTitleLength ? title[..Challenge.PlaylistTitleLength] : title,
+        CoverUrl = coverUrl?.Length > Challenge.PlaylistCoverUrlLength ? null : coverUrl,
         TrackCount = trackCount,
         CreatedAt = now,
     };
 
-    public bool IsPending(DateTimeOffset now) => ErrorCode is null && now - CreatedAt < StaleAfter;
+    public bool IsPending(DateTimeOffset now) =>
+        ErrorCode is null && (StartedAt is { } started ? now - started < StaleRunningAfter : now - CreatedAt < StaleWaitingAfter);
 
     /// <summary>Relancer une préparation en échec : elle reprend sa place à la fin de la file.</summary>
     public void Restart(DateTimeOffset now)
     {
         ErrorCode = null;
+        StartedAt = null;
         CreatedAt = now;
     }
 }
@@ -64,8 +72,11 @@ public interface IPlaylistImportStore
     /// <summary>Celles d'un joueur, de la plus récente à la moins récente.</summary>
     Task<IReadOnlyList<PlaylistImport>> ListAsync(Guid creatorId, CancellationToken ct);
 
-    /// <summary>Les préparations encore en file (tous joueurs) créées depuis <paramref name="since"/> : leurs dates, pour dire combien passent avant.</summary>
-    Task<IReadOnlyList<DateTimeOffset>> PendingSinceAsync(DateTimeOffset since, CancellationToken ct);
+    /// <summary>Les préparations encore en cours ou en attente (tous joueurs, <see cref="PlaylistImport.IsPending"/>) : leurs dates, pour dire combien passent avant.</summary>
+    Task<IReadOnlyList<DateTimeOffset>> PendingCreatedAtAsync(DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>Note le début de la conversion, tout de suite hors transaction.</summary>
+    Task MarkStartedAsync(Guid id, DateTimeOffset now, CancellationToken ct);
 
     /// <summary>Marque l'échec sans rien faire si la ligne a disparu (retirée par le joueur).</summary>
     Task FailAsync(Guid id, string errorCode, CancellationToken ct);

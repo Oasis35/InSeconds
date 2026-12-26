@@ -17,7 +17,7 @@ export type LaunchResult =
   | { readonly kind: PlaylistsRefusal }
   | { readonly kind: 'error' };
 
-/** Un défi qui mérite un coup d'œil avant de jouer : une playlist très longue ou une petite. Toute autre, Deezer comme Spotify, ouvre le jeu tout de suite. */
+/** Un défi qui mérite un coup d'œil avant de jouer : une playlist très longue ou une petite. Toute autre playlist Deezer ouvre le jeu tout de suite (une Spotify passe par la file). */
 function needsReview(challenge: CreatedChallenge): boolean {
   return isTruncated(challenge) || challenge.smallPlaylist;
 }

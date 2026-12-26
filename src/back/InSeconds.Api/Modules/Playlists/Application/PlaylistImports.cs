@@ -42,7 +42,7 @@ public sealed record PlaylistImportResponse(
         if (mine.Count == 0)
             return [];
         var now = time.GetUtcNow();
-        var queue = await imports.PendingSinceAsync(now - PlaylistImport.StaleAfter, ct);
+        var queue = await imports.PendingCreatedAtAsync(now, ct);
         return [.. mine.Select(i => From(i, now, queue, conversions.ProgressOf(i.Link)))];
     }
 
@@ -120,9 +120,8 @@ public static class StartPlaylistImportEndpoint
         var import = start.Existing;
         if (import is null)
         {
-            var shown = found.Title.Length > Challenge.PlaylistTitleLength ? found.Title[..Challenge.PlaylistTitleLength] : found.Title;
             import = PlaylistImport.Create(
-                current.PlayerId!.Value, found.Reference, reservedNames.IsReserved(shown) ? Challenge.GenericTitle : shown, found.CoverUrl, found.TrackCount, now);
+                current.PlayerId!.Value, found.Reference, PlaylistTitles.Shown(found.Title, reservedNames), found.CoverUrl, found.TrackCount, now);
             imports.Add(import);
             messages.Add(new ImportPlaylist(import.Id));
         }
@@ -156,15 +155,84 @@ public static class DeletePlaylistImportEndpoint
     public static Task Delete(Guid id, IPlaylistImportStore imports, CancellationToken ct) => imports.DeleteAsync(id, ct);
 }
 
-/// <summary>Préparer une playlist en file (file séquentielle et durable : une à la fois, gardée au redémarrage).</summary>
+public sealed record PlaylistImportsResponse(IReadOnlyList<PlaylistImportResponse> Imports);
+
+public static class GetPlaylistImportsEndpoint
+{
+    /// <summary>
+    /// <c>GET /api/playlists/imports</c> : les préparations du joueur et leur avancement, rien d'autre (aucune vérification lancée) : ce que l'écran relit toutes les 3 s tant
+    /// qu'une playlist se prépare. « Tes playlists » les rend aussi.
+    /// </summary>
+    [Authorize]
+    [WolverineGet("/api/playlists/imports", OperationId = "getPlaylistImports")]
+    [EnableRateLimiting(RateLimitPolicies.PlaylistsImports)]
+    [ProducesResponseType<PlaylistImportsResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public static async Task<PlaylistImportsResponse> Get(
+        ICurrentPlayer current, IPlaylistImportStore imports, IPlaylistConversions conversions, TimeProvider time, CancellationToken ct) =>
+        new(await PlaylistImportResponse.ListAsync(current.PlayerId!.Value, imports, conversions, time, ct));
+}
+
+/// <summary>Convertir une playlist en file (file séquentielle et durable : une à la fois, gardée au redémarrage).</summary>
 public sealed record ImportPlaylist(Guid ImportId);
+
+/// <summary>La conversion est faite (et gardée en cache) : créer le défi, dans sa transaction.</summary>
+public sealed record CreateImportedPlaylist(Guid ImportId);
 
 public static class ImportPlaylistHandler
 {
-    // La conversion de 100 morceaux attend son tour dans le quota Deezer : au-delà du délai d'un message (60 s).
+    private const int Attempts = 3;
+
+    /// <summary>
+    /// La partie longue (la conversion attend son tour dans le quota Deezer), **hors transaction** : le début se voit tout de suite, aucune connexion ne reste ouverte,
+    /// et un échec s'écrit sur la ligne.
+    /// </summary>
+    [NonTransactional]
+    [MessageTimeout(300)]
+    public static async Task<CreateImportedPlaylist?> Handle(
+        ImportPlaylist command, IPlaylistImportStore imports, IPlaylistSource source, PlaylistsRules rules, TimeProvider time, ILogger<PlaylistImport> logger, CancellationToken ct)
+    {
+        // Retirée par le joueur, déjà faite ou déjà en échec : rien à faire.
+        if (await imports.FindAsync(command.ImportId, ct) is not { ErrorCode: null } import)
+            return null;
+        await imports.MarkStartedAsync(import.Id, time.GetUtcNow(), ct);
+        PlaylistReading reading;
+        try
+        {
+            reading = await source.ReadAsync(import.Link, rules.MaxPlaylistTracksRead, ct);
+            // « Spotify ne répond pas » couvre aussi une autre conversion qui tient la place trop longtemps : on retente avant de le dire au joueur.
+            for (var attempt = 1; attempt < Attempts && reading is PlaylistReading.SpotifyUnavailable; attempt++)
+                reading = await source.ReadAsync(import.Link, rules.MaxPlaylistTracksRead, ct);
+        }
+        catch (Exception exception) when (!ct.IsCancellationRequested)
+        {
+            // Le type seul : un message d'erreur pourrait porter le lien (piège 36).
+            PlaylistsLog.ImportFailed(logger, exception.GetType().Name);
+            await imports.FailAsync(import.Id, PlaylistsErrorCodes.SpotifyUnavailable, ct);
+            return null;
+        }
+
+        var errorCode = reading switch
+        {
+            PlaylistReading.Found => null,
+            PlaylistReading.NotFound => PlaylistsErrorCodes.PlaylistNotFound,
+            PlaylistReading.SpotifyUnavailable => PlaylistsErrorCodes.SpotifyUnavailable,
+            PlaylistReading.Unavailable => PlaylistsErrorCodes.DeezerUnavailable,
+            _ => PlaylistsErrorCodes.InvalidPlaylist,
+        };
+        if (errorCode is null)
+            return new CreateImportedPlaylist(import.Id);
+        await imports.FailAsync(import.Id, errorCode, ct);
+        return null;
+    }
+}
+
+public static class CreateImportedPlaylistHandler
+{
     [MessageTimeout(300)]
     public static async Task Handle(
-        ImportPlaylist command, IPlaylistImportStore imports, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions,
+        CreateImportedPlaylist command, IPlaylistImportStore imports, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions,
         IPlaylistSource source, ITrackSubstitutions substitutions, ISeededShuffle shuffle, PlaylistsRules rules, IReservedNames reservedNames, TimeProvider time,
         ILogger<Challenge> logger, IPlaylistSourceStore sources, ITrackReleaseYears years, CancellationToken ct)
     {

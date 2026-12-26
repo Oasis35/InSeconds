@@ -47,11 +47,11 @@
            [placeholder]="'playlists.mine.search' | translate" [value]="query()" (input)="query.set($any($event.target).value)" />
   }
 
-  <ul class="divide-y" style="border-color:var(--border-medium)">
+  <ul class="divide-y divide-(--border-medium)">
     @if (view() === 'all') {
       @for (item of imports(); track item.id) {
         <li data-testid="import-row">
-          <app-playlist-import-row [item]="item" (removed)="removeImport(item)" (retried)="retryImport(item)" />
+          <app-playlist-import-row [item]="item" [errorKey]="errorKeyOf(item)" (removed)="removeImport(item)" (retried)="retryImport(item)" />
         </li>
       }
     }

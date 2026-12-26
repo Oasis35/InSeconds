@@ -21,7 +21,7 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
           }
         </span>
         @if (item().status !== 'failed') {
-          <app-import-ring class="absolute inset-0" [ratio]="ratio()" />
+          <app-import-ring class="absolute inset-0" [ratio]="ratio()" [spinning]="item().status === 'preparing' && ratio() === null" />
         } @else {
           <span class="absolute inset-0 rounded-full border-2 border-(--text-error)" aria-hidden="true"></span>
         }

@@ -16,7 +16,7 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226150531_PlaylistImports";
+    public override string LastMigrationId => "20261226154933_PlaylistImports";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1929,6 +1929,10 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(300)
                     .HasColumnType("character varying(300)")
                     .HasColumnName("link");
+
+                b.Property<DateTimeOffset?>("StartedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("started_at");
 
                 b.Property<string>("Title")
                     .IsRequired()

@@ -83,8 +83,8 @@ export class NewChallengePage {
     effect(() => {
       if (this.session.isLinked()) untracked(() => void this.loadHub());
     });
+    pollWhilePreparing(this.hubImports, () => this.api.imports(), () => void this.loadHub());
     // Tant que le joueur est là, la liste se relit toute seule : le serveur vérifie ses playlists à chaque relecture, et ce qu'il a changé chez Deezer apparaît ici.
-    pollWhilePreparing(this.hubImports, () => void this.loadHub());
     startPlaylistsHeartbeat(() => {
       if (this.session.isLinked() && this.challenge() === null && !this.busy()) void this.loadHub();
     });
