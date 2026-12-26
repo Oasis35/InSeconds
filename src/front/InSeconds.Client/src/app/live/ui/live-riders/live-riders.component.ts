@@ -9,7 +9,7 @@ import { RiderChanges } from '../../domain/live-state';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
   template: `
-    <p class="truncate text-center text-[15px] text-(--color-violet)" aria-live="polite" data-testid="live-riders">
+    <p class="line-clamp-2 break-words text-center text-[15px] text-(--color-violet)" aria-live="polite" data-testid="live-riders">
       @if (line(); as line) {
         {{ line.key | translate: { names: line.names } }}
       }
