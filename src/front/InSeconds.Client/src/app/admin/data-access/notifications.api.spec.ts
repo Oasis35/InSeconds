@@ -12,4 +12,18 @@ describe('AdminNotificationsApi', () => {
 
     expect(subscribers.get('a')).toEqual({ devices: ['Chrome · Android'] });
   });
+
+  it("rend l'issue d'un essai par appareil, et réinitialise", async () => {
+    const client = {
+      sendAdminTestNotification: vi.fn(() => of({ results: [{ device: undefined, outcome: 'gone' }] })),
+      resetAdminNotificationSubscriptions: vi.fn(() => of(undefined)),
+    };
+    TestBed.configureTestingModule({ providers: [AdminNotificationsApi, { provide: NotificationsClient, useValue: client }] });
+    const api = TestBed.inject(AdminNotificationsApi);
+
+    expect(await api.sendTest('a')).toEqual([{ device: '-', outcome: 'gone' }]);
+    await api.reset('a');
+
+    expect(client.resetAdminNotificationSubscriptions).toHaveBeenCalledWith('a');
+  });
 });

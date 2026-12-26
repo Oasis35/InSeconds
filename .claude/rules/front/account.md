@@ -48,4 +48,5 @@ Connexion par lien magique, vérification du lien, profil, appareils, confirmati
 - `NotificationsStore` est à la racine : bouton, panneau et profil partagent l'état ; chaque composant garde son test du droit testeur.
 - `PushPort` est la seule porte vers `SwPush` ; l'autorisation se demande **dans le toucher**, jamais au chargement. iPhone hors écran d'accueil : le bouton montre les étapes d'installation.
 - « Bloquées » vient de l'autorisation du navigateur, relue au retour au premier plan et quand le navigateur signale un changement (`PushPort.watchPermission`) ; appli installée sur Android : les réglages de l'appli comptent aussi.
+- L'appareil retient le compte qui les a activées (`inseconds.notifications-on`, effacé à l'extinction et à la déconnexion) : si l'abonnement s'est perdu (mort, réinitialisé par l'admin), `NotificationSync` en reprend un neuf à l'ouverture, sans rien demander.
 - `NotificationSync` renvoie l'abonnement à la connexion et au changement de langue (chargé à la demande : hors du bundle initial). La déconnexion et la suppression du compte désabonnent le navigateur.

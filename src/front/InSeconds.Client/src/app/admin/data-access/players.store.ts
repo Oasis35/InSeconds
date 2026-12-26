@@ -5,9 +5,10 @@ import { setError, setFulfilled, setPending, withRequestStatus } from '../../cor
 import { Contributor } from '../domain/contributions';
 import {
   CONTRIBUTE_PERMISSION, PermissionDefinition, PlayerCountFilter, PlayerGame, PlayerSort, RegisteredPlayer, TESTER_PERMISSION, filterPlayers, hasPermission,
-  matchesCountFilter, sortPlayers, streakBuckets,
+  matchesCountFilter, sortPlayers, streakBuckets, NotificationTestResult,
 } from '../domain/registered-player';
 import { CatalogueApi } from './catalogue.api';
+import { AdminNotificationsApi } from './notifications.api';
 import { AdminPlayersApi } from './players.api';
 
 export type HistoryStatus = 'idle' | 'loading' | 'error';
@@ -46,6 +47,8 @@ interface PlayersState {
   pseudoResetPending: readonly string[];
   /** La dernière remise à zéro de pseudo refusée par l'API (le pseudo affiché n'a pas changé). */
   pseudoResetError: AppError | null;
+  /** Le dernier envoi d'essai ou la dernière réinitialisation des notifications, pour un compte. */
+  notificationAction: { readonly playerId: string; readonly pending: boolean; readonly results: readonly NotificationTestResult[] | null; readonly error: AppError | null } | null;
 }
 
 /**
@@ -56,7 +59,7 @@ interface PlayersState {
 export const AdminPlayersStore = signalStore(
   withRequestStatus(),
   withState<PlayersState>({
-    players: [], nextDayReturnRate: null, filter: '', countFilter: null, sort: 'lastSeen', selectedId: null, histories: {}, historyStatus: 'idle', contributions: {}, contributionStatus: 'idle', definitions: [], permissionPending: [], permissionError: null, pseudoResetPending: [], pseudoResetError: null,
+    players: [], nextDayReturnRate: null, filter: '', countFilter: null, sort: 'lastSeen', selectedId: null, histories: {}, historyStatus: 'idle', contributions: {}, contributionStatus: 'idle', definitions: [], permissionPending: [], permissionError: null, pseudoResetPending: [], pseudoResetError: null, notificationAction: null,
   }),
   withComputed(({ players, filter, countFilter, sort, selectedId, histories, historyStatus, contributions, contributionStatus }) => ({
     filteredPlayers: computed(() => {
@@ -88,7 +91,7 @@ export const AdminPlayersStore = signalStore(
       return id === null ? null : { games: histories()[id] ?? null, status: historyStatus() };
     }),
   })),
-  withMethods((store, api = inject(AdminPlayersApi), catalogue = inject(CatalogueApi)) => {
+  withMethods((store, api = inject(AdminPlayersApi), catalogue = inject(CatalogueApi), notifications = inject(AdminNotificationsApi)) => {
     let latestLoad = 0;
     let latestHistory = 0;
     let latestContribution = 0;
@@ -106,7 +109,33 @@ export const AdminPlayersStore = signalStore(
       }
     }
 
+    /** Une action à la fois sur les notifications d'un compte ; son issue ou son refus s'affiche dans sa fiche. */
+    async function onNotifications(playerId: string, action: () => Promise<readonly NotificationTestResult[] | null>): Promise<void> {
+      if (store.notificationAction()?.pending) return;
+      patchState(store, { notificationAction: { playerId, pending: true, results: null, error: null } });
+      try {
+        const results = await action();
+        patchState(store, { notificationAction: { playerId, pending: false, results, error: null } });
+      } catch (error) {
+        patchState(store, { notificationAction: { playerId, pending: false, results: null, error: await toAppError(error) } });
+      }
+    }
+
     return {
+      testNotification: (playerId: string): Promise<void> =>
+        onNotifications(playerId, async () => {
+          const results = await notifications.sendTest(playerId);
+          // Un abonnement mort vient d'être supprimé : la liste le dit.
+          if (results.some(r => r.outcome === 'gone')) await refresh();
+          return results;
+        }),
+      resetNotifications: (playerId: string): Promise<void> =>
+        onNotifications(playerId, async () => {
+          await notifications.reset(playerId);
+          await refresh();
+          return null;
+        }),
+
       async load(): Promise<void> {
         const mine = ++latestLoad;
         patchState(store, setPending());
