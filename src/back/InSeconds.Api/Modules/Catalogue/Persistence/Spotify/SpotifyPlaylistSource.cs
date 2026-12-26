@@ -18,7 +18,8 @@ public sealed class SpotifyPlaylistSource(
     // Facultatif pour les constructions à la main des tests (sans remplacement) ; le conteneur le fournit toujours (CatalogueModule).
     ITrackSubstitutions? substitutions = null,
     DeezerRequestBudget? budget = null,
-    TimeSpan? gateWait = null) : IPlaylistSourceAdapter
+    TimeSpan? gateWait = null,
+    ConversionProgressTracker? progress = null) : IPlaylistSourceAdapter
 {
     /// <summary>Au-delà de cette part de recherches sans réponse de Deezer, la conversion n'est pas fiable : on réessaiera plus tard.</summary>
     private const double MaxUnavailableShare = 0.2;
@@ -111,6 +112,7 @@ public sealed class SpotifyPlaylistSource(
         }
         finally
         {
+            progress?.Done(SpotifyPlaylistLink.CanonicalLink(playlist.Id));
             ConversionGate.Release();
         }
     }
@@ -155,6 +157,8 @@ public sealed class SpotifyPlaylistSource(
         var matched = new List<DeezerTrack?>();
         var lost = new List<LostTrack>();
         var unavailable = 0;
+        var reference = SpotifyPlaylistLink.CanonicalLink(playlist.Id);
+        progress?.Report(reference, 0, wanted.Count);
         for (var start = 0; start < wanted.Count; start += batchSize)
         {
             if (start > 0 && settings.BatchDelay > TimeSpan.Zero)
@@ -171,6 +175,8 @@ public sealed class SpotifyPlaylistSource(
                 else if (track is null)
                     lost.Add(new LostTrack(group[i].Artist, group[i].Title));
             }
+
+            progress?.Report(reference, matched.Count, wanted.Count);
         }
 
         if (wanted.Count > 0 && unavailable > wanted.Count * MaxUnavailableShare)

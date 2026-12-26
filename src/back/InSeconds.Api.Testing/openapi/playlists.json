@@ -1368,6 +1368,170 @@
         }
       }
     },
+    "/api/playlists/imports": {
+      "post": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "startPlaylistImport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartPlaylistImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistImportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/playlists/imports/{id}": {
+      "delete": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "deletePlaylistImport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/playlists": {
       "get": {
         "tags": [
@@ -3658,6 +3822,15 @@
             "type": "integer",
             "format": "int32",
             "default": 0
+          },
+          "imports": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PlaylistImportResponse"
+            }
           }
         }
       },
@@ -3967,6 +4140,54 @@
           }
         }
       },
+      "PlaylistImportResponse": {
+        "required": [
+          "id",
+          "title",
+          "coverUrl",
+          "status",
+          "done",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "coverUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "done": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ahead": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "errorCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "PlaylistPreviewsResponse": {
         "required": [
           "tracks"
@@ -4223,6 +4444,17 @@
           }
         }
       },
+      "StartPlaylistImport": {
+        "required": [
+          "playlist"
+        ],
+        "type": "object",
+        "properties": {
+          "playlist": {
+            "type": "string"
+          }
+        }
+      },
       "StartPlaylistSessionResponse": {
         "required": [
           "sessionId",
@@ -4423,6 +4655,9 @@
       "name": "DeletePlaylistEndpoint"
     },
     {
+      "name": "DeletePlaylistImportEndpoint"
+    },
+    {
       "name": "EditHandMadePoolEndpoint"
     },
     {
@@ -4493,6 +4728,9 @@
     },
     {
       "name": "SearchPoolTracksEndpoint"
+    },
+    {
+      "name": "StartPlaylistImportEndpoint"
     },
     {
       "name": "StartPlaylistSessionEndpoint"

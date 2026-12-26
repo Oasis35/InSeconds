@@ -134,6 +134,8 @@
       "invalid_playlist": "On n'arrive pas à lire ce lien. Colle celui d'une playlist Deezer ou Spotify.",
       "playlist_not_found": "Playlist introuvable : vérifie qu'elle existe et qu'elle est publique.",
       "not_enough_tracks": "Il nous faut au moins 5 titres jouables dans cette playlist.",
+      "import_not_found": "Cette préparation n'existe plus.",
+      "too_many_imports": "Des playlists sont déjà en préparation : attends qu'elles soient prêtes.",
       "limit_reached": "Tu as déjà le nombre maximum de défis sur playlist.",
       "challenge_not_found": "Ce défi n'existe pas ou n'existe plus.",
       "group_not_found": "Ce groupe n'existe pas ou tu n'en fais pas partie.",

@@ -16,7 +16,7 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226075323_NotificationsAllOrNothing";
+    public override string LastMigrationId => "20261226150531_PlaylistImports";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1900,6 +1900,55 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.PlaylistImport", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("CoverUrl")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("cover_url");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid>("CreatorId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("creator_id");
+
+                b.Property<string>("ErrorCode")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("error_code");
+
+                b.Property<string>("Link")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("link");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("title");
+
+                b.Property<int>("TrackCount")
+                    .HasColumnType("integer")
+                    .HasColumnName("track_count");
+
+                b.HasKey("Id")
+                    .HasName("pk_playlist_imports");
+
+                b.HasIndex("CreatorId")
+                    .HasDatabaseName("ix_playlist_imports_creator_id");
+
+                b.ToTable("playlist_imports", "playlists");
+            });
+
         modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.PlaylistSource", b =>
             {
                 b.Property<long>("PlaylistId")
@@ -2627,6 +2676,16 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_play_sessions_players_player_id");
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.PlaylistImport", b =>
+            {
+                b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
+                    .WithMany()
+                    .HasForeignKey("CreatorId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_playlist_imports_players_creator_id");
             });
 
         modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.PoolAddition", b =>

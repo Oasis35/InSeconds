@@ -1,0 +1,31 @@
+namespace InSeconds.Api.Modules.Catalogue.Contracts;
+
+/// <summary>
+/// Les playlists qu'il faut **convertir** avant de pouvoir les tirer (Spotify : une recherche chez Deezer par morceau) : de quoi les annoncer tout de suite, par une seule lecture
+/// de la page, et dire où en est la conversion qui court. La conversion elle-même reste <see cref="IPlaylistSource.ReadAsync"/>.
+/// </summary>
+public interface IPlaylistConversions
+{
+    /// <summary>Lit la page de la playlist collée, sans aucune recherche chez Deezer. Le texte collé n'est jamais journalisé (piège 36).</summary>
+    Task<ConversionPreview> PreviewAsync(string input, CancellationToken ct);
+
+    /// <summary>Où en est la conversion en cours de cette playlist (son lien canonique) ; <c>null</c> : aucune ne court dans ce processus.</summary>
+    ConversionProgress? ProgressOf(string reference);
+}
+
+public abstract record ConversionPreview
+{
+    /// <summary>Ce n'est pas le lien d'une playlist à convertir (Deezer, texte libre).</summary>
+    public sealed record NotConvertible : ConversionPreview;
+
+    public sealed record NotFound : ConversionPreview;
+
+    /// <summary>La page n'a pas pu être lue : rien ne s'en conclut (piège 16).</summary>
+    public sealed record Unavailable : ConversionPreview;
+
+    /// <param name="Reference">Le lien canonique de la playlist.</param>
+    public sealed record Found(string Reference, string Title, string? CoverUrl, int TrackCount) : ConversionPreview;
+}
+
+/// <summary>Combien de morceaux ont été cherchés, sur combien.</summary>
+public sealed record ConversionProgress(int Done, int Total);

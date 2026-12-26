@@ -134,6 +134,8 @@
       "invalid_playlist": "We can't read this link. Paste one from a Deezer or Spotify playlist.",
       "playlist_not_found": "Playlist not found: check that it exists and that it is public.",
       "not_enough_tracks": "We need at least 5 playable tracks in this playlist.",
+      "import_not_found": "This playlist is no longer being prepared.",
+      "too_many_imports": "Playlists are already being prepared: wait until they are ready.",
       "limit_reached": "You've reached the maximum number of playlist challenges.",
       "challenge_not_found": "This challenge doesn't exist or no longer exists.",
       "group_not_found": "This group doesn't exist or you're not a member.",

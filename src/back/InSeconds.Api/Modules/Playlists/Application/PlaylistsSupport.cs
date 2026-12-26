@@ -195,10 +195,14 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IR
 /// ce que les autres ont joué : le défi ne garde aucune partie.
 /// </summary>
 public sealed record PlaylistsDataExport(
-    IReadOnlyList<PlaylistChallengeExport> Challenges, IReadOnlyList<PlaySessionExport> Sessions, IReadOnlyList<PlaylistAdditionExport> Additions);
+    IReadOnlyList<PlaylistChallengeExport> Challenges, IReadOnlyList<PlaySessionExport> Sessions, IReadOnlyList<PlaylistAdditionExport> Additions,
+    IReadOnlyList<PlaylistImportExport> Imports);
 
 /// <summary>Un morceau que le joueur a ajouté à la main au pool d'une playlist Spotify : le morceau Deezer (artiste, titre) et la date.</summary>
 public sealed record PlaylistAdditionExport(string Artist, string Title, DateTimeOffset AddedAt);
+
+/// <summary>Une playlist en préparation (ou dont la préparation a échoué) : son nom, son lien et la date.</summary>
+public sealed record PlaylistImportExport(string Title, string Link, DateTimeOffset CreatedAt);
 
 /// <summary>Une partie jouée par le joueur : le défi (son lien), l'état, le score et le verdict de chaque morceau ; jamais le texte tapé.</summary>
 public sealed record PlaySessionExport(
@@ -230,6 +234,12 @@ public static class PlaylistsErrorCodes
 
     /// <summary>La playlist a moins de morceaux jouables (avec un extrait) que le défi n'en tire.</summary>
     public const string NotEnoughTracks = "playlists.not_enough_tracks";
+
+    /// <summary>La préparation demandée n'existe pas, ou n'est pas à ce joueur.</summary>
+    public const string ImportNotFound = "playlists.import_not_found";
+
+    /// <summary>Le joueur a déjà le nombre maximal de playlists en préparation.</summary>
+    public const string TooManyImports = "playlists.too_many_imports";
 
     /// <summary>Le compte a déjà le nombre maximal de défis.</summary>
     public const string LimitReached = "playlists.limit_reached";
@@ -308,6 +318,12 @@ internal static class PlaylistsProblems
 
     public static ProblemDetails InvalidPlaylist() =>
         ApiProblem.Of(StatusCodes.Status400BadRequest, PlaylistsErrorCodes.InvalidPlaylist, "Colle le lien d'une playlist Deezer.");
+
+    public static ProblemDetails ImportNotFound() =>
+        ApiProblem.Of(StatusCodes.Status404NotFound, PlaylistsErrorCodes.ImportNotFound, "Cette préparation n'existe plus.");
+
+    public static ProblemDetails TooManyImports() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.TooManyImports, "Des playlists sont déjà en préparation : attends qu'elles soient prêtes.");
 
     public static ProblemDetails PlaylistNotFound() =>
         ApiProblem.Of(StatusCodes.Status404NotFound, PlaylistsErrorCodes.PlaylistNotFound, "Playlist introuvable : vérifie qu'elle existe et qu'elle est publique.");
