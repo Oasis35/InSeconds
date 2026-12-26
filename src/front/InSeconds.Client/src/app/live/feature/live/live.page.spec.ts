@@ -62,6 +62,11 @@ describe('LivePage', () => {
     expect(q('live-players')).not.toBeNull();
   });
 
+  it('le morceau se fait attendre (décompte à zéro) : l\'écran le dit, plus « Ça part »', async () => {
+    const { q } = await render({ ...LIVE_ABOARD, nextInSeconds: 0 });
+    expect(q('live-departure')?.textContent).toContain('live.late');
+  });
+
   it('à bord : le compte à rebours, et « Descendre » ramène à l\'accueil', async () => {
     const { q, settle } = await render(LIVE_ABOARD);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);

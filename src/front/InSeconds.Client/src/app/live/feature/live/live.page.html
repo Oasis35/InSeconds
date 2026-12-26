@@ -101,7 +101,7 @@
         <!-- Rejoint : le départ se fait ensemble, « Toi » parmi les autres. -->
         <section class="screen-enter flex flex-col items-center gap-5 pt-8 text-center" data-testid="live-waiting">
           <h1 class="text-3xl font-extrabold text-(--text-hi)" style="font-family:var(--font-display)" data-testid="live-departure">
-            {{ (store.isPlaying() ? 'live.inProgress' : nextDeparture() === null ? 'live.late' : 'live.starting') | translate }}
+            {{ (store.isPlaying() ? 'live.inProgress' : nextDeparture() ? 'live.starting' : 'live.late') | translate }}
           </h1>
           @if (nextDeparture() !== null) {
             <app-live-clock [seconds]="nextDeparture()!" [total]="nextTotal()" [size]="store.isPlaying() ? 150 : 200" />

@@ -15,13 +15,13 @@ import { LiveAvatarComponent } from '../live-avatar/live-avatar.component';
       @for (line of lines(); track $index) {
         <li class="flex items-center gap-2.5" [attr.data-testid]="line.you ? 'live-you' : 'live-other'" [attr.data-outcome]="line.outcome">
           <app-live-avatar [name]="line.player.pseudo" [you]="line.you" [filled]="line.player.done" [size]="36" />
-          <span class="flex min-w-0 flex-col text-left leading-tight">
+          <span class="flex min-w-0 flex-1 flex-col text-left leading-tight">
             <b class="truncate text-(--text-hi)">{{ line.you ? ('live.you' | translate) : line.player.pseudo }}</b>
             @if (!line.you && line.player.reaction; as reaction) {
-              <span class="text-(--color-violet)" data-testid="live-other-reaction">{{ 'live.reactions.' + reaction | translate }}</span>
+              <span class="whitespace-nowrap text-(--color-violet)" data-testid="live-other-reaction">{{ 'live.reactions.' + reaction | translate }}</span>
             }
           </span>
-          <span class="ml-auto shrink-0" [class]="line.found ? 'text-(--text-hi)' : 'text-(--text-muted)'">
+          <span class="max-w-[50%] text-right leading-tight" [class]="line.found ? 'text-(--text-hi)' : 'text-(--text-muted)'">
             {{ 'live.others.' + line.outcome | translate: { duration: (line.player.listenedSeconds | appSeconds) } }}
           </span>
         </li>

@@ -15,11 +15,9 @@ import { LiveClockComponent } from '../live-clock/live-clock.component';
         <app-live-clock [seconds]="remaining()!" [total]="trackSeconds()" data-testid="live-clock" />
       }
       <div class="min-w-0 flex-1 flex flex-col gap-2.5">
-        <div class="flex items-center gap-2">
-          <p class="text-base font-bold text-(--text-hi)" style="font-family:var(--font-display)">{{ 'live.title' | translate }}</p>
-          <p class="ml-auto shrink-0 text-[15px] font-semibold tabular-nums text-(--text-muted)" data-testid="live-progress" [attr.data-current]="position()">
-            {{ position() }} / {{ length() }} <span class="text-(--text-hi)">· {{ 'live.total' | translate: { points: (total() | appPoints) } }}</span>
-          </p>
+        <div class="flex items-center gap-2" data-testid="live-progress" [attr.data-current]="position()">
+          <p class="text-base font-bold tabular-nums text-(--text-hi)" style="font-family:var(--font-display)">{{ 'live.trackOf' | translate: { n: position(), length: length() } }}</p>
+          <p class="ml-auto shrink-0 text-[15px] font-semibold tabular-nums text-(--text-muted)">{{ 'live.total' | translate: { points: (total() | appPoints) } }}</p>
         </div>
         <div class="flex gap-1" aria-hidden="true">
           @for (i of segments(); track i) {

@@ -629,6 +629,24 @@ public class LiveTrainTests
     }
 
     [Fact]
+    public void TrajetFini_TrainALArret_PersonneNeJouePourQuiArrive()
+    {
+        _simulated = [new("Nina (bot)", true, true, 0.5m, TimeSpan.FromSeconds(1))];
+        Board(_lea);
+        for (var stop = 0; stop < LiveTrain.StopsPerTrip; stop++)
+        {
+            Run(Timings.Pause.TotalSeconds, _lea);
+            Assert.Equal(["Léa", "Nina (bot)"], _train.RidersFor(_tom, _now, Timings));
+            Answer(_lea);
+            Run(2, _lea);
+        }
+
+        // Léa regarde encore son résultat : elle est là, mais plus rien ne se joue.
+        Assert.Equal(LivePhase.Parked, _train.Phase);
+        Assert.Empty(_train.RidersFor(_tom, _now, Timings));
+    }
+
+    [Fact]
     public void QuiARepondu_SeSaitAvantSaPropreReponse_SansCeQuIlATrouve()
     {
         Board(_lea, _tom);
