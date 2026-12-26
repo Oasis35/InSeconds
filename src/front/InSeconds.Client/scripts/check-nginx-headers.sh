@@ -242,7 +242,7 @@ for entry in "/ranking/join/ABCD2345?utm_source=share|Viens jouer avec nous" "/p
   check_header "$path" "$NO_CACHE"
   page=$(curl -sS "$BASE$path")
   if ! grep -q "<meta property=\"og:title\" content=\"$title\">" <<<"$page" || ! grep -q '<app-root></app-root>' <<<"$page" \
-    || grep -q 'og:url\|rel="canonical"' <<<"$page"; then
+    || grep -q 'property="og:url"\|rel="canonical"' <<<"$page"; then
     echo "FAIL $path: aperçu attendu \"$title\", coquille vide, sans og:url ni canonique"
     fail=1
   else
