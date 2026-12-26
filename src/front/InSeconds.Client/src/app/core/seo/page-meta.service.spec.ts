@@ -62,6 +62,7 @@ describe('PageMetaService', () => {
   it('n\'indexe pas la manche (/daily), qui renvoie à la racine sans clic sur « Commencer »', () => {
     service.apply('/daily');
     expect(canonical()).toBeNull();
+    expect(ogUrl()).toBeNull();
   });
 
   it('donne à chaque page publique sa propre canonique, sans query string', () => {
