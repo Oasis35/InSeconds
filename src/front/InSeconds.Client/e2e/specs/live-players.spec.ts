@@ -78,6 +78,11 @@ test.describe('Live à deux', () => {
     await expect(tom.getByTestId('live-react-bravo')).toHaveAttribute('aria-pressed', 'true');
     await expect(zoe.getByTestId('live-other-reaction')).toBeVisible();
 
+    // Son vote sur le morceau reste à lui : Zoé ne voit pas le sien s'allumer.
+    await tom.getByTestId('live-vote-less').click();
+    await expect(tom.getByTestId('live-vote-less')).toHaveAttribute('aria-pressed', 'true');
+    await expect(zoe.getByTestId('live-vote-less')).toHaveAttribute('aria-pressed', 'false');
+
     await tom.getByTestId('live-leave').click();
     await zoe.getByTestId('live-leave').click();
     await tom.context().close();

@@ -12,10 +12,11 @@ public static class GetTracksEndpoint
     /// </summary>
     [WolverineGet("/api/admin/catalogue/tracks", OperationId = "listTracks")]
     public static async Task<IReadOnlyList<TrackListItem>> Get(
-        ICatalogueQueries queries, ITrackPoolUsage usage, IOptionsMonitor<CatalogueOptions> options, CancellationToken ct)
+        ICatalogueQueries queries, ITrackPoolUsage usage, TrackFeedbackTotals feedback, IOptionsMonitor<CatalogueOptions> options, CancellationToken ct)
     {
         var rows = await queries.ListTracksAsync(ct);
         var usages = await usage.GetByModeAsync([.. rows.Select(r => r.Id)], ct);
+        var feedbacks = await feedback.ListAsync(ct);
         var catalogue = options.CurrentValue;
 
         return
@@ -29,7 +30,7 @@ public static class GetTracksEndpoint
                     perMode.Any(m => m.Usage.IsUsed),
                     [.. perMode.Select(m => new TrackModeUsage(
                         m.Mode, m.Usage.UsageCount, m.Usage.LastUsedDate, m.Usage.UnlockDate, m.Usage.InCurrentChallenge, m.Usage.AnswerCount, m.Usage.FoundCount))],
-                    row.Genres, row.ThemeIds ?? [], row.AltTitles ?? []);
+                    row.Genres, row.ThemeIds ?? [], row.AltTitles ?? [], feedbacks.GetValueOrDefault(row.Id));
             }),
         ];
     }

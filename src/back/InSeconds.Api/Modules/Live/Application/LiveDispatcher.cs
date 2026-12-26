@@ -67,7 +67,7 @@ public sealed class LiveDispatcher
 /// extrait demandé à ce moment-là seulement (piège 14).
 /// </summary>
 public sealed class LiveDraw(
-    LiveStation station, ITrackDirectory directory, ITrackPoolUsage usage, ITrackPreviews previews, ITrackWaveforms waveforms, ISeededShuffle shuffle,
+    LiveStation station, ITrackDirectory directory, ITrackPoolUsage usage, ITrackPreviews previews, ITrackWaveforms waveforms, ILiveVoteStore votes,
     ILogger<LiveDraw> logger)
 {
     /// <summary>Sans extrait chez Deezer, on passe au morceau suivant ; après ce nombre d'essais, le train attend un peu.</summary>
@@ -100,7 +100,7 @@ public sealed class LiveDraw(
         return null;
     }
 
-    /// <summary>Quelques morceaux jouables au hasard, sans ceux mis de côté ni ceux d'un défi en cours. Plus aucun : le pool a fait le tour, tout peut repasser.</summary>
+    /// <summary>Quelques morceaux jouables au hasard, les mal notés moins souvent (<see cref="LiveOdds"/>), sans ceux mis de côté ni ceux d'un défi en cours. Plus aucun : le pool a fait le tour, tout peut repasser.</summary>
     private async Task<IReadOnlyList<int>> CandidatesAsync(CancellationToken ct)
     {
         var playable = await directory.ListPlayableIdsAsync(ct);
@@ -115,7 +115,7 @@ public sealed class LiveDraw(
 
     private async Task<IReadOnlyList<int>> PickAsync(IEnumerable<int> ids, CancellationToken ct)
     {
-        var batch = shuffle.Shuffle(ids, Random.Shared.Next()).Take(CandidateBatch).ToList();
+        var batch = LiveOdds.Order(ids, await votes.ListAsync(ct), Random.Shared).Take(CandidateBatch).ToList();
         var used = await usage.GetAsync(batch, ct);
         return [.. batch.Where(id => used.GetValueOrDefault(id) is not { InCurrentChallenge: true })];
     }

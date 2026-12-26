@@ -4,7 +4,7 @@ import { LiveClient, LiveStateResponse, LiveStopResponse } from '../../api/live/
 import { toAppError } from '../../core/errors/app-error';
 import { retrySubmission } from '../../core/errors/retry-submission';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
-import { LivePhase, LiveState, LiveReaction, asReaction, LiveStop } from '../domain/live-state';
+import { LivePhase, LiveState, LiveReaction, LiveStop, LiveVote, asReaction, asVote } from '../domain/live-state';
 
 /** Une relecture restée sans réponse (veille, changement de réseau) est abandonnée : la suivante doit partir, c'est elle qui dit la présence. */
 export const STATE_TIMEOUT_MS = 5000;
@@ -46,6 +46,11 @@ export class LiveApi {
   /** Sans nouvelle tentative : une réaction perdue se renvoie d'un toucher. */
   react(stopNumber: number, reaction: LiveReaction): Promise<LiveOutcome> {
     return this.outcome(this.client.reactLive({ stopNumber, reaction }).pipe(timeout(STATE_TIMEOUT_MS)));
+  }
+
+  /** Sans nouvelle tentative, comme une réaction. */
+  vote(stopNumber: number, vote: LiveVote): Promise<LiveOutcome> {
+    return this.outcome(this.client.voteLive({ stopNumber, vote }).pipe(timeout(STATE_TIMEOUT_MS)));
   }
 
   /** Une coupure réseau ou une erreur serveur est retentée ; un refus applicatif (4xx) remonte tout de suite. */
@@ -123,5 +128,6 @@ function toStop(stop: LiveStopResponse): LiveStop {
     answered: stop.answered,
     reaction: asReaction(stop.reaction),
     sent: stop.sent,
+    vote: asVote(stop.vote),
   };
 }

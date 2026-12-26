@@ -448,6 +448,96 @@
         }
       }
     },
+    "/api/live/votes": {
+      "post": {
+        "tags": [
+          "Live"
+        ],
+        "operationId": "voteLive",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoteLive"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveStateResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/live/leave": {
       "post": {
         "tags": [
@@ -768,7 +858,8 @@
           "others",
           "answered",
           "reaction",
-          "sent"
+          "sent",
+          "vote"
         ],
         "type": "object",
         "properties": {
@@ -833,6 +924,12 @@
           },
           "sent": {
             "type": "boolean"
+          },
+          "vote": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -962,6 +1059,22 @@
             "type": "string"
           }
         }
+      },
+      "VoteLive": {
+        "required": [
+          "stopNumber",
+          "vote"
+        ],
+        "type": "object",
+        "properties": {
+          "stopNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "vote": {
+            "type": "string"
+          }
+        }
       }
     }
   },
@@ -986,6 +1099,9 @@
     },
     {
       "name": "ReactLiveEndpoint"
+    },
+    {
+      "name": "VoteLiveEndpoint"
     }
   ]
 }

@@ -36,6 +36,12 @@ export type LiveReaction = (typeof LIVE_REACTIONS)[number];
 
 export const asReaction = (value: string | null | undefined): LiveReaction | null => LIVE_REACTIONS.find(r => r === value) ?? null;
 
+/** Son avis sur le morceau entendu : le revoir encore, ou moins souvent. */
+export const LIVE_VOTES = ['more', 'less'] as const;
+export type LiveVote = (typeof LIVE_VOTES)[number];
+
+export const asVote = (value: string | null | undefined): LiveVote | null => LIVE_VOTES.find(v => v === value) ?? null;
+
 /** Le morceau en cours, ou le dernier pendant le compte à rebours. */
 export interface LiveStop {
   readonly number: number;
@@ -56,6 +62,8 @@ export interface LiveStop {
   readonly reaction: LiveReaction | null;
   /** Sa réponse est partie et son résultat est retenu jusqu'à la fin du morceau (révélation ensemble). */
   readonly sent: boolean;
+  /** Son vote sur ce morceau, vu de lui seul. */
+  readonly vote: LiveVote | null;
 }
 
 export interface LiveTripStop {

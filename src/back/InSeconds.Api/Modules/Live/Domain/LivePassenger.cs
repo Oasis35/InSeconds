@@ -20,7 +20,7 @@ public sealed record StopResult(int StopNumber, bool ArtistCorrect, bool TitleCo
 /// <param name="Reaction">Sa réaction à ce morceau (<see cref="LiveReactions"/>) ; vide s'il n'en a pas envoyé.</param>
 public sealed record OtherPlayer(string Pseudo, StopResult? Result, string? Reaction);
 
-/// <summary>Un joueur à bord et son trajet, en mémoire seulement (rien n'est écrit en base).</summary>
+/// <summary>Un joueur à bord et son trajet, en mémoire seulement (rien de lui n'est écrit en base).</summary>
 public sealed class LivePassenger
 {
     private readonly List<StopResult> _results = [];
@@ -75,6 +75,9 @@ public sealed class LivePassenger
     /// <summary>Sa réaction au dernier arrêt qu'il a joué.</summary>
     public string? Reaction { get; internal set; }
 
+    /// <summary>Son vote sur ce même morceau (<see cref="LiveVotes"/>) ; vu de lui seul, seul le compteur du morceau est gardé.</summary>
+    public string? Vote { get; internal set; }
+
     /// <summary>Ce que le serveur l'a vu écouter à cet arrêt : le plancher (piège 35).</summary>
     public TrackRound Round { get; private set; } = TrackRound.Start;
 
@@ -96,7 +99,7 @@ public sealed class LivePassenger
     {
         StopNumber = LastStopNumber = stop.Number;
         LastResult = null;
-        Reaction = null;
+        Reaction = Vote = null;
         Round = TrackRound.Start;
     }
 

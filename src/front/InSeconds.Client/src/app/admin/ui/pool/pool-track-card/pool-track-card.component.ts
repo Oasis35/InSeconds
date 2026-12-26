@@ -9,7 +9,7 @@ import { PoolStatusComponent } from '../pool-status/pool-status.component';
  * Un morceau du pool en carte (téléphone, sous `lg` : le tableau n'y tient pas), sur deux rangées. La première : la case, l'écoute
  * (`PoolRowActionsComponent`, cyan, 44 px), le texte (artiste en gras qui ouvre la feuille de détail, titre dessous), puis modifier et supprimer sans contour à
  * droite. La seconde, sur une ligne : statut, extrait manquant et « artiste ou titre trouvé » avec son effectif (grisé sous trop peu
- * de réponses ; absent sans réponse). Toute cible fait 44 px au moins.
+ * de réponses ; absent sans réponse), et les votes du Live s'il y en a. Toute cible fait 44 px au moins.
  */
 @Component({
   selector: 'li[appPoolTrackCard]',
@@ -52,6 +52,9 @@ import { PoolStatusComponent } from '../pool-status/pool-status.component';
           <span [style.color]="small() ? 'var(--text-faint)' : rateColorOf(found.value)" data-testid="found-rate">{{ found.value }} %</span>
           · {{ 'admin.pool.answersCount' | translate: { count: answers() } }}
         </span>
+      }
+      @if (track().feedback; as votes) {
+        <span class="tabular-nums text-(--text-muted)" data-testid="card-votes">{{ 'admin.pool.colVotes' | translate }} : {{ 'admin.pool.votes' | translate: { more: votes.more, less: votes.less } }}</span>
       }
     </div>
   `,

@@ -16,7 +16,7 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226154933_PlaylistImports";
+    public override string LastMigrationId => "20261226202253_LiveTrackVotes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1239,6 +1239,26 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_answers");
 
                 b.ToTable("answers", "daily");
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Live.Domain.TrackVotes", b =>
+            {
+                b.Property<int>("TrackId")
+                    .HasColumnType("integer")
+                    .HasColumnName("track_id");
+
+                b.Property<int>("Less")
+                    .HasColumnType("integer")
+                    .HasColumnName("less");
+
+                b.Property<int>("More")
+                    .HasColumnType("integer")
+                    .HasColumnName("more");
+
+                b.HasKey("TrackId")
+                    .HasName("pk_track_votes");
+
+                b.ToTable("track_votes", "live");
             });
 
         modelBuilder.Entity("InSeconds.Api.Modules.Notifications.Domain.NotificationDelivery", b =>
@@ -2541,6 +2561,16 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_answers_sessions_session_id");
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Live.Domain.TrackVotes", b =>
+            {
+                b.HasOne("InSeconds.Api.Modules.Catalogue.Domain.Track", null)
+                    .WithMany()
+                    .HasForeignKey("TrackId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_track_votes_tracks_track_id");
             });
 
         modelBuilder.Entity("InSeconds.Api.Modules.Notifications.Domain.NotificationDelivery", b =>

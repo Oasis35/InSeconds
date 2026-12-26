@@ -72,6 +72,11 @@ describe('PoolTrackCardComponent', () => {
     expect(find('found-rate')).toBeNull();
   });
 
+  it('donne les votes du Live, rien sans vote', () => {
+    expect(render(poolTrack({ feedback: { more: 3, less: 1 } })).find('card-votes')?.textContent).toContain('admin.pool.votes');
+    expect(render(poolTrack()).find('card-votes')).toBeNull();
+  });
+
   it('la rangée d\'actions : écouter, modifier, supprimer, sans ouvrir la feuille', () => {
     const { component, find } = render(poolTrack({ id: 7 }));
     const open = vi.fn(), listen = vi.fn(), edit = vi.fn(), remove = vi.fn();

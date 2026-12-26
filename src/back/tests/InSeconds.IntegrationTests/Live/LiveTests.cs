@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text.Json;
 using System.Threading.Channels;
+using InSeconds.Api.Modules.Catalogue.Application;
+using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Live.Application;
 using InSeconds.IntegrationTests.Daily;
 using Microsoft.AspNetCore.Http.Connections;
@@ -284,6 +286,74 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
 
         var max = await _game.NewPlayerAsync("MaxSansDroit");
         Assert.Equal(new LiveAccessResponse(false, 0), await AccessAsync(max));
+    }
+
+    private static Task<HttpResponseMessage> VoteAsync(Gamer gamer, int stop, string vote) => gamer.Client.PostAsJsonAsync("/api/live/votes", new VoteLive(stop, vote), Ct);
+
+    private Task<string?> VotesAsync() => _game.Api.ScalarAsync<string>("SELECT coalesce(string_agg(track_id || ':' || more || '/' || less, ','), '') FROM live.track_votes");
+
+    [Fact]
+    public async Task UnVote_SeCompteParMorceau_ApresSonResultat_EtSeChange_SansAucunJoueur()
+    {
+        await BoardAsync(_lea);
+        await BoardAsync(_tom);
+        await DepartAsync(_lea, _tom);
+        // Voter dirait qu'on a reconnu le morceau : pas avant son propre résultat.
+        await AssertRefusedAsync(HttpStatusCode.Conflict, "live.not_playing", VoteAsync(_lea, 1, "less"));
+        Assert.Equal("", await VotesAsync());
+
+        await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, null, null));
+        Assert.Equal("less", (await ReadAsync(VoteAsync(_lea, 1, "less"))).Stop!.Vote);
+        await ReadAsync(VoteAsync(_lea, 1, "less"));
+        Assert.Equal($"{CurrentTrack()}:0/1", await VotesAsync());
+        Assert.Null((await StateAsync(_tom)).Stop!.Vote);
+
+        await ReadAsync(AnswerRawAsync(_tom, 1, 0.5m, null, null));
+        await ReadAsync(VoteAsync(_tom, 1, "less"));
+        Assert.Equal("more", (await ReadAsync(VoteAsync(_lea, 1, "more"))).Stop!.Vote);
+        Assert.Equal($"{CurrentTrack()}:1/1", await VotesAsync());
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await VoteAsync(_lea, 1, "jamais")).StatusCode);
+        Assert.Equal(["less", "more", "track_id"], (await _game.Api.ScalarAsync<string>(
+            "SELECT string_agg(column_name, ',' ORDER BY column_name) FROM information_schema.columns WHERE table_schema = 'live'"))!.Split(','));
+    }
+
+    [Fact]
+    public async Task UnVoteQuiNePeutPasEtreCompte_SAnnule_EtPeutSeRefaire()
+    {
+        await BoardAsync(_lea);
+        await DepartAsync(_lea);
+        await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, null, null));
+        await _game.Api.ExecuteAsync("ALTER TABLE live.track_votes RENAME TO indisponible");
+
+        Assert.Equal(HttpStatusCode.InternalServerError, (await VoteAsync(_lea, 1, "more")).StatusCode);
+
+        await _game.Api.ExecuteAsync("ALTER TABLE live.indisponible RENAME TO track_votes");
+        Assert.Null((await StateAsync(_lea)).Stop!.Vote);
+        await ReadAsync(VoteAsync(_lea, 1, "more"));
+        Assert.Equal($"{CurrentTrack()}:1/0", await VotesAsync());
+    }
+
+    [Fact]
+    public async Task LesVotes_SeLisentDansLePoolDeLAdmin()
+    {
+        await _game.Api.ExecuteAsync("INSERT INTO live.track_votes (track_id, more, less) VALUES (2, 3, 1), (4, 0, 0)");
+        await using var scope = _game.Api.Services.CreateAsyncScope();
+
+        var totals = await scope.ServiceProvider.GetRequiredService<TrackFeedbackTotals>().ListAsync(Ct);
+
+        Assert.Equal((2, new TrackFeedback(3, 1)), (Assert.Single(totals).Key, totals[2]));
+    }
+
+    [Fact]
+    public async Task UnMorceauMalNote_ResteTirable()
+    {
+        await _game.Api.ExecuteAsync("DELETE FROM catalogue.tracks WHERE id > 1; INSERT INTO live.track_votes (track_id, more, less) VALUES (1, 0, 50)");
+
+        await BoardAsync(_lea);
+        await DepartAsync(_lea);
+
+        Assert.Equal(1, CurrentTrack());
     }
 
     [Fact]
