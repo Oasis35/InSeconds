@@ -33,10 +33,10 @@ public sealed record UnavailablePlaylistTracksLoaded(PoolAccess Access, Unavaila
 public static class GetUnavailablePlaylistTracksEndpoint
 {
     public static async Task<UnavailablePlaylistTracksLoaded> LoadAsync(
-        string code, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions, IPlaylistSourceStore sources,
+        string code, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, IPoolAdditionStore additions, IPlaylistSourceStore sources,
         ITrackSubstitutions substitutions, IPlaylistSource source, PlaylistsRules rules, CancellationToken ct)
     {
-        var loaded = new UnavailablePlaylistTracksLoaded(await PoolAccessLoader.LoadAsync(code, current, permissions, store, ct));
+        var loaded = new UnavailablePlaylistTracksLoaded(await PoolAccessLoader.LoadAsync(code, current, playlistsAccess, store, ct));
         if (loaded.Refusal() is not null)
             return loaded;
 

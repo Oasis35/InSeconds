@@ -41,9 +41,9 @@ describe('HeaderBellSlotComponent', () => {
     await settle();
     expect(load).not.toHaveBeenCalled();
 
-    session.signedIn(player(['players.tester']));
+    session.signedIn(player(['playlists.access']));
     await settle();
-    session.signedIn(player(['players.tester', 'catalogue.contribute']));
+    session.signedIn(player(['playlists.access', 'catalogue.contribute']));
     await settle();
 
     expect(load).toHaveBeenCalledTimes(1);
@@ -52,7 +52,7 @@ describe('HeaderBellSlotComponent', () => {
 
   it('un composant qui ne se charge pas ne casse rien', async () => {
     const { session, settle, element } = render(() => Promise.reject(new Error('réseau')));
-    session.signedIn(player(['players.tester']));
+    session.signedIn(player(['playlists.access']));
 
     await settle();
 

@@ -32,6 +32,10 @@ public sealed class PlaylistsOptions
     public const int DefaultSpotifyRefreshMinIntervalSeconds = 900;
     public const string DefaultReportEmail = "contact@inseconds.cc";
 
+    /// <summary>Ouvre la création de défis à tous les comptes. Fermé (le défaut) : aux testeurs seulement. Le jeu par le lien est toujours ouvert.</summary>
+    [HotSetting(Group = "playlists")]
+    public bool OpenToAll { get; set; }
+
     /// <summary>Morceaux tirés par défi (de 1 à 10) ; une playlist doit en offrir au moins autant de jouables.</summary>
     [HotSetting(Group = "playlists", Min = 1, Max = 10, Effective = nameof(EffectiveTracksPerChallenge))]
     public int TracksPerChallenge { get; set; } = DefaultTracksPerChallenge;
@@ -128,6 +132,8 @@ public sealed class PlaylistsOptions
 /// </summary>
 public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IRoundRules round)
 {
+    public bool OpenToAll => options.CurrentValue.OpenToAll;
+
     public int TracksPerChallenge => options.CurrentValue.EffectiveTracksPerChallenge;
 
     /// <summary>Le minimum de morceaux jouables d'une playlist : le nombre de morceaux d'un défi.</summary>

@@ -26,12 +26,12 @@ public static class OpenGroupChallengeEndpoint
     /// regarde s'il en reste un actif. Deux ouvertures simultanées se suivent : la seconde voit la première validée.
     /// </summary>
     public static async Task<GroupChallengeOpening> LoadAsync(
-        string code, int groupId, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore challenges, IGroupMemberships groups,
+        string code, int groupId, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore challenges, IGroupMemberships groups,
         IGroupChallengeStore store, IPlaylistPlayQueries plays, TimeProvider time, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
         // Le droit testeur est relu en base : tant que le mode est en test, proposer un défi à un groupe lui est réservé.
-        if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
+        if (!await playlistsAccess.AllowsAsync(playerId, ct))
             return new GroupChallengeOpening(playerId, false, null, null, false);
         var challenge = ChallengeCode.Normalize(code) is { } normalized ? await challenges.FindByCodeAsync(normalized, ct) : null;
         if (challenge is null || challenge.CreatorId != playerId)
@@ -183,11 +183,11 @@ public sealed record CreatorGroupsLoad(bool Allowed, Challenge? Challenge, Creat
 public static class GetCreatorGroupsEndpoint
 {
     public static async Task<CreatorGroupsLoad> LoadAsync(
-        string code, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore challenges, IGroupMemberships groups, IGroupChallengeStore store, IPlaylistPlayQueries plays,
+        string code, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore challenges, IGroupMemberships groups, IGroupChallengeStore store, IPlaylistPlayQueries plays,
         TimeProvider time, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
-        if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
+        if (!await playlistsAccess.AllowsAsync(playerId, ct))
             return new CreatorGroupsLoad(false, null, null);
         var challenge = ChallengeCode.Normalize(code) is { } normalized ? await challenges.FindByCodeAsync(normalized, ct) : null;
         if (challenge is null || challenge.CreatorId != playerId)
@@ -249,11 +249,11 @@ public static class GetGroupChallengeAlertsEndpoint
     /// <see cref="GroupChallenge.FollowedEndedDays"/> jours. Y compris ceux qu'il a envoyés (<c>IsMine</c>) : c'est son suivi. Droit testeur, comme tout le mode tant qu'il est en test.
     /// </summary>
     public static async Task<GroupChallengeAlertsLoad> LoadAsync(
-        ICurrentPlayer current, IPlayerPermissions permissions, IGroupMemberships groups, IGroupChallengeStore store, IChallengeStore challenges, IPlaylistPlayQueries plays,
+        ICurrentPlayer current, PlaylistsAccess playlistsAccess, IGroupMemberships groups, IGroupChallengeStore store, IChallengeStore challenges, IPlaylistPlayQueries plays,
         IPlayerDirectory players, TimeProvider time, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
-        if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
+        if (!await playlistsAccess.AllowsAsync(playerId, ct))
             return new GroupChallengeAlertsLoad(false, []);
         var mine = await groups.ListOfAsync(playerId, ct);
         if (mine.Count == 0)
@@ -325,11 +325,11 @@ public sealed record GroupChallengeDetailLoad(bool Allowed, Challenge? Challenge
 public static class GetGroupChallengeDetailEndpoint
 {
     public static async Task<GroupChallengeDetailLoad> LoadAsync(
-        string code, int groupId, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore challenges, IGroupMemberships groups, IGroupChallengeStore store,
+        string code, int groupId, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore challenges, IGroupMemberships groups, IGroupChallengeStore store,
         IPlaylistPlayQueries plays, IPlayerDirectory players, TimeProvider time, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
-        if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
+        if (!await playlistsAccess.AllowsAsync(playerId, ct))
             return new GroupChallengeDetailLoad(false, null, null, null, null);
         var challenge = ChallengeCode.Normalize(code) is { } normalized ? await challenges.FindByCodeAsync(normalized, ct) : null;
         // Défi inconnu : 404. Un groupe reste privé : qui n'en est pas membre reçoit le même 404 que pour un groupe inconnu (plus bas).

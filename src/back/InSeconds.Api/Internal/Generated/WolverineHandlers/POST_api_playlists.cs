@@ -85,10 +85,12 @@ namespace Internal.Generated.WolverineHandlers
             var playableVersionFinder = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Deezer.IPlayableVersionFinder>(serviceScope.ServiceProvider);
             var efSubstitutionStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfSubstitutionStore(inSecondsDbContext);
             var substitutionResolver = new InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver(playableVersionFinder, efSubstitutionStore, _optionsMonitorOfSubstitutionOptions1, _timeProvider, _substitutionAttempts2, _substitutionActivity2, _loggerOfSubstitutionResolver);
+            var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
+            var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
             var trackSubstitutions = new InSeconds.Api.Modules.Catalogue.Application.TrackSubstitutions(efSubstitutionStore, _timeProvider, ((Wolverine.IMessageBus)messageContext), _substitutionAttempts1, _substitutionActivity1, substitutionResolver, _optionsMonitorOfSubstitutionOptions2, _loggerOfTrackSubstitutions);
             var efPoolAdditionStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPoolAdditionStore(inSecondsDbContext);
             var efChallengeStore = new InSeconds.Api.Modules.Playlists.Persistence.EfChallengeStore(inSecondsDbContext);
-            var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
+            var playlistsAccess = new InSeconds.Api.Modules.Playlists.Application.PlaylistsAccess(_playlistsRules, efPlayerPermissions, efPlayerDirectory);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var playlistSource = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Catalogue.Contracts.IPlaylistSource>(serviceScope.ServiceProvider);
@@ -119,7 +121,7 @@ namespace Internal.Generated.WolverineHandlers
 
             try
             {
-                var challengeCreation = await InSeconds.Api.Modules.Playlists.Application.CreatePlaylistChallengeEndpoint.LoadAsync(request, claimsCurrentPlayer, efPlayerPermissions, efChallengeStore, efPoolAdditionStore, playlistSource, trackSubstitutions, _playlistsRules, httpContext.RequestAborted).ConfigureAwait(false);
+                var challengeCreation = await InSeconds.Api.Modules.Playlists.Application.CreatePlaylistChallengeEndpoint.LoadAsync(request, claimsCurrentPlayer, playlistsAccess, efChallengeStore, efPoolAdditionStore, playlistSource, trackSubstitutions, _playlistsRules, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails2 = InSeconds.Api.Modules.Playlists.Application.CreatePlaylistChallengeEndpoint.Validate(challengeCreation, _playlistsRules);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails2, Wolverine.Http.WolverineContinue.NoProblems)))

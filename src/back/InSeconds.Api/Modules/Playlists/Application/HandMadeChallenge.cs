@@ -36,12 +36,12 @@ public static class CreateHandMadePlaylistEndpoint
     private const int Parallelism = 5;
 
     public static async Task<ChallengeCreation> LoadAsync(
-        CreateHandMadePlaylist request, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPlaylistSource source, PlaylistsRules rules,
+        CreateHandMadePlaylist request, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, IPlaylistSource source, PlaylistsRules rules,
         CancellationToken ct)
     {
         ProblemDetails? refusal = null;
         var creation = await ChallengeCreationFlow.LoadAsync(
-            current.PlayerId!.Value, permissions, store, rules,
+            current.PlayerId!.Value, playlistsAccess, store, rules,
             async () =>
             {
                 var title = string.IsNullOrWhiteSpace(request.Title) ? Challenge.HandMadeTitle : request.Title.Trim();
@@ -116,9 +116,9 @@ public static class SearchHandMadeTracksEndpoint
     private const int Limit = 10;
 
     public static async Task<HandMadeSearch> LoadAsync(
-        string? q, ICurrentPlayer current, IPlayerPermissions permissions, IPlaylistSource source, CancellationToken ct)
+        string? q, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IPlaylistSource source, CancellationToken ct)
     {
-        if (!await permissions.HasAsync(current.PlayerId!.Value, PlayerPermissionKeys.Tester, ct))
+        if (!await playlistsAccess.AllowsAsync(current.PlayerId!.Value, ct))
             return new HandMadeSearch(false, null);
         if (q is null || q.Trim().Length is < SearchPoolTracksEndpoint.MinQueryLength or > SearchPoolTracksEndpoint.MaxQueryLength)
             return new HandMadeSearch(true, null);

@@ -36,9 +36,9 @@ public sealed record PlaylistDeletionLoaded(PoolAccess Access, DeletionImpact Im
 public static class GetPlaylistDeletionImpactEndpoint
 {
     public static async Task<PlaylistDeletionLoaded> LoadAsync(
-        string code, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, TimeProvider time, CancellationToken ct)
+        string code, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, TimeProvider time, CancellationToken ct)
     {
-        var access = await PoolAccessLoader.LoadAsync(code, current, permissions, store, ct);
+        var access = await PoolAccessLoader.LoadAsync(code, current, playlistsAccess, store, ct);
         var impact = DeletionAccess.Refusal(access) is null
             ? await store.DeletionImpactAsync(access.PlayerId, access.Challenge!.PlaylistId, time.GetUtcNow(), ct)
             : new DeletionImpact(0, 0, 0);
@@ -65,9 +65,9 @@ public static class GetPlaylistDeletionImpactEndpoint
 
 public static class DeletePlaylistEndpoint
 {
-    public static async Task<PoolAccess> LoadAsync(string code, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, CancellationToken ct)
+    public static async Task<PoolAccess> LoadAsync(string code, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, CancellationToken ct)
     {
-        var access = await PoolAccessLoader.LoadAsync(code, current, permissions, store, ct);
+        var access = await PoolAccessLoader.LoadAsync(code, current, playlistsAccess, store, ct);
         // Une création simultanée du même créateur (double geste) se suit : le verrou se relâche avec la transaction.
         if (DeletionAccess.Refusal(access) is null)
             await store.LockCreatorAsync(access.PlayerId, ct);

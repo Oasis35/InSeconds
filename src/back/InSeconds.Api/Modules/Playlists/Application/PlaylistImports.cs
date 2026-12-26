@@ -64,11 +64,11 @@ public sealed record ImportStart(bool Allowed, ConversionPreview? Preview, Playl
 public static class StartPlaylistImportEndpoint
 {
     public static async Task<ImportStart> LoadAsync(
-        StartPlaylistImport request, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPlaylistImportStore imports,
+        StartPlaylistImport request, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, IPlaylistImportStore imports,
         IPlaylistConversions conversions, PlaylistsRules rules, TimeProvider time, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
-        if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
+        if (!await playlistsAccess.AllowsAsync(playerId, ct))
             return new ImportStart(false, null);
         if (await store.CountByCreatorAsync(playerId, ct) >= rules.MaxChallengesPerPlayer)
             return new ImportStart(true, null, LimitReached: true);
@@ -232,14 +232,14 @@ public static class CreateImportedPlaylistHandler
 {
     [MessageTimeout(300)]
     public static async Task Handle(
-        CreateImportedPlaylist command, IPlaylistImportStore imports, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions,
+        CreateImportedPlaylist command, IPlaylistImportStore imports, PlaylistsAccess playlistsAccess, IChallengeStore store, IPoolAdditionStore additions,
         IPlaylistSource source, ITrackSubstitutions substitutions, ISeededShuffle shuffle, PlaylistsRules rules, IReservedNames reservedNames, TimeProvider time,
         ILogger<Challenge> logger, IPlaylistSourceStore sources, ITrackReleaseYears years, CancellationToken ct)
     {
         // Retirée par le joueur, déjà faite ou déjà en échec : rien à faire.
         if (await imports.FindAsync(command.ImportId, ct) is not { ErrorCode: null } import)
             return;
-        var creation = await ChallengeCreationFlow.LoadAsync(import.CreatorId, import.Link, permissions, store, additions, source, substitutions, rules, ct);
+        var creation = await ChallengeCreationFlow.LoadAsync(import.CreatorId, import.Link, playlistsAccess, store, additions, source, substitutions, rules, ct);
         var problem = ChallengeCreationFlow.Check(creation, rules);
         if (problem != WolverineContinue.NoProblems)
         {

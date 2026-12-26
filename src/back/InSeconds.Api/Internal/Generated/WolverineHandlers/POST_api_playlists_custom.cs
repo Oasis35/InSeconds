@@ -64,8 +64,10 @@ namespace Internal.Generated.WolverineHandlers
             var efReleaseYearStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfReleaseYearStore(inSecondsDbContext);
             var trackReleaseYears = new InSeconds.Api.Modules.Catalogue.Application.TrackReleaseYears(efReleaseYearStore, ((Wolverine.IMessageBus)messageContext), _releaseYearRequests, _timeProvider);
             var efPoolAdditionStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPoolAdditionStore(inSecondsDbContext);
-            var efChallengeStore = new InSeconds.Api.Modules.Playlists.Persistence.EfChallengeStore(inSecondsDbContext);
+            var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
             var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
+            var efChallengeStore = new InSeconds.Api.Modules.Playlists.Persistence.EfChallengeStore(inSecondsDbContext);
+            var playlistsAccess = new InSeconds.Api.Modules.Playlists.Application.PlaylistsAccess(_playlistsRules, efPlayerPermissions, efPlayerDirectory);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var playlistSource = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Catalogue.Contracts.IPlaylistSource>(serviceScope.ServiceProvider);
@@ -96,7 +98,7 @@ namespace Internal.Generated.WolverineHandlers
 
             try
             {
-                var challengeCreation = await InSeconds.Api.Modules.Playlists.Application.CreateHandMadePlaylistEndpoint.LoadAsync(request, claimsCurrentPlayer, efPlayerPermissions, efChallengeStore, playlistSource, _playlistsRules, httpContext.RequestAborted).ConfigureAwait(false);
+                var challengeCreation = await InSeconds.Api.Modules.Playlists.Application.CreateHandMadePlaylistEndpoint.LoadAsync(request, claimsCurrentPlayer, playlistsAccess, efChallengeStore, playlistSource, _playlistsRules, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails2 = InSeconds.Api.Modules.Playlists.Application.CreateHandMadePlaylistEndpoint.Validate(challengeCreation, _playlistsRules);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails2, Wolverine.Http.WolverineContinue.NoProblems)))

@@ -9,12 +9,12 @@ import { PlaylistsApi } from '../../data-access/playlists.api';
 import { startPlaylistsHeartbeat } from '../../data-access/playlists-heartbeat';
 import { providePlaylistsApi } from '../../data-access/playlists.providers';
 import { GroupAlert, pendingAlerts } from '../../domain/group-alert';
-import { PLAYLISTS_TESTER_PERMISSION } from '../../domain/tester';
+import { PLAYLISTS_ACCESS } from '../../domain/access';
 
 /**
  * « Tes défis » sur l'accueil (entrée `HOME_MODE_ENTRIES`, juste sous le défi du jour) : une ligne par défi de groupe reçu, ouvert et pas encore joué (« Léa te défie », ▶).
  * Sans défi à jouer, rien. C'est elle qui lit les défis de l'accueil : elle les passe à la cloche de l'en-tête (`GroupNews.publish`) et allume le point de l'onglet Groupes.
- * Testeurs seulement, comme les playlists.
+ * Comptes qui ont accès aux playlists seulement.
  */
 @Component({
   selector: 'app-challenges-entry',
@@ -54,7 +54,7 @@ export class ChallengesEntryComponent {
   private readonly chrome = inject(ShellChromeStore);
   private readonly news = inject(GroupNews);
 
-  private readonly visible = computed(() => this.session.has(PLAYLISTS_TESTER_PERMISSION) && this.session.isLinked());
+  private readonly visible = computed(() => this.session.has(PLAYLISTS_ACCESS) && this.session.isLinked());
   /** Ceux de la dernière lecture, gardés d'une visite à l'autre : la section ne pousse pas l'accueil à chaque retour. */
   protected readonly pending = computed(() => (this.visible() ? pendingAlerts(this.news.alerts()) : []));
 

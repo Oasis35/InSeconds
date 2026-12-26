@@ -36,9 +36,9 @@ public static class HandMadePoolLoader
 {
     /// <summary>L'accès à la liste d'une playlist faite à la main : mêmes règles que celui des morceaux à retrouver, avec l'autre sorte de défi.</summary>
     public static async Task<HandMadeEdit> LoadAsync(
-        string code, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions, CancellationToken ct)
+        string code, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, IPoolAdditionStore additions, CancellationToken ct)
     {
-        var access = await PoolAccessLoader.LoadAsync(code, current, permissions, store, ct);
+        var access = await PoolAccessLoader.LoadAsync(code, current, playlistsAccess, store, ct);
         var edit = new HandMadeEdit(access, [], []);
         if (edit.Refusal() is not null)
             return edit;
@@ -49,8 +49,8 @@ public static class HandMadePoolLoader
 public static class GetHandMadePoolEndpoint
 {
     public static Task<HandMadeEdit> LoadAsync(
-        string code, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions, CancellationToken ct) =>
-        HandMadePoolLoader.LoadAsync(code, current, permissions, store, additions, ct);
+        string code, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, IPoolAdditionStore additions, CancellationToken ct) =>
+        HandMadePoolLoader.LoadAsync(code, current, playlistsAccess, store, additions, ct);
 
     public static ProblemDetails Validate(HandMadeEdit loaded) => loaded.Refusal() ?? WolverineContinue.NoProblems;
 
@@ -90,10 +90,10 @@ public sealed class EditHandMadePoolValidator : AbstractValidator<EditHandMadePo
 public static class EditHandMadePoolEndpoint
 {
     public static async Task<HandMadeEdit> LoadAsync(
-        string code, EditHandMadePool request, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions,
+        string code, EditHandMadePool request, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, IPoolAdditionStore additions,
         IPlaylistSource source, PlaylistsRules rules, CancellationToken ct)
     {
-        var access = await PoolAccessLoader.LoadAsync(code, current, permissions, store, ct);
+        var access = await PoolAccessLoader.LoadAsync(code, current, playlistsAccess, store, ct);
         var edit = new HandMadeEdit(access, [], []);
         if (edit.Refusal() is not null)
             return edit;

@@ -45,11 +45,11 @@ public sealed record MyPlaylistsLoaded(
 public static class MyPlaylistsEndpoint
 {
     public static async Task<MyPlaylistsLoaded> LoadAsync(
-        ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPlaylistSourceStore sources, IPoolAdditionStore pool, ITrackSubstitutions substitutions,
+        ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, IPlaylistSourceStore sources, IPoolAdditionStore pool, ITrackSubstitutions substitutions,
         PlaylistsRules rules, PlaylistRefreshBacklog backlog, TimeProvider time, IPlaylistImportStore imports, IPlaylistConversions conversions, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
-        if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
+        if (!await playlistsAccess.AllowsAsync(playerId, ct))
             return new MyPlaylistsLoaded(false, [], new Dictionary<long, PlaylistSourceInfo>(), []);
 
         var rows = await store.PlaylistsOfCreatorAsync(playerId, ct);
