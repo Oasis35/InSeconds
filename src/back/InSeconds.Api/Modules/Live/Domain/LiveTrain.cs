@@ -97,6 +97,22 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
     public int PlayersAt(int stopNumber) => _passengers.Values.Count(p => p.StopNumber == stopNumber);
 
     /// <summary>
+    /// Qui d'autre est à bord : les pseudos des joueurs qui donnent signe de vie, faux adversaires du morceau compris, par ordre alphabétique. Personne
+    /// pour qui n'est pas à bord. Un pseudo seul ne dit rien du morceau (piège 31).
+    /// </summary>
+    public IReadOnlyList<string> RidersFor(Guid playerId, DateTimeOffset now, LiveTimings timings)
+    {
+        ArgumentNullException.ThrowIfNull(timings);
+        if (Find(playerId) is null)
+            return [];
+        return [.. _passengers.Values
+            .Where(p => p.PlayerId != playerId && p.IsPresent(now, timings.Absence))
+            .Select(p => p.Pseudo)
+            .Concat(Stop?.Simulated.Select(s => s.Pseudo) ?? [])
+            .Order(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>
     /// Les autres joueurs de l'arrêt en cours, et où ils en sont : **personne tant que ce joueur n'a pas son propre résultat** (savoir qu'un autre a trouvé
     /// en 0,5 s est déjà un indice). Un absent qui n'a pas répondu n'y est pas : on ne l'attend plus. Les faux adversaires y sont comme les autres.
     /// Par ordre alphabétique : ni classement, ni ordre d'arrivée.

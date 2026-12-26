@@ -613,4 +613,18 @@ public class LiveTrainTests
         Answer(_lea);
         Assert.NotEqual(playing, _train.Fingerprint(_now, Timings));
     }
+
+    [Fact]
+    public void QuiEstABord_SeLitParQuiYEst_SansLesAbsents()
+    {
+        Board(_lea);
+        Assert.Empty(_train.RidersFor(_lea, _now, Timings));
+        Board(_tom);
+
+        Assert.Equal(["Tom"], _train.RidersFor(_lea, _now, Timings));
+        Assert.Empty(_train.RidersFor(Guid.NewGuid(), _now, Timings));
+
+        Run(Timings.Absence.TotalSeconds, _lea);
+        Assert.Empty(_train.RidersFor(_lea, _now, Timings));
+    }
 }

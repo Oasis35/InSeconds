@@ -77,6 +77,18 @@ export interface LiveState {
   readonly push: boolean;
   /** Monte à chaque état rendu par le serveur : de deux états reçus, le plus petit est le plus ancien. */
   readonly sequence: number;
+  /** Les pseudos des autres joueurs à bord ; vide pour qui n'y est pas. */
+  readonly riders: readonly string[];
+}
+
+/** Qui est monté et qui est descendu entre deux états. */
+export interface RiderChanges {
+  readonly joined: readonly string[];
+  readonly left: readonly string[];
+}
+
+export function riderChanges(before: readonly string[], after: readonly string[]): RiderChanges {
+  return { joined: after.filter(name => !before.includes(name)), left: before.filter(name => !after.includes(name)) };
 }
 
 /** Ce qu'il reste d'une durée reçue il y a `elapsedMs`, jamais négatif. */

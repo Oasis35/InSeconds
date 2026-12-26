@@ -89,6 +89,7 @@ export function toState(response: LiveStateResponse): LiveState {
     durationScores: response.durations.map(d => ({ seconds: d.seconds, score: d.score })),
     push: response.push,
     sequence: response.sequence,
+    riders: response.riders,
   };
 }
 

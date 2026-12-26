@@ -586,7 +586,8 @@
           "trip",
           "durations",
           "push",
-          "sequence"
+          "sequence",
+          "riders"
         ],
         "type": "object",
         "properties": {
@@ -643,6 +644,12 @@
           "sequence": {
             "type": "integer",
             "format": "int64"
+          },
+          "riders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
