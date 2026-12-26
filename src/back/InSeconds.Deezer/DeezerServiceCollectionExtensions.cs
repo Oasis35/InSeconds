@@ -66,7 +66,7 @@ public sealed class DeezerOptions
 
     /// <summary>
     /// La part du budget que les lectures en masse (la conversion d'une playlist Spotify, une recherche par morceau) peuvent prendre par fenêtre :
-    /// elles attendent leur tour, ensemble, et le reste du budget reste au jeu. Jamais plus des sept dixièmes du budget (<see cref="EffectiveBulkRequestsPerWindow"/>). Relu à chaud ; hors bornes : le défaut.
+    /// elles attendent leur tour, ensemble, et le reste du budget reste au jeu. Jamais plus des sept dixièmes du budget (sauf le plancher de <see cref="MinRequestsPerWindow"/>) (<see cref="EffectiveBulkRequestsPerWindow"/>). Relu à chaud ; hors bornes : le défaut.
     /// </summary>
     public int BulkRequestsPerWindow { get; set; } = DefaultBulkRequestsPerWindow;
 

@@ -2804,7 +2804,7 @@
       },
       "BulkRequestsPerWindow": {
         "label": "Share for bulk reads",
-        "help": "Calls per window a Spotify playlist conversion may take; the rest stays with the game. Never more than seven tenths of the calls per window."
+        "help": "Calls per window a Spotify playlist conversion may take; the rest stays with the game. At most seven tenths of the calls per window (5 at least)."
       },
       "MaxQueuedRequests": {
         "label": "Queued calls at most",

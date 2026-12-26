@@ -2804,7 +2804,7 @@
       },
       "BulkRequestsPerWindow": {
         "label": "Part des lectures en masse",
-        "help": "Appels par fenêtre que la conversion d'une playlist Spotify peut prendre ; le reste reste au jeu. Jamais plus des sept dixièmes des appels par fenêtre."
+        "help": "Appels par fenêtre que la conversion d'une playlist Spotify peut prendre ; le reste reste au jeu. Au plus les sept dixièmes des appels par fenêtre (5 au minimum)."
       },
       "MaxQueuedRequests": {
         "label": "Appels en attente au plus",
