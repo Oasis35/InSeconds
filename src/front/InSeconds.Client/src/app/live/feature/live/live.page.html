@@ -6,7 +6,7 @@
     <header class="pb-2.5">
       @if (store.screen() === 'round') {
         <app-live-header [remaining]="store.reveal() ? null : store.remaining()" [trackSeconds]="store.trackSeconds()" [position]="store.position()" [length]="store.trip()?.length ?? 5" [total]="store.trip()?.totalScore ?? 0" />
-        <app-live-riders class="pt-1" [riders]="store.riders()" [news]="store.riderNews()" />
+        <app-live-riders class="pt-1" [riders]="store.riders()" [news]="store.riderNews()" [answered]="store.answered()" />
       }
     </header>
 

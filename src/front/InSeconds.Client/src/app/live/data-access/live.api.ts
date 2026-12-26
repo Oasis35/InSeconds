@@ -108,5 +108,6 @@ function toStop(stop: LiveStopResponse): LiveStop {
     others: stop.others.map(o => ({
       pseudo: o.pseudo, done: o.done, artistCorrect: o.artistCorrect, titleCorrect: o.titleCorrect, listenedSeconds: o.listenedSeconds,
     })),
+    answered: stop.answered,
   };
 }

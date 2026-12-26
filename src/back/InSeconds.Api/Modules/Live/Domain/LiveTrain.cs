@@ -113,6 +113,20 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
     }
 
     /// <summary>
+    /// Les autres qui ont répondu au morceau en cours, par ordre alphabétique : le fait seul, jamais ce qu'ils ont trouvé. C'est tout ce qu'un joueur
+    /// qui cherche encore apprend des autres.
+    /// </summary>
+    public IReadOnlyList<string> AnsweredAt(LiveStop stop, Guid playerId, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(stop);
+        return [.. _passengers.Values
+            .Where(p => p.PlayerId != playerId && p.ResultAt(stop.Number) is { Answered: true })
+            .Select(p => p.Pseudo)
+            .Concat(stop.Simulated.Where(s => s.ResultAt(stop, now) is { } result && now - stop.StartsAt >= s.AnswerTime).Select(s => s.Pseudo))
+            .Order(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>
     /// Les autres joueurs de l'arrêt en cours, et où ils en sont : **personne tant que ce joueur n'a pas son propre résultat** (savoir qu'un autre a trouvé
     /// en 0,5 s est déjà un indice). Un absent qui n'a pas répondu n'y est pas : on ne l'attend plus. Les faux adversaires y sont comme les autres.
     /// Par ordre alphabétique : ni classement, ni ordre d'arrivée.

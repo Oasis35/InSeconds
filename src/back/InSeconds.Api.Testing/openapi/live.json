@@ -663,7 +663,8 @@
           "waveform",
           "listenedSeconds",
           "reveal",
-          "others"
+          "others",
+          "answered"
         ],
         "type": "object",
         "properties": {
@@ -712,6 +713,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LiveOtherResponse"
+            }
+          },
+          "answered": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }

@@ -583,6 +583,7 @@ export interface LiveStopResponse {
     listenedSeconds: number;
     reveal: LiveRevealResponse | undefined;
     others: LiveOtherResponse[];
+    answered: string[];
 
     [key: string]: any;
 }

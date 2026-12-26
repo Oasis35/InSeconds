@@ -154,6 +154,7 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         var before = await ReadAsync(_lea.Client.GetAsync("/api/live", Ct));
         Assert.StartsWith("Testeur", Assert.Single(before.Riders), StringComparison.Ordinal);
         Assert.Empty(before.Stop!.Others);
+        Assert.Equal(before.Riders, before.Stop.Answered);
 
         var lea = await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, null, null));
         var other = Assert.Single(lea.Stop!.Others);
