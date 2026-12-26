@@ -89,6 +89,8 @@ export const LiveStore = signalStore(
       /** Sa réaction au morceau dont le résultat est à l'écran ; `canReact` : ce morceau est encore celui du train et d'autres y sont. */
       reaction: computed((): LiveReaction | null => { const s = stop(); return s && s.number === store.startedStop() ? s.reaction : null; }),
       canReact: computed(() => stop()?.number === store.startedStop() && store.reveal() !== null && store.others().length > 0),
+      /** Sa réponse est partie, le résultat arrive pour tout le monde à la fin du morceau. */
+      waitingReveal: computed(() => { const s = stop(); return !!s && s.number === store.startedStop() && s.sent && !store.reveal(); }),
       /** Qui a répondu au morceau qu'il cherche encore ; vide une fois son résultat à l'écran, qui en dit plus. */
       answered: computed((): readonly string[] => { const s = stop(); return s && s.number === store.startedStop() && !store.reveal() ? s.answered : []; }),
       riderNews: computed((): RiderChanges | null => { const news = store.news(); return news && store.now() < news.until ? news : null; }),
@@ -189,6 +191,12 @@ export const LiveStore = signalStore(
       if (changes.joined.length || changes.left.length) patchState(store, { news: { ...changes, until: now + RIDER_NEWS_MS } });
     };
 
+    /** Réponse déjà partie (page rechargée, envoi cru perdu) : la manche attend le résultat sans rien renvoyer. */
+    const awaitResult = () => {
+      if (round.phase() === 'submit-error') round.retrySubmission();
+      else if (round.phase() !== 'submitting') round.timeUp({ artist: null, title: null });
+    };
+
     const receive = (incoming: LiveState) => {
       const now = performance.now();
       const latest = store.train();
@@ -222,6 +230,7 @@ export const LiveStore = signalStore(
         return;
       }
       if (stop.number !== store.startedStop()) startRound(stop, train);
+      if (stop.sent) awaitResult();
       showReveal(stop);
       patchState(store, { others: stop.others });
     };
@@ -294,7 +303,8 @@ export const LiveStore = signalStore(
         epoch++;
         if (accept(outcome) || disposed) return;
         if (outcome.kind === 'refused') await refresh();
-        if (submission.trackId === store.startedStop() && round.phase() === 'submitting') round.submissionFailed();
+        // Réponse déjà reçue et résultat retenu : la manche l'attend, ce n'est pas un échec.
+        if (submission.trackId === store.startedStop() && round.phase() === 'submitting' && !store.waitingReveal()) round.submissionFailed();
       },
 
       /** Le refus ou la panne ne se disent pas : la réaction ne s'allume simplement pas. */

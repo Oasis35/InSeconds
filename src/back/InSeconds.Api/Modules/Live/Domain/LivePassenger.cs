@@ -45,6 +45,16 @@ public sealed class LivePassenger
 
     public int TotalScore => _results.Sum(r => r.Score);
 
+    /// <summary>
+    /// Le trajet tel qu'il se montre : sans le morceau dont le résultat est retenu, ni ses points ni sa ligne ne disent ce qui a été trouvé.
+    /// </summary>
+    /// <param name="withheld">L'arrêt retenu (<see cref="LiveTrain.WithheldStop"/>) ; vide : tout se montre.</param>
+    public (IReadOnlyList<StopResult> Results, int TotalScore, bool Completed) TripShown(int? withheld)
+    {
+        var shown = _results.Where(r => r.StopNumber != withheld).ToList();
+        return (shown, shown.Sum(r => r.Score), shown.Count >= LiveTrain.StopsPerTrip);
+    }
+
     /// <summary>Le temps moyen mis à répondre sur ce trajet ; vide avant le premier résultat. Avec <see cref="AverageWait"/>, de quoi régler les durées du mode.</summary>
     public TimeSpan? AverageAnswer => Average(_results.Select(r => r.AnswerTime));
 

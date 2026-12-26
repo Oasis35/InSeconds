@@ -48,6 +48,8 @@ test.describe('Live à deux', () => {
     await expect(tomRound.answerInput).toBeVisible({ timeout: 25_000 });
     await expect(zoeRound.answerInput).toBeVisible({ timeout: 10_000 });
 
+    const heights = async () => [await zoe.locator('app-round-player').boundingBox(), await zoeRound.answerInput.boundingBox()];
+    const before = await heights();
     // Tom répond : il voit que Zoé cherche encore. Zoé ne voit rien de lui.
     await tomRound.submitEmpty();
     const zoeLine = tom.getByTestId('live-other');
@@ -56,6 +58,9 @@ test.describe('Live à deux', () => {
     await expect(tom.getByTestId('live-waiting-others')).toBeVisible();
     // Zoé sait que Tom est là et qu'il a répondu, rien de plus.
     await expect(zoe.getByTestId('live-riders')).toContainText('TomLive');
+    // Le direct s'écrit sous la saisie : ni le lecteur ni le champ n'ont bougé.
+    expect(await heights()).toEqual(before);
+    expect((await zoe.getByTestId('live-riders').boundingBox())!.y).toBeGreaterThan(before[1]!.y);
     await expect(zoe.getByTestId('live-others')).toHaveCount(0);
 
     // Zoé répond à son tour : chacun voit l'autre, et le compte à rebours part pour les deux.

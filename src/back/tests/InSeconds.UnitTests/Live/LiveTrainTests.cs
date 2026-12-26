@@ -647,14 +647,33 @@ public class LiveTrainTests
         Board(_lea, _tom);
         Run(Timings.Pause.TotalSeconds, _lea, _tom);
         var number = _train.Stop!.Number;
-        Assert.Equal(LiveRefusal.NotPlaying, _train.React(_tom, number, LiveReactions.Bravo));
+        Assert.Equal(LiveRefusal.NotPlaying, _train.React(_tom, number, LiveReactions.Bravo, false));
 
         Answer(_tom);
-        Assert.Equal(LiveRefusal.None, _train.React(_tom, number, LiveReactions.Bravo));
-        Assert.Equal(LiveRefusal.None, _train.React(_tom, number, LiveReactions.Love));
-        Assert.Equal(LiveRefusal.NotPlaying, _train.React(_tom, number + 1, LiveReactions.Love));
+        Assert.Equal(LiveRefusal.NotPlaying, _train.React(_tom, number, LiveReactions.Bravo, true));
+        Assert.Equal(LiveRefusal.None, _train.React(_tom, number, LiveReactions.Bravo, false));
+        Assert.Equal(LiveRefusal.None, _train.React(_tom, number, LiveReactions.Love, false));
+        Assert.Equal(LiveRefusal.NotPlaying, _train.React(_tom, number + 1, LiveReactions.Love, false));
         Answer(_lea);
 
         Assert.Equal(LiveReactions.Love, Assert.Single(_train.OthersAt(_train.Stop!, _lea, _now, Timings)).Reaction);
+    }
+
+    [Fact]
+    public void RevelationEnsemble_RemonterAvantLaFinDuDernierMorceau_GardeLeTrajet()
+    {
+        Board(_lea, _tom);
+        for (var stop = 1; stop <= LiveTrain.StopsPerTrip; stop++)
+        {
+            Run(Timings.Pause.TotalSeconds, _lea, _tom);
+            Answer(_lea);
+            if (stop < LiveTrain.StopsPerTrip)
+                Answer(_tom);
+        }
+
+        _train.Board(_lea, "Léa", _now, together: true);
+
+        Assert.Equal(LiveTrain.StopsPerTrip, _train.Find(_lea)!.Results.Count);
+        Assert.False(_train.Find(_lea)!.TripShown(_train.WithheldStop(true)).Completed);
     }
 }

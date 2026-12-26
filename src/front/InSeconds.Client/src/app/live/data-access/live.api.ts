@@ -115,5 +115,6 @@ function toStop(stop: LiveStopResponse): LiveStop {
     })),
     answered: stop.answered,
     reaction: asReaction(stop.reaction),
+    sent: stop.sent,
   };
 }

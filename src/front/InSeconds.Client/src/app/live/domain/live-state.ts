@@ -54,6 +54,8 @@ export interface LiveStop {
   readonly answered: readonly string[];
   /** La réaction qu'il a envoyée à ce morceau. */
   readonly reaction: LiveReaction | null;
+  /** Sa réponse est partie et son résultat est retenu jusqu'à la fin du morceau (révélation ensemble). */
+  readonly sent: boolean;
 }
 
 export interface LiveTripStop {

@@ -42,7 +42,7 @@ public sealed class LiveGate(LiveRules rules, ICurrentPlayer current, IPlayerPer
             return new LiveTurn(LiveAccess.NotAllowed);
         return new LiveTurn(access, station.Visit((train, now) =>
         {
-            train.Board(playerId, pseudo, now);
+            train.Board(playerId, pseudo, now, rules.RevealTogether);
             return LiveRefusal.None;
         }));
     }

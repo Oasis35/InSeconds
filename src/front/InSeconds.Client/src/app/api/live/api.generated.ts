@@ -676,6 +676,7 @@ export interface LiveStopResponse {
     others: LiveOtherResponse[];
     answered: string[];
     reaction: string | undefined;
+    sent: boolean;
 
     [key: string]: any;
 }

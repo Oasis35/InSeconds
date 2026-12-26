@@ -156,8 +156,8 @@ public static class AnswerLiveEndpoint
 
 public static class ReactLiveEndpoint
 {
-    public static Task<LiveTurn> LoadAsync(ReactLive request, LiveGate gate, CancellationToken ct) =>
-        gate.EnterAsync((train, playerId, _) => train.React(playerId, request.StopNumber, request.Reaction), ct);
+    public static Task<LiveTurn> LoadAsync(ReactLive request, LiveGate gate, LiveRules rules, CancellationToken ct) =>
+        gate.EnterAsync((train, playerId, _) => train.React(playerId, request.StopNumber, request.Reaction, rules.RevealTogether), ct);
 
     public static ProblemDetails Validate(LiveTurn turn) => LiveProblems.For(turn);
 

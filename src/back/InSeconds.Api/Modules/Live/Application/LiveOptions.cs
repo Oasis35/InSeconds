@@ -38,6 +38,10 @@ public sealed class LiveOptions
     [HotSetting(Group = "live")]
     public bool PushEnabled { get; set; }
 
+    /// <summary>La réponse s'affiche pour tous à la fin du morceau, plutôt qu'à chacun dès sa réponse. Fermé par défaut.</summary>
+    [HotSetting(Group = "live")]
+    public bool RevealTogether { get; set; }
+
     /// <summary>De faux adversaires jouent chaque morceau, pour essayer le live seul. Fermé : de vrais joueurs seulement.</summary>
     [HotSetting(Group = "live")]
     public bool BotsEnabled { get; set; }
@@ -67,6 +71,8 @@ public sealed class LiveRules(IOptionsMonitor<LiveOptions> options, IRoundRules 
     public bool Enabled => options.CurrentValue.Enabled;
 
     public bool PushEnabled => options.CurrentValue is { Enabled: true, PushEnabled: true };
+
+    public bool RevealTogether => options.CurrentValue.RevealTogether;
 
     public IReadOnlyList<DurationScore> DurationScores => round.DurationScores;
 

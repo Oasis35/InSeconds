@@ -762,7 +762,8 @@
           "reveal",
           "others",
           "answered",
-          "reaction"
+          "reaction",
+          "sent"
         ],
         "type": "object",
         "properties": {
@@ -824,6 +825,9 @@
               "null",
               "string"
             ]
+          },
+          "sent": {
+            "type": "boolean"
           }
         }
       },
