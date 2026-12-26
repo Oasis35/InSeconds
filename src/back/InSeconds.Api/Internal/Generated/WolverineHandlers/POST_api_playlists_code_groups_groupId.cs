@@ -47,11 +47,13 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efSocialQueries = new InSeconds.Api.Modules.Social.Persistence.EfSocialQueries(inSecondsDbContext);
+            var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
+            var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
             var efPlaylistPlayQueries = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistPlayQueries(inSecondsDbContext);
             var efGroupChallengeStore = new InSeconds.Api.Modules.Playlists.Persistence.EfGroupChallengeStore(inSecondsDbContext);
             var groupMemberships = new InSeconds.Api.Modules.Social.Application.GroupMemberships(efSocialQueries);
             var efChallengeStore = new InSeconds.Api.Modules.Playlists.Persistence.EfChallengeStore(inSecondsDbContext);
-            var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
+            var playlistsAccess = new InSeconds.Api.Modules.Playlists.Application.PlaylistsAccess(_playlistsRules, efPlayerPermissions, efPlayerDirectory);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Playlists.Application.OpenGroupChallengeEndpoint").SetTag("http.route", "/api/playlists/{code}/groups/{groupId}").SetTag("http.request.method", "POST");
             
@@ -85,7 +87,7 @@ namespace Internal.Generated.WolverineHandlers
                     return;
                 }
 
-                var groupChallengeOpening = await InSeconds.Api.Modules.Playlists.Application.OpenGroupChallengeEndpoint.LoadAsync(code, groupId, claimsCurrentPlayer, efPlayerPermissions, efChallengeStore, groupMemberships, efGroupChallengeStore, efPlaylistPlayQueries, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
+                var groupChallengeOpening = await InSeconds.Api.Modules.Playlists.Application.OpenGroupChallengeEndpoint.LoadAsync(code, groupId, claimsCurrentPlayer, playlistsAccess, efChallengeStore, groupMemberships, efGroupChallengeStore, efPlaylistPlayQueries, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails1 = InSeconds.Api.Modules.Playlists.Application.OpenGroupChallengeEndpoint.Validate(groupChallengeOpening);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))

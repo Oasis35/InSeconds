@@ -17,6 +17,8 @@ public sealed class ConversionProgressTracker
 
 public sealed class SpotifyConversions(ISpotifyPlaylists spotify, ConversionProgressTracker progress) : IPlaylistConversions
 {
+    public bool IsConvertible(string input) => SpotifyPlaylistLink.TryGetId(input) is not null;
+
     public async Task<ConversionPreview> PreviewAsync(string input, CancellationToken ct)
     {
         if (SpotifyPlaylistLink.TryGetId(input) is not { } id)

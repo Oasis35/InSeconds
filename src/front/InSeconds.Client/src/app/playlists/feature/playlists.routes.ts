@@ -8,8 +8,8 @@ import { GroupHistoryPage } from './group-history/group-history.page';
 import { PlayPage } from './play/play.page';
 
 /**
- * Les défis sur playlist, chargés à la demande avec leur client d'API : la création (`/playlists/new`, réservée aux testeurs au lancement : le
- * serveur décide).
+ * Les défis sur playlist, chargés à la demande avec leur client d'API : la création (`/playlists/new`, ouverte aux comptes
+ * qui y ont accès : le serveur décide).
  */
 export const PLAYLISTS_ROUTES: Routes = [
   {

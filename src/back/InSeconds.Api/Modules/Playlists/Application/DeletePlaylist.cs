@@ -20,7 +20,7 @@ public sealed record PlaylistDeletionImpactResponse(int LinksPlayed, int GroupCh
 
 internal static class DeletionAccess
 {
-    /// <summary>Le premier refus, ou <c>null</c> : droit testeur, défi du joueur (quel que soit l'origine de la playlist).</summary>
+    /// <summary>Le premier refus, ou <c>null</c> : accès au mode, défi du joueur (quel que soit l'origine de la playlist).</summary>
     public static ProblemDetails? Refusal(PoolAccess access) => access switch
     {
         { Allowed: false } => PlaylistsProblems.NotAllowed(),
@@ -36,9 +36,9 @@ public sealed record PlaylistDeletionLoaded(PoolAccess Access, DeletionImpact Im
 public static class GetPlaylistDeletionImpactEndpoint
 {
     public static async Task<PlaylistDeletionLoaded> LoadAsync(
-        string code, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, TimeProvider time, CancellationToken ct)
+        string code, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, TimeProvider time, CancellationToken ct)
     {
-        var access = await PoolAccessLoader.LoadAsync(code, current, permissions, store, ct);
+        var access = await PoolAccessLoader.LoadAsync(code, current, playlistsAccess, store, ct);
         var impact = DeletionAccess.Refusal(access) is null
             ? await store.DeletionImpactAsync(access.PlayerId, access.Challenge!.PlaylistId, time.GetUtcNow(), ct)
             : new DeletionImpact(0, 0, 0);
@@ -49,7 +49,7 @@ public static class GetPlaylistDeletionImpactEndpoint
 
     /// <summary>
     /// <c>GET /api/playlists/{code}/deletion</c> : ce que supprimer la playlist de ce défi emporterait chez d'autres joueurs (liens déjà joués par des amis, défis de groupe encore actifs, parties des amis),
-    /// pour que l'écran avertisse avant de supprimer. Réservé à son créateur (droit testeur). Lecture seule, aucun appel chez Deezer. 403 <c>playlists.not_allowed</c>, 404
+    /// pour que l'écran avertisse avant de supprimer. Réservé à son créateur (accès au mode). Lecture seule, aucun appel chez Deezer. 403 <c>playlists.not_allowed</c>, 404
     /// <c>playlists.challenge_not_found</c> (défi inconnu ou d'un autre).
     /// </summary>
     [Authorize]
@@ -65,9 +65,9 @@ public static class GetPlaylistDeletionImpactEndpoint
 
 public static class DeletePlaylistEndpoint
 {
-    public static async Task<PoolAccess> LoadAsync(string code, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, CancellationToken ct)
+    public static async Task<PoolAccess> LoadAsync(string code, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, CancellationToken ct)
     {
-        var access = await PoolAccessLoader.LoadAsync(code, current, permissions, store, ct);
+        var access = await PoolAccessLoader.LoadAsync(code, current, playlistsAccess, store, ct);
         // Une création simultanée du même créateur (double geste) se suit : le verrou se relâche avec la transaction.
         if (DeletionAccess.Refusal(access) is null)
             await store.LockCreatorAsync(access.PlayerId, ct);
@@ -77,7 +77,7 @@ public static class DeletePlaylistEndpoint
     public static ProblemDetails Validate(PoolAccess access) => DeletionAccess.Refusal(access) ?? WolverineContinue.NoProblems;
 
     /// <summary>
-    /// <c>DELETE /api/playlists/{code}</c> : supprime la playlist de ce défi pour son créateur (droit testeur) : tous ses défis sur cette playlist (morceaux, parties des amis et défis de groupe avec), ses
+    /// <c>DELETE /api/playlists/{code}</c> : supprime la playlist de ce défi pour son créateur (accès au mode) : tous ses défis sur cette playlist (morceaux, parties des amis et défis de groupe avec), ses
     /// morceaux ajoutés à la main et, pour une playlist faite à la main, son journal. Les liens partagés cessent de marcher. La part sans joueur d'une playlist lue chez un service est gardée pour l'admin quand
     /// plus aucun défi ne s'en sert. Les défis des autres créateurs sur la même playlist ne bougent pas. 204 ; 403 <c>playlists.not_allowed</c>, 404 <c>playlists.challenge_not_found</c> (défi inconnu, déjà supprimé,
     /// ou d'un autre joueur).

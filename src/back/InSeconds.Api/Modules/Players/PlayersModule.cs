@@ -23,6 +23,7 @@ public static class PlayersModule
         services.AddScoped<IPlayerDevices, EfPlayerDevices>();
         services.AddScoped<IPlayerPermissionStore, EfPlayerPermissionStore>();
         services.AddScoped<IPlayerPermissions, EfPlayerPermissions>();
+        services.AddScoped<Application.PlayerFeatures>();
         // Les droits viennent des déclarations de chaque module (celle de Players ici, les autres dans leur Add<Module>()).
         services.AddSingleton<IPermissionDeclaration, PlayersPermissionDeclaration>();
         services.AddSingleton<PermissionCatalogue>();

@@ -19,7 +19,7 @@ public sealed record PoolAccess(Guid PlayerId, bool Allowed, Challenge? Challeng
 {
     public bool IsConverted => Challenge?.OriginReference is not null;
 
-    /// <summary>Le premier refus, ou <c>null</c> : droit testeur, défi du joueur, défi tiré de Spotify.</summary>
+    /// <summary>Le premier refus, ou <c>null</c> : accès au mode, défi du joueur, défi tiré de Spotify.</summary>
     public ProblemDetails? Refusal() => this switch
     {
         { Allowed: false } => PlaylistsProblems.NotAllowed(),
@@ -31,10 +31,10 @@ public sealed record PoolAccess(Guid PlayerId, bool Allowed, Challenge? Challeng
 
 public static class PoolAccessLoader
 {
-    public static async Task<PoolAccess> LoadAsync(string code, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, CancellationToken ct)
+    public static async Task<PoolAccess> LoadAsync(string code, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
-        if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
+        if (!await playlistsAccess.AllowsAsync(playerId, ct))
             return new PoolAccess(playerId, false, null);
         var challenge = ChallengeCode.Normalize(code) is { } normalized ? await store.FindByCodeAsync(normalized, ct) : null;
         return new PoolAccess(playerId, true, challenge is not null && challenge.CreatorId == playerId ? challenge : null);
@@ -60,9 +60,9 @@ public static class SearchPoolTracksEndpoint
     private const int Limit = 10;
 
     public static async Task<PoolSearch> LoadAsync(
-        string code, string? q, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPlaylistSource source, CancellationToken ct)
+        string code, string? q, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, IPlaylistSource source, CancellationToken ct)
     {
-        var access = await PoolAccessLoader.LoadAsync(code, current, permissions, store, ct);
+        var access = await PoolAccessLoader.LoadAsync(code, current, playlistsAccess, store, ct);
         if (access.Refusal() is not null || q is null || q.Trim().Length is < MinQueryLength or > MaxQueryLength)
             return new PoolSearch(access, null);
         // Le texte cherché n'est jamais journalisé (piège 36).
@@ -73,7 +73,7 @@ public static class SearchPoolTracksEndpoint
 
     /// <summary>
     /// <c>GET /api/playlists/{code}/search?q=</c> : cherche chez Deezer un morceau à ajouter à la main au pool d'un défi tiré d'une playlist Spotify, réservé à
-    /// son créateur (droit testeur). Seuls les morceaux avec un extrait sont rendus, avec son adresse (signée, périssable), sans pochette ; une requête trop
+    /// son créateur (accès au mode). Seuls les morceaux avec un extrait sont rendus, avec son adresse (signée, périssable), sans pochette ; une requête trop
     /// courte ou trop longue rend une liste vide. 403 <c>playlists.not_allowed</c>, 404 <c>playlists.challenge_not_found</c> (défi inconnu ou d'un autre), 409
     /// <c>playlists.not_a_spotify_playlist</c>, 503 <c>playlists.deezer_unavailable</c>.
     /// </summary>
@@ -110,10 +110,10 @@ public sealed record PoolAddAttempt(PoolAccess Access, IReadOnlyList<PoolAdditio
 public static class AddPoolTrackEndpoint
 {
     public static async Task<PoolAddAttempt> LoadAsync(
-        string code, AddPoolTrack request, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions,
+        string code, AddPoolTrack request, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, IPoolAdditionStore additions,
         IPlaylistSource source, CancellationToken ct)
     {
-        var access = await PoolAccessLoader.LoadAsync(code, current, permissions, store, ct);
+        var access = await PoolAccessLoader.LoadAsync(code, current, playlistsAccess, store, ct);
         if (access.Refusal() is not null)
             return new PoolAddAttempt(access, [], null);
         // Deux ajouts simultanés se suivent : le second voit le premier (idempotence, plafond de 100).

@@ -79,7 +79,8 @@ public class PermissionsTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal([Tester], await PermissionsOfAsync(alice.Id));
         Assert.Empty(await PermissionsOfAsync(bob.Id));
         var me = await alice.Client.GetFromJsonAsync<PlayerMeResponse>("/api/players/me", Ct);
-        Assert.Equal([Tester], me!.Permissions);
+        // `me` ajoute les accès que les modules ouvrent à ce droit (IPlayerFeatures).
+        Assert.Equal([Tester, "playlists.access"], me!.Permissions);
         Assert.Empty((await bob.Client.GetFromJsonAsync<PlayerMeResponse>("/api/players/me", Ct))!.Permissions);
     }
 

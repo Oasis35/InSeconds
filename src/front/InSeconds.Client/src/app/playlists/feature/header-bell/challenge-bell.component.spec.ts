@@ -23,7 +23,7 @@ describe('ChallengeBellComponent', () => {
 
   afterEach(() => localStorage.removeItem(BELL_SEEN_KEY));
 
-  function render(alerts: GroupAlert[], chosen: GroupAlert | undefined = undefined, permissions = ['players.tester']) {
+  function render(alerts: GroupAlert[], chosen: GroupAlert | undefined = undefined, permissions = ['playlists.access']) {
     const openSheet = vi.fn((component: unknown) => ({ closed: of(component === NotificationsSheetComponent ? chosen : undefined) }));
     TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([]), { provide: ModalService, useValue: { openSheet } }] });
     TestBed.overrideComponent(ChallengeBellComponent, { set: { providers: [provideFakePlaylistsApi(new FakePlaylistsApi())] } });
@@ -103,7 +103,7 @@ describe('ChallengeBellComponent', () => {
     expect(openSheet).toHaveBeenCalledWith(GroupChallengeSheetComponent, expect.objectContaining({ data: { code: 'J', groupId: 1, groupName: 'Les Bleus', title: 'Soirée 90' } }));
   });
 
-  it('rien pour un compte sans le droit testeur', async () => {
+  it('rien pour un compte sans accès', async () => {
     const { settle, bell } = render([sent], undefined, []);
     await settle();
 

@@ -289,6 +289,8 @@ public class PlaylistImportTests(PostgresFixture postgres) : IAsyncLifetime
 
         public string Title { get; set; } = "Ma playlist verte";
 
+        public bool IsConvertible(string input) => true;
+
         public Task<ConversionPreview> PreviewAsync(string input, CancellationToken ct) =>
             Task.FromResult(Refusal ?? new ConversionPreview.Found(input, Title, null, 25));
 
