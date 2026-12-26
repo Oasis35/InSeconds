@@ -78,6 +78,23 @@ export interface LiveState {
 /** Ce qu'il reste d'une durée reçue il y a `elapsedMs`, jamais négatif. */
 export const secondsLeft = (seconds: number, elapsedMs: number): number => Math.max(0, seconds - elapsedMs / 1000);
 
+/** Au plus tôt entre deux relectures calées sur un départ. */
+const MIN_REFRESH_MS = 100;
+/** La relecture visée tombe juste après le départ, pas juste avant. */
+const DEPARTURE_MARGIN_MS = 50;
+/** Le morceau se fait attendre (Deezer) : on redemande plus souvent, sans dépasser la limite d'appels du serveur. */
+export const LATE_DEPARTURE_MS = 1000;
+
+/**
+ * Dans combien de temps relire l'état : au rythme habituel, sauf à l'approche d'un départ, relu pile à la fin du compte à rebours pour que les téléphones
+ * partent presque ensemble. `elapsedMs` : le temps passé depuis la réception de l'état.
+ */
+export function refreshDelay(state: LiveState | null, elapsedMs: number, pollMs: number): number {
+  if (!state?.aboard || state.phase !== 'countdown' || state.nextInSeconds === null) return pollMs;
+  if (state.nextInSeconds === 0) return Math.min(pollMs, LATE_DEPARTURE_MS);
+  return Math.min(pollMs, Math.max(MIN_REFRESH_MS, state.nextInSeconds * 1000 - elapsedMs + DEPARTURE_MARGIN_MS));
+}
+
 /** Le numéro du morceau dans le trajet : il avance au départ du suivant, pas à la réponse (`answered` : le résultat est à l'écran). */
 export function tripPosition(trip: LiveTrip | null, answered: boolean): number {
   if (!trip) return 1;

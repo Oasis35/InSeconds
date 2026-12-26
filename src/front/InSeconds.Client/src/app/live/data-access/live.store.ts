@@ -8,7 +8,7 @@ import { answerSound } from '../../gameplay/domain/answer-sound';
 import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
 import { stakeAt } from '../../gameplay/domain/stake';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
-import { LiveOther, LiveReveal, LiveState, LiveStop, LiveTrip, secondsLeft, toRoundResult, tripPosition } from '../domain/live-state';
+import { LiveOther, LiveReveal, LiveState, LiveStop, LiveTrip, secondsLeft, refreshDelay, toRoundResult, tripPosition } from '../domain/live-state';
 import { RecordOutcome, recordOutcome } from '../domain/record-outcome';
 import { LiveRecord } from './live-record';
 import { LiveApi, LiveOutcome } from './live.api';
@@ -283,10 +283,10 @@ export const LiveStore = signalStore(
       store.loadRecord();
       let timer: ReturnType<typeof setTimeout> | undefined;
       let stopped = false;
-      // Une relecture à la fois : la suivante part deux secondes après la réponse de la précédente.
+      // Une relecture à la fois : la suivante part deux secondes après la réponse de la précédente, ou pile au départ du prochain morceau.
       const loop = async (): Promise<void> => {
         await store.refresh();
-        if (!stopped) timer = setTimeout(() => void loop(), LIVE_POLL_MS);
+        if (!stopped) timer = setTimeout(() => void loop(), store.joined() ? refreshDelay(store.train(), performance.now() - store.receivedAt(), LIVE_POLL_MS) : LIVE_POLL_MS);
       };
       const ticker = setInterval(() => store.tick(), LIVE_TICK_MS);
       // Le retour sur la page n'attend pas : les minuteries d'un onglet caché dorment.
