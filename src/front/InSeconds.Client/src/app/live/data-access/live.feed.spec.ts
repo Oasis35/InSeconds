@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { LIVE_ABOARD } from './testing/fake-live-api';
-import { LiveFeed, SIGNALR } from './live.feed';
+import { LiveFeed, RETRY_MIN_MS, SIGNALR } from './live.feed';
 
 /** La connexion vue par la façade : de quoi la démarrer, la couper et lui faire recevoir un état. */
 class FakeConnection {
@@ -27,8 +27,13 @@ describe('LiveFeed', () => {
   let connections: FakeConnection[];
   let failing: boolean;
   let feed: LiveFeed;
+  let now: number;
+
+  afterEach(() => vi.restoreAllMocks());
 
   beforeEach(() => {
+    now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
     connections = [];
     failing = false;
     class Builder {
@@ -57,17 +62,25 @@ describe('LiveFeed', () => {
     expect(received).toEqual([12]);
   });
 
-  it('tombée ou refusée, elle se redemande à la prochaine occasion', async () => {
+  it('tombée ou refusée, elle se redemande après un délai qui double', async () => {
     failing = true;
     await feed.open();
     expect(feed.connected).toBe(false);
-
     failing = false;
+    await feed.open();
+    expect(connections).toHaveLength(1);
+
+    now += RETRY_MIN_MS;
     await feed.open();
     connections[1].closed();
     expect(feed.connected).toBe(false);
+    now += RETRY_MIN_MS;
+    await feed.open();
+    expect(connections).toHaveLength(2);
+    now += RETRY_MIN_MS;
     await feed.open();
     expect(connections).toHaveLength(3);
+    expect(feed.connected).toBe(true);
   });
 
   it('fermée, elle se coupe, même si elle finissait de s\'ouvrir', async () => {
