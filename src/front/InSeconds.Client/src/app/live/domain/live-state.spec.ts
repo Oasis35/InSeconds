@@ -1,5 +1,5 @@
 import { LIVE_ABOARD, LIVE_ANSWERED, LIVE_REVEAL } from '../data-access/testing/fake-live-api';
-import { otherOutcome, secondsLeft, toRoundResult, tripPosition } from './live-state';
+import { otherOutcome, secondsLeft, toRoundResult, tripPosition, LATE_DEPARTURE_MS, LiveState, refreshDelay } from './live-state';
 
 describe('live-state', () => {
   it('une durée reçue se décompte sur l\'appareil et ne passe jamais sous zéro', () => {
@@ -30,5 +30,28 @@ describe('live-state', () => {
 
   it('le résultat ne dit rien des autres joueurs', () => {
     expect(toRoundResult(LIVE_REVEAL)).toMatchObject({ correctArtist: 'Daft Punk', listenedSeconds: 1, distribution: [], notFoundCount: 0 });
+  });
+});
+
+describe('refreshDelay', () => {
+  const countdown = (nextInSeconds: number | null, aboard = true): LiveState => ({
+    phase: 'countdown', aboard, nextInSeconds, pauseSeconds: 5, waitingForOthers: 0, stop: null, trip: null, durationScores: [],
+  });
+
+  it('vise la fin du compte à rebours quand elle vient avant la relecture habituelle', () => {
+    expect(refreshDelay(countdown(1.2), 200, 2000)).toBe(1050);
+    expect(refreshDelay(countdown(4), 0, 2000)).toBe(2000);
+    expect(refreshDelay(countdown(0.1), 400, 2000)).toBe(100);
+  });
+
+  it('redemande chaque seconde quand le morceau se fait attendre', () => {
+    expect(refreshDelay(countdown(0), 0, 2000)).toBe(LATE_DEPARTURE_MS);
+  });
+
+  it('garde le rythme habituel hors compte à rebours, et hors du train', () => {
+    expect(refreshDelay(null, 0, 2000)).toBe(2000);
+    expect(refreshDelay(countdown(null), 0, 2000)).toBe(2000);
+    expect(refreshDelay(countdown(1, false), 0, 2000)).toBe(2000);
+    expect(refreshDelay({ ...countdown(1), phase: 'playing' }, 0, 2000)).toBe(2000);
   });
 });

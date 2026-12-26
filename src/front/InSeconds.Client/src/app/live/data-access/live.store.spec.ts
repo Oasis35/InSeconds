@@ -61,6 +61,17 @@ describe('LiveStore', () => {
     expect(api.reads).toBe(4);
   });
 
+  it('à bord, l\'état se relit pile à la fin du compte à rebours', async () => {
+    await store.board();
+    await reads({ ...LIVE_ABOARD, nextInSeconds: 1.2 });
+    const before = api.reads;
+
+    await pass(1200);
+    expect(api.reads).toBe(before);
+    await pass(50);
+    expect(api.reads).toBe(before + 1);
+  });
+
   it('monter déverrouille le son dans le clic, puis attend le départ', async () => {
     const boarding = store.board();
     expect(audio.calls).toContain('unlock');
