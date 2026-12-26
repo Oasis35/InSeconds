@@ -10,12 +10,13 @@ export function fakeNotifications(options: {
   support?: PushSupport;
   permission?: PushPermission;
   subscription?: BrowserSubscription | null;
-  disabledTypes?: readonly string[] | null;
+  /** Le serveur connaît cet appareil (par défaut : quand le navigateur est abonné). */
+  known?: boolean;
   accepts?: boolean;
 } = {}) {
   let permission = options.permission ?? 'default';
   let subscription = options.subscription ?? null;
-  const settings: NotificationSettings = { publicKey: 'cle', types: ['daily.reminder', 'daily.streak'], disabledTypes: options.disabledTypes ?? null };
+  const settings: NotificationSettings = { publicKey: 'cle', subscribed: options.known ?? !!options.subscription };
   const push = {
     support: vi.fn(() => options.support ?? 'ready'),
     permission: vi.fn(() => permission),
@@ -27,7 +28,7 @@ export function fakeNotifications(options: {
     }),
     unsubscribe: vi.fn(() => Promise.resolve()),
   };
-  const api = { getSettings: vi.fn(() => Promise.resolve(settings)), save: vi.fn(() => Promise.resolve()), reportPrompt: vi.fn(() => Promise.resolve()) };
+  const api = { getSettings: vi.fn(() => Promise.resolve(settings)), save: vi.fn(() => Promise.resolve()), remove: vi.fn(() => Promise.resolve()), reportPrompt: vi.fn(() => Promise.resolve()) };
   const providers: Provider[] = [
     { provide: PushPort, useValue: push },
     { provide: NotificationsApi, useValue: api },

@@ -17,20 +17,25 @@ describe('NotificationSettingsComponent', () => {
     return { fixture, ...fake };
   }
 
-  it('montre une ligne par sorte, avec son état', async () => {
-    const { fixture } = await render({ permission: 'granted', subscription: browserSubscription, disabledTypes: ['daily.streak'] });
+  it('montre un seul interrupteur, éteint tant que rien n’est activé', async () => {
+    const { fixture, api } = await render();
+    const toggle = query<HTMLButtonElement>(fixture, '[data-testid="notifications-switch"]')!;
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
 
-    expect(query(fixture, '[data-testid="notification-switch-daily.reminder"]')!.getAttribute('aria-checked')).toBe('true');
-    expect(query(fixture, '[data-testid="notification-switch-daily.streak"]')!.getAttribute('aria-checked')).toBe('false');
-  });
-
-  it('coupe une sorte au toucher', async () => {
-    const { fixture, api } = await render({ permission: 'granted', subscription: browserSubscription, disabledTypes: [] });
-
-    query<HTMLButtonElement>(fixture, '[data-testid="notification-switch-daily.streak"]')!.click();
+    toggle.click();
     await settle(fixture);
 
-    expect(api.save).toHaveBeenCalledWith(browserSubscription, expect.any(String), ['daily.streak']);
+    expect(api.save).toHaveBeenCalled();
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('efface l’abonnement quand on l’éteint', async () => {
+    const { fixture, api } = await render({ permission: 'granted', subscription: browserSubscription });
+
+    query<HTMLButtonElement>(fixture, '[data-testid="notifications-switch"]')!.click();
+    await settle(fixture);
+
+    expect(api.remove).toHaveBeenCalled();
   });
 
   it('dit comment débloquer après un refus', async () => {

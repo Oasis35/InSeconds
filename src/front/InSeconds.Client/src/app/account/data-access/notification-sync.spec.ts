@@ -9,12 +9,12 @@ describe('NotificationSync', () => {
     return { service: TestBed.inject(NotificationSync), ...fake };
   }
 
-  it("renvoie l'abonnement du navigateur sans toucher aux choix", async () => {
+  it("renvoie l'abonnement du navigateur comme un envoi automatique", async () => {
     const { service, api } = setup({ permission: 'granted', subscription: browserSubscription });
 
     await service.sync('en');
 
-    expect(api.save).toHaveBeenCalledWith(browserSubscription, 'en');
+    expect(api.save).toHaveBeenCalledWith(browserSubscription, 'en', true);
   });
 
   it.each([

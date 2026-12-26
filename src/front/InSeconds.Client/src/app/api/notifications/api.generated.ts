@@ -334,19 +334,12 @@ export class NotificationsClient {
 export interface AdminSubscriber {
     playerId: string;
     devices: string[];
-    types: string[];
 
     [key: string]: any;
 }
 
 export interface AdminSubscribersResponse {
     subscribers: AdminSubscriber[];
-
-    [key: string]: any;
-}
-
-export interface DeviceSubscriptionResponse {
-    disabledTypes: string[];
 
     [key: string]: any;
 }
@@ -364,14 +357,7 @@ export interface HttpValidationProblemDetails {
 
 export interface NotificationSettingsResponse {
     publicKey: string;
-    types: NotificationTypeResponse[];
-    subscription: DeviceSubscriptionResponse | undefined;
-
-    [key: string]: any;
-}
-
-export interface NotificationTypeResponse {
-    key: string;
+    subscribed: boolean;
 
     [key: string]: any;
 }
@@ -397,7 +383,7 @@ export interface SaveSubscription {
     p256dh: string;
     auth: string;
     language: string;
-    disabledTypes?: string[] | undefined;
+    sync?: boolean;
 
     [key: string]: any;
 }

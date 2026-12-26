@@ -1,7 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { typeLabelKey } from '../../../../account/domain/notifications';
 import { Contributor } from '../../../domain/contributions';
 import { PermissionDefinition, PlayerGame, RegisteredPlayer } from '../../../domain/registered-player';
 import { PermissionChange, PlayerPermissionsComponent } from '../player-permissions/player-permissions.component';
@@ -56,11 +55,6 @@ import { PlayerPseudoResetComponent } from '../player-pseudo-reset/player-pseudo
       <div class="flex flex-col gap-1 text-sm" data-testid="player-notifications">
         <p class="text-(--text-muted)">{{ 'admin.players.notificationsChip' | translate }}</p>
         <p class="text-(--text-hi)">{{ notifications.devices.join(', ') }}</p>
-        <p class="text-xs text-(--text-muted)">
-          @for (type of notifications.types; track type) {
-            <span class="block">{{ typeLabelKey(type) | translate }}</span>
-          }
-        </p>
       </div>
     }
 
@@ -79,7 +73,6 @@ import { PlayerPseudoResetComponent } from '../player-pseudo-reset/player-pseudo
   `,
 })
 export class PlayerDetailComponent {
-  protected readonly typeLabelKey = typeLabelKey;
   readonly player = input.required<RegisteredPlayer>();
   /** Les droits que l'écran connaît. */
   readonly definitions = input.required<readonly PermissionDefinition[]>();

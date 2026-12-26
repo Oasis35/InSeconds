@@ -9,7 +9,7 @@ describe('AdminPlayersApi', () => {
   const client = { listPlayerDailyStats: vi.fn(), getPlayerHistory: vi.fn() };
   const players = { listRegisteredPlayers: vi.fn(), resetPlayerPseudo: vi.fn(), listPermissionDefinitions: vi.fn(), grantPermission: vi.fn(), revokePermission: vi.fn() };
 
-  const notifications = { subscribers: vi.fn(() => Promise.resolve(new Map([['a', { devices: ['Chrome · Android'], types: ['daily.reminder'] }]]))) };
+  const notifications = { subscribers: vi.fn(() => Promise.resolve(new Map([['a', { devices: ['Chrome · Android'] }]]))) };
 
   function create(): AdminPlayersApi {
     TestBed.configureTestingModule({

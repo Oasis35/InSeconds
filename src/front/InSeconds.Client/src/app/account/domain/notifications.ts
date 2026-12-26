@@ -13,10 +13,8 @@ export interface BrowserSubscription {
 /** Ce que le serveur dit des notifications pour cet appareil. */
 export interface NotificationSettings {
   readonly publicKey: string;
-  /** Les sortes proposées (`daily.reminder`…). */
-  readonly types: readonly string[];
-  /** Les sortes coupées sur cet appareil ; `null` : le serveur ne le connaît pas. */
-  readonly disabledTypes: readonly string[] | null;
+  /** Le serveur a un abonnement pour cet appareil. */
+  readonly subscribed: boolean;
 }
 
 /** Ce que l'écran montre : rien, le bouton, « Activées » ou « Bloquées ». */
@@ -32,16 +30,5 @@ export function notificationStatus(state: {
   if (support === 'none' || settings === null) return 'unavailable';
   if (support === 'needs-install') return 'needs-install';
   if (permission === 'denied') return 'blocked';
-  return permission === 'granted' && subscribed && enabledTypes(settings).length > 0 ? 'on' : 'off';
-}
-
-/** Les sortes actives sur cet appareil ; aucune s'il n'est pas abonné. */
-export function enabledTypes(settings: NotificationSettings): readonly string[] {
-  const disabled = settings.disabledTypes;
-  return disabled === null ? [] : settings.types.filter(type => !disabled.includes(type));
-}
-
-/** La clé de libellé d'une sorte : `daily.reminder` donne `account.notifications.types.daily_reminder`. */
-export function typeLabelKey(type: string): string {
-  return `account.notifications.types.${type.replace('.', '_')}`;
+  return permission === 'granted' && subscribed ? 'on' : 'off';
 }

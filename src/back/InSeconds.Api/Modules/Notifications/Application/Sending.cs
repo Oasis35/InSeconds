@@ -41,7 +41,7 @@ public static class NotificationSendingHandler
         {
             foreach (var type in source.Types.Where(type => type.Slot == query.Slot))
             {
-                foreach (var language in subscriptions.Where(s => !s.DisabledTypes.Contains(type.Key)).GroupBy(s => s.Language))
+                foreach (var language in subscriptions.GroupBy(s => s.Language))
                 {
                     var messages = await source.ComposeAsync(type.Key, language.Key, [.. language.Select(s => s.PlayerId).Distinct()], ct);
                     foreach (var subscription in language)

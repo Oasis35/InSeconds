@@ -198,8 +198,7 @@
       "AdminSubscriber": {
         "required": [
           "playerId",
-          "devices",
-          "types"
+          "devices"
         ],
         "type": "object",
         "properties": {
@@ -208,12 +207,6 @@
             "format": "uuid"
           },
           "devices": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "types": {
             "type": "array",
             "items": {
               "type": "string"
@@ -231,20 +224,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AdminSubscriber"
-            }
-          }
-        }
-      },
-      "DeviceSubscriptionResponse": {
-        "required": [
-          "disabledTypes"
-        ],
-        "type": "object",
-        "properties": {
-          "disabledTypes": {
-            "type": "array",
-            "items": {
-              "type": "string"
             }
           }
         }
@@ -294,40 +273,15 @@
       "NotificationSettingsResponse": {
         "required": [
           "publicKey",
-          "types",
-          "subscription"
+          "subscribed"
         ],
         "type": "object",
         "properties": {
           "publicKey": {
             "type": "string"
           },
-          "types": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/NotificationTypeResponse"
-            }
-          },
-          "subscription": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/DeviceSubscriptionResponse"
-              }
-            ]
-          }
-        }
-      },
-      "NotificationTypeResponse": {
-        "required": [
-          "key"
-        ],
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string"
+          "subscribed": {
+            "type": "boolean"
           }
         }
       },
@@ -396,14 +350,9 @@
           "language": {
             "type": "string"
           },
-          "disabledTypes": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "type": "string"
-            }
+          "sync": {
+            "type": "boolean",
+            "default": false
           }
         }
       }

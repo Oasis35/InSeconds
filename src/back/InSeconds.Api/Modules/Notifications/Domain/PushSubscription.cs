@@ -28,17 +28,13 @@ public sealed class PushSubscription
     /// <summary>Langue des notifications de cet appareil (<c>fr</c> ou <c>en</c>).</summary>
     public string Language { get; private set; } = "fr";
 
-    /// <summary>Les sortes de notification que le joueur a coupées : une sorte ajoutée plus tard est donc active.</summary>
-    public string[] DisabledTypes { get; private set; } = [];
-
     public DateTimeOffset CreatedAt { get; private set; }
 
     public static PushSubscription Open(Guid playerId, int deviceSessionId, DateTimeOffset now) =>
         new() { PlayerId = playerId, DeviceSessionId = deviceSessionId, CreatedAt = now };
 
     /// <summary>Ce que le navigateur envoie, à chaque fois : il peut changer d'adresse ou de joueur (reconnexion).</summary>
-    /// <param name="disabledTypes"><c>null</c> : les choix restent tels quels.</param>
-    public void Update(Guid playerId, int deviceSessionId, string endpoint, string p256dh, string auth, string language, IReadOnlyCollection<string>? disabledTypes)
+    public void Update(Guid playerId, int deviceSessionId, string endpoint, string p256dh, string auth, string language)
     {
         PlayerId = playerId;
         DeviceSessionId = deviceSessionId;
@@ -46,7 +42,5 @@ public sealed class PushSubscription
         P256dh = p256dh;
         Auth = auth;
         Language = language;
-        if (disabledTypes is not null)
-            DisabledTypes = [.. disabledTypes.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
     }
 }

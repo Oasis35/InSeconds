@@ -39,9 +39,9 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
 
     private sealed record Gamer(Guid Id, HttpClient Client, string Pseudo);
 
-    private static SaveSubscription Subscription(string name, IReadOnlyList<string>? disabled = null, string host = "fcm.googleapis.com") =>
+    private static SaveSubscription Subscription(string name, bool sync = false, string host = "fcm.googleapis.com") =>
         new($"https://{host}/send/{name}", Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(65)),
-            Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(16)), "fr", disabled);
+            Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(16)), "fr", sync);
 
     private static Task<HttpResponseMessage> SaveAsync(Gamer gamer, SaveSubscription subscription) =>
         gamer.Client.PutAsJsonAsync("/api/notifications/subscription", subscription, Ct);
@@ -63,35 +63,33 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task UnTesteur_SAbonne_PuisRetrouveSesChoix_EtLaCleNeChangePas()
+    public async Task UnTesteur_SAbonne_EtLaCleNeChangePas()
     {
         var gamer = await NewPlayerAsync();
         var before = await SettingsAsync(gamer);
-        Assert.Null(before.Subscription);
-        Assert.Contains(before.Types, type => type.Key == "daily.reminder");
+        Assert.False(before.Subscribed);
         Assert.Equal(65, Base64Url.DecodeFromChars(before.PublicKey).Length);
 
-        Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(gamer, Subscription("a", ["daily.reminder"]))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(gamer, Subscription("a"))).StatusCode);
         var after = await SettingsAsync(gamer);
 
         Assert.Equal(before.PublicKey, after.PublicKey);
-        Assert.Equal(["daily.reminder"], after.Subscription!.DisabledTypes);
+        Assert.True(after.Subscribed);
         // La clé privée n'est jamais en clair en base.
         Assert.NotEqual(43, await _app.Api.ScalarAsync<int>("SELECT length(protected_private_key) FROM notifications.vapid_keys"));
     }
 
     [Fact]
-    public async Task UnAppareil_NeGardeQuUnAbonnement_EtSesChoixSansLesRenvoyer()
+    public async Task UnAppareil_NeGardeQuUnAbonnement()
     {
         var gamer = await NewPlayerAsync();
-        await SaveAsync(gamer, Subscription("a", ["daily.reminder"]));
+        await SaveAsync(gamer, Subscription("a"));
 
         // Le navigateur a changé d'adresse.
         await SaveAsync(gamer, Subscription("b"));
 
         Assert.Equal(1, await CountAsync());
         Assert.Equal("https://fcm.googleapis.com/send/b", await _app.Api.ScalarAsync<string>("SELECT endpoint FROM notifications.subscriptions"));
-        Assert.Equal(["daily.reminder"], (await SettingsAsync(gamer)).Subscription!.DisabledTypes);
     }
 
     [Fact]
@@ -109,28 +107,27 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("example.com", "fr", null)]
-    [InlineData("localhost", "fr", null)]
-    [InlineData("fcm.googleapis.com", "de", null)]
-    [InlineData("fcm.googleapis.com", "fr", "daily.inconnu")]
-    public async Task UnAbonnementInvalide_EstRefuse(string host, string language, string? disabled)
+    [InlineData("example.com", "fr")]
+    [InlineData("localhost", "fr")]
+    [InlineData("fcm.googleapis.com", "de")]
+    public async Task UnAbonnementInvalide_EstRefuse(string host, string language)
     {
         var gamer = await NewPlayerAsync();
 
-        var response = await SaveAsync(gamer, Subscription("a", disabled is null ? null : [disabled], host) with { Language = language });
+        var response = await SaveAsync(gamer, Subscription("a", host: host) with { Language = language });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(0, await CountAsync());
     }
 
     [Fact]
-    public async Task UnEnvoiSansChoix_NInscritPasUnAutreCompteSurUnNavigateurPartage()
+    public async Task UnEnvoiAutomatique_NInscritPasUnAutreCompteSurUnNavigateurPartage()
     {
         var first = await NewPlayerAsync();
         var second = await NewPlayerAsync();
-        await SaveAsync(first, Subscription("navigateur", []));
+        await SaveAsync(first, Subscription("navigateur"));
 
-        Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(second, Subscription("navigateur"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(second, Subscription("navigateur", sync: true))).StatusCode);
 
         Assert.Equal(0, await CountAsync());
     }
@@ -168,13 +165,11 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task LAdmin_VoitQuiEstAbonne_SansLesAppareilsDeconnectesNiCeuxQuiOntToutCoupe()
+    public async Task LAdmin_VoitQuiEstAbonne_SansLesAppareilsDeconnectes()
     {
         var on = await NewPlayerAsync();
-        var muted = await NewPlayerAsync();
         var gone = await NewPlayerAsync();
         await SaveAsync(on, Subscription("on"));
-        await SaveAsync(muted, Subscription("muted", ["daily.reminder", "daily.streak"]));
         await SaveAsync(gone, Subscription("gone"));
         (await gone.Client.PostAsync("/api/players/auth/logout", null, Ct)).EnsureSuccessStatusCode();
 
@@ -182,7 +177,6 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
 
         var subscriber = Assert.Single(response!.Subscribers);
         Assert.Equal(on.Id, subscriber.PlayerId);
-        Assert.Equal(["daily.reminder", "daily.streak"], subscriber.Types);
         Assert.Equal(HttpStatusCode.Forbidden, (await on.Client.GetAsync("/api/admin/notifications", Ct)).StatusCode);
     }
 

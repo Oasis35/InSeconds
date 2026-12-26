@@ -16,7 +16,7 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225214545_CandidateMusicBrainz";
+    public override string LastMigrationId => "20261226075323_NotificationsAllOrNothing";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1300,11 +1300,6 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("DeviceSessionId")
                     .HasColumnType("integer")
                     .HasColumnName("device_session_id");
-
-                b.PrimitiveCollection<string[]>("DisabledTypes")
-                    .IsRequired()
-                    .HasColumnType("text[]")
-                    .HasColumnName("disabled_types");
 
                 b.Property<string>("Endpoint")
                     .IsRequired()

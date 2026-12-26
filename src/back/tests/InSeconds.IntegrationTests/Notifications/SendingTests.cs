@@ -45,7 +45,7 @@ public class SendingTests(PostgresFixture postgres) : IAsyncLifetime
         await GrantAsync(device.PlayerId, true);
         var response = await device.Client.PutAsJsonAsync("/api/notifications/subscription", new SaveSubscription(
             $"https://fcm.googleapis.com/send/{endpoint}", Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(65)),
-            Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(16)), language, null), Ct);
+            Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(16)), language), Ct);
         response.EnsureSuccessStatusCode();
         if (!tester)
             await GrantAsync(device.PlayerId, false);

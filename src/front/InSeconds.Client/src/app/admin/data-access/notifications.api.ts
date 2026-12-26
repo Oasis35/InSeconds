@@ -10,6 +10,6 @@ export class AdminNotificationsApi {
 
   async subscribers(): Promise<ReadonlyMap<string, PlayerNotifications>> {
     const { subscribers } = await firstValueFrom(this.client.getAdminNotificationSubscribers());
-    return new Map(subscribers.map(s => [s.playerId, { devices: s.devices, types: s.types }]));
+    return new Map(subscribers.map(s => [s.playerId, { devices: s.devices }]));
   }
 }

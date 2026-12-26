@@ -1,11 +1,9 @@
-import { NotificationSettings, enabledTypes, notificationStatus, typeLabelKey } from './notifications';
-
-const settings = (disabledTypes: readonly string[] | null): NotificationSettings => ({ publicKey: 'k', types: ['daily.reminder', 'daily.streak'], disabledTypes });
+import { notificationStatus } from './notifications';
 
 describe('notifications (domaine)', () => {
-  const ready = { support: 'ready' as const, permission: 'granted' as const, subscribed: true, settings: settings([]) };
+  const ready = { support: 'ready' as const, permission: 'granted' as const, subscribed: true, settings: { publicKey: 'k', subscribed: true } };
 
-  it('dit « on » à un appareil abonné, autorisé, avec une sorte active', () => {
+  it('dit « on » à un appareil abonné et autorisé', () => {
     expect(notificationStatus(ready)).toBe('on');
   });
 
@@ -16,18 +14,7 @@ describe('notifications (domaine)', () => {
     [{ permission: 'denied' as const }, 'blocked'],
     [{ permission: 'default' as const }, 'off'],
     [{ subscribed: false }, 'off'],
-    [{ settings: settings(null) }, 'off'],
-    [{ settings: settings(['daily.reminder', 'daily.streak']) }, 'off'],
   ])('%o donne %s', (change, expected) => {
     expect(notificationStatus({ ...ready, ...change })).toBe(expected);
-  });
-
-  it('ne compte aucune sorte active sans abonnement', () => {
-    expect(enabledTypes(settings(null))).toEqual([]);
-    expect(enabledTypes(settings(['daily.streak']))).toEqual(['daily.reminder']);
-  });
-
-  it('traduit une clé de sorte en clé de libellé', () => {
-    expect(typeLabelKey('daily.reminder')).toBe('account.notifications.types.daily_reminder');
   });
 });

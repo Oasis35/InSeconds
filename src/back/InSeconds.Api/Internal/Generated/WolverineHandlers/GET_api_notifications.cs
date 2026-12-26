@@ -40,12 +40,10 @@ namespace Internal.Generated.WolverineHandlers
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efNotificationStore = new InSeconds.Api.Modules.Notifications.Persistence.EfNotificationStore(inSecondsDbContext);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
-            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
-            var notificationCatalogue = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Notifications.Application.NotificationCatalogue>(serviceScope.ServiceProvider);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Notifications.Application.GetNotificationSettingsEndpoint").SetTag("http.route", "/api/notifications").SetTag("http.request.method", "GET");
             
             // The actual HTTP request handler execution
-            var notificationSettingsResponse_response = await InSeconds.Api.Modules.Notifications.Application.GetNotificationSettingsEndpoint.Get(claimsCurrentPlayer, efNotificationStore, _vapidKeys, notificationCatalogue, httpContext.RequestAborted).ConfigureAwait(false);
+            var notificationSettingsResponse_response = await InSeconds.Api.Modules.Notifications.Application.GetNotificationSettingsEndpoint.Get(claimsCurrentPlayer, efNotificationStore, _vapidKeys, httpContext.RequestAborted).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, notificationSettingsResponse_response, 404);

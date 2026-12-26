@@ -19,12 +19,12 @@ describe('NotificationsStore', () => {
     expect(store.status()).toBe('unavailable');
   });
 
-  it('active toutes les sortes après l’accord du joueur', async () => {
+  it('abonne après l’accord du joueur', async () => {
     const { store, api } = await setup();
 
     await store.enable();
 
-    expect(api.save).toHaveBeenCalledWith(browserSubscription, expect.any(String), []);
+    expect(api.save).toHaveBeenCalledWith(browserSubscription, expect.any(String));
     expect(store.status()).toBe('on');
   });
 
@@ -37,21 +37,14 @@ describe('NotificationsStore', () => {
     expect(store.status()).toBe('blocked');
   });
 
-  it('coupe une sorte en gardant les autres', async () => {
-    const { store, api } = await setup({ permission: 'granted', subscription: browserSubscription, disabledTypes: [] });
+  it('efface l’abonnement quand on coupe', async () => {
+    const { store, api, push } = await setup({ permission: 'granted', subscription: browserSubscription });
 
-    await store.setType('daily.streak', false);
+    await store.disable();
 
-    expect(api.save).toHaveBeenCalledWith(browserSubscription, expect.any(String), ['daily.streak']);
-    expect(store.activeTypes()).toEqual(['daily.reminder']);
-  });
-
-  it('n’active que la sorte demandée quand l’appareil n’était pas abonné', async () => {
-    const { store } = await setup();
-
-    await store.setType('daily.streak', true);
-
-    expect(store.activeTypes()).toEqual(['daily.streak']);
+    expect(api.remove).toHaveBeenCalled();
+    expect(push.unsubscribe).toHaveBeenCalled();
+    expect(store.status()).toBe('off');
   });
 
   it('garde l’état d’avant quand l’enregistrement échoue', async () => {

@@ -8,16 +8,9 @@ using Wolverine.Http;
 
 namespace InSeconds.Api.Modules.Notifications.Application;
 
-/// <param name="Key">Clé stable de la sorte (<c>daily.reminder</c>).</param>
-public sealed record NotificationTypeResponse(string Key);
-
-/// <param name="DisabledTypes">Les sortes coupées sur cet appareil.</param>
-public sealed record DeviceSubscriptionResponse(IReadOnlyList<string> DisabledTypes);
-
 /// <param name="PublicKey">La clé publique à donner au navigateur pour s'abonner.</param>
-/// <param name="Types">Les sortes de notification proposées.</param>
-/// <param name="Subscription">L'abonnement de cet appareil, <c>null</c> s'il n'en a pas.</param>
-public sealed record NotificationSettingsResponse(string PublicKey, IReadOnlyList<NotificationTypeResponse> Types, DeviceSubscriptionResponse? Subscription);
+/// <param name="Subscribed">Cet appareil a un abonnement.</param>
+public sealed record NotificationSettingsResponse(string PublicKey, bool Subscribed);
 
 public static class GetNotificationSettingsEndpoint
 {
@@ -27,35 +20,28 @@ public static class GetNotificationSettingsEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     public static async Task<NotificationSettingsResponse> Get(
-        [NotBody] ICurrentPlayer current, [NotBody] INotificationStore store, [NotBody] VapidKeys keys,
-        [NotBody] NotificationCatalogue catalogue, CancellationToken ct)
+        [NotBody] ICurrentPlayer current, [NotBody] INotificationStore store, [NotBody] VapidKeys keys, CancellationToken ct)
     {
         var subscription = await store.FindByDeviceAsync(current.DeviceSessionId!.Value, ct);
         var secrets = await keys.GetAsync(store, ct);
-        return new NotificationSettingsResponse(
-            secrets.PublicKey,
-            [.. catalogue.Types.Select(type => new NotificationTypeResponse(type.Key))],
-            subscription is null ? null : new DeviceSubscriptionResponse(subscription.DisabledTypes));
+        return new NotificationSettingsResponse(secrets.PublicKey, subscription is not null);
     }
 }
 
 /// <summary>Abonne cet appareil, ou met à jour son abonnement.</summary>
 /// <param name="Language"><c>fr</c> ou <c>en</c>.</param>
-/// <param name="DisabledTypes">Les sortes coupées ; absent, les choix déjà faits restent.</param>
-public sealed record SaveSubscription(string Endpoint, string P256dh, string Auth, string Language, IReadOnlyList<string>? DisabledTypes = null);
+/// <param name="Sync">L'appli renvoie d'elle-même l'abonnement du navigateur, sans que le joueur ait rien touché.</param>
+public sealed record SaveSubscription(string Endpoint, string P256dh, string Auth, string Language, bool Sync = false);
 
 public sealed class SaveSubscriptionValidator : AbstractValidator<SaveSubscription>
 {
-    public SaveSubscriptionValidator(NotificationCatalogue catalogue)
+    public SaveSubscriptionValidator()
     {
         RuleFor(x => x.Endpoint).Must(PushEndpoint.IsAllowed).WithMessage("Service de notifications inconnu.");
         // Clé publique du navigateur (65 octets) et secret d'authentification (16 octets), en base64url.
         RuleFor(x => x.P256dh).Must(value => IsBase64UrlOf(value, 65)).WithMessage("Clé p256dh invalide.");
         RuleFor(x => x.Auth).Must(value => IsBase64UrlOf(value, 16)).WithMessage("Secret auth invalide.");
         RuleFor(x => x.Language).Must(value => value is "fr" or "en").WithMessage("Langue inconnue.");
-        RuleForEach(x => x.DisabledTypes)
-            .Must(key => catalogue.Types.Any(type => type.Key == key))
-            .WithMessage("Sorte de notification inconnue.");
     }
 
     private static bool IsBase64UrlOf(string? value, int bytes) =>
@@ -71,35 +57,31 @@ public static class SaveSubscriptionEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     public static async Task Put(
-        SaveSubscription request, [NotBody] ICurrentPlayer current, [NotBody] INotificationStore store, [NotBody] NotificationCatalogue catalogue,
-        [NotBody] NotificationsMetrics metrics, [NotBody] TimeProvider time, CancellationToken ct)
+        SaveSubscription request, [NotBody] ICurrentPlayer current, [NotBody] INotificationStore store, [NotBody] NotificationsMetrics metrics, [NotBody] TimeProvider time, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
         var deviceSessionId = current.DeviceSessionId!.Value;
         var byDevice = await store.FindByDeviceAsync(deviceSessionId, ct);
         var byEndpoint = await store.FindByEndpointAsync(request.Endpoint, ct);
-        // Sur un navigateur partagé, l'envoi automatique de l'abonnement (sans choix) ne l'inscrit pas au nom d'un autre compte : il le retire.
-        if (request.DisabledTypes is null && byEndpoint is not null && byEndpoint.PlayerId != playerId)
+        // Sur un navigateur partagé, l'envoi automatique de l'abonnement ne l'inscrit pas au nom d'un autre compte : il le retire.
+        if (request.Sync && byEndpoint is not null && byEndpoint.PlayerId != playerId)
         {
             store.Remove(byEndpoint);
             return;
         }
 
-        // La même adresse venue d'une ancienne connexion de ce navigateur garde ses choix : elle suit le nouvel appareil.
+        // La même adresse venue d'une ancienne connexion de ce navigateur le nouvel appareil.
         var subscription = byEndpoint ?? byDevice;
         if (byDevice is not null && byDevice != subscription)
             store.Remove(byDevice);
-        var wasActive = subscription is not null && catalogue.HasActiveType(subscription.DisabledTypes);
         if (subscription is null)
         {
             subscription = PushSubscription.Open(playerId, deviceSessionId, time.GetUtcNow());
             store.Add(subscription);
+            metrics.Changed(true);
         }
 
-        subscription.Update(playerId, deviceSessionId, request.Endpoint, request.P256dh, request.Auth, request.Language, request.DisabledTypes);
-        var isActive = catalogue.HasActiveType(subscription.DisabledTypes);
-        if (isActive != wasActive)
-            metrics.Changed(isActive);
+        subscription.Update(playerId, deviceSessionId, request.Endpoint, request.P256dh, request.Auth, request.Language);
     }
 }
 
@@ -113,10 +95,14 @@ public static class DeleteSubscriptionEndpoint
     [EmptyResponse]
     [WolverineDelete("/api/notifications/subscription", OperationId = "deleteNotificationSubscription")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
-    public static async Task Delete([NotBody] ICurrentPlayer current, [NotBody] INotificationStore store, CancellationToken ct)
+    public static async Task Delete(
+        [NotBody] ICurrentPlayer current, [NotBody] INotificationStore store, [NotBody] NotificationsMetrics metrics, CancellationToken ct)
     {
         if (current.DeviceSessionId is { } deviceSessionId && await store.FindByDeviceAsync(deviceSessionId, ct) is { } subscription)
+        {
             store.Remove(subscription);
+            metrics.Changed(false);
+        }
     }
 }
 
