@@ -2751,6 +2751,10 @@
         "label": "Joueur absent après (secondes)",
         "help": "Sans signe de vie depuis ce délai, un joueur n'est plus attendu (6 à 60)."
       },
+      "PushEnabled": {
+        "label": "Live en direct",
+        "help": "Le serveur mène le train et prévient les téléphones aussitôt. Coupé : ils relisent l’état toutes les 2 secondes."
+      },
       "BotsEnabled": {
         "label": "Faux adversaires",
         "help": "De faux joueurs, marqués « (bot) », jouent chaque morceau avec les testeurs. Coupé : de vrais joueurs seulement."

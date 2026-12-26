@@ -167,6 +167,57 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
     public int WaitingForOthers(Guid playerId, DateTimeOffset now, LiveTimings timings) =>
         Awaited(now, timings).Count(p => p.PlayerId != playerId) + SimulatedAwaited(now, timings);
 
+    /// <summary>
+    /// Le prochain moment où le temps seul change quelque chose : départ, fin du morceau, réponse d'un faux adversaire, joueur qui n'est plus attendu,
+    /// trajet oublié, nouvel essai de préparation. Vide : rien ne bougera sans une demande. Toujours après <paramref name="now"/>.
+    /// </summary>
+    public DateTimeOffset? NextDeadline(DateTimeOffset now, LiveTimings timings)
+    {
+        ArgumentNullException.ThrowIfNull(timings);
+        var moments = new List<DateTimeOffset?>
+        {
+            NextStartsAt,
+            _nextTrack is null && !_preparing && NextStartsAt is not null ? _prepareFrom : null,
+            Stop?.ClosedAt + ForgottenAfter,
+        };
+        foreach (var passenger in _passengers.Values)
+        {
+            moments.Add(passenger.LastSeenAt + timings.Absence);
+            moments.Add(passenger.LastSeenAt + ForgottenAfter);
+        }
+
+        if (Stop is { IsOpen: true } stop)
+        {
+            moments.Add(stop.EndsAt + AnswerGrace);
+            moments.AddRange(stop.Simulated.Select(s => (DateTimeOffset?)(stop.StartsAt + s.AnswerTime)));
+        }
+
+        return moments.Where(m => m > now).Min();
+    }
+
+    /// <summary>
+    /// Une empreinte de ce que les joueurs voient du train, hors les durées qui s'écoulent : elle change quand il faut le leur redire.
+    /// </summary>
+    public int Fingerprint(DateTimeOffset now, LiveTimings timings)
+    {
+        ArgumentNullException.ThrowIfNull(timings);
+        var hash = new HashCode();
+        hash.Add(Stop?.Number);
+        hash.Add(Stop?.ClosedAt);
+        hash.Add(NextStartsAt);
+        foreach (var passenger in _passengers.Values)
+        {
+            hash.Add(passenger.PlayerId);
+            hash.Add(passenger.StopNumber);
+            hash.Add(passenger.Results.Count);
+            hash.Add(passenger.IsPresent(now, timings.Absence));
+        }
+
+        if (Stop is { } stop)
+            hash.Add(stop.Simulated.Count(s => s.ResultAt(stop, now) is not null));
+        return hash.ToHashCode();
+    }
+
     /// <summary>Fait avancer le train jusqu'à maintenant : fin d'un morceau, compte à rebours, départ du suivant, ou arrêt sans joueur.</summary>
     public void Advance(DateTimeOffset now, LiveTimings timings)
     {

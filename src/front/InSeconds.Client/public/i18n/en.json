@@ -2751,6 +2751,10 @@
         "label": "Player away after (seconds)",
         "help": "With no sign of life for this long, a player is no longer waited for (6 to 60)."
       },
+      "PushEnabled": {
+        "label": "Real-time Live",
+        "help": "The server drives the train and tells phones right away. Off: they reload the state every 2 seconds."
+      },
       "BotsEnabled": {
         "label": "Simulated opponents",
         "help": "Fake players, marked \"(bot)\", play each track with the testers. Off: real players only."
