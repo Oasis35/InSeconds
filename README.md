@@ -25,9 +25,9 @@
 ## Friends and account
 
 - Play as a guest, no sign-up. An account is optional (passwordless magic link) and keeps your history and daily streak across devices, with streak freezes.
-- Friend groups: a private ranking on the daily challenge, today and this week, joined by invite link.
+- Friend groups (with an account): a private ranking on the daily challenge, today and this week, joined by invite link.
 - Past days, your answers and your "ear profile" are in the history. Share your score without spoiling the tracks.
-- French and English, installable on your phone (PWA). You can download or delete your data at any time, and what you type as an answer is never stored.
+- French and English, installable on your phone (PWA). With an account, you can download or delete your data from your profile. What you type as an answer is never stored.
 
 ## Under the hood
 
@@ -79,7 +79,7 @@ Open `http://localhost:5176`. `InSeconds.Api.Testing` is the API with a fake Dee
 ## Tests and delivery
 
 ```bash
-cd src/back && dotnet test --solution InSeconds.slnx          # Docker required
+(cd src/back && dotnet test --solution InSeconds.slnx)        # Docker required
 
 cd src/front/InSeconds.Client
 npx ng test --watch=false && npm run lint:arch

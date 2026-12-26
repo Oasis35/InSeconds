@@ -25,9 +25,9 @@
 ## Entre amis et compte
 
 - On joue en invité, sans inscription. Le compte est optionnel (lien magique, sans mot de passe) et garde ton historique et ta série quotidienne d'un appareil à l'autre, avec des gels de série.
-- Les groupes entre amis : un classement privé du défi du jour, aujourd'hui et sur la semaine, rejoint par un lien d'invitation.
+- Les groupes entre amis (avec un compte) : un classement privé du défi du jour, aujourd'hui et sur la semaine, rejoint par un lien d'invitation.
 - L'historique garde les jours passés, tes réponses et ton « profil d'oreille ». Le partage de ton score ne dévoile pas les morceaux.
-- En français et en anglais, installable sur ton téléphone (PWA). Tu peux télécharger ou supprimer tes données à tout moment, et ce que tu tapes en réponse n'est jamais stocké.
+- En français et en anglais, installable sur ton téléphone (PWA). Avec un compte, tu peux télécharger ou supprimer tes données depuis ton profil. Ce que tu tapes en réponse n'est jamais stocké.
 
 ## Sous le capot
 
@@ -79,7 +79,7 @@ Ouvre `http://localhost:5176`. `InSeconds.Api.Testing` est l'API avec un faux De
 ## Tests et livraison
 
 ```bash
-cd src/back && dotnet test --solution InSeconds.slnx          # Docker requis
+(cd src/back && dotnet test --solution InSeconds.slnx)        # Docker requis
 
 cd src/front/InSeconds.Client
 npx ng test --watch=false && npm run lint:arch
