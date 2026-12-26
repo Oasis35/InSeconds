@@ -25,6 +25,9 @@
         <div class="screen-enter flex-1 flex flex-col justify-start pt-2.5">
           <app-track-round [result]="store.roundResult()" [showStats]="false" [timeUp]="store.timeUp()" (answered)="onAnswered($event)">
             <button roundLinks type="button" class="inline-flex items-center min-h-11 px-2 text-[15px] underline underline-offset-4 touch-manipulation text-(--text-light)" (click)="leave()" data-testid="live-leave">{{ 'live.leave' | translate }}</button>
+            @if (store.waitingReveal()) {
+              <p roundAids class="text-center text-[15px] text-(--text-light)" data-testid="live-sent">{{ 'live.sent' | translate }}</p>
+            }
             <app-round-score roundScore [score]="store.reveal()?.score ?? 0" [breakdown]="store.breakdown()" [deezerTrackId]="store.reveal()?.deezerTrackId ?? null" [lang]="language.current()" />
             <div roundNext class="w-full" data-testid="live-after">
               @if (store.others().length) {

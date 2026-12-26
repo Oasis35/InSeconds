@@ -25,7 +25,7 @@ public sealed class LiveBroadcaster(LiveStation station, LiveRules rules, IHubCo
         if (!changed || !rules.PushEnabled)
             return;
         var states = station.Read((train, now, timings) => train.PresentPlayers(now, timings)
-            .Select(id => (Player: id.ToString(), State: LiveStateReader.Compose(train, id, now, timings, rules.DurationScores, true, station.NextSequence())))
+            .Select(id => (Player: id.ToString(), State: LiveStateReader.Compose(train, id, now, timings, rules.DurationScores, true, rules.RevealTogether, station.NextSequence())))
             .ToList());
         // Personne n'attend l'envoi : ni la demande qui a changé le train, ni son réveil.
         _ = SendAsync(states);

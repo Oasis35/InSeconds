@@ -100,6 +100,18 @@ describe('LiveStore', () => {
     expect(store.reaction()).toBe('love');
   });
 
+  it('en révélation ensemble, la réponse partie attend le résultat de tout le monde', async () => {
+    await store.board();
+    await reads({ ...LIVE_PLAYING, stop: { ...LIVE_STOP, sent: true } });
+    expect(store.waitingReveal()).toBe(true);
+    expect(round.phase()).toBe('submitting');
+    expect(api.calls.filter(c => c.startsWith('answer:'))).toEqual([]);
+
+    await reads(LIVE_ANSWERED);
+    expect(round.phase()).toBe('revealed');
+    expect(store.waitingReveal()).toBe(false);
+  });
+
   it('en direct : connecté une fois à bord, l\'état poussé lance la manche, et la relecture s\'espace', async () => {
     api.boarded = ok({ ...LIVE_ABOARD, push: true, sequence: 10 });
     api.current = api.boarded;

@@ -2246,6 +2246,7 @@
       "title": "title only, at {{duration}}",
       "missed": "didn't get it"
     },
+    "sent": "Answer sent: everyone gets the result when the track ends",
     "boardFailed": "Can't get on right now, try again",
     "offline": "Connection lost, retrying…",
     "home": "Back to home",
@@ -2770,6 +2771,10 @@
       "PushEnabled": {
         "label": "Real-time Live",
         "help": "The server drives the train and tells phones right away. Off: they reload the state every 2 seconds."
+      },
+      "RevealTogether": {
+        "label": "Reveal together",
+        "help": "The answer shows to everyone when the track ends."
       },
       "BotsEnabled": {
         "label": "Simulated opponents",

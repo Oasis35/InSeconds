@@ -20,8 +20,7 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
         private readonly FluentValidation.IValidator<InSeconds.Api.Modules.Live.Application.ReactLive> _validatorOfReactLive;
         private readonly InSeconds.Api.Modules.Live.Application.LiveDispatcher _liveDispatcher;
-        private readonly InSeconds.Api.Modules.Live.Application.LiveRules _liveRules1;
-        private readonly InSeconds.Api.Modules.Live.Application.LiveRules _liveRules2;
+        private readonly InSeconds.Api.Modules.Live.Application.LiveRules _liveRules;
         private readonly InSeconds.Api.Modules.Live.Application.LiveStation _liveStation1;
         private readonly InSeconds.Api.Modules.Live.Application.LiveStation _liveStation2;
         private readonly Microsoft.AspNetCore.Http.IHttpContextAccessor _httpContextAccessor;
@@ -29,13 +28,12 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Live.Application.ReactLive> _problemDetailSourceOfReactLive;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public POST_api_live_reactions(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, FluentValidation.IValidator<InSeconds.Api.Modules.Live.Application.ReactLive> validatorOfReactLive, InSeconds.Api.Modules.Live.Application.LiveDispatcher liveDispatcher, InSeconds.Api.Modules.Live.Application.LiveRules __liveRules1, InSeconds.Api.Modules.Live.Application.LiveRules __liveRules2, InSeconds.Api.Modules.Live.Application.LiveStation __liveStation1, InSeconds.Api.Modules.Live.Application.LiveStation __liveStation2, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Live.Application.ReactLive> problemDetailSourceOfReactLive, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public POST_api_live_reactions(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, FluentValidation.IValidator<InSeconds.Api.Modules.Live.Application.ReactLive> validatorOfReactLive, InSeconds.Api.Modules.Live.Application.LiveDispatcher liveDispatcher, InSeconds.Api.Modules.Live.Application.LiveRules liveRules, InSeconds.Api.Modules.Live.Application.LiveStation __liveStation1, InSeconds.Api.Modules.Live.Application.LiveStation __liveStation2, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Live.Application.ReactLive> problemDetailSourceOfReactLive, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _validatorOfReactLive = validatorOfReactLive;
             _liveDispatcher = liveDispatcher;
-            _liveRules1 = __liveRules1;
-            _liveRules2 = __liveRules2;
+            _liveRules = liveRules;
             _liveStation1 = __liveStation1;
             _liveStation2 = __liveStation2;
             _httpContextAccessor = httpContextAccessor;
@@ -47,7 +45,7 @@ namespace Internal.Generated.WolverineHandlers
         public override async System.Threading.Tasks.Task Handle(Microsoft.AspNetCore.Http.HttpContext httpContext)
         {
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
-            var liveStateReader = new InSeconds.Api.Modules.Live.Application.LiveStateReader(_liveStation2, _liveDispatcher, _liveRules2, claimsCurrentPlayer);
+            var liveStateReader = new InSeconds.Api.Modules.Live.Application.LiveStateReader(_liveStation2, _liveDispatcher, _liveRules, claimsCurrentPlayer);
             var messageContext = new Wolverine.Runtime.MessageContext(_wolverineRuntime);
             Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             await using var serviceScope = _serviceScopeFactory.CreateAsyncScope();
@@ -56,7 +54,7 @@ namespace Internal.Generated.WolverineHandlers
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
             var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
-            var liveGate = new InSeconds.Api.Modules.Live.Application.LiveGate(_liveRules1, claimsCurrentPlayer, efPlayerPermissions, efPlayerDirectory, _liveStation1);
+            var liveGate = new InSeconds.Api.Modules.Live.Application.LiveGate(_liveRules, claimsCurrentPlayer, efPlayerPermissions, efPlayerDirectory, _liveStation1);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Live.Application.ReactLiveEndpoint").SetTag("http.route", "/api/live/reactions").SetTag("http.request.method", "POST");
             // Reading the request body via JSON deserialization
             var (request, jsonContinue) = await ReadNonNullJsonAsync<InSeconds.Api.Modules.Live.Application.ReactLive>(httpContext);
@@ -72,7 +70,7 @@ namespace Internal.Generated.WolverineHandlers
                 return;
             }
 
-            var liveTurn = await InSeconds.Api.Modules.Live.Application.ReactLiveEndpoint.LoadAsync(request, liveGate, httpContext.RequestAborted).ConfigureAwait(false);
+            var liveTurn = await InSeconds.Api.Modules.Live.Application.ReactLiveEndpoint.LoadAsync(request, liveGate, _liveRules, httpContext.RequestAborted).ConfigureAwait(false);
             var problemDetails2 = InSeconds.Api.Modules.Live.Application.ReactLiveEndpoint.Validate(liveTurn);
             // Evaluate whether the processing should stop if there are any problems
             if (!(ReferenceEquals(problemDetails2, Wolverine.Http.WolverineContinue.NoProblems)))

@@ -165,6 +165,26 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task RevelationEnsemble_LeResultatEtLesPointsAttendentLaFinDuMorceau()
+    {
+        await _game.SetSettingAsync("Live:RevealTogether", "true");
+        await BoardAsync(_lea);
+        await BoardAsync(_tom);
+        await DepartAsync(_lea, _tom);
+        var id = CurrentTrack();
+
+        var tom = await ReadAsync(AnswerRawAsync(_tom, 1, 0.5m, $"Artiste {id}", $"Chanson {id}"));
+        Assert.Equal((true, null as LiveRevealResponse, 0), (tom.Stop!.Sent, tom.Stop.Reveal, tom.Stop.Others.Count));
+        Assert.Equal((0, 0), (tom.Trip!.TotalScore, tom.Trip.Stops.Count));
+
+        var lea = await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, null, null));
+        Assert.False(lea.Stop!.Sent);
+        Assert.NotNull(lea.Stop.Reveal);
+        Assert.Single(lea.Stop.Others);
+        Assert.NotNull((await StateAsync(_tom)).Stop!.Reveal);
+    }
+
+    [Fact]
     public async Task LesFauxAdversaires_JouentAvecUnTesteurSeul_EtSeCoupentParLeReglage()
     {
         await _game.SetSettingAsync("Live:BotsEnabled", "true");

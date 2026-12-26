@@ -89,6 +89,8 @@ export const LiveStore = signalStore(
       /** Sa réaction au morceau dont le résultat est à l'écran ; `canReact` : ce morceau est encore celui du train et d'autres y sont. */
       reaction: computed((): LiveReaction | null => { const s = stop(); return s && s.number === store.startedStop() ? s.reaction : null; }),
       canReact: computed(() => stop()?.number === store.startedStop() && store.reveal() !== null && store.others().length > 0),
+      /** Sa réponse est partie, le résultat arrive pour tout le monde à la fin du morceau. */
+      waitingReveal: computed(() => { const s = stop(); return !!s && s.number === store.startedStop() && s.sent && !store.reveal(); }),
       /** Qui a répondu au morceau qu'il cherche encore ; vide une fois son résultat à l'écran, qui en dit plus. */
       answered: computed((): readonly string[] => { const s = stop(); return s && s.number === store.startedStop() && !store.reveal() ? s.answered : []; }),
       riderNews: computed((): RiderChanges | null => { const news = store.news(); return news && store.now() < news.until ? news : null; }),
@@ -221,6 +223,8 @@ export const LiveStore = signalStore(
         return;
       }
       if (stop.number !== store.startedStop()) startRound(stop, train);
+      // Réponse déjà partie (page rechargée) : la manche attend le résultat sans rien renvoyer.
+      if (stop.sent && round.phase() !== 'submitting') round.timeUp({ artist: null, title: null });
       showReveal(stop);
       patchState(store, { others: stop.others });
     };

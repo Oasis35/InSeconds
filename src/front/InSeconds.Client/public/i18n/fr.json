@@ -2246,6 +2246,7 @@
       "title": "titre seulement, à {{duration}}",
       "missed": "pas trouvé"
     },
+    "sent": "Réponse envoyée : le résultat arrive pour tout le monde à la fin du morceau",
     "boardFailed": "Impossible de monter pour l'instant, réessaie",
     "offline": "Connexion perdue, on réessaie…",
     "home": "Retour à l'accueil",
@@ -2770,6 +2771,10 @@
       "PushEnabled": {
         "label": "Live en direct",
         "help": "Le serveur mène le train et prévient les téléphones aussitôt. Coupé : ils relisent l’état toutes les 2 secondes."
+      },
+      "RevealTogether": {
+        "label": "Révélation ensemble",
+        "help": "La réponse s'affiche pour tous à la fin du morceau."
       },
       "BotsEnabled": {
         "label": "Faux adversaires",

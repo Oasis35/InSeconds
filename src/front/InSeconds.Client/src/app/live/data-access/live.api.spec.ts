@@ -24,7 +24,7 @@ describe('LiveApi', () => {
   it('traduit l\'état : les champs absents deviennent `null`, les paliers gardent leurs points', async () => {
     const call = api.state();
     http.expectOne('/api/live').flush(body({
-      phase: 'playing', aboard: true, pauseSeconds: 5, waitingForOthers: 1, stop: { number: 3, remainingSeconds: 12.5, totalSeconds: 60, playing: true, listenedSeconds: 1,
+      phase: 'playing', aboard: true, pauseSeconds: 5, waitingForOthers: 1, stop: { number: 3, remainingSeconds: 12.5, totalSeconds: 60, playing: true, listenedSeconds: 1, sent: false,
         others: [{ pseudo: 'Tom', done: true, artistCorrect: true, titleCorrect: false, listenedSeconds: 3, reaction: 'bravo' }], answered: ['Tom'] },
       trip: { length: 5, totalScore: 0, completed: false, stops: [] }, durations: [{ seconds: 0.5, score: 1000 }],
     }));
@@ -32,7 +32,7 @@ describe('LiveApi', () => {
       kind: 'ok',
       state: {
         phase: 'playing', aboard: true, nextInSeconds: null, pauseSeconds: 5, waitingForOthers: 1,
-        stop: { number: 3, remainingSeconds: 12.5, totalSeconds: 60, playing: true, previewUrl: null, waveform: null, listenedSeconds: 1, reveal: null, reaction: null,
+        stop: { number: 3, remainingSeconds: 12.5, totalSeconds: 60, playing: true, previewUrl: null, waveform: null, listenedSeconds: 1, reveal: null, reaction: null, sent: false,
           others: [{ pseudo: 'Tom', done: true, artistCorrect: true, titleCorrect: false, listenedSeconds: 3, reaction: 'bravo' }], answered: ['Tom'] },
         trip: { length: 5, totalScore: 0, completed: false, averageAnswerSeconds: null, averageWaitSeconds: null, stops: [] }, durationScores: [{ seconds: 0.5, score: 1000 }],
       },

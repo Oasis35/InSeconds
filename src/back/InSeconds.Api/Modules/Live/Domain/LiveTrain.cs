@@ -204,9 +204,9 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
     /// Pose sa réaction au morceau en cours, ou au dernier pendant le compte à rebours : une seule, la dernière gagne. Seulement une fois son propre
     /// résultat connu (<see cref="OthersAt"/> : c'est aussi ce qui permet de voir celles des autres).
     /// </summary>
-    public LiveRefusal React(Guid playerId, int stopNumber, string reaction)
+    public LiveRefusal React(Guid playerId, int stopNumber, string reaction, bool afterClose)
     {
-        if (Find(playerId) is not { } passenger || Stop?.Number != stopNumber || passenger.StopNumber != stopNumber || passenger.ResultAt(stopNumber) is null)
+        if (Find(playerId) is not { } passenger || Stop?.Number != stopNumber || passenger.StopNumber != stopNumber || passenger.ResultAt(stopNumber) is null || (afterClose && Stop.IsOpen))
             return LiveRefusal.NotPlaying;
         passenger.Reaction = reaction;
         return LiveRefusal.None;
