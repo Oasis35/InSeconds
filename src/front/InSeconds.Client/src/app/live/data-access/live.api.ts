@@ -70,7 +70,7 @@ export class LiveApi {
   }
 }
 
-function toState(response: LiveStateResponse): LiveState {
+export function toState(response: LiveStateResponse): LiveState {
   const { trip } = response;
   return {
     phase: response.phase as LivePhase,
@@ -87,6 +87,8 @@ function toState(response: LiveStateResponse): LiveState {
         }
       : null,
     durationScores: response.durations.map(d => ({ seconds: d.seconds, score: d.score })),
+    push: response.push,
+    sequence: response.sequence,
   };
 }
 

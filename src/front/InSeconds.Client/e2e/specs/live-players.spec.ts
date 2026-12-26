@@ -26,7 +26,8 @@ test.describe('Live à deux', () => {
   test.beforeEach(async ({ api }) => {
     await api.reset();
     // Un compte à rebours qui laisse aux deux le temps de monter avant le premier départ.
-    await api.setLive(true, 8);
+    // En direct : les états arrivent par le WebSocket, la relecture n'étant plus qu'un filet.
+    await api.setLive(true, 8, true);
   });
 
   test.afterAll(async () => {
@@ -36,8 +37,12 @@ test.describe('Live à deux', () => {
   test('l\'autre joueur apparaît après sa propre réponse, et le morceau suivant attend tout le monde', async ({ browser, api }) => {
     const tom = await arriveAs(browser, api, 'TomLive');
     const zoe = await arriveAs(browser, api, 'ZoeLive');
+    // Le direct passe bien par le WebSocket, à travers le proxy : un état y arrive.
+    const pushed = tom.waitForEvent('websocket', ws => ws.url().includes('/api/live/hub'))
+      .then(ws => ws.waitForEvent('framereceived', frame => String(frame.payload).includes('"state"')));
     await tom.getByTestId('live-board-button').click();
     await zoe.getByTestId('live-board-button').click();
+    await pushed;
     const tomRound = new BlindRoundPage(tom);
     const zoeRound = new BlindRoundPage(zoe);
     await expect(tomRound.answerInput).toBeVisible({ timeout: 25_000 });
