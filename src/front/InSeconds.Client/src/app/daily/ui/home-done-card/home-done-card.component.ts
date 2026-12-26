@@ -87,7 +87,7 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
       }
       <app-day-highlight class="[&_p]:text-[13px] [&_p]:leading-snug" [rows]="rows()" [betterThanPercent]="betterThanPercent()" [history]="history()" [yourScore]="score()" />
       @if (score() !== null) {
-        <app-share-button class="w-full" [festive]="true" [variant]="focus() ? 'primary' : 'accent'" [copied]="shareCopied()" [failed]="shareFailed()" [disabled]="!canShare()" (share)="share.emit()" />
+        <app-share-button class="w-full" [variant]="focus() ? 'primary' : 'accent'" [copied]="shareCopied()" [failed]="shareFailed()" [disabled]="!canShare()" (share)="share.emit()" />
       }
     </section>
   `,

@@ -1,6 +1,4 @@
-import { Component, ChangeDetectionStrategy, input } from '@angular/core';
-import { christmasNow } from '../santa-hat/christmas';
-import { SnowfallComponent } from '../snowfall/snowfall.component';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 /**
  * Décor DA "IN//SECONDS" : le fond, la grille perspective et les scanlines, fixes derrière la page qui défile.
@@ -9,13 +7,8 @@ import { SnowfallComponent } from '../snowfall/snowfall.component';
  */
 @Component({
   selector: 'app-decor-background',
-  imports: [SnowfallComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './decor-background.component.html',
   host: { class: 'da-decor', 'aria-hidden': 'true' },
 })
-export class DecorBackgroundComponent {
-  /** Neige de Noël (du 1er au 25 décembre) : à demander par les écrans qui la veulent, jamais la manche ni l'admin. */
-  readonly snow = input(false);
-  protected readonly christmas = christmasNow();
-}
+export class DecorBackgroundComponent {}

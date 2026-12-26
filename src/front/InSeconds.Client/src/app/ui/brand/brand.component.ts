@@ -1,9 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, ChangeDetectionStrategy, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { christmasNow } from '../santa-hat/christmas';
 import { DecorBackgroundComponent } from '../decor-background/decor-background.component';
-import { SantaHatComponent } from '../santa-hat/santa-hat.component';
 import { newYearNow } from '../new-year/new-year';
 import { NewYearBadgeComponent } from '../new-year/new-year-badge.component';
 import { SparkleBurstComponent } from '../new-year/sparkle-burst.component';
@@ -16,7 +14,7 @@ import { SparkleBurstComponent } from '../new-year/sparkle-burst.component';
  */
 @Component({
   selector: 'app-brand',
-  imports: [NgTemplateOutlet, RouterLink, DecorBackgroundComponent, SantaHatComponent, NewYearBadgeComponent, SparkleBurstComponent],
+  imports: [NgTemplateOutlet, RouterLink, DecorBackgroundComponent, NewYearBadgeComponent, SparkleBurstComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './brand.component.html',
   host: { class: 'block sticky z-20' },
@@ -33,9 +31,7 @@ import { SparkleBurstComponent } from '../new-year/sparkle-burst.component';
     }
     .brand-title { font-size: 0.875rem; line-height: 1.25rem; letter-spacing: 0.1em; }
     @media (min-width: 360px) { .brand-title { font-size: 1rem; line-height: 1.5rem; letter-spacing: 0.14em; } }
-    /* Bonnet de Noël (du 1er au 25 décembre) : posé sur le haut de la 2e barre du « // », incliné comme elle. */
     .brand-slash { position: relative; }
-    .santa-hat { position: absolute; left: 34%; top: -14px; transform: rotate(14deg); }
     /* La veille du Nouvel An : les deux barres s'allument en alternance, comme un compte à rebours. */
     .blink-a { animation: slash-blink 3.2s ease-in-out infinite; }
     .blink-b { animation: slash-blink 3.2s ease-in-out infinite -1.6s; }
@@ -51,8 +47,6 @@ export class BrandComponent {
   readonly lively = input(false);
   /** Les gerbes de la journée près du logo et de la pastille (l'accueil, à chaque affichage les 1er et 2 janvier). */
   readonly bursts = input(false);
-  /** Évalué une fois à l'ouverture de la page : le bonnet n'apparaît ni ne disparaît pendant une session. */
-  protected readonly christmas = christmasNow();
   protected readonly newYear = newYearNow();
   protected readonly blinking = computed(() => this.lively() && this.newYear?.phase === 'eve');
 }
