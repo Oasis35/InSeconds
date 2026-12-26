@@ -358,6 +358,96 @@
         }
       }
     },
+    "/api/live/reactions": {
+      "post": {
+        "tags": [
+          "Live"
+        ],
+        "operationId": "reactLive",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReactLive"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveStateResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/live/leave": {
       "post": {
         "tags": [
@@ -504,7 +594,8 @@
           "done",
           "artistCorrect",
           "titleCorrect",
-          "listenedSeconds"
+          "listenedSeconds",
+          "reaction"
         ],
         "type": "object",
         "properties": {
@@ -523,6 +614,12 @@
           "listenedSeconds": {
             "type": "number",
             "format": "double"
+          },
+          "reaction": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -664,7 +761,8 @@
           "listenedSeconds",
           "reveal",
           "others",
-          "answered"
+          "answered",
+          "reaction"
         ],
         "type": "object",
         "properties": {
@@ -720,6 +818,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "reaction": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -833,6 +937,22 @@
             ]
           }
         }
+      },
+      "ReactLive": {
+        "required": [
+          "stopNumber",
+          "reaction"
+        ],
+        "type": "object",
+        "properties": {
+          "stopNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reaction": {
+            "type": "string"
+          }
+        }
       }
     }
   },
@@ -854,6 +974,9 @@
     },
     {
       "name": "ListenLiveEndpoint"
+    },
+    {
+      "name": "ReactLiveEndpoint"
     }
   ]
 }

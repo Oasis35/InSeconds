@@ -8,12 +8,12 @@ export const LIVE_REVEAL: LiveReveal = {
 };
 
 export const LIVE_OTHERS: readonly LiveOther[] = [
-  { pseudo: 'Léa', done: false, artistCorrect: false, titleCorrect: false, listenedSeconds: 0 },
-  { pseudo: 'Tom', done: true, artistCorrect: true, titleCorrect: true, listenedSeconds: 1 },
+  { pseudo: 'Léa', done: false, artistCorrect: false, titleCorrect: false, listenedSeconds: 0, reaction: null },
+  { pseudo: 'Tom', done: true, artistCorrect: true, titleCorrect: true, listenedSeconds: 1, reaction: 'bravo' },
 ];
 
 export const LIVE_STOP: LiveStop = {
-  number: 7, remainingSeconds: 60, totalSeconds: 60, playing: true, previewUrl: 'https://cdn.example/a.mp3', waveform: null, listenedSeconds: 0, reveal: null, others: [], answered: [],
+  number: 7, remainingSeconds: 60, totalSeconds: 60, playing: true, previewUrl: 'https://cdn.example/a.mp3', waveform: null, listenedSeconds: 0, reveal: null, others: [], answered: [], reaction: null,
 };
 
 /** Un train à l'arrêt, personne à bord. */
@@ -70,6 +70,11 @@ export class FakeLiveApi {
   answer(submission: RoundSubmission): Promise<LiveOutcome> {
     this.calls.push(`answer:${submission.trackId}:${submission.artist ?? ''}`);
     return Promise.resolve(this.answered);
+  }
+
+  react(stopNumber: number, reaction: string): Promise<LiveOutcome> {
+    this.calls.push(`react:${stopNumber}:${reaction}`);
+    return Promise.resolve(this.current);
   }
 
   listened(stopNumber: number, seconds: number): Promise<void> {

@@ -30,6 +30,9 @@
               @if (store.others().length) {
                 <app-live-others class="pt-3 pb-3" [others]="store.others()" />
               }
+              @if (store.canReact()) {
+                <app-live-reactions class="pb-3" [chosen]="store.reaction()" (react)="store.react($event)" />
+              }
               @if (store.trip()?.completed) {
                 <app-round-next [last]="true" (next)="store.showEnd()" />
               } @else if (store.nextIn(); as next) {

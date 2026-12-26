@@ -54,6 +54,8 @@ test.describe('Live à deux', () => {
     await expect(zoeLine).toContainText('ZoeLive');
     await expect(zoeLine).toHaveAttribute('data-outcome', 'searching');
     await expect(tom.getByTestId('live-waiting-others')).toBeVisible();
+    // Zoé sait que Tom est là et qu'il a répondu, rien de plus.
+    await expect(zoe.getByTestId('live-riders')).toContainText('TomLive');
     await expect(zoe.getByTestId('live-others')).toHaveCount(0);
 
     // Zoé répond à son tour : chacun voit l'autre, et le compte à rebours part pour les deux.
@@ -63,6 +65,11 @@ test.describe('Live à deux', () => {
     await expect(zoeLine).toHaveAttribute('data-outcome', 'missed');
     await expect(tom.getByTestId('live-next')).toBeVisible();
     await expect(zoe.getByTestId('live-next')).toBeVisible();
+
+    // Une réaction de Tom arrive chez Zoé.
+    await tom.getByTestId('live-react-bravo').click();
+    await expect(tom.getByTestId('live-react-bravo')).toHaveAttribute('aria-pressed', 'true');
+    await expect(zoe.getByTestId('live-other-reaction')).toBeVisible();
 
     await tom.getByTestId('live-leave').click();
     await zoe.getByTestId('live-leave').click();

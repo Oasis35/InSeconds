@@ -87,6 +87,19 @@ describe('LiveStore', () => {
     expect(store.riderNews()).toBeNull();
   });
 
+  it('réagit au morceau dont il voit le résultat, et garde la réaction que le serveur rend', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    await reads(LIVE_ANSWERED);
+    expect(store.canReact()).toBe(true);
+    api.current = ok({ ...LIVE_ANSWERED, stop: { ...LIVE_ANSWERED.stop!, reaction: 'love' } });
+
+    await store.react('love');
+
+    expect(api.calls).toContain('react:7:love');
+    expect(store.reaction()).toBe('love');
+  });
+
   it('en direct : connecté une fois à bord, l\'état poussé lance la manche, et la relecture s\'espace', async () => {
     api.boarded = ok({ ...LIVE_ABOARD, push: true, sequence: 10 });
     api.current = api.boarded;

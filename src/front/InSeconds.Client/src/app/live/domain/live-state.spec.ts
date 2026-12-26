@@ -20,7 +20,7 @@ describe('live-state', () => {
   });
 
   it('un autre joueur cherche encore, a tout trouvé, un seul des deux, ou rien', () => {
-    const other = { pseudo: 'Tom', done: true, artistCorrect: true, titleCorrect: true, listenedSeconds: 1 };
+    const other = { pseudo: 'Tom', done: true, artistCorrect: true, titleCorrect: true, listenedSeconds: 1, reaction: null };
     expect(otherOutcome({ ...other, done: false })).toBe('searching');
     expect(otherOutcome(other)).toBe('found');
     expect(otherOutcome({ ...other, titleCorrect: false })).toBe('artist');

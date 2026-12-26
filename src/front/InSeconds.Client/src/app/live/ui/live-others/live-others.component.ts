@@ -15,6 +15,9 @@ import { LiveOther, otherOutcome } from '../../domain/live-state';
         <li class="flex items-center gap-2.5" data-testid="live-other" [attr.data-outcome]="line.outcome">
           <span class="size-2.5 shrink-0 rounded-full border-2 border-(--color-violet)" [class.bg-(--color-violet)]="line.other.done" aria-hidden="true"></span>
           <b class="min-w-0 truncate text-(--text-hi)">{{ line.other.pseudo }}</b>
+          @if (line.other.reaction) {
+            <span class="shrink-0 text-(--color-violet)" data-testid="live-other-reaction">{{ 'live.reactions.' + line.other.reaction | translate }}</span>
+          }
           <span class="ml-auto shrink-0" [class]="line.found ? 'text-(--text-hi)' : 'text-(--text-muted)'">
             {{ 'live.others.' + line.outcome | translate: { duration: (line.other.listenedSeconds | appSeconds) } }}
           </span>
