@@ -43,8 +43,8 @@ export function fakeAdminPlayersApi(overrides: Partial<FakeAdminPlayersApi> = {}
 /** Les essais et la réinitialisation des notifications : chaque envoi d'essai répond « envoyé » vers un appareil. */
 export function fakeAdminNotificationsApi() {
   return {
-    sendTest: vi.fn(async () => [{ device: 'Chrome · Android', outcome: 'sent' as const }]),
-    reset: vi.fn(async () => undefined),
+    sendTest: vi.fn(() => Promise.resolve([{ device: 'Chrome · Android', outcome: 'sent' as const }])),
+    reset: vi.fn(() => Promise.resolve()),
   };
 }
 
