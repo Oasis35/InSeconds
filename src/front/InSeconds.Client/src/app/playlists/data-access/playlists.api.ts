@@ -14,6 +14,9 @@ import { CreatorGroup } from '../domain/play';
 const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'spotify_unavailable', 'challenge_not_found', 'track_not_playable', 'group_not_found', 'group_challenge_active', 'group_challenge_not_found', 'not_a_hand_made_playlist', 'too_many_imports'] as const;
 export type PlaylistsRefusal = (typeof REFUSALS)[number] | 'too_many_requests';
 
+/** Ce que donne la mise en file d'une playlist. */
+export type StartImportOutcome = { readonly kind: 'ok' | PlaylistsRefusal | 'error' };
+
 /** Une création ou un nouveau tirage : réussi avec le défi, refusé pour une raison connue, ou en erreur. */
 export type CreateOutcome =
   | { readonly kind: 'ok'; readonly challenge: CreatedChallenge }
@@ -59,7 +62,7 @@ export class PlaylistsApi {
   }
 
   /** Met en préparation une playlist à convertir (Spotify) : le serveur répond tout de suite, le défi se crée en arrière-plan et apparaît dans « Tes playlists ». */
-  async startImport(playlist: string): Promise<{ readonly kind: 'ok' | PlaylistsRefusal | 'error' }> {
+  async startImport(playlist: string): Promise<StartImportOutcome> {
     try {
       await firstValueFrom(this.client.startPlaylistImport({ playlist: playlist.trim() }));
       return { kind: 'ok' };

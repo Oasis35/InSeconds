@@ -132,7 +132,7 @@ export class PlaylistsHomeEntryComponent {
   protected readonly playable = computed(() => this.all().filter(playlist => !playlist.gone).length);
   /** La phrase sous le titre : la playlist la plus récemment active (jouée ou ajoutée, le serveur ne dit pas lequel) ; sans playlist, l'invitation à en ajouter une. */
   protected readonly line = computed(() => {
-    const preparing = this.imports().filter(isPending).at(-1);
+    const preparing = [...this.imports()].reverse().find(isPending);
     if (preparing) return { key: 'playlists.import.tileLine', params: { title: preparing.title } };
     const latest = this.recent()[0];
     const failed = this.imports().at(0);
