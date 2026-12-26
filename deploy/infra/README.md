@@ -29,10 +29,10 @@ connectés au réseau `shared-postgres`.
 
 ### Contenu de la base `inseconds`
 
-Un schéma par module de l'API (`players`, `catalogue`, `daily`, `social`),
+Un schéma par module de l'API (`players`, `catalogue`, `daily`, `social`, `notifications`, `playlists`),
 plus `infra` (réglages, clés Data Protection, passages des sauvegardes), `messaging` (outbox Wolverine), `jobs`
 (Hangfire) et `extensions` (`citext`). Les migrations de l'API créent ces schémas : rien à
-faire à la main (détail : `CLAUDE.md` racine § Modèle de données). L'utilisateur `inseconds`
+faire à la main (détail : `.claude/rules/back/modele-de-donnees.md`). L'utilisateur `inseconds`
 étant propriétaire de la base, il peut les créer. `public` est vide.
 
 ## Ajouter un futur projet
