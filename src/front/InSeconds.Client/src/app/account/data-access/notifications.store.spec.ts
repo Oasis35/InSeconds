@@ -24,7 +24,7 @@ describe('NotificationsStore', () => {
 
     await store.enable();
 
-    expect(api.save).toHaveBeenCalledWith(browserSubscription, expect.any(String));
+    expect(api.save).toHaveBeenCalledWith(browserSubscription, expect.any(String), true);
     expect(store.status()).toBe('on');
   });
 

@@ -39,9 +39,9 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
 
     private sealed record Gamer(Guid Id, HttpClient Client, string Pseudo);
 
-    private static SaveSubscription Subscription(string name, bool sync = false, string host = "fcm.googleapis.com") =>
+    private static SaveSubscription Subscription(string name, bool enable = true, string host = "fcm.googleapis.com") =>
         new($"https://{host}/send/{name}", Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(65)),
-            Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(16)), "fr", sync);
+            Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(16)), "fr", enable);
 
     private static Task<HttpResponseMessage> SaveAsync(Gamer gamer, SaveSubscription subscription) =>
         gamer.Client.PutAsJsonAsync("/api/notifications/subscription", subscription, Ct);
@@ -127,7 +127,19 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
         var second = await NewPlayerAsync();
         await SaveAsync(first, Subscription("navigateur"));
 
-        Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(second, Subscription("navigateur", sync: true))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(second, Subscription("navigateur", enable: false))).StatusCode);
+
+        Assert.Equal(0, await CountAsync());
+    }
+
+    [Fact]
+    public async Task UnEnvoiAutomatique_NeRecreePasCeQueLeJoueurAEteint()
+    {
+        var gamer = await NewPlayerAsync();
+        await SaveAsync(gamer, Subscription("a"));
+        (await gamer.Client.DeleteAsync("/api/notifications/subscription", Ct)).EnsureSuccessStatusCode();
+
+        Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(gamer, Subscription("a", enable: false))).StatusCode);
 
         Assert.Equal(0, await CountAsync());
     }

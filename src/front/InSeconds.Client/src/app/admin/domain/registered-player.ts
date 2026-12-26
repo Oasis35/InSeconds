@@ -20,7 +20,7 @@ export interface RegisteredPlayer {
   notifications?: PlayerNotifications | null;
 }
 
-/** Ce qu'un compte reçoit : ses appareils abonnés et connectés, et les sortes actives sur au moins l'un d'eux. */
+/** Ce qu'un compte reçoit : ses appareils abonnés et connectés. */
 export interface PlayerNotifications {
   readonly devices: readonly string[];
 }

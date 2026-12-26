@@ -30,8 +30,8 @@ public static class GetNotificationSettingsEndpoint
 
 /// <summary>Abonne cet appareil, ou met à jour son abonnement.</summary>
 /// <param name="Language"><c>fr</c> ou <c>en</c>.</param>
-/// <param name="Sync">L'appli renvoie d'elle-même l'abonnement du navigateur, sans que le joueur ait rien touché.</param>
-public sealed record SaveSubscription(string Endpoint, string P256dh, string Auth, string Language, bool Sync = false);
+/// <param name="Enable">Le joueur vient d'activer. Sans ça, l'appli renvoie d'elle-même l'abonnement : rien n'est créé.</param>
+public sealed record SaveSubscription(string Endpoint, string P256dh, string Auth, string Language, bool Enable = false);
 
 public sealed class SaveSubscriptionValidator : AbstractValidator<SaveSubscription>
 {
@@ -63,14 +63,21 @@ public static class SaveSubscriptionEndpoint
         var deviceSessionId = current.DeviceSessionId!.Value;
         var byDevice = await store.FindByDeviceAsync(deviceSessionId, ct);
         var byEndpoint = await store.FindByEndpointAsync(request.Endpoint, ct);
-        // Sur un navigateur partagé, l'envoi automatique de l'abonnement ne l'inscrit pas au nom d'un autre compte : il le retire.
-        if (request.Sync && byEndpoint is not null && byEndpoint.PlayerId != playerId)
+        if (!request.Enable)
         {
-            store.Remove(byEndpoint);
-            return;
+            // Sur un navigateur partagé, l'envoi automatique n'inscrit pas l'adresse au nom d'un autre compte : il la retire.
+            if (byEndpoint is not null && byEndpoint.PlayerId != playerId)
+            {
+                store.Remove(byEndpoint);
+                return;
+            }
+
+            // Sans abonnement connu, il n'en crée pas : le joueur a pu éteindre.
+            if (byEndpoint is null && byDevice is null)
+                return;
         }
 
-        // La même adresse venue d'une ancienne connexion de ce navigateur le nouvel appareil.
+        // La même adresse venue d'une ancienne connexion de ce navigateur suit le nouvel appareil.
         var subscription = byEndpoint ?? byDevice;
         if (byDevice is not null && byDevice != subscription)
             store.Remove(byDevice);

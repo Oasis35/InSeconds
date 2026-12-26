@@ -14,7 +14,7 @@ describe('NotificationSync', () => {
 
     await service.sync('en');
 
-    expect(api.save).toHaveBeenCalledWith(browserSubscription, 'en', true);
+    expect(api.save).toHaveBeenCalledWith(browserSubscription, 'en');
   });
 
   it.each([

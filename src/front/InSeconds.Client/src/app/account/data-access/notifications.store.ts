@@ -62,16 +62,16 @@ export const NotificationsStore = signalStore(
           if (!settings || store.support() !== 'ready') return;
           const subscription = await push.subscribe(settings.publicKey);
           if (!subscription) return;
-          await api.save(subscription, language.current());
+          await api.save(subscription, language.current(), true);
           patchState(store, { subscribed: true, settings: { ...settings, subscribed: true } });
         });
       },
-      /** Le serveur oublie cet appareil, puis le navigateur se désabonne (sans l'attendre : sans envoi, il ne reçoit plus rien). */
+      /** Le serveur oublie cet appareil, puis le navigateur se désabonne ; un échec du navigateur est sans effet, sans ligne il ne reçoit rien. */
       disable(): Promise<void> {
         return write(async () => {
           await api.remove();
           patchState(store, state => ({ subscribed: false, settings: state.settings && { ...state.settings, subscribed: false } }));
-          void push.unsubscribe().catch(() => undefined);
+          await push.unsubscribe().catch(() => undefined);
         });
       },
     };

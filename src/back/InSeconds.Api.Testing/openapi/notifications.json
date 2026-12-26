@@ -350,7 +350,7 @@
           "language": {
             "type": "string"
           },
-          "sync": {
+          "enable": {
             "type": "boolean",
             "default": false
           }

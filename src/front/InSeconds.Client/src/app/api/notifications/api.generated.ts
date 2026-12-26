@@ -383,7 +383,7 @@ export interface SaveSubscription {
     p256dh: string;
     auth: string;
     language: string;
-    sync?: boolean;
+    enable?: boolean;
 
     [key: string]: any;
 }

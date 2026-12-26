@@ -17,7 +17,7 @@ export class NotificationSync {
     const subscription = await this.push.current();
     if (!subscription) return;
     try {
-      await this.api.save(subscription, language, true);
+      await this.api.save(subscription, language);
     } catch (error) {
       await toAppError(error);
     }

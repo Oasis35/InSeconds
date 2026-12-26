@@ -23,9 +23,9 @@ export class NotificationsApi {
     return { publicKey, subscribed };
   }
 
-  /** Abonne cet appareil ; `sync` : l'appli le renvoie d'elle-même, sans geste du joueur. */
-  async save(subscription: BrowserSubscription, language: string, sync = false): Promise<void> {
-    await firstValueFrom(this.client.saveNotificationSubscription({ ...subscription, language, sync }));
+  /** Abonne cet appareil ; `enable` : le joueur vient d'activer ; sans ça, le serveur ne crée rien. */
+  async save(subscription: BrowserSubscription, language: string, enable = false): Promise<void> {
+    await firstValueFrom(this.client.saveNotificationSubscription({ ...subscription, language, enable }));
   }
 
   async remove(): Promise<void> {
