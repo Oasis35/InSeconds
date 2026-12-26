@@ -1,5 +1,7 @@
 using InSeconds.Api.Infrastructure.Settings;
 using InSeconds.Api.Modules.Live.Application;
+using InSeconds.Infrastructure.RateLimiting;
+using Microsoft.AspNetCore.Http.Connections;
 
 namespace InSeconds.Api.Modules.Live;
 
@@ -20,6 +22,17 @@ public static class LiveModule
         services.AddScoped<LiveDraw>();
         services.AddScoped<LiveGate>();
         services.AddScoped<LiveStateReader>();
+        services.AddSignalR();
+        services.AddHostedService<LiveBroadcaster>();
         return services;
+    }
+
+    /// <summary>Le hub du direct : WebSocket seulement (le repli est la relecture de l'état), hors des mesures de temps de réponse (il dure des minutes).</summary>
+    public static IEndpointRouteBuilder MapLive(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapHub<LiveHub>(LiveHub.Path, options => options.Transports = HttpTransportType.WebSockets)
+            .RequireRateLimiting(RateLimitPolicies.LivePlay)
+            .DisableHttpMetrics();
+        return endpoints;
     }
 }

@@ -566,6 +566,8 @@ export interface LiveStateResponse {
     stop: LiveStopResponse | undefined;
     trip: LiveTripResponse | undefined;
     durations: DurationScore[];
+    push: boolean;
+    sequence: number;
 
     [key: string]: any;
 }

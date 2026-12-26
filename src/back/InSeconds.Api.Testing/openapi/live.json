@@ -584,7 +584,9 @@
           "waitingForOthers",
           "stop",
           "trip",
-          "durations"
+          "durations",
+          "push",
+          "sequence"
         ],
         "type": "object",
         "properties": {
@@ -634,6 +636,13 @@
             "items": {
               "$ref": "#/components/schemas/DurationScore"
             }
+          },
+          "push": {
+            "type": "boolean"
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

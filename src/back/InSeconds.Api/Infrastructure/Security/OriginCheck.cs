@@ -61,9 +61,10 @@ public sealed class OriginCheckMiddleware(
         await next(context);
     }
 
-    /// <summary>Une requête qui écrit sous <c>/api</c>. Les rapports de violation de la CSP sont envoyés par le navigateur lui-même, hors du contrôle.</summary>
+    /// <summary>Une requête qui écrit sous <c>/api</c>, ou l'ouverture d'un WebSocket (un GET que CORS ne filtre pas). Les rapports de violation de la CSP sont envoyés par le navigateur lui-même, hors du contrôle.</summary>
     internal static bool IsChecked(HttpRequest request) =>
-        request.Method is "POST" or "PUT" or "PATCH" or "DELETE"
+        (request.Method is "POST" or "PUT" or "PATCH" or "DELETE"
+            || string.Equals(request.Headers.Upgrade, "websocket", StringComparison.OrdinalIgnoreCase))
         && request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
         && !request.Path.StartsWithSegments("/api/csp-reports", StringComparison.OrdinalIgnoreCase);
 

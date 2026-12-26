@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.SignalR;
 using InSeconds.Api.Infrastructure.Auth;
 using InSeconds.Api.Modules.Players.Contracts;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -67,6 +68,8 @@ public static class AuthSetup
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentPlayer, ClaimsCurrentPlayer>();
+        // L'identité des connexions SignalR : le joueur, pour lui envoyer à lui seul.
+        services.AddSingleton<IUserIdProvider, PlayerUserIdProvider>();
         services.AddScoped<IPlayerSignIn, PlayerSignIn>();
 
         // Jeton anti-CSRF des actions du tableau de bord Hangfire (S3), vérifié par Hangfire lui-même.

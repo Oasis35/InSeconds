@@ -16,8 +16,11 @@ namespace InSeconds.Api.Modules.Live.Application;
 /// <param name="Stop">Le morceau en cours, ou le dernier pendant le compte à rebours.</param>
 /// <param name="Trip">Le trajet du joueur ; vide s'il n'est pas à bord.</param>
 /// <param name="Durations">Les paliers d'écoute et leurs points.</param>
+/// <param name="Push">Le direct est ouvert : le téléphone peut se connecter au hub.</param>
+/// <param name="Sequence">Monte à chaque état rendu : de deux états reçus, le plus petit est le plus ancien.</param>
 public sealed record LiveStateResponse(
-    string Phase, bool Aboard, double? NextInSeconds, int PauseSeconds, int WaitingForOthers, LiveStopResponse? Stop, LiveTripResponse? Trip, IReadOnlyList<DurationScore> Durations);
+    string Phase, bool Aboard, double? NextInSeconds, int PauseSeconds, int WaitingForOthers, LiveStopResponse? Stop, LiveTripResponse? Trip, IReadOnlyList<DurationScore> Durations, bool Push,
+    long Sequence);
 
 /// <summary>Un morceau du train. Rien ne l'identifie avant que ce joueur ait répondu, ou que son temps soit écoulé (piège 31).</summary>
 /// <param name="Number">À citer pour écouter et répondre.</param>
@@ -52,17 +55,17 @@ public sealed record LiveTripResponse(int Length, int TotalScore, bool Completed
 public sealed record LiveTripStopResponse(int StopNumber, bool ArtistCorrect, bool TitleCorrect, int Score, decimal ListenedSeconds, bool Answered);
 
 /// <summary>Compose l'état du train pour le joueur de la requête ; lance au passage la préparation du morceau suivant s'il manque, sans l'attendre.</summary>
-public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatcher, IRoundRules round, ICurrentPlayer current)
+public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatcher, LiveRules rules, ICurrentPlayer current)
 {
     public LiveStateResponse Read()
     {
         dispatcher.PrepareNext();
         var playerId = current.PlayerId!.Value;
-        return station.Look((train, now, timings) => Compose(train, playerId, now, timings, round.DurationScores));
+        return station.Look((train, now, timings) => Compose(train, playerId, now, timings, rules.DurationScores, rules.PushEnabled, station.NextSequence()));
     }
 
     internal static LiveStateResponse Compose(
-        LiveTrain train, Guid playerId, DateTimeOffset now, LiveTimings timings, IReadOnlyList<DurationScore> durations)
+        LiveTrain train, Guid playerId, DateTimeOffset now, LiveTimings timings, IReadOnlyList<DurationScore> durations, bool push, long sequence)
     {
         var passenger = train.Find(playerId);
         return new LiveStateResponse(
@@ -73,7 +76,9 @@ public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatch
             train.WaitingForOthers(playerId, now, timings),
             train.Stop is { } stop ? Stop(train, stop, playerId, now, timings) : null,
             passenger is null ? null : Trip(passenger),
-            durations);
+            durations,
+            push,
+            sequence);
     }
 
     private static LiveStopResponse Stop(LiveTrain train, LiveStop stop, Guid playerId, DateTimeOffset now, LiveTimings timings)
