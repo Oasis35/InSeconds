@@ -179,8 +179,10 @@ export const LiveStore = signalStore(
       else feed.close();
     };
 
-    const announce = (before: readonly string[], after: readonly string[], now: number) => {
-      const changes = riderChanges(before, after);
+    /** En montant, on découvre qui est là : ce n'est pas une arrivée. */
+    const announce = (before: LiveState | null, after: LiveState, now: number) => {
+      if (!before?.aboard || !after.aboard) return;
+      const changes = riderChanges(before.riders, after.riders);
       if (changes.joined.length || changes.left.length) patchState(store, { news: { ...changes, until: now + RIDER_NEWS_MS } });
     };
 
@@ -192,8 +194,7 @@ export const LiveStore = signalStore(
       if (train === latest) patchState(store, { now, failures: 0, refusal: null });
       else {
         patchState(store, { train, receivedAt: now, now, failures: 0, refusal: null });
-        // En montant, on découvre qui est là : ce n'est pas une arrivée.
-        if (latest?.aboard && train.aboard) announce(latest.riders, train.riders, now);
+        announce(latest, train, now);
       }
       follow(train);
       // Avant tout le reste : un trajet terminé pendant que la page était fermée compte aussi pour le record.
