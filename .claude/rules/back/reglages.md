@@ -99,3 +99,9 @@ Ces clés sont lues **une fois au démarrage** (ou à l'enregistrement d'un clie
 | `DataProtection:CertificatePath` / `CertificatePassword` | vide | exigés en prod et staging (piège 17) |
 | `Database:MigrateOnStartup` | `true` | `false` : migrations par `--migrate-only` seulement |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | absent | export OTLP, prod seulement |
+
+## Pièges numérotés : le détail
+
+L'index est dans le [`CLAUDE.md`](../../../CLAUDE.md#pièges-connus) racine.
+
+**Piège 58 : un réglage à chaud se lit à l'usage, jamais par une instantanée** : `IOptionsMonitor<T>.CurrentValue` au moment de s'en servir, jamais `IOptions<T>`, `IOptionsSnapshot<T>` ni une valeur copiée dans un champ (l'écran d'admin dirait « enregistré » et le jeu garderait l'ancienne valeur jusqu'au redémarrage) ; seules les classes d'options techniques (`FrozenOptions` de `HotSettingsTests`) sont lues au démarrage, plus les clés techniques de `DeezerOptions` que lit `DeezerClient` (`AllowedSnapshotReaders`). Tests : `HotSettingsTests` (architecture et intégration, `Piege58_…`).

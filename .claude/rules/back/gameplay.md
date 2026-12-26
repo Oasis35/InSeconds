@@ -16,3 +16,9 @@ La mécanique d'un morceau, partagée par les modes : **de la logique pure, sans
 - **`TrackHints`** (`Contracts/Hints.cs`, fonction pure statique, sans état ni interface : comme `TrackRound`) : le contenu d'un indice par niveau (1 décennie, 2 pays (s'il est connu) et initiales de l'artiste, 3 initiales du titre, 4 tout ; **les niveaux ne se cumulent pas**, sauf le dernier ; année inconnue : le niveau 1 retombe sur les initiales de l'artiste ; jamais la longueur des mots). **Le choix du niveau, les seuils d'écoute et le stock sont au mode** (Daily : `DailyRules.HintLevelAt`, `TrackLockedSession.TakeHint`) : Gameplay ne connaît ni réglage ni session. Tests : `TrackHintsTests`.
 - **`FuzzyAnswerMatcher`** : casse, accents, parenthèses, ponctuation et mots vides ignorés, puis Levenshtein borné à min(2, longueur de la **référence** ÷ 3) (allonger la saisie ne gonfle pas la tolérance). Saisie de plus de `MaxInputLength` (600) refusée sans être lue (coût quadratique), distance non calculée si l'écart de longueur dépasse déjà le seuil.
 - **`FisherYatesShuffle`** : ordre **stable** pour une graine et une liste, testé contre un ordre épinglé : changer l'algorithme changerait les morceaux d'une date déjà annoncée. `Random(graine)` est voulu (la graine du Daily est publique). La liste reçue n'est pas modifiée.
+
+## Pièges numérotés : le détail
+
+L'index est dans le [`CLAUDE.md`](../../../CLAUDE.md#pièges-connus) racine.
+
+**Piège 35 : verrou du morceau en cours et plancher d'écoute** : le morceau en cours est le premier sans réponse, un autre ne prend pas le verrou (409 `daily.track_lock_not_released`) ; l'écoute garde le maximum vu par le serveur, une réponse sous ce plancher est refusée (400 `daily.listened_duration_below_verified_minimum`). Une écoute que le serveur n'a pas reçue (hors réseau) reste sur l'appareil et compte à la reprise : `.claude/rules/front/gameplay-audio.md`. Tests : `PlaySessionTests`, `UnitTests/Gameplay`.

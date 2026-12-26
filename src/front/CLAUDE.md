@@ -64,6 +64,7 @@ Un client par module dans `src/app/api/<module>/api.generated.ts` (fichier gén�
 - Composants standalone, `ChangeDetectionStrategy.OnPush`, `input()` / `output()`, contrôle de flux `@if` / `@for`, écouteurs globaux dans `host: {}`, `TranslatePipe` dans chaque composant qui affiche du texte, `data-testid` sur ce que les tests visent.
 - Gabarit en ligne par défaut, `templateUrl` quand il est long. Styles en Tailwind et tokens `var(--…)` ; pas de `.scss` de composant sauf exception (`ui/button`). Règles visuelles : `direction-artistique.md`.
 - Modales et panneaux bas uniquement par `ModalService` (`ui/modal`), avec `injector: inject(Injector)` pour retrouver les stores de la page ; boutons par `appButton`.
+- Couleurs en classe (`text-(--text-hi)`, `bg-(--bg-surface)`) plutôt qu'en `style="…"`, jamais de hex dans un template ; texte de 12 px au moins (`text-xs`), seule exception les graduations de `guess-time-chart` (8 colonnes dans 216 px, à 10 px) ; un champ sans `.app-input` prend l'anneau de focus global de `styles.scss` ; durées par `appSeconds` / `formatSeconds` (« 0,5 s » en français).
 - Zoneless : l'écran ne se met à jour que sur un signal, un événement du gabarit ou un `markForCheck()`.
 
 ## Erreurs
