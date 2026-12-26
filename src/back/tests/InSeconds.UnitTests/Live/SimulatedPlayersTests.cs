@@ -6,7 +6,7 @@ namespace InSeconds.UnitTests.Live;
 public class SimulatedPlayersTests
 {
     private static IReadOnlyList<SimulatedPlayer> Draw(int count, int percent, int seed = 1, int trackSeconds = 60) =>
-        SimulatedPlayers.Draw(count, percent, DurationScale.AllowedSeconds, TimeSpan.FromSeconds(trackSeconds), new Random(seed));
+        SimulatedPlayers.Draw(count, percent, DurationScale.AllowedSeconds, new DurationScoringPolicy(DurationScale.Scores, 0), TimeSpan.FromSeconds(trackSeconds), new Random(seed));
 
     [Theory]
     [InlineData(1)]

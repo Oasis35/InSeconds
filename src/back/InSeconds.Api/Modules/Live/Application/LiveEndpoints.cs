@@ -1,7 +1,6 @@
 using FluentValidation;
 using InSeconds.Api.Modules.Gameplay.Contracts;
 using InSeconds.Api.Modules.Live.Domain;
-using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Infrastructure.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -69,8 +68,9 @@ public sealed class VoteLiveValidator : AbstractValidator<VoteLive>
 }
 
 /// <summary>Le live est-il ouvert à ce joueur ? Sans erreur ni signe de présence : c'est l'accueil qui demande, pour montrer son bouton.</summary>
-/// <param name="Players">Combien d'autres joueurs y sont, sans dire lesquels ; 0 si le mode est fermé pour lui.</param>
-public sealed record LiveAccessResponse(bool Open, int Players);
+/// <param name="Players">Combien d'autres joueurs y sont, amis compris ; 0 si le mode est fermé pour lui.</param>
+/// <param name="Friends">Les pseudos de ceux qui partagent un groupe avec lui, les seuls que l'accueil nomme.</param>
+public sealed record LiveAccessResponse(bool Open, int Players, IReadOnlyList<string> Friends);
 
 public static class GetLiveAccessEndpoint
 {
@@ -81,10 +81,7 @@ public static class GetLiveAccessEndpoint
     [EnableRateLimiting(RateLimitPolicies.LivePlay)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-    public static async Task<LiveAccessResponse> Get(LiveGate gate, LiveStation station, ICurrentPlayer current, CancellationToken ct) =>
-        await gate.CheckAsync(ct) == LiveAccess.Open
-            ? new LiveAccessResponse(true, station.Look((train, now, timings) => train.RidersFor(current.PlayerId!.Value, now, timings).Count))
-            : new LiveAccessResponse(false, 0);
+    public static Task<LiveAccessResponse> Get(LiveGate gate, CancellationToken ct) => gate.CountAsync(ct);
 }
 
 public static class GetLiveEndpoint

@@ -1,5 +1,5 @@
-import { LIVE_ABOARD, LIVE_ANSWERED, LIVE_OTHERS, LIVE_REVEAL } from '../data-access/testing/fake-live-api';
-import { otherOutcome, secondsLeft, toRoundResult, tripPosition, LATE_DEPARTURE_MS, LiveState, joinNames, ownLine, refreshDelay, withCompanions } from './live-state';
+import { LIVE_ABOARD, LIVE_ANSWERED, LIVE_OTHERS, LIVE_REVEAL, players } from '../data-access/testing/fake-live-api';
+import { otherOutcome, secondsLeft, toRoundResult, tripPosition, LATE_DEPARTURE_MS, LiveState, crowd, joinNames, ownLine, refreshDelay, withCompanions } from './live-state';
 
 describe('live-state', () => {
   it('les pseudos s\'énumèrent dans la langue de l\'interface', () => {
@@ -8,9 +8,15 @@ describe('live-state', () => {
   });
 
   it('ceux avec qui la partie s\'est jouée : chacun une fois, même parti depuis', () => {
-    expect(withCompanions(['Zoé'], LIVE_OTHERS)).toEqual(['Léa', 'Tom', 'Zoé']);
-    const met = ['Léa', 'Tom'];
+    expect(withCompanions(players('Zoé'), LIVE_OTHERS)).toEqual(players('Léa*', 'Tom', 'Zoé'));
+    const met = players('Léa*', 'Tom');
     expect(withCompanions(met, LIVE_OTHERS)).toBe(met);
+  });
+
+  it('une phrase nomme les amis et compte le reste ; sans ami, elle nomme les autres', () => {
+    expect(crowd(players('Max', 'Léa*', 'Zoé'))).toEqual({ friends: true, names: ['Léa'], rest: 2 });
+    expect(crowd(players('Ana', 'Bob', 'Cid', 'Dan'))).toEqual({ friends: false, names: ['Ana', 'Bob', 'Cid'], rest: 1 });
+    expect(crowd([])).toEqual({ friends: false, names: [], rest: 0 });
   });
 
   it('le joueur a sa ligne parmi les autres, avec son écoute', () => {
@@ -36,7 +42,7 @@ describe('live-state', () => {
   });
 
   it('un autre joueur cherche encore, a tout trouvé, un seul des deux, ou rien', () => {
-    const other = { pseudo: 'Tom', done: true, artistCorrect: true, titleCorrect: true, listenedSeconds: 1, reaction: null };
+    const other = { pseudo: 'Tom', friend: false, done: true, artistCorrect: true, titleCorrect: true, score: 850, listenedSeconds: 1, reaction: null };
     expect(otherOutcome({ ...other, done: false })).toBe('searching');
     expect(otherOutcome(other)).toBe('found');
     expect(otherOutcome({ ...other, titleCorrect: false })).toBe('artist');

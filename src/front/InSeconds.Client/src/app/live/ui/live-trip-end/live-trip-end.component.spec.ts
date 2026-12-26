@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
-import { LIVE_ANSWERED } from '../../data-access/testing/fake-live-api';
+import { LIVE_ANSWERED, players } from '../../data-access/testing/fake-live-api';
 import { RecordOutcome } from '../../domain/record-outcome';
 import { LiveTripEndComponent } from './live-trip-end.component';
 
@@ -14,7 +14,7 @@ describe('LiveTripEndComponent', () => {
     });
     fixture.componentRef.setInput('outcome', outcome);
     fixture.componentRef.setInput('maxScore', 1000);
-    fixture.componentRef.setInput('companions', outcome ? ['Léa', 'Tom'] : []);
+    fixture.componentRef.setInput('companions', outcome ? players('Léa*', 'Tom') : []);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     return (id: string) => [...el.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)];

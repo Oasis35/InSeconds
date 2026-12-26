@@ -412,10 +412,10 @@ public class LiveTrainTests
 
         Answer(_tom);
         Assert.Empty(_train.OthersAt(stop, _lea, _now, Timings));
-        Assert.Equal(["Léa"], _train.OthersAt(stop, _tom, _now, Timings).Select(p => p.Pseudo));
+        Assert.Equal(["Léa"], _train.OthersAt(stop, _tom, _now, Timings).Select(p => p.Rider.Pseudo));
 
         Answer(_lea, right: false);
-        Assert.Equal(["Tom"], _train.OthersAt(stop, _lea, _now, Timings).Select(p => p.Pseudo));
+        Assert.Equal(["Tom"], _train.OthersAt(stop, _lea, _now, Timings).Select(p => p.Rider.Pseudo));
     }
 
     [Fact]
@@ -430,7 +430,7 @@ public class LiveTrainTests
 
         Answer(_lea);
 
-        Assert.Equal(["max", "Zoé"], _train.OthersAt(_train.Stop!, _lea, _now, Timings).Select(p => p.Pseudo));
+        Assert.Equal(["max", "Zoé"], _train.OthersAt(_train.Stop!, _lea, _now, Timings).Select(p => p.Rider.Pseudo));
     }
 
     [Fact]
@@ -468,7 +468,7 @@ public class LiveTrainTests
         // Zoé s'est mise en veille, Tom cherche toujours : la liste et le compte disent la même chose.
         Run(11, _lea, _tom);
         var other = Assert.Single(_train.OthersAt(_train.Stop!, _lea, _now, Timings));
-        Assert.Equal(("Tom", null), (other.Pseudo, other.Result));
+        Assert.Equal(("Tom", null), (other.Rider.Pseudo, other.Result));
         Assert.Equal(1, _train.WaitingForOthers(_lea, _now, Timings));
     }
 
@@ -521,7 +521,7 @@ public class LiveTrainTests
     [Fact]
     public void LesFauxAdversaires_SontAttendus_PuisLeTrainRepart()
     {
-        _simulated = [new("Nina (bot)", true, false, 2m, TimeSpan.FromSeconds(8)), new("Malo (bot)", true, true, 0.5m, TimeSpan.FromSeconds(4))];
+        _simulated = [new("Nina (bot)", true, false, 2m, 500, TimeSpan.FromSeconds(8)), new("Malo (bot)", true, true, 0.5m, 500, TimeSpan.FromSeconds(4))];
         Board(_lea);
         Run(5, _lea);
         var stop = _train.Stop!;
@@ -532,8 +532,9 @@ public class LiveTrainTests
 
         Run(4, _lea);
         var others = _train.OthersAt(stop, _lea, _now, Timings);
-        Assert.Equal(["Malo (bot)", "Nina (bot)"], others.Select(o => o.Pseudo));
-        Assert.Equal((true, 0.5m), (others[0].Result!.TitleCorrect, others[0].Result!.ListenedSeconds));
+        Assert.Equal(["Malo (bot)", "Nina (bot)"], others.Select(o => o.Rider.Pseudo));
+        Assert.Equal((true, 0.5m, 500), (others[0].Result!.TitleCorrect, others[0].Result!.ListenedSeconds, others[0].Result!.Score));
+        Assert.Equal(3, _train.CountAt(stop, _lea, _now, Timings));
         Assert.Null(others[1].Result);
 
         Run(4, _lea);
@@ -544,7 +545,7 @@ public class LiveTrainTests
     [Fact]
     public void LesFauxAdversaires_NeFontNiPartirNiDurerLeTrain_SansVraiJoueur()
     {
-        _simulated = [new("Nina (bot)", true, true, 2m, TimeSpan.FromSeconds(30))];
+        _simulated = [new("Nina (bot)", true, true, 2m, 500, TimeSpan.FromSeconds(30))];
         Run(30);
         Assert.Equal(LivePhase.Parked, _train.Phase);
 
@@ -560,7 +561,7 @@ public class LiveTrainTests
     [Fact]
     public void LesFauxAdversaires_NAttendentPasUnJoueurEnVeille_EtNeCherchentPlusUneFoisLeMorceauFerme()
     {
-        _simulated = [new("Nina (bot)", true, true, 2m, TimeSpan.FromSeconds(30))];
+        _simulated = [new("Nina (bot)", true, true, 2m, 500, TimeSpan.FromSeconds(30))];
         Board(_lea);
         Run(5, _lea);
         Answer(_lea);
@@ -579,7 +580,7 @@ public class LiveTrainTests
     {
         Board(_lea);
         Run(5, _lea);
-        _simulated = [new("Nina (bot)", true, true, 2m, TimeSpan.FromSeconds(8))];
+        _simulated = [new("Nina (bot)", true, true, 2m, 500, TimeSpan.FromSeconds(8))];
         Answer(_lea);
         Assert.Empty(_train.OthersAt(_train.Stop!, _lea, _now, Timings));
 
@@ -621,8 +622,8 @@ public class LiveTrainTests
         Assert.Empty(_train.RidersFor(_lea, _now, Timings));
         Board(_tom);
 
-        Assert.Equal(["Tom"], _train.RidersFor(_lea, _now, Timings));
-        Assert.Equal(["Léa", "Tom"], _train.RidersFor(Guid.NewGuid(), _now, Timings));
+        Assert.Equal(["Tom"], _train.RidersFor(_lea, _now, Timings).Select(r => r.Pseudo));
+        Assert.Equal(["Léa", "Tom"], _train.RidersFor(Guid.NewGuid(), _now, Timings).Select(r => r.Pseudo));
 
         Run(Timings.Absence.TotalSeconds, _lea);
         Assert.Empty(_train.RidersFor(_lea, _now, Timings));
@@ -631,12 +632,12 @@ public class LiveTrainTests
     [Fact]
     public void TrajetFini_TrainALArret_PersonneNeJouePourQuiArrive()
     {
-        _simulated = [new("Nina (bot)", true, true, 0.5m, TimeSpan.FromSeconds(1))];
+        _simulated = [new("Nina (bot)", true, true, 0.5m, 500, TimeSpan.FromSeconds(1))];
         Board(_lea);
         for (var stop = 0; stop < LiveTrain.StopsPerTrip; stop++)
         {
             Run(Timings.Pause.TotalSeconds, _lea);
-            Assert.Equal(["Léa", "Nina (bot)"], _train.RidersFor(_tom, _now, Timings));
+            Assert.Equal(["Léa", "Nina (bot)"], _train.RidersFor(_tom, _now, Timings).Select(r => r.Pseudo));
             Answer(_lea);
             Run(2, _lea);
         }
@@ -680,7 +681,7 @@ public class LiveTrainTests
 
         Answer(_tom);
 
-        Assert.Equal(["Tom"], _train.AnsweredAt(_train.Stop!, _lea, _now));
+        Assert.Equal(["Tom"], _train.AnsweredAt(_train.Stop!, _lea, _now).Select(r => r.Pseudo));
         Assert.Empty(_train.OthersAt(_train.Stop!, _lea, _now, Timings));
     }
 

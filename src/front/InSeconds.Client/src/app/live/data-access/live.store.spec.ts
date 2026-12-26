@@ -9,7 +9,7 @@ import { LIVE_RECORD_KEY } from './live-record';
 import { LiveOutcome } from './live.api';
 import { LiveState, LiveStop } from '../domain/live-state';
 import { LIVE_POLL_MS, LIVE_SAFETY_POLL_MS, LiveStore, RIDER_NEWS_MS } from './live.store';
-import { FakeLiveApi, LIVE_ABOARD, LIVE_ANSWERED, LIVE_PARKED, LIVE_PLAYING, LIVE_STOP, FakeLiveFeed, ok, provideFakeLiveApi } from './testing/fake-live-api';
+import { FakeLiveApi, FakeLiveFeed, LIVE_ABOARD, LIVE_ANSWERED, LIVE_PARKED, LIVE_PLAYING, LIVE_STOP, ok, players, provideFakeLiveApi } from './testing/fake-live-api';
 
 const LIVE_DONE: LiveState = { ...LIVE_ANSWERED, trip: { ...LIVE_ANSWERED.trip!, completed: true } };
 /** Le train est reparti sans ce joueur. */
@@ -75,13 +75,13 @@ describe('LiveStore', () => {
   });
 
   it('une arrivée à bord s\'annonce un instant, jamais à la montée', async () => {
-    api.boarded = ok({ ...LIVE_ABOARD, riders: ['Tom'], sequence: 1 });
+    api.boarded = ok({ ...LIVE_ABOARD, riders: players('Tom'), sequence: 1 });
     await store.board();
-    expect(store.riders()).toEqual(['Tom']);
+    expect(store.riders()).toEqual(players('Tom'));
     expect(store.riderNews()).toBeNull();
 
-    await reads({ ...LIVE_ABOARD, riders: ['Léa', 'Tom'], sequence: 2 });
-    expect(store.riderNews()).toEqual(expect.objectContaining({ joined: ['Léa'], left: [] }));
+    await reads({ ...LIVE_ABOARD, riders: players('Léa*', 'Tom'), sequence: 2 });
+    expect(store.riderNews()).toEqual(expect.objectContaining({ joined: players('Léa*'), left: [] }));
 
     await pass(RIDER_NEWS_MS);
     expect(store.riderNews()).toBeNull();
@@ -89,14 +89,14 @@ describe('LiveStore', () => {
 
   it('retient avec qui la partie se joue, et repart de personne à la suivante', async () => {
     await store.board();
-    expect(store.you()).toBeNull();
+    expect(store.ranking()).toEqual([]);
     await reads(LIVE_PLAYING);
     await reads(LIVE_ANSWERED);
-    expect(store.you()?.listenedSeconds).toBe(1);
-    expect(store.companions()).toEqual(['Léa', 'Tom']);
+    expect(store.ranking().map(r => r.rank)).toEqual([1, 2, null]);
+    expect(store.companions()).toEqual(players('Léa*', 'Tom'));
     // Tom est parti depuis : il a quand même joué.
     await reads({ ...LIVE_ANSWERED, stop: { ...LIVE_ANSWERED.stop!, others: LIVE_ANSWERED.stop!.others.slice(0, 1) } });
-    expect(store.companions()).toEqual(['Léa', 'Tom']);
+    expect(store.companions()).toEqual(players('Léa*', 'Tom'));
 
     await store.board();
     expect(store.companions()).toEqual([]);
