@@ -26,7 +26,15 @@ export interface LiveOther {
   readonly artistCorrect: boolean;
   readonly titleCorrect: boolean;
   readonly listenedSeconds: number;
+  /** Sa réaction à ce morceau ; `null` s'il n'en a pas envoyé. */
+  readonly reaction: LiveReaction | null;
 }
+
+/** Les réactions possibles après sa réponse : des choix fermés, jamais de texte libre. */
+export const LIVE_REACTIONS = ['bravo', 'hard', 'love'] as const;
+export type LiveReaction = (typeof LIVE_REACTIONS)[number];
+
+export const asReaction = (value: string | null | undefined): LiveReaction | null => LIVE_REACTIONS.find(r => r === value) ?? null;
 
 /** Le morceau en cours, ou le dernier pendant le compte à rebours. */
 export interface LiveStop {
@@ -44,6 +52,8 @@ export interface LiveStop {
   readonly others: readonly LiveOther[];
   /** Les pseudos des autres qui ont répondu : le fait seul, connu même en cherchant encore. */
   readonly answered: readonly string[];
+  /** La réaction qu'il a envoyée à ce morceau. */
+  readonly reaction: LiveReaction | null;
 }
 
 export interface LiveTripStop {

@@ -43,6 +43,18 @@ public sealed class AnswerLiveValidator : AbstractValidator<AnswerLive>
     }
 }
 
+/// <summary>Une réaction au morceau, choisie parmi <see cref="LiveReactions.All"/>.</summary>
+public sealed record ReactLive(int StopNumber, string Reaction);
+
+public sealed class ReactLiveValidator : AbstractValidator<ReactLive>
+{
+    public ReactLiveValidator()
+    {
+        RuleFor(x => x.StopNumber).GreaterThan(0);
+        RuleFor(x => x.Reaction).Must(r => LiveReactions.All.Contains(r)).WithMessage("Réaction inconnue.");
+    }
+}
+
 /// <summary>Le live est-il ouvert à ce joueur ? Sans erreur ni signe de présence : c'est l'accueil qui demande, pour montrer son bouton.</summary>
 public sealed record LiveAccessResponse(bool Open);
 
@@ -140,6 +152,27 @@ public static class AnswerLiveEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public static LiveStateResponse Post(AnswerLive request, LiveStateReader reader) => reader.Read();
+}
+
+public static class ReactLiveEndpoint
+{
+    public static Task<LiveTurn> LoadAsync(ReactLive request, LiveGate gate, CancellationToken ct) =>
+        gate.EnterAsync((train, playerId, _) => train.React(playerId, request.StopNumber, request.Reaction), ct);
+
+    public static ProblemDetails Validate(LiveTurn turn) => LiveProblems.For(turn);
+
+    /// <summary><c>POST /api/live/reactions</c> : réagit au morceau, une fois son résultat connu ; les autres la voient. Ni gardée en base, ni journalisée.</summary>
+    [NonTransactional]
+    [Authorize]
+    [WolverinePost("/api/live/reactions", OperationId = "reactLive")]
+    [EnableRateLimiting(RateLimitPolicies.LivePlay)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public static LiveStateResponse Post(ReactLive request, LiveStateReader reader) => reader.Read();
 }
 
 public static class LeaveLiveEndpoint

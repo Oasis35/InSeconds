@@ -640,4 +640,21 @@ public class LiveTrainTests
         Assert.Equal(["Tom"], _train.AnsweredAt(_train.Stop!, _lea, _now));
         Assert.Empty(_train.OthersAt(_train.Stop!, _lea, _now, Timings));
     }
+
+    [Fact]
+    public void UneReaction_AttendSonPropreResultat_EtSeVoitDesAutresServis()
+    {
+        Board(_lea, _tom);
+        Run(Timings.Pause.TotalSeconds, _lea, _tom);
+        var number = _train.Stop!.Number;
+        Assert.Equal(LiveRefusal.NotPlaying, _train.React(_tom, number, LiveReactions.Bravo));
+
+        Answer(_tom);
+        Assert.Equal(LiveRefusal.None, _train.React(_tom, number, LiveReactions.Bravo));
+        Assert.Equal(LiveRefusal.None, _train.React(_tom, number, LiveReactions.Love));
+        Assert.Equal(LiveRefusal.NotPlaying, _train.React(_tom, number + 1, LiveReactions.Love));
+        Answer(_lea);
+
+        Assert.Equal(LiveReactions.Love, Assert.Single(_train.OthersAt(_train.Stop!, _lea, _now, Timings)).Reaction);
+    }
 }

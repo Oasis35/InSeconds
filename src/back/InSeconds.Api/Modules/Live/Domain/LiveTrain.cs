@@ -139,8 +139,8 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
             return [];
         return [.. _passengers.Values
             .Where(p => p.PlayerId != playerId && p.LastStopNumber == stop.Number && (p.LastResult is not null || p.IsPresent(now, timings.Absence)))
-            .Select(p => new OtherPlayer(p.Pseudo, p.LastResult))
-            .Concat(stop.Simulated.Select(s => new OtherPlayer(s.Pseudo, s.ResultAt(stop, now))))
+            .Select(p => new OtherPlayer(p.Pseudo, p.LastResult, p.Reaction))
+            .Concat(stop.Simulated.Select(s => new OtherPlayer(s.Pseudo, s.ResultAt(stop, now), null)))
             .OrderBy(p => p.Pseudo, StringComparer.OrdinalIgnoreCase)];
     }
 
@@ -200,6 +200,18 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
         return LiveRefusal.None;
     }
 
+    /// <summary>
+    /// Pose sa réaction au morceau en cours, ou au dernier pendant le compte à rebours : une seule, la dernière gagne. Seulement une fois son propre
+    /// résultat connu (<see cref="OthersAt"/> : c'est aussi ce qui permet de voir celles des autres).
+    /// </summary>
+    public LiveRefusal React(Guid playerId, int stopNumber, string reaction)
+    {
+        if (Find(playerId) is not { } passenger || Stop?.Number != stopNumber || passenger.StopNumber != stopNumber || passenger.ResultAt(stopNumber) is null)
+            return LiveRefusal.NotPlaying;
+        passenger.Reaction = reaction;
+        return LiveRefusal.None;
+    }
+
     /// <summary>Combien d'autres joueurs cherchent encore le morceau en cours, faux adversaires compris.</summary>
     public int WaitingForOthers(Guid playerId, DateTimeOffset now, LiveTimings timings) =>
         Awaited(now, timings).Count(p => p.PlayerId != playerId) + SimulatedAwaited(now, timings);
@@ -247,6 +259,7 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
             hash.Add(passenger.PlayerId);
             hash.Add(passenger.StopNumber);
             hash.Add(passenger.Results.Count);
+            hash.Add(passenger.Reaction);
             hash.Add(passenger.IsPresent(now, timings.Absence));
         }
 

@@ -4,7 +4,7 @@ import { LiveClient, LiveStateResponse, LiveStopResponse } from '../../api/live/
 import { toAppError } from '../../core/errors/app-error';
 import { retrySubmission } from '../../core/errors/retry-submission';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
-import { LivePhase, LiveState, LiveStop } from '../domain/live-state';
+import { LivePhase, LiveState, LiveReaction, asReaction, LiveStop } from '../domain/live-state';
 
 /** Une relecture restée sans réponse (veille, changement de réseau) est abandonnée : la suivante doit partir, c'est elle qui dit la présence. */
 export const STATE_TIMEOUT_MS = 5000;
@@ -34,6 +34,11 @@ export class LiveApi {
 
   board(): Promise<LiveOutcome> {
     return this.outcome(this.client.boardLive().pipe(timeout(STATE_TIMEOUT_MS)));
+  }
+
+  /** Sans nouvelle tentative : une réaction perdue se renvoie d'un toucher. */
+  react(stopNumber: number, reaction: LiveReaction): Promise<LiveOutcome> {
+    return this.outcome(this.client.reactLive({ stopNumber, reaction }).pipe(timeout(STATE_TIMEOUT_MS)));
   }
 
   /** Une coupure réseau ou une erreur serveur est retentée ; un refus applicatif (4xx) remonte tout de suite. */
@@ -106,8 +111,9 @@ function toStop(stop: LiveStopResponse): LiveStop {
         }
       : null,
     others: stop.others.map(o => ({
-      pseudo: o.pseudo, done: o.done, artistCorrect: o.artistCorrect, titleCorrect: o.titleCorrect, listenedSeconds: o.listenedSeconds,
+      pseudo: o.pseudo, done: o.done, artistCorrect: o.artistCorrect, titleCorrect: o.titleCorrect, listenedSeconds: o.listenedSeconds, reaction: asReaction(o.reaction),
     })),
     answered: stop.answered,
+    reaction: asReaction(stop.reaction),
   };
 }

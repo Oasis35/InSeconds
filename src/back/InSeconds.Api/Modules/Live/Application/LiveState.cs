@@ -34,13 +34,14 @@ public sealed record LiveStateResponse(
 /// <param name="Reveal">Son résultat, une fois répondu ou le temps écoulé.</param>
 /// <param name="Others">Les autres joueurs de ce morceau, seulement une fois son propre résultat connu.</param>
 /// <param name="Answered">Les pseudos des autres qui ont répondu : le fait seul, donné même avant son propre résultat.</param>
+/// <param name="Reaction">La réaction qu'il a envoyée à ce morceau.</param>
 public sealed record LiveStopResponse(
     int Number, double RemainingSeconds, int TotalSeconds, bool Playing, string? PreviewUrl, string? Waveform, decimal ListenedSeconds, LiveRevealResponse? Reveal,
-    IReadOnlyList<LiveOtherResponse> Others, IReadOnlyList<string> Answered);
+    IReadOnlyList<LiveOtherResponse> Others, IReadOnlyList<string> Answered, string? Reaction);
 
 /// <summary>Un autre joueur du même morceau : ce qu'il a trouvé et en combien d'écoute, jamais ce qu'il a tapé ni son score.</summary>
 /// <param name="Done">Faux : il cherche encore (le reste est alors vide).</param>
-public sealed record LiveOtherResponse(string Pseudo, bool Done, bool ArtistCorrect, bool TitleCorrect, decimal ListenedSeconds);
+public sealed record LiveOtherResponse(string Pseudo, bool Done, bool ArtistCorrect, bool TitleCorrect, decimal ListenedSeconds, string? Reaction);
 
 /// <summary>Le morceau et ce que le joueur en a trouvé.</summary>
 /// <param name="Answered">Faux : le temps s'est écoulé sans réponse.</param>
@@ -90,7 +91,7 @@ public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatch
         var remaining = stop.IsOpen ? Until(stop.EndsAt, now) : 0;
         var total = (int)(stop.EndsAt - stop.StartsAt).TotalSeconds;
         if (passenger?.StopNumber != stop.Number)
-            return new LiveStopResponse(stop.Number, remaining, total, false, null, null, 0, null, [], []);
+            return new LiveStopResponse(stop.Number, remaining, total, false, null, null, 0, null, [], [], null);
 
         var track = stop.Track;
         var reveal = passenger!.ResultAt(stop.Number) is { } result
@@ -101,12 +102,13 @@ public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatch
         return new LiveStopResponse(
             stop.Number, remaining, total, true, track.PreviewUrl, track.Waveform is { } shape ? Convert.ToBase64String(shape) : null, passenger.Round.ListenedSeconds, reveal,
             [.. train.OthersAt(stop, playerId, now, timings).Select(Other)],
-            train.AnsweredAt(stop, playerId, now));
+            train.AnsweredAt(stop, playerId, now),
+            passenger.Reaction);
     }
 
     private static LiveOtherResponse Other(OtherPlayer other) => other.Result is { } result
-        ? new LiveOtherResponse(other.Pseudo, true, result.ArtistCorrect, result.TitleCorrect, result.ListenedSeconds)
-        : new LiveOtherResponse(other.Pseudo, false, false, false, 0);
+        ? new LiveOtherResponse(other.Pseudo, true, result.ArtistCorrect, result.TitleCorrect, result.ListenedSeconds, other.Reaction)
+        : new LiveOtherResponse(other.Pseudo, false, false, false, 0, null);
 
     private static LiveTripResponse Trip(LivePassenger passenger) =>
         new(LiveTrain.StopsPerTrip, passenger.TotalScore, passenger.TripCompleted, Whole(passenger.AverageAnswer), Whole(passenger.AverageWait),

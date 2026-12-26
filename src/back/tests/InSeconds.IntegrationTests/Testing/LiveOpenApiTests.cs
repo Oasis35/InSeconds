@@ -8,7 +8,7 @@ public class LiveOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(p
     {
         var document = await ReadDocumentAsync();
 
-        Assert.Equal(["answerLive", "boardLive", "getLive", "getLiveAccess", "leaveLive", "listenLive"], OperationIds(document).Order(StringComparer.Ordinal));
+        Assert.Equal(["answerLive", "boardLive", "getLive", "getLiveAccess", "leaveLive", "listenLive", "reactLive"], OperationIds(document).Order(StringComparer.Ordinal));
         Assert.All(document["paths"]!.AsObject().Select(p => p.Key), path => Assert.StartsWith("/api/live", path, StringComparison.Ordinal));
     }
 
@@ -17,7 +17,7 @@ public class LiveOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(p
     {
         var document = await ReadDocumentAsync();
 
-        foreach (var id in new[] { "answerLive", "boardLive", "getLive", "leaveLive", "listenLive" })
+        foreach (var id in new[] { "answerLive", "boardLive", "getLive", "leaveLive", "listenLive", "reactLive" })
             foreach (var status in new[] { "401", "403", "404", "429" })
                 Assert.NotNull(Operation(document, id)["responses"]![status]);
         foreach (var id in new[] { "answerLive", "listenLive" })

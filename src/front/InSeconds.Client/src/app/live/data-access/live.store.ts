@@ -8,7 +8,7 @@ import { answerSound } from '../../gameplay/domain/answer-sound';
 import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
 import { stakeAt } from '../../gameplay/domain/stake';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
-import { LiveOther, LiveReveal, LiveState, LiveStop, LiveTrip, RiderChanges, secondsLeft, refreshDelay, riderChanges, toRoundResult, tripPosition } from '../domain/live-state';
+import { LiveOther, LiveReaction, LiveReveal, LiveState, LiveStop, LiveTrip, RiderChanges, secondsLeft, refreshDelay, riderChanges, toRoundResult, tripPosition } from '../domain/live-state';
 import { RecordOutcome, recordOutcome } from '../domain/record-outcome';
 import { LiveRecord } from './live-record';
 import { LiveApi, LiveOutcome } from './live.api';
@@ -86,6 +86,9 @@ export const LiveStore = signalStore(
       }),
       remaining,
       riders: computed(() => store.train()?.riders ?? []),
+      /** Sa réaction au morceau dont le résultat est à l'écran ; `canReact` : ce morceau est encore celui du train et d'autres y sont. */
+      reaction: computed((): LiveReaction | null => { const s = stop(); return s && s.number === store.startedStop() ? s.reaction : null; }),
+      canReact: computed(() => stop()?.number === store.startedStop() && store.reveal() !== null && store.others().length > 0),
       /** Qui a répondu au morceau qu'il cherche encore ; vide une fois son résultat à l'écran, qui en dit plus. */
       answered: computed((): readonly string[] => { const s = stop(); return s && s.number === store.startedStop() && !store.reveal() ? s.answered : []; }),
       riderNews: computed((): RiderChanges | null => { const news = store.news(); return news && store.now() < news.until ? news : null; }),
@@ -292,6 +295,14 @@ export const LiveStore = signalStore(
         if (accept(outcome) || disposed) return;
         if (outcome.kind === 'refused') await refresh();
         if (submission.trackId === store.startedStop() && round.phase() === 'submitting') round.submissionFailed();
+      },
+
+      /** Le refus ou la panne ne se disent pas : la réaction ne s'allume simplement pas. */
+      async react(reaction: LiveReaction): Promise<void> {
+        epoch++;
+        const outcome = await api.react(store.startedStop(), reaction);
+        epoch++;
+        if (outcome.kind === 'ok') accept(outcome);
       },
 
       syncListening(stopNumber: number, seconds: number): void {
