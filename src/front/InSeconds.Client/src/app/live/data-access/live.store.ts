@@ -12,11 +12,14 @@ import { LiveOther, LiveReveal, LiveState, LiveStop, LiveTrip, secondsLeft, refr
 import { RecordOutcome, recordOutcome } from '../domain/record-outcome';
 import { LiveRecord } from './live-record';
 import { LiveApi, LiveOutcome } from './live.api';
+import { LiveFeed } from './live.feed';
 
 /** L'état du train se relit à ce rythme : c'est aussi le signe de présence du joueur (le serveur n'attend plus un absent après 10 s). */
 export const LIVE_POLL_MS = 2000;
 /** Les chronos avancent sur l'appareil entre deux relectures. */
 export const LIVE_TICK_MS = 200;
+/** En direct, la relecture n'est plus qu'un filet et le signe de présence : sous le délai d'absence du serveur (6 s au moins). */
+export const LIVE_SAFETY_POLL_MS = 4000;
 /** Une ou deux relectures ratées ne se disent pas ; au-delà, l'écran le dit et continue d'essayer. */
 const FAILURES_BEFORE_OFFLINE = 3;
 
@@ -100,7 +103,7 @@ export const LiveStore = signalStore(
       breakdown: computed(() => { const r = store.reveal(); return r ? scoreBreakdown({ durationScores: store.train()?.durationScores ?? [] }, r) : null; }),
     };
   }),
-  withMethods((store, api = inject(LiveApi), round = inject(TrackRoundStore), sounds = inject(SoundService), records = inject(LiveRecord)) => {
+  withMethods((store, api = inject(LiveApi), round = inject(TrackRoundStore), sounds = inject(SoundService), records = inject(LiveRecord), feed = inject(LiveFeed)) => {
     let disposed = false;
     /** Monte à chaque demande : seule la réponse à la dernière compte, une plus ancienne arrivée en retard rendrait un état dépassé. */
     let epoch = 0;
@@ -162,9 +165,20 @@ export const LiveStore = signalStore(
       }
     };
 
-    const receive = (train: LiveState) => {
+    /** Le direct se connecte une fois à bord, s'il est ouvert ; sinon il se referme. */
+    const follow = (train: LiveState) => {
+      if (train.push && store.joined()) void feed.open();
+      else feed.close();
+    };
+
+    const receive = (incoming: LiveState) => {
       const now = performance.now();
-      patchState(store, { train, receivedAt: now, now, failures: 0, refusal: null });
+      const latest = store.train();
+      // Un état arrivé en retard (route et direct se croisent) ne remplace pas un plus récent, déjà là : on rejoue celui-ci.
+      const train = latest && incoming.sequence < latest.sequence ? latest : incoming;
+      if (train === latest) patchState(store, { now, failures: 0, refusal: null });
+      else patchState(store, { train, receivedAt: now, now, failures: 0, refusal: null });
+      follow(train);
       // Avant tout le reste : un trajet terminé pendant que la page était fermée compte aussi pour le record.
       if (train.trip?.completed) settle(train.trip);
       if (store.ended()) {
@@ -199,6 +213,7 @@ export const LiveStore = signalStore(
       }
       if (outcome.kind === 'closed' || outcome.kind === 'not_allowed') {
         round.reset();
+        feed.close();
         patchState(store, { refusal: outcome.kind, joined: false, startedStop: 0, reveal: null, others: [], ended: null });
       } else if (outcome.kind === 'error') {
         patchState(store, { failures: store.failures() + 1 });
@@ -222,6 +237,11 @@ export const LiveStore = signalStore(
       },
       dispose(): void {
         disposed = true;
+        feed.close();
+      },
+      /** L'état poussé par le direct : il passe par le même chemin qu'une relecture. */
+      pushed(train: LiveState): void {
+        if (!disposed) receive(train);
       },
 
       /** « Monter », « Reprendre » ou « Rester à bord » : toujours un clic, il déverrouille le son pour tout le trajet. */
@@ -271,6 +291,7 @@ export const LiveStore = signalStore(
         epoch++;
         ride++;
         round.reset();
+        feed.close();
         patchState(store, { joined: false, ended: null, startedStop: 0, reveal: null, others: [] });
         await api.leave();
         epoch++;
@@ -280,13 +301,19 @@ export const LiveStore = signalStore(
   withHooks({
     onInit(store) {
       const doc = inject(DOCUMENT);
+      const feed = inject(LiveFeed);
+      feed.onState(train => store.pushed(train));
       store.loadRecord();
       let timer: ReturnType<typeof setTimeout> | undefined;
       let stopped = false;
+      const pause = () => {
+        if (feed.connected) return LIVE_SAFETY_POLL_MS;
+        return store.joined() ? refreshDelay(store.train(), performance.now() - store.receivedAt(), LIVE_POLL_MS) : LIVE_POLL_MS;
+      };
       // Une relecture à la fois : la suivante part deux secondes après la réponse de la précédente, ou pile au départ du prochain morceau.
       const loop = async (): Promise<void> => {
         await store.refresh();
-        if (!stopped) timer = setTimeout(() => void loop(), store.joined() ? refreshDelay(store.train(), performance.now() - store.receivedAt(), LIVE_POLL_MS) : LIVE_POLL_MS);
+        if (!stopped) timer = setTimeout(() => void loop(), pause());
       };
       const ticker = setInterval(() => store.tick(), LIVE_TICK_MS);
       // Le retour sur la page n'attend pas : les minuteries d'un onglet caché dorment.

@@ -1,6 +1,7 @@
 import { LiveOther, LiveReveal, LiveState, LiveStop } from '../../domain/live-state';
 import { RoundSubmission } from '../../../gameplay/domain/track-round';
 import { LiveApi, LiveOutcome } from '../live.api';
+import { LiveFeed } from '../live.feed';
 
 export const LIVE_REVEAL: LiveReveal = {
   artistCorrect: true, titleCorrect: true, score: 850, listenedSeconds: 1, answered: true, correctArtist: 'Daft Punk', correctTitle: 'Get Lucky', coverUrl: null, deezerTrackId: 42,
@@ -19,6 +20,7 @@ export const LIVE_STOP: LiveStop = {
 export const LIVE_PARKED: LiveState = {
   phase: 'parked', aboard: false, nextInSeconds: null, pauseSeconds: 5, waitingForOthers: 0, stop: null, trip: null,
   durationScores: [{ seconds: 0.5, score: 1000 }, { seconds: 1, score: 850 }, { seconds: 3, score: 550 }],
+  push: false, sequence: 0,
 };
 
 /** À bord, le premier morceau va partir. */
@@ -81,4 +83,32 @@ export class FakeLiveApi {
   }
 }
 
-export const provideFakeLiveApi = (fake: FakeLiveApi) => ({ provide: LiveApi, useValue: fake });
+/** Un faux direct : `push` livre un état comme le ferait le serveur. */
+export class FakeLiveFeed {
+  connected = false;
+  opens = 0;
+  private receive: (state: LiveState) => void = () => undefined;
+
+  onState(receive: (state: LiveState) => void): void {
+    this.receive = receive;
+  }
+
+  open(): Promise<void> {
+    if (!this.connected) this.opens++;
+    this.connected = true;
+    return Promise.resolve();
+  }
+
+  close(): void {
+    this.connected = false;
+  }
+
+  push(state: LiveState): void {
+    this.receive(state);
+  }
+}
+
+export const provideFakeLiveApi = (fake: FakeLiveApi, feed = new FakeLiveFeed()) => [
+  { provide: LiveApi, useValue: fake },
+  { provide: LiveFeed, useValue: feed },
+];

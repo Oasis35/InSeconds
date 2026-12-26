@@ -73,6 +73,10 @@ export interface LiveState {
   readonly stop: LiveStop | null;
   readonly trip: LiveTrip | null;
   readonly durationScores: RoundScoring['durationScores'];
+  /** Le direct est ouvert : on peut se connecter au hub. */
+  readonly push: boolean;
+  /** Monte à chaque état rendu par le serveur : de deux états reçus, le plus petit est le plus ancien. */
+  readonly sequence: number;
 }
 
 /** Ce qu'il reste d'une durée reçue il y a `elapsedMs`, jamais négatif. */
