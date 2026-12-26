@@ -14,7 +14,7 @@ import { PlaylistImportCardComponent } from '../../ui/playlist-import-card/playl
 import { PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
 import { PlaylistCoverCardComponent } from '../../ui/playlist-cover-card/playlist-cover-card.component';
 import { AddPlaylistSheetComponent, AddPlaylistSheetData } from '../add-playlist-sheet/add-playlist-sheet.component';
-import { PLAYLISTS_TESTER_PERMISSION } from '../../domain/tester';
+import { PLAYLISTS_ACCESS } from '../../domain/access';
 import { PlaylistLauncher, launchMessageKey } from '../launch/playlist-launcher';
 
 /** Combien de pochettes la bande montre : les plus récentes, la bande défile, « Voir tout » mène à toutes. */
@@ -35,7 +35,7 @@ const ADD_PLACES: Readonly<Record<number, { circle: string; line: string }>> = {
 /**
  * La tuile « Blind test maison » de l'accueil (entrée `HOME_MODE_ENTRIES`, après la carte amis, ou avant le pitch « Créer un groupe » d'un compte sans groupe une fois le défi fait). Sans cadre. Sans playlist : cinq ronds « + »
  * (le premier nommé « Ajouter ») qui ouvrent le champ dans un panneau bas (`AddPlaylistSheetComponent`), où l'on trouve aussi la composition à la main. Avec : « Tes playlists », une bande de pochettes rondes (un toucher = ▶) finie par un rond « Ajouter » (le même panneau) quand il s'y voit sans défiler (sinon « Ajouter » est sur la ligne du bas), et « Voir tout » au bout du titre. La petite tuile compte les playlists à jouer. Elle ne prend jamais la tête de l'accueil : le défi, puis son
- * résultat, gardent le seul focus. Sa place est gardée pendant la lecture de « Tes playlists ». Au lancement, elle ne s'affiche qu'aux testeurs. Elle embarque son propre client d'API (la tuile est chargée à la demande).
+ * résultat, gardent le seul focus. Sa place est gardée pendant la lecture de « Tes playlists ». Elle ne s'affiche qu'aux comptes qui ont accès au mode (`PLAYLISTS_ACCESS`). Elle embarque son propre client d'API (la tuile est chargée à la demande).
  */
 @Component({
   selector: 'app-playlists-home-entry',
@@ -118,7 +118,7 @@ export class PlaylistsHomeEntryComponent {
   private readonly injector = inject(Injector);
   private readonly modal = inject(ModalService);
 
-  protected readonly visible = computed(() => this.session.has(PLAYLISTS_TESTER_PERMISSION));
+  protected readonly visible = computed(() => this.session.has(PLAYLISTS_ACCESS));
   /** Les ronds à remplir de la tuile sans playlist, de plus en plus pâles. */
   protected readonly slots = [1, 0.75, 0.6, 0.45, 0.3];
   protected readonly error = signal<string | null>(null);

@@ -6,11 +6,11 @@ import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component'
 import { PlaylistsApi } from '../../data-access/playlists.api';
 import { providePlaylistsApi } from '../../data-access/playlists.providers';
 import { GroupAlert, pendingAlerts } from '../../domain/group-alert';
-import { PLAYLISTS_TESTER_PERMISSION } from '../../domain/tester';
+import { PLAYLISTS_ACCESS } from '../../domain/access';
 
 /**
  * La carte « Défis de groupe » de la page Historique (entrée `HISTORY_ENTRIES` du domaine) : le nombre de défis terminés et de défis à jouer, et l'entrée de la page `/history/groups`.
- * Elle ne s'affiche qu'à un testeur qui a au moins un défi de groupe (un groupe reste privé : la liste ne rend que les siens).
+ * Elle ne s'affiche qu'à un compte qui y a accès et a au moins un défi de groupe (un groupe reste privé : la liste ne rend que les siens).
  */
 @Component({
   selector: 'app-group-history-entry',
@@ -40,7 +40,7 @@ export class GroupHistoryEntryComponent {
 
   constructor() {
     effect(() => {
-      if (this.session.has(PLAYLISTS_TESTER_PERMISSION) && this.session.isLinked()) untracked(() => void this.load());
+      if (this.session.has(PLAYLISTS_ACCESS) && this.session.isLinked()) untracked(() => void this.load());
     });
   }
 

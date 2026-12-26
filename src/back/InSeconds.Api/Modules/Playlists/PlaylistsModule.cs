@@ -11,7 +11,7 @@ namespace InSeconds.Api.Modules.Playlists;
 /// <summary>
 /// Module Playlists : un mode de jeu à part du défi du jour. Un compte colle une playlist Deezer publique, cinq de ses morceaux sont tirés et figés
 /// dans un défi que n'importe qui joue avec son lien (invité compris), quand il veut. Le défi ne compte pour rien : ni série, ni classement, ni points de groupe.
-/// S'appuie sur Catalogue (lire la playlist, par <c>IPlaylistSource</c>), Gameplay (tirage, manche, barème) et Players (le droit testeur, l'effacement) par leurs
+/// S'appuie sur Catalogue (lire la playlist, par <c>IPlaylistSource</c>), Gameplay (tirage, manche, barème) et Players (le compte et l'accès au mode, l'effacement) par leurs
 /// <c>Contracts</c> ; ne voit aucun autre mode. Schéma <c>playlists</c>.
 /// </summary>
 public static class PlaylistsModule
@@ -21,6 +21,8 @@ public static class PlaylistsModule
         services.AddOptions<PlaylistsOptions>().BindConfiguration(PlaylistsOptions.Section);
         services.AddHotSettings<PlaylistsOptions>(PlaylistsOptions.Section);
         services.AddSingleton<PlaylistsRules>();
+        services.AddScoped<PlaylistsAccess>();
+        services.AddScoped<IPlayerFeatures>(sp => sp.GetRequiredService<PlaylistsAccess>());
         services.AddScoped<IChallengeStore, EfChallengeStore>();
         services.AddScoped<IPoolAdditionStore, EfPoolAdditionStore>();
         services.AddScoped<IPlaylistImportStore, EfPlaylistImportStore>();

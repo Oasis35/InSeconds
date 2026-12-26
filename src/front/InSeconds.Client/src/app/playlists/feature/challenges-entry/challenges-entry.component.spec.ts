@@ -37,7 +37,7 @@ describe('ChallengesEntryComponent', () => {
   const pending = () => TestBed.inject(ShellChromeStore).groupChallengePending();
 
   it('montre une ligne par défi à jouer, avec son ▶, et allume le point de Groupes', async () => {
-    const { el, settle } = render(['players.tester'], [alert('A'), alert('B', { creatorPseudo: null }), alert('J', { myScore: 4200, myRank: 1 }), alert('S', { isMine: true })]);
+    const { el, settle } = render(['playlists.access'], [alert('A'), alert('B', { creatorPseudo: null }), alert('J', { myScore: 4200, myRank: 1 }), alert('S', { isMine: true })]);
     await settle();
 
     expect(el.querySelectorAll('[data-testid="home-challenge-row"]')).toHaveLength(2);
@@ -48,7 +48,7 @@ describe('ChallengesEntryComponent', () => {
   });
 
   it('ne montre rien sans défi à jouer, mais passe tout à la cloche', async () => {
-    const { el, settle } = render(['players.tester'], [alert('S', { isMine: true, playedBy: ['Julie'] })]);
+    const { el, settle } = render(['playlists.access'], [alert('S', { isMine: true, playedBy: ['Julie'] })]);
     await settle();
 
     expect(el.querySelector('[data-testid="home-challenges"]')).toBeNull();
@@ -57,14 +57,14 @@ describe('ChallengesEntryComponent', () => {
   });
 
   it('note les défis découverts pour le « du neuf » de « Tes playlists »', async () => {
-    const { settle } = render(['players.tester'], [alert('S', { isMine: true })]);
+    const { settle } = render(['playlists.access'], [alert('S', { isMine: true })]);
     await settle();
 
     expect(TestBed.inject(GroupNews).seen()).toEqual({ 'S:1': { played: 2, ended: false } });
   });
 
   it('garde les lignes quand la relecture du battement échoue', async () => {
-    const { el, settle } = render(['players.tester'], [alert('A')]);
+    const { el, settle } = render(['playlists.access'], [alert('A')]);
     await settle();
     api.groupAlertsOutcome = null;
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 20_000);
@@ -75,7 +75,7 @@ describe('ChallengesEntryComponent', () => {
     expect(el.querySelector('[data-testid="home-challenge-row"]')).not.toBeNull();
   });
 
-  it('un compte sans le droit testeur, ou un visiteur, ne lit rien et ne voit rien', async () => {
+  it('un compte sans accès, ou un visiteur, ne lit rien et ne voit rien', async () => {
     const { el, settle } = render(['catalogue.contribute'], [alert('A')]);
     await settle();
 

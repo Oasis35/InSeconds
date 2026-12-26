@@ -83,6 +83,8 @@ public static class ReportPlaylistProblemEndpoint
     [Authorize]
     [WolverinePost("/api/playlists/{code}/report", OperationId = "reportPlaylistProblem")]
     [EnableRateLimiting(RateLimitPolicies.PlaylistsReport)]
+    // Par IP aussi : le quota d'envoi des mails est celui des liens de connexion, plusieurs comptes d'une même machine ne doivent pas le vider.
+    [IpCap(IpCaps.Report)]
     [EmptyResponse]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]

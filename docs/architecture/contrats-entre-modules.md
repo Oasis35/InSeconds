@@ -18,7 +18,7 @@ Modules/Players/
 
 C'est le principe d'une « API interne » : `Contracts/` est la vitrine, le reste est la cuisine.
 
-Quatre modules sont des **noyaux** : Players (le joueur), Catalogue (les morceaux), Social (les groupes entre amis et leurs classements) et Notifications (les notifications sur le téléphone). Daily (le défi du jour), Playlists (les défis sur playlist, en construction) et Live (le train, en test) sont les **modes de jeu**. Gameplay porte la mécanique d'une manche, faite pour être partagée par les modes, sans table ni route. Un noyau ne connaît aucun mode : quand il a besoin de ce qu'un mode sait, il déclare un contrat dans ses propres `Contracts/` et le mode l'implémente.
+Quatre modules sont des **noyaux** : Players (le joueur), Catalogue (les morceaux), Social (les groupes entre amis et leurs classements) et Notifications (les notifications sur le téléphone). Daily (le défi du jour), Playlists (les défis sur playlist) et Live (le train, en test) sont les **modes de jeu**. Gameplay porte la mécanique d'une manche, faite pour être partagée par les modes, sans table ni route. Un noyau ne connaît aucun mode : quand il a besoin de ce qu'un mode sait, il déclare un contrat dans ses propres `Contracts/` et le mode l'implémente.
 
 ## 2. Ce qu'on met dans `Contracts/`
 
@@ -37,7 +37,8 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `ICurrentPlayer` | Players | `ClaimsCurrentPlayer` (`Players/Auth`, claims du cookie) | Players, Daily, Social, Live |
 | `IPlayerSessions` | Players | `EfPlayerSessions` | l'authentification par cookie (`Players/Auth`) |
 | `IPlayerDirectory` | Players | `EfPlayerDirectory` | Daily, Social, Playlists, Live (pseudos affichés) ; Playlists aussi pour l'adresse du joueur qui signale un problème (`FindContactAsync`) |
-| `IPlayerPermissions`, `IPermissionDeclaration` | Players | `EfPlayerPermissions` ; chaque module déclare ses droits par `IPermissionDeclaration` (Players : `players.tester`, Catalogue : `catalogue.contribute`) | les modes en test, Playlists et Live (le droit `players.tester`) |
+| `IPlayerFeatures` | Players | les accès qu'un mode ouvre sans ligne en base (Playlists : `playlists.access`) | `GET /api/players/me` |
+| `IPlayerPermissions`, `IPermissionDeclaration` | Players | `EfPlayerPermissions` ; chaque module déclare ses droits par `IPermissionDeclaration` (Players : `players.tester`, Catalogue : `catalogue.contribute`) | les modes en test, Live et Playlists (le droit `players.tester`) |
 | `IPlayerDevices` | Players | `EfPlayerDevices` | Notifications (les appareils encore connectés) |
 | `INotificationSource` | Notifications | `DailyNotifications` ; chaque mode déclare ses notifications | Notifications |
 | `PseudoRules` | Players | règle pure (caractères permis) | Players (pseudos), Social (noms de groupe) |

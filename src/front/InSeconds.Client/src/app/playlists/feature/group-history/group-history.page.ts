@@ -9,7 +9,7 @@ import { HomeLegalLineComponent } from '../../../ui/legal-line/home-legal-line.c
 import { GroupNews } from '../../data-access/group-news';
 import { PlaylistsApi } from '../../data-access/playlists.api';
 import { GroupAlert, groupByMonth } from '../../domain/group-alert';
-import { PLAYLISTS_TESTER_PERMISSION } from '../../domain/tester';
+import { PLAYLISTS_ACCESS } from '../../domain/access';
 import { GroupChallengesComponent } from '../group-challenges/group-challenges.component';
 
 /**
@@ -59,7 +59,7 @@ export class GroupHistoryPage {
 
   constructor() {
     effect(() => {
-      if (this.session.has(PLAYLISTS_TESTER_PERMISSION) && this.session.isLinked()) untracked(() => void this.load());
+      if (this.session.has(PLAYLISTS_ACCESS) && this.session.isLinked()) untracked(() => void this.load());
       else if (this.session.loaded()) untracked(() => this.state.set('ready'));
     });
   }

@@ -47,10 +47,10 @@ public static class ChallengeCreationFlow
     private const int CodeAttempts = 5;
 
     public static Task<ChallengeCreation> LoadAsync(
-        Guid playerId, string playlistInput, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions, IPlaylistSource source,
+        Guid playerId, string playlistInput, PlaylistsAccess playlistsAccess, IChallengeStore store, IPoolAdditionStore additions, IPlaylistSource source,
         ITrackSubstitutions substitutions, PlaylistsRules rules, CancellationToken ct, bool allowStale = false) =>
         LoadAsync(
-            playerId, permissions, store, rules,
+            playerId, playlistsAccess, store, rules,
             async () => await WithAdditionsAsync(
                 playerId,
                 // Un nouveau tirage ne fait pas attendre Deezer : il tire dans la dernière liste connue, même périmée, que la vérification en file remet à jour à côté.
@@ -60,10 +60,10 @@ public static class ChallengeCreationFlow
 
     /// <summary>Le nouveau tirage d'une playlist faite à la main : son pool est celui des ajouts du créateur, rien n'est lu chez Deezer.</summary>
     public static Task<ChallengeCreation> LoadHandMadeRedrawAsync(
-        Challenge challenge, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions, ITrackSubstitutions substitutions, PlaylistsRules rules,
+        Challenge challenge, PlaylistsAccess playlistsAccess, IChallengeStore store, IPoolAdditionStore additions, ITrackSubstitutions substitutions, PlaylistsRules rules,
         CancellationToken ct) =>
         LoadAsync(
-            challenge.CreatorId, permissions, store, rules,
+            challenge.CreatorId, playlistsAccess, store, rules,
             async () =>
             {
                 // Un morceau muet n'est jamais tiré : seuls les jouables et les jamais vérifiés forment le pool, plus la version jouable de chaque muet quand il y en a une.
@@ -76,11 +76,11 @@ public static class ChallengeCreationFlow
 
     /// <summary>Le déroulé commun : <paramref name="read"/> rend la playlist (chez Deezer, ou composée à la main) une fois le droit et la limite vérifiés.</summary>
     public static async Task<ChallengeCreation> LoadAsync(
-        Guid playerId, IPlayerPermissions permissions, IChallengeStore store, PlaylistsRules rules, Func<Task<PlaylistReading>> read, bool handMade,
+        Guid playerId, PlaylistsAccess playlistsAccess, IChallengeStore store, PlaylistsRules rules, Func<Task<PlaylistReading>> read, bool handMade,
         CancellationToken ct)
     {
-        // Le droit testeur n'appartient qu'aux comptes : il couvre « créer exige un compte ». Relu en base (cache d'une minute), jamais dans le cookie.
-        if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
+        // Le accès au mode n'appartient qu'aux comptes : il couvre « créer exige un compte ». Relu en base (cache d'une minute), jamais dans le cookie.
+        if (!await playlistsAccess.AllowsAsync(playerId, ct))
             return new ChallengeCreation(playerId, false, false, null);
         // Le quota de Deezer n'est touché qu'une fois le droit et la limite vérifiés. Le texte collé n'est jamais journalisé (piège 36).
         if (await store.CountByCreatorAsync(playerId, ct) >= rules.MaxChallengesPerPlayer)
@@ -182,15 +182,15 @@ public static class ChallengeCreationFlow
 public static class CreatePlaylistChallengeEndpoint
 {
     public static Task<ChallengeCreation> LoadAsync(
-        CreatePlaylistChallenge request, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions,
+        CreatePlaylistChallenge request, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, IPoolAdditionStore additions,
         IPlaylistSource source, ITrackSubstitutions substitutions, PlaylistsRules rules, CancellationToken ct) =>
-        ChallengeCreationFlow.LoadAsync(current.PlayerId!.Value, request.Playlist, permissions, store, additions, source, substitutions, rules, ct);
+        ChallengeCreationFlow.LoadAsync(current.PlayerId!.Value, request.Playlist, playlistsAccess, store, additions, source, substitutions, rules, ct);
 
     public static ProblemDetails Validate(ChallengeCreation creation, PlaylistsRules rules) => ChallengeCreationFlow.Check(creation, rules);
 
     /// <summary>
     /// <c>POST /api/playlists</c> : crée un défi sur une playlist Deezer publique (cinq morceaux tirés au hasard et figés) et rend son code. 403
-    /// <c>playlists.not_allowed</c> sans le droit testeur (un invité n'en a pas), 400 <c>playlists.invalid_playlist</c>, 404
+    /// <c>playlists.not_allowed</c> sans l'accès au mode (un invité n'en a pas), 400 <c>playlists.invalid_playlist</c>, 404
     /// <c>playlists.playlist_not_found</c> (inexistante ou privée), 409 <c>playlists.not_enough_tracks</c> ou <c>playlists.limit_reached</c>, 503
     /// <c>playlists.deezer_unavailable</c>, 429 au-delà de 10 créations en 10 minutes.
     /// </summary>
@@ -214,20 +214,20 @@ public static class RedrawPlaylistChallengeEndpoint
 {
     /// <summary>Le défi doit être à ce joueur : un autre code, ou le code d'un autre, répond pareil (404), sans dire qu'il existe.</summary>
     public static async Task<ChallengeCreation> LoadAsync(
-        string code, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions, IPlaylistSource source,
+        string code, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, IPoolAdditionStore additions, IPlaylistSource source,
         ITrackSubstitutions substitutions, PlaylistsRules rules, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
         var challenge = ChallengeCode.Normalize(code) is { } normalized ? await store.FindByCodeAsync(normalized, ct) : null;
         if (challenge is { HandMade: true } && challenge.CreatorId == playerId)
-            return await ChallengeCreationFlow.LoadHandMadeRedrawAsync(challenge, permissions, store, additions, substitutions, rules, ct);
+            return await ChallengeCreationFlow.LoadHandMadeRedrawAsync(challenge, playlistsAccess, store, additions, substitutions, rules, ct);
         if (challenge is null || challenge.CreatorId != playerId)
             return new ChallengeCreation(playerId, true, false, null, Missing: true);
 
         // Le ▶ n'attend jamais Deezer pour la fraîcheur : il tire dans la dernière liste connue (le cache, même périmé). La vérification en file qui la remet à jour
         // à côté se met en file dans Post, une fois le tirage accepté : un refus ne réserve rien. Les battements de l'écran la gardent à jour avant le clic.
         return await ChallengeCreationFlow.LoadAsync(
-            playerId, challenge.SourceInput, permissions, store, additions, source, substitutions, rules, ct, allowStale: true);
+            playerId, challenge.SourceInput, playlistsAccess, store, additions, source, substitutions, rules, ct, allowStale: true);
     }
 
     public static ProblemDetails Validate(ChallengeCreation creation, PlaylistsRules rules) => ChallengeCreationFlow.Check(creation, rules);

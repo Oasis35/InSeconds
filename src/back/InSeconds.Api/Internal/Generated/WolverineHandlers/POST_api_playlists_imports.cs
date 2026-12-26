@@ -52,9 +52,11 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
+            var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
             var efPlaylistImportStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistImportStore(inSecondsDbContext);
             var efChallengeStore = new InSeconds.Api.Modules.Playlists.Persistence.EfChallengeStore(inSecondsDbContext);
-            var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
+            var playlistsAccess = new InSeconds.Api.Modules.Playlists.Application.PlaylistsAccess(_playlistsRules, efPlayerPermissions, efPlayerDirectory);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var playlistConversions = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Catalogue.Contracts.IPlaylistConversions>(serviceScope.ServiceProvider);
@@ -85,7 +87,7 @@ namespace Internal.Generated.WolverineHandlers
 
             try
             {
-                var importStart = await InSeconds.Api.Modules.Playlists.Application.StartPlaylistImportEndpoint.LoadAsync(request, claimsCurrentPlayer, efPlayerPermissions, efChallengeStore, efPlaylistImportStore, playlistConversions, _playlistsRules, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
+                var importStart = await InSeconds.Api.Modules.Playlists.Application.StartPlaylistImportEndpoint.LoadAsync(request, claimsCurrentPlayer, playlistsAccess, efChallengeStore, efPlaylistImportStore, playlistConversions, _playlistsRules, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails2 = InSeconds.Api.Modules.Playlists.Application.StartPlaylistImportEndpoint.Validate(importStart);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails2, Wolverine.Http.WolverineContinue.NoProblems)))

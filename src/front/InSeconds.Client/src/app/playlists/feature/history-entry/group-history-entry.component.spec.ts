@@ -13,7 +13,7 @@ describe('GroupHistoryEntryComponent', () => {
     isMine: false, isActive: true, expiresAt: new Date('2026-12-30T00:00:00Z'), endedAt: null, playedBy: [], ...over,
   });
 
-  async function render(alerts: readonly GroupAlert[] | null, permissions: readonly string[] = ['players.tester'], guest = false) {
+  async function render(alerts: readonly GroupAlert[] | null, permissions: readonly string[] = ['playlists.access'], guest = false) {
     const api = new FakePlaylistsApi();
     api.groupAlertsOutcome = alerts;
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideTranslateService({ fallbackLang: 'fr' })] });
@@ -38,13 +38,13 @@ describe('GroupHistoryEntryComponent', () => {
     expect((await render([])).element.querySelector('a')).toBeNull();
   });
 
-  it("ne lit rien et ne montre rien à qui n'est pas testeur ou n'a pas de compte", async () => {
+  it("ne lit rien et ne montre rien à qui n'y a pas accès ou n'a pas de compte", async () => {
     const notTester = await render([alert({})], []);
     expect(notTester.api.groupAlertCalls).toBe(0);
     expect(notTester.element.querySelector('a')).toBeNull();
 
     TestBed.resetTestingModule();
-    const guest = await render([alert({})], ['players.tester'], true);
+    const guest = await render([alert({})], ['playlists.access'], true);
     expect(guest.api.groupAlertCalls).toBe(0);
   });
 });

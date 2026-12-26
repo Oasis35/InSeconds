@@ -46,7 +46,7 @@ describe('PlaylistsHomeEntryComponent', () => {
   it('une playlist en préparation est dans la bande, relue toutes les 3 s jusqu\'à ce qu\'elle soit prête', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
-      const { el, fixture } = render(['players.tester'], [], [IMPORT]);
+      const { el, fixture } = render(['playlists.access'], [], [IMPORT]);
       const settle = async () => { await vi.advanceTimersByTimeAsync(0); fixture.detectChanges(); };
       await settle();
 
@@ -67,7 +67,7 @@ describe('PlaylistsHomeEntryComponent', () => {
   });
 
   it('un panneau fermé sur une mise en préparation fait relire la liste', async () => {
-    const { el, settle } = render(['players.tester'], [make(1)]);
+    const { el, settle } = render(['playlists.access'], [make(1)]);
     await settle();
     sheetResult = 'queued';
 
@@ -78,7 +78,7 @@ describe('PlaylistsHomeEntryComponent', () => {
   });
 
   it('garde la tuile quand la relecture du battement échoue', async () => {
-    const { el, settle } = render(['players.tester'], [make(1)]);
+    const { el, settle } = render(['playlists.access'], [make(1)]);
     await settle();
     api.mineOutcome = null;
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 20_000);
@@ -88,8 +88,8 @@ describe('PlaylistsHomeEntryComponent', () => {
     expect(el.querySelector('[data-testid="playlists-tile-recent"]')).not.toBeNull();
   });
 
-  it('montre la tuile à un testeur, avec des ronds « + » qui ouvrent le panneau du lien, composition à la main comprise', async () => {
-    const { el, settle, openSheet } = render(['players.tester']);
+  it('montre la tuile à un compte qui y a accès, avec des ronds « + » qui ouvrent le panneau du lien, composition à la main comprise', async () => {
+    const { el, settle, openSheet } = render(['playlists.access']);
     await settle();
 
     expect(el.querySelector('[data-testid="playlists-tile"]')).not.toBeNull();
@@ -101,7 +101,7 @@ describe('PlaylistsHomeEntryComponent', () => {
   });
 
   it('avec des playlists, « Ajouter » ouvre le même panneau, sans la composition à la main', async () => {
-    const { el, settle, openSheet } = render(['players.tester'], [make(1)]);
+    const { el, settle, openSheet } = render(['playlists.access'], [make(1)]);
     await settle();
 
     el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-add"]')!.click();
@@ -111,7 +111,7 @@ describe('PlaylistsHomeEntryComponent', () => {
   });
 
   it('montre une pochette par playlist (la plus récente d\'abord), un toucher tire 5 autres et ouvre le jeu', async () => {
-    const { el, settle } = render(['players.tester'], [make(1), make(2), make(3)]);
+    const { el, settle } = render(['playlists.access'], [make(1), make(2), make(3)]);
     await settle();
 
     const titles = Array.from(el.querySelectorAll('[data-testid="cover-title"]')).map(t => t.textContent?.trim());
@@ -129,7 +129,7 @@ describe('PlaylistsHomeEntryComponent', () => {
   });
 
   it('la tuile n\'a jamais de tube ambre : le défi, puis son résultat, gardent le focus', async () => {
-    const { el, settle } = render(['players.tester'], [make(1), make(2)]);
+    const { el, settle } = render(['playlists.access'], [make(1), make(2)]);
     await settle();
 
     expect(el.querySelector('[data-testid="playlists-tile"]')?.classList.contains('tube-amber')).toBe(false);
@@ -137,7 +137,7 @@ describe('PlaylistsHomeEntryComponent', () => {
   });
 
   it('finit la bande par le rond « Ajouter », qui ouvre le panneau et remplace la ligne du bas dès que la section le montre sans défiler', async () => {
-    const { el, settle, openSheet } = render(['players.tester'], [make(1), make(2)]);
+    const { el, settle, openSheet } = render(['playlists.access'], [make(1), make(2)]);
     await settle();
 
     const circle = el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-recent"] > [data-testid="playlists-tile-add-circle"]')!;
@@ -150,7 +150,7 @@ describe('PlaylistsHomeEntryComponent', () => {
   });
 
   it('avec plus de quatre playlists, pas de rond : « Ajouter » reste sur la ligne sous la bande', async () => {
-    const { el, settle } = render(['players.tester'], Array.from({ length: 5 }, (_, i) => make(i + 1)));
+    const { el, settle } = render(['playlists.access'], Array.from({ length: 5 }, (_, i) => make(i + 1)));
     await settle();
 
     expect(el.querySelector('[data-testid="playlists-tile-add-circle"]')).toBeNull();
@@ -158,7 +158,7 @@ describe('PlaylistsHomeEntryComponent', () => {
   });
 
   it('la bande ne montre que les plus récentes, « Voir tout » les compte toutes', async () => {
-    const { el, settle } = render(['players.tester'], Array.from({ length: 10 }, (_, i) => make(i + 1)));
+    const { el, settle } = render(['playlists.access'], Array.from({ length: 10 }, (_, i) => make(i + 1)));
     await settle();
 
     expect(el.querySelectorAll('[data-testid="cover-play"]')).toHaveLength(HOME_RECENT_COUNT);
@@ -168,7 +168,7 @@ describe('PlaylistsHomeEntryComponent', () => {
   });
 
   it('garde sa place, vide, pendant la lecture de « Tes playlists », puis la remplace par la tuile', async () => {
-    const { el, settle } = render(['players.tester'], [make(1)]);
+    const { el, settle } = render(['playlists.access'], [make(1)]);
 
     expect(el.querySelector('[data-testid="playlists-tile-placeholder"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="playlists-tile"]')).toBeNull();
@@ -179,14 +179,14 @@ describe('PlaylistsHomeEntryComponent', () => {
   });
 
   it('une lecture de « Tes playlists » en échec rend quand même la tuile (les ronds « + » suffisent)', async () => {
-    const { el, settle } = render(['players.tester'], null);
+    const { el, settle } = render(['playlists.access'], null);
     await settle();
 
     expect(el.querySelector('[data-testid="playlists-tile-placeholder"]')).toBeNull();
     expect(el.querySelector('[data-testid="playlists-tile-paste"]')).not.toBeNull();
   });
 
-  it('ne montre rien à un compte sans le droit testeur, ni ne lit ses playlists', async () => {
+  it('ne montre rien à un compte sans accès, ni ne lit ses playlists', async () => {
     const { el, settle } = render(['catalogue.contribute']);
     await settle();
 
