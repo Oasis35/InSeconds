@@ -11,7 +11,7 @@ InSeconds est un blind test musical quotidien. Chaque jour (jour UTC), tout le m
 | `.claude/rules/**/*.md` | le savoir d'un module, d'un domaine ou du déploiement (invariants, pièges, où regarder), avec leurs `paths` | seulement quand on lit un fichier qui correspond |
 | [`docs/`](docs/README.md) | règles du jeu, exploitation, conformité, décisions | à la demande |
 
-Une règle vit à un seul endroit : ailleurs, on y renvoie. Ces fichiers décrivent le code tel qu'il est, sans historique (git le garde ; `docs/historique/` résume les grands chantiers). Une PR qui change une règle ou un piège met à jour le fichier qui le porte ; le job CI `doc-coherence` refuse une citation devenue fausse (test, spec, chemin, lien, glob `paths`, numéro du prochain piège).
+Une règle vit à un seul endroit : ailleurs, on y renvoie. Ces fichiers décrivent le code tel qu'il est, sans historique (git le garde ; `docs/historique/` résume les grands chantiers). Une PR qui change une règle ou un piège met à jour le fichier qui le porte ; le job CI `doc-coherence` refuse une citation devenue fausse (test, spec, chemin, lien, glob `paths`, numéro du prochain piège) et un `CLAUDE.md` ou une règle de plus de 40 000 caractères.
 
 ## Stack
 

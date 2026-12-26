@@ -1,7 +1,7 @@
 // node --test .github/scripts/check-doc-coherence.test.mjs
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { check, globToRegExp, markdownLinks } from './check-doc-coherence.mjs';
+import { check, globToRegExp, markdownLinks, MAX_INSTRUCTIONS_LENGTH } from './check-doc-coherence.mjs';
 
 const PIEGES = '\n## Pièges connus\n\n1. un\n\nle prochain piège prend le 2.\n\n## Suite\n';
 
@@ -97,4 +97,19 @@ test('globToRegExp : ** traverse les dossiers, * reste dans un dossier', () => {
 test('markdownLinks : lit les liens sur une ligne, ignore ce qui n\'en est pas un', () => {
   const links = markdownLinks('voir [a](docs/a.md) et [b](https://x.y/z) \n](orphelin) ou [c](avec espace) ou [d](\n');
   assert.deepEqual(links.map((l) => l.link), ['docs/a.md', 'https://x.y/z']);
+});
+
+test('un CLAUDE.md ou une règle au-delà de la limite est signalé, pas un document de docs/', () => {
+  const rule = (length) => '---\npaths:\n  - "src/back/tests/**"\n---\n'.padEnd(length, 'é');
+  const tree = {
+    ...BASE,
+    '.claude/rules/juste.md': rule(MAX_INSTRUCTIONS_LENGTH),
+    '.claude/rules/long.md': rule(MAX_INSTRUCTIONS_LENGTH + 1),
+    'src/back/CLAUDE.md': 'a'.repeat(MAX_INSTRUCTIONS_LENGTH + 1),
+    'docs/long.md': 'a'.repeat(MAX_INSTRUCTIONS_LENGTH + 1),
+  };
+  const errors = run(tree);
+  assert.equal(errors.length, 2);
+  assert.ok(errors.some((e) => /rules\/long\.md:1 40001 caractères/.test(e)));
+  assert.ok(errors.some((e) => /src\/back\/CLAUDE\.md:1 40001 caractères/.test(e)));
 });

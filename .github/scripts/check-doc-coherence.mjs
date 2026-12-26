@@ -3,7 +3,8 @@
 // sans `git`, en ignorant `.git`, `node_modules`, `bin`, `obj`, `.angular`, `dist`) :
 //   node .github/scripts/check-doc-coherence.mjs
 // Contrôles : tests nommés (classes xUnit, `PiegeNN_…`, specs front), chemins et liens relatifs cités, globs `paths` des
-// règles (une règle dont le glob ne correspond plus à rien n'est jamais chargée), numéro du prochain piège.
+// règles (une règle dont le glob ne correspond plus à rien n'est jamais chargée), numéro du prochain piège, taille des
+// `CLAUDE.md` et des règles (au-delà de la limite, Claude Code n'en charge que le début).
 // Hors périmètre : docs/historique/ (récits datés), les chemins génériques (`*`, `<x>`, `…`) et les
 // fichiers `.env*` (hors dépôt).
 
@@ -15,6 +16,8 @@ const ROOTS = ['src/back', 'src/front', 'docs', 'deploy', '.claude', '.github'];
 const CLASS_TOKEN = /^[A-Z]\w*Tests?$/;
 const PIEGE_TOKEN = /^Piege\d+_\w+$/;
 const SPEC_TOKEN = /^[a-z0-9][a-z0-9.-]*\.spec\.ts$/;
+/** Au-delà, Claude Code tronque une règle à `paths` (fenêtre de 200 000 tokens) ; même plafond pour les `CLAUDE.md`. */
+export const MAX_INSTRUCTIONS_LENGTH = 40_000;
 const SKIPPED_DIRECTORIES = new Set(['.git', 'node_modules', 'bin', 'obj', '.angular', 'dist', 'coverage', 'playwright-report', 'test-results']);
 
 export function isDocFile(file) {
@@ -148,6 +151,15 @@ function checkRuleGlobs(ctx) {
   }
 }
 
+const isInstructionsFile = (file) => /^(src\/(back|front)\/)?CLAUDE\.md$/.test(file) || (file.startsWith('.claude/rules/') && file.endsWith('.md'));
+
+function checkInstructionsLength(ctx) {
+  for (const file of ctx.files.filter(isInstructionsFile)) {
+    const { length } = ctx.read(file);
+    if (length > MAX_INSTRUCTIONS_LENGTH) ctx.errors.push(`${file}:1 ${length} caractères, ${MAX_INSTRUCTIONS_LENGTH} au plus : découper le fichier par sujet`);
+  }
+}
+
 /** Les numéros des pièges listés sous `## Pièges connus`, jusqu'à la section suivante. */
 function piegeNumbers(text) {
   const start = text.indexOf('## Pièges connus');
@@ -177,6 +189,7 @@ export function check(input) {
   checkCitations(ctx);
   checkRuleGlobs(ctx);
   checkNextPiege(ctx);
+  checkInstructionsLength(ctx);
   return ctx.errors;
 }
 
