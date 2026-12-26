@@ -66,6 +66,7 @@ export class PageMetaService {
       this.meta.removeTag('name="robots"');
     } else {
       this.setCanonical(null);
+      this.meta.removeTag('property="og:url"');
       this.meta.updateTag({ name: 'robots', content: 'noindex' });
     }
     this.applyTitle(path);

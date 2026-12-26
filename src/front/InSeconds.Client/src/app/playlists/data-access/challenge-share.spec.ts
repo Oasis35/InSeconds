@@ -29,7 +29,7 @@ describe('ChallengeShare', () => {
     const lines = shared[0].split('\n');
     expect(lines[0]).toMatch(/^1\D?300 pts sur « Road trip »$/);
     expect(lines.slice(1, 3)).toEqual(['✅✅ 0.5s(fr)', '✅❌ 3s(fr)']);
-    expect(lines[3]).toMatch(/\/p\/ABCD2345$/);
+    expect(lines[3]).toMatch(/\/p\/ABCD2345\?utm_source=share$/);
   });
 
   it('l\'envoi du lien seul reste une phrase et le lien', async () => {

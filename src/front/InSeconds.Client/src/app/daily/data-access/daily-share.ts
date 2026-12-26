@@ -7,7 +7,7 @@ import { dayLabel } from '../domain/share-text';
 
 /**
  * Le partage du score : la première ligne (le score, le nom et la date, ce qui se lit dans l'aperçu d'une conversation), une ligne par morceau
- * (`✅`/`❌` de l'artiste puis du titre, palier écouté) et le lien. Par le menu de partage du téléphone, sinon dans le presse-papier, avec l'état
+ * (`✅`/`❌` de l'artiste puis du titre, palier écouté), une relance et le lien. Par le menu de partage du téléphone, sinon dans le presse-papier, avec l'état
  * du bouton (copié, échec) pour quelques secondes.
  */
 @Injectable()
@@ -27,6 +27,7 @@ export class DailyShare {
       // Le jour de jeu (UTC), comme la date de la page : à 0 h 30 à Paris, le défi est encore celui de la veille.
       this.translate.instant('daily.share.header', { score: new Intl.NumberFormat(lang).format(score), date: dayLabel(todayUtc(new Date())) }),
       ...shareLines(tracks, formatDuration, lang),
+      this.translate.instant('daily.share.challenge'),
       SHARE_LINK,
     ].join('\n');
     const outcome = await this.sharing.share(text);
