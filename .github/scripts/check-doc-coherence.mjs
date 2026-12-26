@@ -4,7 +4,7 @@
 //   node .github/scripts/check-doc-coherence.mjs
 // Contrôles : tests nommés (classes xUnit, `PiegeNN_…`, specs front), chemins et liens relatifs cités, globs `paths` des
 // règles (une règle dont le glob ne correspond plus à rien n'est jamais chargée), numéro du prochain piège.
-// Hors périmètre : docs/historique/ et docs/superpowers/ (récits datés), les chemins génériques (`*`, `<x>`, `…`) et les
+// Hors périmètre : docs/historique/ (récits datés), les chemins génériques (`*`, `<x>`, `…`) et les
 // fichiers `.env*` (hors dépôt).
 
 import { readdirSync, readFileSync } from 'node:fs';
@@ -18,7 +18,7 @@ const SPEC_TOKEN = /^[a-z0-9][a-z0-9.-]*\.spec\.ts$/;
 const SKIPPED_DIRECTORIES = new Set(['.git', 'node_modules', 'bin', 'obj', '.angular', 'dist', 'coverage', 'playwright-report', 'test-results']);
 
 export function isDocFile(file) {
-  if (file.startsWith('docs/historique/') || file.startsWith('docs/superpowers/')) return false;
+  if (file.startsWith('docs/historique/')) return false;
   if (!file.endsWith('.md')) return false;
   return (
     file === 'CLAUDE.md' ||

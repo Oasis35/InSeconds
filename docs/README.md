@@ -1,6 +1,6 @@
 # Documentation d'InSeconds
 
-InSeconds est un blind test musical : un défi du jour, le même pour tout le monde. Un second mode est à construire. Ce tableau dit où vit chaque information ; chacune n'est écrite qu'à un seul endroit, pour qu'aucune copie ne dérive du code.
+InSeconds est un blind test musical : un défi du jour, le même pour tout le monde. S'y ajoute le « Blind test maison » (des défis sur playlist, joués par un lien) ; un mode Live est en test. Ce tableau dit où vit chaque information ; chacune n'est écrite qu'à un seul endroit, pour qu'aucune copie ne dérive du code.
 
 ## Où trouver quoi
 

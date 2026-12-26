@@ -33,7 +33,7 @@ Cette réponse vient d'un membre de la communauté, pas d'un employé de Deezer 
 ### 3. Attribution : conforme
 
 - Le badge officiel « À écouter sur Deezer » et le lien vers la page Deezer de chaque morceau répondent à la demande de mentionner Deezer. Utiliser le badge tel quel, sans le modifier (les conditions intègrent les « Trademark Guidelines », art. II).
-- Le **logo de Deezer** (`public/logos/deezer.svg`, version blanche du kit de marque, ni déformé ni recoloré) n'apparaît que dans l'écran admin du sas, pour attribuer à Deezer le rang et les fans de l'artiste (ligne « Deezer » de la carte, intitulé du groupe Deezer de l'écran Sources), et dans les maquettes `docs/admin/maquettes/sas-indicateurs/` : une image statique de l'application, pas un contenu de l'API, jamais dans une page publique.
+- Le **logo de Deezer** (`public/logos/deezer.svg`, version blanche du kit de marque, ni déformé ni recoloré) n'apparaît que dans l'écran admin du sas, pour attribuer à Deezer le rang et les fans de l'artiste (ligne « Deezer » de la carte, intitulé du groupe Deezer de l'écran Sources) : une image statique de l'application, pas un contenu de l'API, jamais dans une page publique.
 - La page `/legal` (mentions légales) a une section « Contenus musicaux » : contenus fournis par Deezer, site non affilié.
 
 ### 4. Usage non commercial : conforme, avec une nuance
@@ -57,7 +57,7 @@ C'est ce que fait le cache des playlists (`infra.deezer_cache`, 14 h sans lectur
 
 ### 6. Captures d'écran versionnées : aucune pochette
 
-Le dépôt est public : une capture de l'app qui montrerait une pochette y stockerait une image Deezer. Les captures de `docs/**/maquettes/` se prennent pochettes remplacées par un aplat (le navigateur de capture intercepte `cdn-images.dzcdn.net`) ; le catalogue de test porte de vrais hash de pochette, une capture prise sans cette précaution les montrerait. Le badge officiel « À écouter sur Deezer » y reste, tel quel (§ 3).
+Le dépôt est public : une capture de l'app qui montrerait une pochette y stockerait une image Deezer. Toute capture versée au dépôt se prend pochettes remplacées par un aplat (le navigateur de capture intercepte `cdn-images.dzcdn.net`) ; le catalogue de test porte de vrais hash de pochette, une capture prise sans cette précaution les montrerait. Le badge officiel « À écouter sur Deezer » y reste, tel quel (§ 3).
 
 **Exception assumée** : dix captures d'un ancien modèle de maquettes (`maquettes/app/*.png`, retirées du dépôt depuis) ont été versées une fois avec de vraies pochettes, remplacées par un aplat au commit suivant ; elles restent dans l'historique git, qui n'est pas réécrit. Toute nouvelle capture suit la règle ci-dessus.
 
