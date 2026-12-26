@@ -21,8 +21,6 @@ public sealed class LiveDispatcher
     public LiveDispatcher(LiveStation station, IServiceScopeFactory scopes, IHostApplicationLifetime lifetime, ILogger<LiveDispatcher> logger)
     {
         (this.station, this.scopes, this.lifetime, this.logger) = (station, scopes, lifetime, logger);
-        // En direct, aucun téléphone ne vient réclamer le morceau suivant : le train qui bouge suffit.
-        station.Moved += _ => PrepareNext();
     }
 
     /// <summary>La dernière préparation lancée (les tests l'attendent).</summary>
