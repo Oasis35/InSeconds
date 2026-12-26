@@ -2,7 +2,7 @@ import { DestroyRef, Injectable, InjectionToken, Injector, computed, effect, inj
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
-import { filter, fromEvent, interval, map, merge } from 'rxjs';
+import { filter, fromEvent, interval, map } from 'rxjs';
 import { ModalPresence } from '../../ui/modal/modal-presence';
 import { ErrorReportingService } from '../errors/error-reporting.service';
 
