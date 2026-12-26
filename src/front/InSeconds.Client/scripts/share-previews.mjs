@@ -1,9 +1,8 @@
 // Aperçus des liens partagés. Les robots des messageries ne jouent pas le JavaScript : une invitation de groupe et un défi
 // sur playlist reçoivent chacun une copie de la coquille (index.csr.html) avec leur titre et leur description, servie par
 // nginx (nginx/nginx.conf). Textes fixes, sans donnée de joueur. Appelé après le build par Dockerfile.prod :
-//   node scripts/share-previews.mjs <dossier construit>
+//   node scripts/share-previews.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const PREVIEWS = [
@@ -35,9 +34,12 @@ export function withPreview(html, preview) {
   }, html);
 }
 
-export function writePreviews(directory) {
-  const shell = readFileSync(join(directory, 'index.csr.html'), 'utf8');
-  for (const preview of PREVIEWS) writeFileSync(join(directory, preview.file), withPreview(shell, preview));
+// Dossier fixe (celui d'angular.json), pas un argument : aucun chemin venu de l'extérieur.
+const OUTPUT = new URL('../dist/InSeconds.Client/browser/', import.meta.url);
+
+function writePreviews() {
+  const shell = readFileSync(new URL('index.csr.html', OUTPUT), 'utf8');
+  for (const preview of PREVIEWS) writeFileSync(new URL(preview.file, OUTPUT), withPreview(shell, preview));
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) writePreviews(process.argv[2]);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) writePreviews();
