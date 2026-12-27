@@ -16,10 +16,10 @@ function render<T>(component: new () => T, inputs: Record<string, unknown>) {
 }
 
 describe('barre du bas de l\'admin', () => {
-  it('trois domaines, celui qui est ouvert allumé', () => {
+  it('quatre domaines, celui qui est ouvert allumé', () => {
     const { hrefs, lit } = render(AdminBottomNavComponent, { active: 'contenu' });
 
-    expect(hrefs).toEqual(['/admin/dashboard', '/admin/catalogue', '/admin/joueurs']);
+    expect(hrefs).toEqual(['/admin/dashboard', '/admin/historique', '/admin/catalogue', '/admin/joueurs']);
     expect(lit).toEqual(['/admin/catalogue']);
   });
 
@@ -29,12 +29,12 @@ describe('barre du bas de l\'admin', () => {
 });
 
 describe('contrôle segmenté de l\'admin', () => {
-  const contenu = ADMIN_DOMAINS[1];
+  const contenu = ADMIN_DOMAINS[2];
 
   it('les pages du domaine, la page ouverte allumée', () => {
     const { hrefs, lit } = render(AdminSegmentsComponent, { domain: contenu, page: 'themes', counts: { candidates: null } });
 
-    expect(hrefs).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/playlists', '/admin/remplacements']);
+    expect(hrefs).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/remplacements']);
     expect(lit).toEqual(['/admin/themes']);
   });
 
@@ -50,7 +50,7 @@ describe('contrôle segmenté de l\'admin', () => {
 });
 
 describe('point d\'attention des Sources dans le contrôle segmenté', () => {
-  const contenu = ADMIN_DOMAINS[1];
+  const contenu = ADMIN_DOMAINS[2];
   const counts = { candidates: null };
 
   it('Sources est un segment comme les autres, allumé quand il est ouvert', () => {
@@ -69,10 +69,10 @@ describe('point d\'attention des Sources dans le contrôle segmenté', () => {
 });
 
 describe('rail de l\'admin', () => {
-  it('le logo puis les pages des trois domaines, la page ouverte allumée', () => {
+  it('le logo puis les pages des quatre domaines, la page ouverte allumée', () => {
     const { hrefs, lit } = render(AdminRailComponent, { activeDomain: 'communaute', page: 'groupes', counts: { candidates: null } });
 
-    expect(hrefs).toEqual(['/', '/admin/dashboard', '/admin/historique', '/admin/systeme', '/admin/reglages', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/playlists', '/admin/remplacements', '/admin/joueurs', '/admin/audience', '/admin/groupes']);
+    expect(hrefs).toEqual(['/', '/admin/dashboard', '/admin/systeme', '/admin/reglages', '/admin/historique', '/admin/playlists', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/remplacements', '/admin/joueurs', '/admin/audience', '/admin/groupes']);
     expect(lit).toEqual(['/admin/groupes']);
   });
 

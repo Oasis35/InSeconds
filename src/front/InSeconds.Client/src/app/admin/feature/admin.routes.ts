@@ -30,7 +30,7 @@ const poolToCatalogue: RedirectFunction = ({ queryParams, fragment }) =>
 /** L'ancien onglet Défis n'existe plus : ses défis sont dans l'accueil (le calendrier de la date, le tableau du mois). Un `?mois=aaaa-mm` s'ouvre sur le dernier jour de l'accueil, sans jour précis. */
 const challengesToDashboard: RedirectFunction = () => inject(Router).createUrlTree(['/admin', DEFAULT_TAB]);
 
-/** L'ancien onglet Jeu est devenu Historique (la liste des défis) ; la query string suit. */
+/** L'ancien onglet Jeu est devenu la page Défi, `historique` (la liste des défis) ; la query string suit. */
 const gameToHistory: RedirectFunction = ({ queryParams, fragment }) =>
   inject(Router).createUrlTree(['/admin/historique'], { queryParams, fragment: fragment ?? undefined });
 

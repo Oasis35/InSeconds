@@ -10,7 +10,7 @@ import { ChallengeMonthComponent } from '../../ui/challenges/challenge-month/cha
 import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 
 /**
- * `/admin/historique` (Pilotage) : la liste des défis d'un mois, et rien d'autre. Le mois se change avec ‹ › ou se choisit en touchant son
+ * `/admin/historique` (Jeux, page « Défi ») : la liste des défis d'un mois, et rien d'autre. Le mois se change avec ‹ › ou se choisit en touchant son
  * nom ; il vit dans l'adresse (`?mois=aaaa-mm`), pour que Retour depuis Jour y revienne. Un toucher sur une ligne ouvre Jour sur ce jour.
  */
 @Component({
@@ -20,7 +20,7 @@ import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.co
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex w-full min-w-0 justify-center' },
   template: `
-    <h1 class="sr-only">{{ 'admin.nav.history' | translate }}</h1>
+    <h1 class="sr-only">{{ 'admin.nav.daily' | translate }}</h1>
     <section class="w-full max-w-2xl lg:max-w-4xl flex flex-col gap-4 min-w-0" data-testid="admin-history-page">
       @if (challenges.error(); as error) {
         <app-admin-load-error [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" (retry)="challenges.load()" />

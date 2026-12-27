@@ -57,7 +57,7 @@ describe('ADMIN_ROUTES', () => {
     expect(await landOn('/admin/defis?mois=2026-10')).toBe('/admin/dashboard');
   });
 
-  it('l\'ancien onglet Stats mène à Audience, l\'ancien Jeu à Historique (query string comprise)', async () => {
+  it('l\'ancien onglet Stats mène à Audience, l\'ancien Jeu à la page Défi (query string comprise)', async () => {
     expect(await landOn('/admin?tab=stats')).toBe('/admin/audience');
     expect(await landOn('/admin/stats')).toBe('/admin/audience');
     expect(await landOn('/admin/audience')).toBe('/admin/audience');

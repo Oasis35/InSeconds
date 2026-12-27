@@ -7,7 +7,7 @@ using Wolverine.Http;
 
 namespace InSeconds.Api.Modules.Playlists.Application;
 
-// L'écran Playlists de l'admin (Contenu) : les playlists déposées par les joueurs, en lecture seule. Toute route /api/admin* reçoit la policy Admin automatiquement.
+// L'écran Playlists de l'admin (Jeux) : les playlists déposées par les joueurs, en lecture seule. Toute route /api/admin* reçoit la policy Admin automatiquement.
 // L'admin voit le pseudo du déposant, le titre de la playlist, ses compteurs et l'état de ses morceaux ; jamais le code du lien (un secret qui donne le jeu),
 // ni une pochette, ni un audio, ni une adresse d'extrait (pièges 14 et 47). Rien n'est écrit, rien n'est journalisé de ce qu'il lit.
 

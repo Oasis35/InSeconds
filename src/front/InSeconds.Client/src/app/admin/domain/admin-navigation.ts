@@ -11,8 +11,8 @@ export interface AdminSection {
   readonly hideZero?: boolean;
 }
 
-/** Les trois domaines de l'admin. */
-export type AdminDomainId = 'pilotage' | 'contenu' | 'communaute';
+/** Les quatre domaines de l'admin. */
+export type AdminDomainId = 'pilotage' | 'jeux' | 'contenu' | 'communaute';
 
 /** Un domaine : une entrée de la barre du bas (téléphone) ou un titre du rail (PC), et ses pages. */
 export interface AdminDomain {
@@ -29,9 +29,16 @@ export const ADMIN_DOMAINS: readonly AdminDomain[] = [
     id: 'pilotage', label: 'admin.nav.pilotage', landing: 'dashboard',
     sections: [
       { path: 'dashboard', label: 'admin.nav.day' },
-      { path: 'historique', label: 'admin.nav.history' },
       { path: 'systeme', label: 'admin.nav.system' },
       { path: 'reglages', label: 'admin.nav.settings' },
+    ],
+  },
+  {
+    // Une page par mode de jeu ; l'historique du Défi du jour garde son adresse.
+    id: 'jeux', label: 'admin.nav.jeux', landing: 'historique',
+    sections: [
+      { path: 'historique', label: 'admin.nav.daily' },
+      { path: 'playlists', label: 'admin.nav.playlists' },
     ],
   },
   {
@@ -41,7 +48,6 @@ export const ADMIN_DOMAINS: readonly AdminDomain[] = [
       { path: 'catalogue', label: 'admin.nav.pool' },
       { path: 'themes', label: 'admin.nav.themes' },
       { path: 'sources', label: 'admin.nav.sources' },
-      { path: 'playlists', label: 'admin.nav.playlists' },
       { path: 'remplacements', label: 'admin.nav.substitutions' },
     ],
   },

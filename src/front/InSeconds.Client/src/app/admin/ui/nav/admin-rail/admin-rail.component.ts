@@ -4,7 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ADMIN_DOMAINS, AdminDomainId, AdminSection, AdminSectionCounts, sectionCount } from '../../../domain/admin-navigation';
 
 /**
- * Le rail fixe à gauche de l'admin sur PC : le logo (lien vers le jeu) et la loupe de recherche sur une ligne, puis les trois domaines avec leurs pages en retrait
+ * Le rail fixe à gauche de l'admin sur PC : le logo (lien vers le jeu) et la loupe de recherche sur une ligne, puis les quatre domaines avec leurs pages en retrait
  * dessous, la page ouverte marquée (fond et trait clair à gauche), et juste sous la liste (`<ng-content />`, collé à elle, pas poussé en bas) le pied de menu (navigateur, déconnexion). L'état technique se lit
  * aussi sur l'entrée « Système » : une pastille (verte, ou rouge avec le nombre d'alertes). Passer d'une page à une autre du même domaine
  * remplace l'adresse ; changer de domaine l'empile.
