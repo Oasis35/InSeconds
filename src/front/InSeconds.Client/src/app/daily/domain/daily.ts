@@ -125,6 +125,8 @@ export interface TrackStat {
   readonly position: number;
   readonly artist: string;
   readonly title: string;
+  /** Année de sortie ; vide si inconnue. */
+  readonly releaseYear: number | null;
   readonly deezerTrackId: number;
   readonly coverUrl: string | null;
   readonly averageSecondsWhenCorrect: number | null;

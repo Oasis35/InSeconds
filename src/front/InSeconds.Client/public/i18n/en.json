@@ -1920,6 +1920,23 @@
       "nextChallengeIn": "Next challenge in",
       "yourScore": "Your score"
     },
+    "story": {
+      "date": "{{ date }} challenge",
+      "myScore": "My score",
+      "better": "Better than {{ percent }}",
+      "betterPlayers": "of players",
+      "challengeTitle": "Can you beat it?",
+      "challengeSubtitle": "{{ count }} hits to name as fast as you can",
+      "me": "Me",
+      "you": "You",
+      "missed": "missed",
+      "trackNumber": "Track {{ position }}",
+      "ofMusic": "of music.",
+      "recognisedNone": "No hit recognised.",
+      "recognisedOne": "1 hit out of {{ total }}.",
+      "recognisedMany": "{{ count }} hits out of {{ total }}.",
+      "andYou": "And you?"
+    },
     "share": {
       "header": "{{ score }} pts · InSeconds {{ date }}",
       "challenge": "Your turn."

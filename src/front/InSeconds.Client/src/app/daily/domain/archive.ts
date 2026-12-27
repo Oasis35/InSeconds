@@ -109,11 +109,11 @@ export function gameDayTile(dateText: string, lang: 'fr' | 'en'): GameDayTile {
   };
 }
 
-/** Une date du jeu dans la langue : « 21 octobre 2026 », ou avec le jour et sans l'année : « mardi 21 octobre ». */
-export function formatGameDate(dateText: string, lang: 'fr' | 'en', style: 'long' | 'weekday' = 'long'): string {
+/** Une date du jeu dans la langue : « 21 octobre 2026 », avec le jour et sans l'année (« mardi 21 octobre »), ou « 21 octobre ». */
+export function formatGameDate(dateText: string, lang: 'fr' | 'en', style: 'long' | 'weekday' | 'dayMonth' = 'long'): string {
   const [y, m, d] = dateText.split('-').map(Number);
-  const options: Intl.DateTimeFormatOptions = style === 'weekday'
-    ? { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }
-    : { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' };
+  const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', timeZone: 'UTC' };
+  if (style === 'long') options.year = 'numeric';
+  if (style === 'weekday') options.weekday = 'long';
   return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'fr-FR', options).format(new Date(Date.UTC(y, m - 1, d)));
 }
