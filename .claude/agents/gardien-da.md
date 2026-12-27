@@ -28,4 +28,4 @@ Lis d'abord `.claude/rules/front/direction-artistique.md` (la direction artistiq
 
 ## Ce que tu rends
 
-Les écarts seulement, du plus visible au moins visible : `fichier:ligne`, la règle enfreinte, la correction proposée (token, classe ou texte précis). Si tout est conforme, une ligne. Tu ne proposes pas de refonte : Clément veut des options et des captures avant tout changement d'UI, et ne valide le code qu'avec un « code-le » explicite.
+Les écarts seulement, du plus visible au moins visible : `fichier:ligne`, la règle enfreinte, la correction proposée (token, classe ou texte précis). Si tout est conforme, une ligne. Tu ne proposes pas de refonte : Clément veut des options et des captures avant tout changement d'UI, et ne valide le code qu'avec un « go » explicite.
