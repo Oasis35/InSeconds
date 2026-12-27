@@ -16,7 +16,7 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227173933_PlaylistTitleMasks";
+    public override string LastMigrationId => "20261227180155_ModeDayStats";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1302,6 +1302,30 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("answers", "live");
             });
 
+        modelBuilder.Entity("InSeconds.Api.Modules.Live.Domain.LiveDayStats", b =>
+            {
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("date")
+                    .HasColumnName("date");
+
+                b.Property<int>("Answers")
+                    .HasColumnType("integer")
+                    .HasColumnName("answers");
+
+                b.Property<int>("Players")
+                    .HasColumnType("integer")
+                    .HasColumnName("players");
+
+                b.Property<int>("Trips")
+                    .HasColumnType("integer")
+                    .HasColumnName("trips");
+
+                b.HasKey("Date")
+                    .HasName("pk_day_stats");
+
+                b.ToTable("day_stats", "live");
+            });
+
         modelBuilder.Entity("InSeconds.Api.Modules.Live.Domain.LiveRecord", b =>
             {
                 b.Property<Guid>("PlayerId")
@@ -2024,6 +2048,34 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("ck_play_sessions_status", "status IN (0, 1, 2)");
                     });
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.PlaylistDayStats", b =>
+            {
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("date")
+                    .HasColumnName("date");
+
+                b.Property<int>("ChallengesCreated")
+                    .HasColumnType("integer")
+                    .HasColumnName("challenges_created");
+
+                b.Property<int>("Players")
+                    .HasColumnType("integer")
+                    .HasColumnName("players");
+
+                b.Property<int>("SessionsFinished")
+                    .HasColumnType("integer")
+                    .HasColumnName("sessions_finished");
+
+                b.Property<int>("SessionsStarted")
+                    .HasColumnType("integer")
+                    .HasColumnName("sessions_started");
+
+                b.HasKey("Date")
+                    .HasName("pk_day_stats");
+
+                b.ToTable("day_stats", "playlists");
             });
 
         modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.PlaylistImport", b =>

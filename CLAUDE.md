@@ -86,8 +86,8 @@ Une ligne par réglage : `key` = chemin de configuration complet, `value` en `js
 | `daily-close-day` | `5 0 * * *` | expire les parties en cours, fige les stats de la veille |
 | `catalogue-purge-suggestion-index` | `30 3 * * *` | purge de l'index des suggestions et des remplacements dormants |
 | `players-purge-expired-tokens` | `35 3 * * *` | durées de conservation RGPD |
-| `playlists-purge-challenges` | `40 3 * * *` | purge des défis sur playlist et de leurs sources |
-| `live-purge-answers` | `45 3 * * *` | purge des réponses du Live de plus de 90 jours |
+| `playlists-purge-challenges` | `40 3 * * *` | compteurs par jour, puis purge des défis sur playlist et de leurs sources |
+| `live-purge-answers` | `45 3 * * *` | compteurs par jour, puis purge des réponses du Live de plus de 90 jours |
 | `catalogue-youtube-clips` | `15 8 * * *`, en pause au staging | clips YouTube du sas |
 | `notifications-send` | `0 9,20 * * *`, **heure de Paris** | rappels aux abonnés |
 | `catalogue-refresh` | `0 23 * * *`, jamais au staging (piège 16) | recontrôle du pool |
@@ -115,8 +115,8 @@ Base `inseconds` en prod, `inseconds_staging` au staging, un schéma par module,
 | `daily` | `challenges`, `challenge_tracks`, `forced_tracks`, `sessions`, `answers`, `streaks`, `challenge_day_stats` |
 | `social` | `groups`, `group_members` |
 | `notifications` | `subscriptions`, `deliveries`, `vapid_keys` |
-| `playlists` | `playlist_challenges`, `playlist_challenge_tracks`, `group_challenges`, `playlist_sources`, `playlist_imports`, `playlist_pool_additions`, `refresh_runs`, `refresh_run_changes`, `title_masks`, `play_sessions`, `play_answers` |
-| `live` | `track_votes`, `answers`, `records`, `track_tallies` |
+| `playlists` | `playlist_challenges`, `playlist_challenge_tracks`, `group_challenges`, `playlist_sources`, `playlist_imports`, `playlist_pool_additions`, `refresh_runs`, `refresh_run_changes`, `title_masks`, `play_sessions`, `play_answers`, `day_stats` |
+| `live` | `track_votes`, `answers`, `records`, `track_tallies`, `day_stats` |
 | `infra` | `settings`, `data_protection_keys`, `backup_runs`, `deezer_cache`, `__ef_migrations_history` |
 | `messaging` / `jobs` / `extensions` | Wolverine / Hangfire / `citext` |
 

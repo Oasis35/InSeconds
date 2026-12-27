@@ -97,6 +97,69 @@ public class PlaylistsPurgeTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(1, (await RunAsync())["challenges"]);
     }
 
+    /// <summary>Les jours comptés : « jours avant aujourd'hui : défis, parties commencées, parties finies, joueurs », les jours à zéro sautés.</summary>
+    private Task<string?> DaysAsync() => _game.Api.ScalarAsync<string>(
+        """
+        SELECT coalesce(string_agg((now() AT TIME ZONE 'UTC')::date - date || ':' || challenges_created || ',' || sessions_started || ',' || sessions_finished || ',' || players, ' ' ORDER BY date), '')
+        FROM playlists.day_stats WHERE challenges_created + sessions_started + sessions_finished + players > 0
+        """);
+
+    [Fact]
+    public async Task Compteurs_LesJoursPassesSontComptesAvantLaPurge_LeJourEnCoursJamais()
+    {
+        var alice = await _game.NewPlayerAsync("Alice");
+        var bob = await _game.NewPlayerAsync("Bob");
+        // Un défi de 95 jours, joué ce jour-là seulement : sa partie est comptée, puis il est purgé dans la même nuit.
+        var old = await CreateChallengeAsync(alice.Id, "now() - interval '95 days'", "now() - interval '95 days'");
+        await PlayAsync(alice.Id, old);
+        await PlayAsync(bob.Id, old);
+        await _game.Api.ExecuteAsync("UPDATE playlists.play_sessions SET started_at = now() - interval '95 days'");
+        await _game.Api.ExecuteAsync($"UPDATE playlists.play_sessions SET status = 1, ended_at = now() - interval '94 days' WHERE player_id = '{bob.Id}'");
+        // Aujourd'hui : un défi et une partie, que la nuit prochaine comptera.
+        await PlayAsync(alice.Id, await CreateChallengeAsync(alice.Id, "now()", "now()"));
+
+        var report = await RunAsync();
+
+        Assert.Equal((1, 95), (report["challenges"], report["daysCounted"]));
+        Assert.Equal("95:1,2,0,2 94:0,0,1,0", await DaysAsync());
+        // Une ligne par jour, sans trou, jusqu'à hier.
+        Assert.Equal(95L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.day_stats"));
+    }
+
+    [Fact]
+    public async Task Compteurs_UnJourDejaCompte_NeSeRecompteJamais_EtUneNuitManqueeSeRattrape()
+    {
+        var alice = await _game.NewPlayerAsync("Alice");
+        await CreateChallengeAsync(alice.Id, "now() - interval '3 days'", "now()");
+        await RunAsync();
+        await _game.Api.ExecuteAsync("DELETE FROM playlists.playlist_challenges");
+        await _game.Api.ExecuteAsync("DELETE FROM playlists.day_stats WHERE date >= (now() AT TIME ZONE 'UTC')::date - 2");
+
+        Assert.Equal(2, (await RunAsync())["daysCounted"]);
+        Assert.Equal(0, (await RunAsync())["daysCounted"]);
+
+        Assert.Equal("3:1,0,0,0", await DaysAsync());
+    }
+
+    [Fact]
+    public async Task Compteurs_EnEchec_LaPurgeNePartPas()
+    {
+        var alice = await _game.NewPlayerAsync("Alice");
+        await CreateChallengeAsync(alice.Id, "now() - interval '91 days'", null);
+        await _game.Api.ExecuteAsync("ALTER TABLE playlists.day_stats RENAME TO indisponible");
+
+        await Assert.ThrowsAnyAsync<Exception>(RunAsync);
+
+        Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_challenges"));
+    }
+
+    [Fact]
+    public async Task Compteurs_SansAucunDefi_RienNEstEcrit()
+    {
+        Assert.Equal(0, (await RunAsync())["daysCounted"]);
+        Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.day_stats"));
+    }
+
     private Task<List<string>> Codes()
     {
         using var scope = _game.Api.Services.CreateScope();
