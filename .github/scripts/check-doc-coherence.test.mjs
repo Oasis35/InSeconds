@@ -156,3 +156,15 @@ test('les agents, les skills, le README des hooks et ceux de deploy sont contrô
   };
   assert.equal(run(tree).length, 4);
 });
+
+test("un nom qui ne vit que dans une ancienne migration ne compte plus, celui du modèle courant si", () => {
+  const tree = {
+    ...BASE,
+    'src/back/X/Migrations/20260101_Old.cs': 'old_table',
+    'src/back/X/Migrations/XModelSnapshot.cs': 'live_table',
+    'CLAUDE.md': '`old_table` `live_table`' + PIEGES,
+  };
+  const errors = run(tree);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /old_table/);
+});

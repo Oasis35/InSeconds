@@ -25,10 +25,13 @@ const COMPOUND_NAME = /[a-z0-9][A-Z]|^[A-Z][A-Z0-9]*_[A-Z0-9_]+$|[a-z]_[a-z]/;
 const CODE_FILE = /(\.(cs|csproj|props|slnx|ts|js|mjs|json|html|css|sql|sh|yml|yaml|toml|conf|template|service|timer|xml)|(^|\/)(Dockerfile[^/]*|Caddyfile))$/;
 /** Noms cités que le code n'écrit pas : bibliothèques, outils, variables de GitHub, gabarits de nom. Un nom n'entre ici que s'il n'est pas à nous. */
 export const EXTERNAL_NAMES = new Set([
+  'AlterColumn',
   'CAP_NET_BIND_SERVICE',
   'DeleteData',
   'DomSanitizer',
+  'DropColumn',
   'DropForeignKey',
+  'DropPrimaryKey',
   'DropSchema',
   'ExecuteDelete',
   '_PiegeNN',
@@ -44,7 +47,7 @@ export const EXTERNAL_NAMES = new Set([
 ]);
 /** Au-delà, Claude Code tronque une règle à `paths` (fenêtre de 200 000 tokens) ; même plafond pour les `CLAUDE.md`. */
 export const MAX_INSTRUCTIONS_LENGTH = 40_000;
-const SKIPPED_DIRECTORIES = new Set(['.git', 'node_modules', 'bin', 'obj', '.angular', 'dist', 'coverage', 'playwright-report', 'test-results']);
+const SKIPPED_DIRECTORIES = new Set(['.git', 'node_modules', 'bin', 'obj', '.angular', 'dist', 'coverage', 'playwright-report', 'playwright-results', 'test-results', 'TestResults', '.vitest', 'tmp', 'worktrees']);
 
 export function isDocFile(file) {
   if (file.startsWith('docs/historique/')) return false;
@@ -93,13 +96,17 @@ function stripCode(text) {
   return parts.map((part, i) => (i % 2 === 1 ? part.replace(/[^\n]/g, ' ') : part)).join('   ');
 }
 
+const isNotEvidence = (file) =>
+  file.startsWith('.github/scripts/check-doc-coherence') || file.endsWith('settings.local.json') || (file.includes('/Migrations/') && !file.endsWith('ModelSnapshot.cs'));
+
 /** Tous les mots du code, plus les morceaux des chemins (un nom de fichier ou de dossier se cite comme un nom). */
 function codeNames({ files, read }) {
   const names = new Set();
   for (const file of files) {
     for (const part of file.split(/[/.-]/)) names.add(part);
-    // Ce script et ses tests citent des noms disparus ou inventés : ils ne prouvent rien.
-    if (!CODE_FILE.test(file) || file.startsWith('.github/scripts/check-doc-coherence')) continue;
+    // Ce script et ses tests citent des noms disparus ou inventés, les réglages locaux ne sont pas en CI, et une migration passée
+    // garde les noms retirés depuis (le modèle courant, `*ModelSnapshot.cs`, fait foi) : aucun ne prouve rien.
+    if (!CODE_FILE.test(file) || isNotEvidence(file)) continue;
     for (const [word] of read(file).matchAll(/[A-Za-z_]\w*/g)) names.add(word);
   }
   return names;
