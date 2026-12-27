@@ -13,7 +13,7 @@ public static partial class ArrivalSources
     public const string TikTok = "tiktok";
     public const string Share = "share";
 
-    /// <summary>Le lien collé dans une story, après « Partager en story ».</summary>
+    /// <summary>Un lien collé dans une story (<c>utm_source=story</c>).</summary>
     public const string Story = "story";
     public const string Direct = "direct";
     public const string Search = "search";

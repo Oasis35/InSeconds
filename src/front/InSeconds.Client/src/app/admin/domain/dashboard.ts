@@ -12,7 +12,7 @@ export interface PlayerBreakdown {
   activeLast30Days: number;
 }
 
-/** Les joueurs arrivés par une source : `instagram`, `share`, `direct`, `other`, ou le domaine d'un site (`google.com`). */
+/** Les joueurs arrivés par une source : `instagram`, `share`, `story`, `direct`, `other`, ou le domaine d'un site (`google.com`). */
 export interface ArrivalCount {
   source: string;
   count: number;
