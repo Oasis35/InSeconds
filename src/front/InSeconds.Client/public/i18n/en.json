@@ -1405,10 +1405,25 @@
         "deezer": "Deezer"
       }
     },
+    "activity": {
+      "today": "Today",
+      "games": "games",
+      "finished": "{{ count }} finished",
+      "players": "players",
+      "playersPerDay": "players per day",
+      "created": "challenges created",
+      "gamesOne": "game",
+      "finishedOne": "{{ count }} finished",
+      "playersOne": "player",
+      "createdOne": "challenge created",
+      "gamesByDay": "Games per day",
+      "gamesByMonth": "Games per month"
+    },
     "stats": {
       "period": "Period",
       "periodDays": "{{ days }} d",
-      "loading": "Loading stats..."
+      "loading": "Loading stats...",
+      "periodAll": "All"
     },
     "sources": {
       "instagram": "Instagram",
