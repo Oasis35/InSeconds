@@ -21,7 +21,7 @@ export interface AudienceWeek {
 
 /** Les arrivés d'une source et ceux qui sont revenus ; « éligible » : le jour du retour est déjà passé. */
 export interface AudienceSource {
-  /** `instagram`, `tiktok`, `share`, `direct`, `search`, `other` ou `unknown` (sans source notée). */
+  /** `instagram`, `tiktok`, `share`, `story`, `direct`, `search`, `other` ou `unknown` (sans source notée). */
   key: string;
   arrived: number;
   day1Eligible: number;

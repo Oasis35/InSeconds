@@ -133,6 +133,7 @@ public sealed class MetricsSeedTests
     {
         var seeds = Seeds(f => _ = new InSeconds.Api.Modules.Players.Application.PlayersMetrics(f));
         Assert.Contains(("inseconds.players.guests_created", "direct"), seeds);
+        Assert.Contains(("inseconds.players.guests_created", "story"), seeds);
         Assert.Contains(("inseconds.players.sign_ins", "Linked"), seeds);
         Assert.Contains(("inseconds.players.accounts_erased", "inactive"), seeds);
     }

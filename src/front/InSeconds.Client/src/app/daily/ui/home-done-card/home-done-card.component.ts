@@ -3,6 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { enterHomeCard, fillBarsInTurn } from '../../../ui/motion/motion';
 import { ScoreDistributionChartComponent } from '../../../ui/score-distribution-chart/score-distribution-chart.component';
+import { ButtonComponent } from '../../../ui/button/button.component';
 import { ShareButtonComponent } from '../../../gameplay/ui/share-button/share-button.component';
 import { TrackResultRow, TrackResultsListComponent } from '../../../gameplay/ui/track-results-list/track-results-list.component';
 import { trackBar } from '../../../gameplay/ui/track-results-list/track-bar';
@@ -21,7 +22,7 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
  */
 @Component({
   selector: 'app-home-done-card',
-  imports: [TranslatePipe, PointsPipe, ShareButtonComponent, DayHighlightComponent, StreakPillComponent, StreakEventLineComponent, TrackResultsListComponent, ScoreDistributionChartComponent],
+  imports: [TranslatePipe, PointsPipe, ButtonComponent, ShareButtonComponent, DayHighlightComponent, StreakPillComponent, StreakEventLineComponent, TrackResultsListComponent, ScoreDistributionChartComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -88,6 +89,9 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
       <app-day-highlight class="[&_p]:text-[13px] [&_p]:leading-snug" [rows]="rows()" [betterThanPercent]="betterThanPercent()" [history]="history()" [yourScore]="score()" />
       @if (score() !== null) {
         <app-share-button class="w-full" [variant]="focus() ? 'primary' : 'accent'" [copied]="shareCopied()" [failed]="shareFailed()" [disabled]="!canShare()" (share)="share.emit()" />
+        <button appButton variant="neutral" [block]="true" type="button" data-testid="share-story" [disabled]="stats()?.yourScore == null" (click)="shareStory.emit()">
+          {{ 'daily.story.button' | translate }}
+        </button>
       }
     </section>
   `,
@@ -128,6 +132,8 @@ export class HomeDoneCardComponent {
   readonly shareCopied = input(false);
   readonly shareFailed = input(false);
   readonly share = output<void>();
+  /** « Partager en story » : la page ouvre le choix de l'image. */
+  readonly shareStory = output<void>();
   readonly openStreak = output<void>();
 
   protected readonly detailOpen = signal(false);

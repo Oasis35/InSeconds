@@ -26,7 +26,7 @@
 
 - On joue en invité, sans inscription. Le compte est optionnel (lien magique, sans mot de passe) et garde ton historique et ta série quotidienne d'un appareil à l'autre, avec des gels de série.
 - Les groupes entre amis (avec un compte) : un classement privé du défi du jour, aujourd'hui et sur la semaine, rejoint par un lien d'invitation.
-- L'historique garde les jours passés, tes réponses et ton « profil d'oreille ». Le partage de ton score ne dévoile pas les morceaux.
+- L'historique garde les jours passés, tes réponses et ton « profil d'oreille ». Le partage de ton score, en texte ou en image pour une story, ne dévoile pas les morceaux.
 - En français et en anglais, installable sur ton téléphone (PWA). Avec un compte, tu peux télécharger ou supprimer tes données depuis ton profil. Ce que tu tapes en réponse n'est jamais stocké.
 
 ## Sous le capot

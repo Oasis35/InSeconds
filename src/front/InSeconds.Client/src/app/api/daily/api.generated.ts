@@ -2499,6 +2499,7 @@ export interface TrackStatResponse {
     position: number;
     artist: string;
     title: string;
+    releaseYear: number | undefined;
     deezerTrackId: number;
     coverUrl: string | undefined;
     averageSecondsWhenCorrect: number | undefined;

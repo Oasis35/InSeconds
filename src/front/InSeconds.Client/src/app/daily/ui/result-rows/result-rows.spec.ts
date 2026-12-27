@@ -9,7 +9,7 @@ const answered = (over: Partial<AnsweredTrack> = {}): AnsweredTrack => ({
 });
 
 const track = (over: Partial<TrackStat> = {}): TrackStat => ({
-  position: 1, artist: 'Eminem', title: 'Lose Yourself', deezerTrackId: 42, coverUrl: 'http://x/c.jpg',
+  position: 1, artist: 'Eminem', title: 'Lose Yourself', releaseYear: null, deezerTrackId: 42, coverUrl: 'http://x/c.jpg',
   averageSecondsWhenCorrect: 0.9, artistCorrect: true, titleCorrect: true,
   listenedSeconds: 0.5, score: 1000, distribution: [{ durationSeconds: 0.5, count: 2 }], notFoundCount: 1,
   ...over,

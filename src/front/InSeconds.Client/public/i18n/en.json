@@ -1498,6 +1498,7 @@
       "instagram": "Instagram",
       "tiktok": "TikTok",
       "share": "Shared link",
+      "story": "Story",
       "direct": "Direct",
       "other": "Other sites",
       "search": "Google and other engines",
@@ -2008,6 +2009,36 @@
     "alreadyPlayed": {
       "nextChallengeIn": "Next challenge in",
       "yourScore": "Your score"
+    },
+    "story": {
+      "button": "Share to story",
+      "sheetTitle": "Your picture",
+      "preparing": "Preparing…",
+      "linkHint": "The link is copied when you share: paste it with the Link sticker.",
+      "downloaded": "Picture saved and link copied: add them to your story.",
+      "downloadedNoLink": "Picture saved. The link wasn't copied: the picture shows inseconds.cc.",
+      "linkFailed": "The link wasn't copied. The picture shows inseconds.cc.",
+      "failed": "Couldn't share the picture.",
+      "variants": {
+        "score": "The score",
+        "challenge": "The challenge",
+        "seconds": "The seconds"
+      },
+      "date": "{{ date }} challenge",
+      "myScore": "My score",
+      "better": "Better than {{ percent }}",
+      "betterPlayers": "of players",
+      "challengeTitle": "Can you beat it?",
+      "challengeSubtitle": "{{ count }} hits to name as fast as you can",
+      "me": "Me",
+      "you": "You",
+      "missed": "missed",
+      "trackNumber": "Track {{ position }}",
+      "ofMusic": "of music.",
+      "recognisedNone": "No hit recognised.",
+      "recognisedOne": "1 hit out of {{ total }}.",
+      "recognisedMany": "{{ count }} hits out of {{ total }}.",
+      "andYou": "And you?"
     },
     "share": {
       "header": "{{ score }} pts · InSeconds {{ date }}",
