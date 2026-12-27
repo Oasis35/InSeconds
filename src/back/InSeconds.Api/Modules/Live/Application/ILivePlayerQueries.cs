@@ -1,4 +1,6 @@
-namespace InSeconds.Api.Modules.Live.Domain;
+using InSeconds.Api.Modules.Live.Domain;
+
+namespace InSeconds.Api.Modules.Live.Application;
 
 /// <summary>Une partie d'un joueur au live : un trajet dont il a écouté ou répondu au moins un morceau.</summary>
 /// <param name="Stops">Les morceaux passés, cinq pour une partie finie (<see cref="LiveTrain.StopsPerTrip"/>).</param>

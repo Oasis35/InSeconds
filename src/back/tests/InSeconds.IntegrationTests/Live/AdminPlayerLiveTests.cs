@@ -65,8 +65,10 @@ public class AdminPlayerLiveTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task JoueurInconnu_404_EtUnJoueurNYAccedePas()
+    public async Task InviteOuInconnu_404_EtUnJoueurNYAccedePas()
     {
+        var guest = await _game.NewPlayerAsync();
+        Assert.Equal(HttpStatusCode.NotFound, (await _game.App.Admin().GetAsync($"/api/admin/live/players/{guest.Id}", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _game.App.Admin().GetAsync($"/api/admin/live/players/{Guid.NewGuid()}", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await _lea.Client.GetAsync($"/api/admin/live/players/{_lea.Id}", Ct)).StatusCode);
     }

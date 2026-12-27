@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PlayerLive } from '../../../domain/player-modes';
 
@@ -19,7 +19,7 @@ import { PlayerLive } from '../../../domain/player-modes';
             @if (game.stops < found.stopsPerGame) {
               <span class="shrink-0 text-(--text-light)">{{ 'admin.players.live.stops' | translate: { count: game.stops, total: found.stopsPerGame } }}</span>
             }
-            <span class="min-w-16 shrink-0 text-right text-(--text-hi) tabular-nums">{{ game.score }}</span>
+            <span class="min-w-16 shrink-0 text-right text-(--text-hi) tabular-nums">{{ number().format(game.score) }}</span>
           </li>
         } @empty {
           <li class="text-(--text-muted)" data-testid="player-live-empty">{{ 'admin.players.historyEmpty' | translate }}</li>
@@ -30,4 +30,7 @@ import { PlayerLive } from '../../../domain/player-modes';
 })
 export class PlayerLiveComponent {
   readonly live = input.required<PlayerLive | null>();
+  readonly lang = input('fr');
+
+  protected readonly number = computed(() => new Intl.NumberFormat(this.lang()));
 }

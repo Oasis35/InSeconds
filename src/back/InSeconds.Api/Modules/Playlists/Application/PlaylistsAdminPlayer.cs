@@ -25,8 +25,8 @@ public sealed record AdminPlayerPlaylistGame(string Title, string? CreatorPseudo
 public sealed record AdminPlayerPlaylistsResponse(
     int Created, int Sessions, int AtOthers, IReadOnlyList<AdminPlayerPlaylist> Playlists, IReadOnlyList<AdminPlayerPlaylistGame> Games);
 
-/// <summary>Le joueur demandé existe-t-il (non supprimé) ?</summary>
-public sealed record PlaylistsKnownPlayer(bool Exists);
+/// <summary>Le joueur demandé a-t-il un compte ? L'admin ne lit l'activité que d'un compte, jamais d'un invité.</summary>
+public sealed record PlaylistsKnownPlayer(bool HasAccount);
 
 public static class GetAdminPlayerPlaylistsEndpoint
 {
@@ -34,14 +34,14 @@ public static class GetAdminPlayerPlaylistsEndpoint
     public const int HistoryDays = 30;
 
     public static async Task<PlaylistsKnownPlayer> LoadAsync(Guid playerId, IPlayerDirectory players, CancellationToken ct) =>
-        new(await players.ExistsAsync(playerId, ct));
+        new(await players.HasAccountAsync(playerId, ct));
 
     public static ProblemDetails Validate(PlaylistsKnownPlayer player) =>
-        player.Exists ? WolverineContinue.NoProblems : ApiProblem.Of(StatusCodes.Status404NotFound, ErrorCodes.NotFound, "Joueur introuvable.");
+        player.HasAccount ? WolverineContinue.NoProblems : ApiProblem.Of(StatusCodes.Status404NotFound, ErrorCodes.NotFound, "Joueur introuvable.");
 
     /// <summary>
     /// <c>GET /api/admin/playlists/players/{playerId}</c> : ce qu'un joueur a créé et joué, pour sa page dans l'admin. Jamais le code d'un lien ni une réponse.
-    /// 404 pour un joueur inconnu ou supprimé.
+    /// 404 pour un invité, un joueur inconnu ou supprimé.
     /// </summary>
     [WolverineGet("/api/admin/playlists/players/{playerId}", OperationId = "getAdminPlayerPlaylists")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

@@ -17,8 +17,8 @@ public sealed record AdminPlayerTrip(DateTimeOffset StartedAt, int Score, int St
 /// <param name="Games">Ses parties des 30 derniers jours, la plus récente d'abord.</param>
 public sealed record AdminPlayerLiveResponse(int Trips, int? Record, int ActiveDays, int StopsPerTrip, IReadOnlyList<AdminPlayerTrip> Games);
 
-/// <summary>Le joueur demandé existe-t-il (non supprimé) ?</summary>
-public sealed record LiveKnownPlayer(bool Exists);
+/// <summary>Le joueur demandé a-t-il un compte ? L'admin ne lit l'activité que d'un compte, jamais d'un invité.</summary>
+public sealed record LiveKnownPlayer(bool HasAccount);
 
 public static class GetAdminPlayerLiveEndpoint
 {
@@ -28,14 +28,14 @@ public static class GetAdminPlayerLiveEndpoint
     public const int WeekDays = 7;
 
     public static async Task<LiveKnownPlayer> LoadAsync(Guid playerId, IPlayerDirectory players, CancellationToken ct) =>
-        new(await players.ExistsAsync(playerId, ct));
+        new(await players.HasAccountAsync(playerId, ct));
 
     public static ProblemDetails Validate(LiveKnownPlayer player) =>
-        player.Exists ? WolverineContinue.NoProblems : ApiProblem.Of(StatusCodes.Status404NotFound, ErrorCodes.NotFound, "Joueur introuvable.");
+        player.HasAccount ? WolverineContinue.NoProblems : ApiProblem.Of(StatusCodes.Status404NotFound, ErrorCodes.NotFound, "Joueur introuvable.");
 
     /// <summary>
     /// <c>GET /api/admin/live/players/{playerId}</c> : ses parties au live, son record et ses jours joués, pour sa page dans l'admin. Ni morceau ni réponse.
-    /// Une partie en cours n'y compte que ses morceaux terminés. 404 pour un joueur inconnu ou supprimé.
+    /// Une partie en cours n'y compte que ses morceaux déjà répondus ou manqués. 404 pour un invité, un joueur inconnu ou supprimé.
     /// </summary>
     [WolverineGet("/api/admin/live/players/{playerId}", OperationId = "getAdminPlayerLive")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

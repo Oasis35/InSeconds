@@ -106,9 +106,9 @@ import { injectDetailParam } from '../detail/detail-param';
         @if (detail.value() === 'defi') {
           <app-player-history data-testid="player-history" [games]="store.selectedHistory()?.games ?? null" [status]="store.selectedHistory()?.status ?? 'loading'" />
         } @else if (detail.value() === 'playlists') {
-          <app-player-playlists data-testid="player-playlists" [playlists]="modes.playlists()" />
+          <app-player-playlists data-testid="player-playlists" [playlists]="modes.playlists()" [lang]="language.current()" />
         } @else if (detail.value() === 'live') {
-          <app-player-live data-testid="player-live" [live]="modes.live()" />
+          <app-player-live data-testid="player-live" [live]="modes.live()" [lang]="language.current()" />
         } @else {
           <app-player-contributions [contributor]="contribution()?.contributor ?? null" [status]="contribution()?.status ?? 'loading'" />
         }
@@ -175,10 +175,10 @@ export class PlayerPage {
 
   protected readonly hasLive = computed(() => (this.modes.live()?.games ?? 0) > 0);
 
-  /** Le Live est en test : la carte n'est là que pour qui y a accès, ou y a joué. */
+  /** Le Live est en test : la carte n'est là que pour qui y a accès, ou y a joué ; un échec de lecture se dit toujours. */
   protected readonly showsLive = computed(() => {
     const player = this.player();
-    return this.hasLive() || this.modes.live()?.record != null || (player !== null && hasPermission(player, TESTER_PERMISSION));
+    return this.modes.liveStatus() === 'error' || this.hasLive() || this.modes.live()?.record != null || (player !== null && hasPermission(player, TESTER_PERMISSION));
   });
 
   protected readonly contributionFigures = computed<readonly CardFigure[]>(() => {

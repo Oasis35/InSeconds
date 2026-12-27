@@ -1,4 +1,6 @@
-namespace InSeconds.Api.Modules.Playlists.Domain;
+using InSeconds.Api.Modules.Playlists.Domain;
+
+namespace InSeconds.Api.Modules.Playlists.Application;
 
 /// <summary>Une playlist déposée par un joueur, avec ce que ses défis ont donné.</summary>
 /// <param name="ChallengeId">Son défi le plus récent : l'identifiant de sa fiche dans l'écran Playlists.</param>

@@ -162,6 +162,11 @@ describe('PlayerPage', () => {
       expect(find('card-daily')?.textContent).toContain('54');
     });
 
+    it('le Live qui ne se lit pas le dit, même sans le droit testeur : il a pu y jouer avant de le perdre', async () => {
+      const { find } = await render('b', { live: () => Promise.reject(problem(500, 'common.unexpected')) });
+      expect(find('card-live')?.textContent).toContain('admin.players.live.error');
+    });
+
     it('toutes les clés des chiffres existent, au pluriel et au singulier', async () => {
       const { element } = await render('a', { playlists: async () => played, live: async () => rode });
       for (const label of Array.from(element.querySelectorAll('dt')).map(dt => dt.textContent!.replace(/One$/, ''))) {
