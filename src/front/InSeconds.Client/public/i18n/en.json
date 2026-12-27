@@ -927,7 +927,12 @@
             "yes": "Replace"
           }
         }
-      }
+      },
+      "playersOfDay": {
+        "one": "player, all modes",
+        "other": "players, all modes"
+      },
+      "daily": "Daily challenge"
     },
     "challenges": {
       "previousMonth": "Previous month",

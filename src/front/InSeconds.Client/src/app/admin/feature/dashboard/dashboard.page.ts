@@ -23,6 +23,7 @@ import { DashboardActivityComponent } from '../../ui/dashboard/dashboard-activit
 import { DayActionsMenuComponent } from '../../ui/dashboard/day-actions-menu/day-actions-menu.component';
 import { DashboardDayNavComponent } from '../../ui/dashboard/dashboard-day-nav/dashboard-day-nav.component';
 import { DashboardKpisComponent } from '../../ui/dashboard/dashboard-kpis/dashboard-kpis.component';
+import { DayPlayersComponent } from '../../ui/dashboard/day-players/day-players.component';
 import { TrackChartDialog } from './track-chart/track-chart.dialog';
 
 const NOT_FOUND = 'common.not_found';
@@ -32,7 +33,8 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
 
 /**
  * `/admin/dashboard` (page « Jour » de Pilotage) : tout ce qu'on regarde dans la journée, sans changer de page.
- * - La carte du jour : ‹ jour › (« Aujourd'hui · en direct ») et le menu « ⋯ » des recalculs, trois tuiles (ont fini, nouveaux joueurs, score
+ * - La carte du jour : ‹ jour › (« Aujourd'hui · en direct ») et le menu « ⋯ » des recalculs, les joueurs du jour tous modes et une ligne par mode
+ *   (qui mène à sa page), puis le Défi : trois tuiles (ont fini, nouveaux joueurs, score
  *   médian) et leur détail, déplié d'office sur PC : l'entonnoir des parties, les comptes créés, les arrivés, les habitués et les nouveaux, et
  *   d'où viennent les chiffres (figés à une date, ou en direct). Les chiffres d'un jour figé (la veille et avant) sont ceux de sa photo.
  * - Le détail du défi du jour : sur PC, une colonne à droite (la répartition des scores, les joueurs du jour, puis les morceaux du plus dur
@@ -45,7 +47,7 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
   selector: 'app-admin-dashboard-page',
   imports: [
     NgTemplateOutlet, TranslatePipe, AdminLoadErrorComponent, DashboardDayNavComponent, DashboardKpisComponent, DashboardActivityComponent,
-    ChallengePlayerChipsComponent, ChallengeScoreChartComponent, ChallengeTrackStatsComponent, DayActionsMenuComponent,
+    ChallengePlayerChipsComponent, ChallengeScoreChartComponent, ChallengeTrackStatsComponent, DayActionsMenuComponent, DayPlayersComponent,
   ],
   providers: [DashboardStore, ChallengesStore, TodayRepairStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -114,6 +116,8 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
                 }
               </p>
             }
+            <app-day-players [day]="dashboard.dayPlayers" [lang]="locale()" data-testid="day-all-modes" />
+            <h2 class="pt-3 text-sm font-semibold text-(--text-hi)" style="border-top:1px solid var(--border-medium)">{{ 'admin.dashboard.daily' | translate }}</h2>
             @if (photoPending()) {
               <p class="text-sm text-center text-(--text-muted)" data-testid="day-photo-loading">{{ 'admin.dashboard.loading' | translate }}</p>
             } @else {

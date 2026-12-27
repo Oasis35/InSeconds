@@ -35,6 +35,12 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var liveActivitySource = new InSeconds.Api.Modules.Live.Persistence.LiveActivitySource(inSecondsDbContext);
+            var playlistActivitySource = new InSeconds.Api.Modules.Playlists.Persistence.PlaylistActivitySource(inSecondsDbContext);
+            var dailyActivitySource = new InSeconds.Api.Modules.Daily.Persistence.DailyActivitySource(inSecondsDbContext);
+            System.Collections.Generic.IEnumerable<InSeconds.Api.Modules.Players.Contracts.IPlayerActivitySource> playerActivitySourceIEnumerable = new InSeconds.Api.Modules.Players.Contracts.IPlayerActivitySource[]{dailyActivitySource, playlistActivitySource, liveActivitySource};
+            var efDayActivityStore = new InSeconds.Api.Modules.Players.Persistence.EfDayActivityStore(inSecondsDbContext);
+            var playerActivity = new InSeconds.Api.Modules.Players.Application.PlayerActivity(playerActivitySourceIEnumerable);
             var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Players.Application.GetAudienceEndpoint").SetTag("http.route", "/api/admin/players/audience").SetTag("http.request.method", "GET");
             string? date = httpContext.Request.Query["date"];
@@ -48,7 +54,7 @@ namespace Internal.Generated.WolverineHandlers
 
             
             // The actual HTTP request handler execution
-            var adminAudienceResponse_response = await InSeconds.Api.Modules.Players.Application.GetAudienceEndpoint.Get(date, efPlayerDirectory, _gameCalendar, httpContext.RequestAborted).ConfigureAwait(false);
+            var adminAudienceResponse_response = await InSeconds.Api.Modules.Players.Application.GetAudienceEndpoint.Get(date, efPlayerDirectory, playerActivity, efDayActivityStore, _gameCalendar, httpContext.RequestAborted).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, adminAudienceResponse_response, 404);

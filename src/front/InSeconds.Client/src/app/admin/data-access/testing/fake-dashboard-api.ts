@@ -4,6 +4,7 @@ import { DashboardApi } from '../dashboard.api';
 
 export function dashboard(overrides: Partial<Dashboard> = {}): Dashboard {
   return {
+    dayPlayers: { players: 9, modes: [{ mode: 'daily', players: 6 }, { mode: 'playlists', players: 3 }, { mode: 'live', players: 2 }] },
     activity: [
       { day: '2026-10-04', playerCount: 2 },
       { day: '2026-10-05', playerCount: 4 },

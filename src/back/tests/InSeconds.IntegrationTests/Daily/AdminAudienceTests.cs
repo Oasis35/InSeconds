@@ -52,6 +52,36 @@ public class AdminAudienceTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task JoueursDuJour_ChacunCompteUneFois_EtDansChaqueModeQuIlAJoue()
+    {
+        var lea = await _game.NewPlayerAsync("Léa");
+        var tom = await _game.NewPlayerAsync();
+        (await lea.Client.PostAsync("/api/daily/sessions", null, Ct)).EnsureSuccessStatusCode();
+        foreach (var player in new[] { lea, tom })
+            await _game.Api.ExecuteAsync(
+                $"INSERT INTO live.answers (player_id, trip_id, artist_correct, title_correct, score, listened_seconds, answered, played_at) VALUES ('{player.Id}', gen_random_uuid(), true, true, 1, 0.5, true, '{Today:yyyy-MM-dd} 12:00:00+00')");
+
+        var day = (await ReadAsync()).DayPlayers;
+
+        Assert.Equal(2, day.Players);
+        Assert.Equal(new Dictionary<string, int> { ["daily"] = 1, ["playlists"] = 0, ["live"] = 2 }, day.Modes.ToDictionary(m => m.Mode, m => m.Players));
+        Assert.Equal(0, (await ReadAsync(Day(Today.AddDays(-1)))).DayPlayers.Players);
+    }
+
+    [Fact]
+    public async Task JoueursDUnJourCompte_LeChiffreDeLaNuitReste_MemeUneFoisLesPartiesPurgees()
+    {
+        var day = Today.AddDays(-200);
+        await _game.Api.ExecuteAsync(
+            $"INSERT INTO players.day_activity (date, players) VALUES ('{day:yyyy-MM-dd}', 9); INSERT INTO live.day_stats (date, players, trips, answers) VALUES ('{day:yyyy-MM-dd}', 4, 6, 20); INSERT INTO playlists.day_stats (date, challenges_created, sessions_started, sessions_finished, players) VALUES ('{day:yyyy-MM-dd}', 1, 8, 7, 5)");
+
+        var players = (await ReadAsync(Day(day))).DayPlayers;
+
+        Assert.Equal(9, players.Players);
+        Assert.Equal(new Dictionary<string, int> { ["daily"] = 0, ["playlists"] = 5, ["live"] = 4 }, players.Modes.ToDictionary(m => m.Mode, m => m.Players));
+    }
+
+    [Fact]
     public async Task ComptesCrees_LesComptesOuvertsCeJourLa_EnUtc()
     {
         var day = Today.AddDays(-1);

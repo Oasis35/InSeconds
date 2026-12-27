@@ -39,7 +39,15 @@ export interface DayKpis {
   arrivals: readonly ArrivalCount[];
 }
 
+/** Les joueurs différents d'un jour ; ceux de chaque mode ne s'additionnent pas. */
+export interface DayPlayers {
+  players: number;
+  modes: readonly { mode: string; players: number }[];
+}
+
 export interface Dashboard {
+  /** Qui a joué le jour demandé, tous modes. */
+  dayPlayers: DayPlayers;
   /** Activité des 30 derniers jours, du plus ancien au plus récent. */
   activity: readonly DayActivity[];
   players: PlayerBreakdown;

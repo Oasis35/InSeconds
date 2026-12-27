@@ -149,6 +149,12 @@ describe('DashboardPage', () => {
     expect(byTestId(element, 'kpi-details')).toBeNull();
   });
 
+  it('les joueurs du jour tous modes d\'abord, même un jour sans défi', async () => {
+    const { element } = await render({ api: { getDashboard: vi.fn(async () => dashboard({ kpis: null })) } });
+    expect(byTestId(element, 'day-players-total')?.textContent).toContain('9');
+    expect(byTestId(element, 'day-mode-playlists')?.textContent).toContain('3');
+  });
+
   it('téléphone : le détail des chiffres est replié, et se déplie au clic', async () => {
     const { element, detect } = await render();
     expect(byTestId(element, 'kpi-completed')).not.toBeNull();

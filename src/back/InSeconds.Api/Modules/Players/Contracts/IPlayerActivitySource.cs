@@ -17,4 +17,7 @@ public interface IPlayerActivitySource
 
     /// <summary>Les jours joués entre <paramref name="first"/> et <paramref name="last"/> compris, chacun une seule fois par joueur ; seulement ce qui est encore en base : un mode qui purge ses parties (90 jours au Live) ne dit rien des jours d'avant.</summary>
     Task<IReadOnlyList<PlayerActiveDay>> ListActiveDaysAsync(DateOnly first, DateOnly last, CancellationToken ct);
+
+    /// <summary>Les joueurs différents de ce jour dans ce mode ; pour un jour déjà compté par la nuit, le chiffre gardé : il reste vrai une fois les parties purgées.</summary>
+    Task<int> CountPlayersAsync(DateOnly day, CancellationToken ct);
 }

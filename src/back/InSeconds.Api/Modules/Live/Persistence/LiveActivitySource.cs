@@ -1,10 +1,11 @@
 using InSeconds.Api.Infrastructure.Persistence;
+using InSeconds.Api.Modules.Live.Domain;
 using InSeconds.Api.Modules.Players.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace InSeconds.Api.Modules.Live.Persistence;
 
-/// <summary>Les jours joués au live : un morceau écouté ou une réponse donnée ce jour-là (la même règle que <see cref="Domain.LiveDayStats.Players"/>).</summary>
+/// <summary>Les jours joués au live : un morceau écouté ou une réponse donnée ce jour-là (la même règle que <see cref="LiveDayStats.Players"/>).</summary>
 public sealed class LiveActivitySource(InSecondsDbContext db) : IPlayerActivitySource
 {
     public string Mode => "live";
@@ -19,4 +20,7 @@ public sealed class LiveActivitySource(InSecondsDbContext db) : IPlayerActivityS
              WHERE (answered OR listened_seconds > 0)
                 AND played_at >= {first}::timestamp AT TIME ZONE 'UTC' AND played_at < {last.AddDays(1)}::timestamp AT TIME ZONE 'UTC'
              """).ToListAsync(ct);
+
+    public async Task<int> CountPlayersAsync(DateOnly day, CancellationToken ct) =>
+        await db.Set<LiveDayStats>().Where(s => s.Date == day).Select(s => (int?)s.Players).FirstOrDefaultAsync(ct) ?? (await ListActiveDaysAsync(day, day, ct)).Count;
 }

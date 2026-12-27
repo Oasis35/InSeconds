@@ -964,7 +964,8 @@
           "breakdown",
           "arrivals",
           "accountsCreatedOnDay",
-          "dayArrivals"
+          "dayArrivals",
+          "dayPlayers"
         ],
         "type": "object",
         "properties": {
@@ -986,6 +987,9 @@
             "items": {
               "$ref": "#/components/schemas/ArrivalResponse"
             }
+          },
+          "dayPlayers": {
+            "$ref": "#/components/schemas/DayPlayersResponse"
           }
         }
       },
@@ -1024,6 +1028,25 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "DayPlayersResponse": {
+        "required": [
+          "players",
+          "modes"
+        ],
+        "type": "object",
+        "properties": {
+          "players": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "modes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModePlayersResponse"
+            }
           }
         }
       },
@@ -1190,6 +1213,22 @@
                 "type": "string"
               }
             }
+          }
+        }
+      },
+      "ModePlayersResponse": {
+        "required": [
+          "mode",
+          "players"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string"
+          },
+          "players": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

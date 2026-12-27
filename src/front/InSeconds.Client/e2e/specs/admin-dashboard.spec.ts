@@ -33,6 +33,12 @@ test.describe('Admin - défis de Jour', () => {
     await expect(page.getByTestId('month-challenges')).toHaveCount(0);
     await expect(page.getByTestId('day-detail')).toBeVisible();
 
+    // Les joueurs du jour, tous modes : chaque mode mène à sa page.
+    await expect(page.getByTestId('day-players-total')).toContainText(/\d/);
+    await expect(page.getByTestId('day-mode-playlists')).toHaveAttribute('href', '/admin/playlists');
+    await page.getByTestId('day-mode-daily').click();
+    await expect(page).toHaveURL(/\/admin\/historique$/);
+
     // Page Défi : une ligne par défi du mois ; un clic sur une ligne ouvre Jour sur ce jour.
     await page.goto('/admin/historique');
     await expect(page.getByTestId('challenge-table-row')).toHaveCount(expectedCount);

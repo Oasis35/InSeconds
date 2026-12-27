@@ -25,6 +25,18 @@ public sealed class PlayerActivity(IEnumerable<IPlayerActivitySource> sources)
             days.UnionWith(await source.ListActiveDaysAsync(first, last, ct));
         return days;
     }
+
+    /// <summary>
+    /// Les joueurs différents d'un jour, puis ceux de chaque mode : qui a joué à deux modes compte dans les deux, une seule fois dans le total. Un jour que la nuit a
+    /// compté garde son chiffre.
+    /// </summary>
+    public async Task<DayPlayersResponse> CountDayAsync(DateOnly day, IDayActivityStore store, CancellationToken ct)
+    {
+        var modes = new List<ModePlayersResponse>();
+        foreach (var source in sources)
+            modes.Add(new ModePlayersResponse(source.Mode, await source.CountPlayersAsync(day, ct)));
+        return new DayPlayersResponse(await store.FindPlayersAsync(day, ct) ?? (await ListActiveDaysAsync(day, day, ct)).Count, modes);
+    }
 }
 
 /// <summary>Compte les joueurs différents de chaque jour passé qui ne l'est pas encore (<see cref="DayActivity"/>) ; rend le nombre de jours.</summary>

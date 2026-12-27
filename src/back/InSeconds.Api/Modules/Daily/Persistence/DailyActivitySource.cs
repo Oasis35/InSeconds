@@ -15,6 +15,9 @@ public sealed class DailyActivitySource(InSecondsDbContext db) : IPlayerActivity
     public async Task<IReadOnlyList<PlayerActiveDay>> ListActiveDaysAsync(DateOnly first, DateOnly last, CancellationToken ct) =>
         await Played().Where(p => p.Day >= first && p.Day <= last).Select(p => new PlayerActiveDay(p.PlayerId, p.Day)).ToListAsync(ct);
 
+    /// <summary>Le Défi garde toutes ses parties : rien n'est compté d'avance.</summary>
+    public Task<int> CountPlayersAsync(DateOnly day, CancellationToken ct) => Played().Where(p => p.Day == day).Select(p => p.PlayerId).Distinct().CountAsync(ct);
+
     private IQueryable<Row> Played() =>
         from s in db.Set<DailySession>().AsNoTracking()
         join c in db.Set<DailyChallenge>().AsNoTracking() on s.ChallengeId equals c.Id

@@ -19,6 +19,7 @@ describe('DashboardApi', () => {
     breakdown: { totalGuests: 5, totalRegistered: 2, activeLast7Days: 4, activeLast30Days: 6 },
     arrivals: [{ source: 'instagram', count: 3 }],
     accountsCreatedOnDay: 1,
+    dayPlayers: { players: 6, modes: [{ mode: 'daily', players: 4 }, { mode: 'live', players: 3 }] },
     dayArrivals: [{ source: 'instagram', count: 2 }],
   } as unknown as AdminAudienceResponse;
 
@@ -41,6 +42,7 @@ describe('DashboardApi', () => {
       totalSessions: 4, completionRate: 75, medianScore: 4200, newPlayersCount: 2, accountsCreatedCount: 1,
       firstTimeFinishersCount: 1, arrivals: [{ source: 'instagram', count: 2 }],
     });
+    expect(dashboard.dayPlayers).toEqual({ players: 6, modes: [{ mode: 'daily', players: 4 }, { mode: 'live', players: 3 }] });
     expect(dashboard.players.totalGuests).toBe(5);
   });
 
