@@ -6,6 +6,7 @@ using InSeconds.Deezer;
 using InSeconds.UnitTests.Support;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 
 namespace InSeconds.UnitTests.Catalogue;
 
@@ -22,6 +23,7 @@ public sealed class SpotifyEmbedClientTests : IDisposable
     private readonly List<string> _failures = [];
     private readonly MeterListener _listener = new();
     private readonly CatalogueTelemetry _telemetry;
+    private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 3, 4, 5, 6, 0, TimeSpan.Zero));
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -42,7 +44,7 @@ public sealed class SpotifyEmbedClientTests : IDisposable
                 _failures.Add($"{tag.Value}");
         });
         _listener.Start();
-        _telemetry = new CatalogueTelemetry(factory);
+        _telemetry = new CatalogueTelemetry(factory, _time);
     }
 
     public void Dispose()
@@ -61,6 +63,7 @@ public sealed class SpotifyEmbedClientTests : IDisposable
 
         Assert.IsType<SpotifyLookup.Unavailable>(lookup);
         Assert.Equal(["http"], _failures);
+        Assert.Equal(new SpotifyFailureResponse(_time.GetUtcNow(), "http"), _telemetry.LastSpotifyFailure);
         AssertOneWarningWithoutTheId();
     }
 

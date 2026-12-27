@@ -57,4 +57,16 @@ describe('GithubCiApi', () => {
     expect((await api.latestRun('main'))?.url).toBe(ciRunsPage('main'));
     expect(ciRunsPage('main')).toBe('https://github.com/Oasis35/InSeconds/actions/workflows/ci.yml?query=branch%3Amain');
   });
+
+  it('lit le dernier passage fini de la veille, gardé comme la CI ; aucun passage rend null', async () => {
+    respond({ workflow_runs: [] });
+    expect(await api.latestWatch()).toBeNull();
+
+    respond({ workflow_runs: [{ updated_at: '2026-11-02T06:01:12Z', conclusion: 'failure', html_url: 'https://github.com/run/2' }] });
+    expect(await api.latestWatch()).toEqual({ at: '2026-11-02T06:01:12Z', state: 'failure', url: 'https://github.com/run/2' });
+    await api.latestWatch();
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch.mock.calls[1][0]).toBe('https://api.github.com/repos/Oasis35/InSeconds/actions/workflows/veille.yml/runs?status=completed&per_page=1');
+  });
 });

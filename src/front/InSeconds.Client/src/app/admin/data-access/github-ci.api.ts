@@ -1,5 +1,5 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
-import { CiRun, toCiState } from '../domain/system';
+import { CiRun, WatchRun, toCiState } from '../domain/system';
 
 /** Le dépôt public d'InSeconds, dont l'admin lit l'intégration continue. */
 export const GITHUB_REPOSITORY = 'Oasis35/InSeconds';
@@ -10,6 +10,9 @@ export const GITHUB_CACHE_MS = 120_000;
 /** La fonction `fetch` utilisée (remplacée dans les tests). */
 export const GITHUB_FETCH = new InjectionToken<typeof fetch>('GITHUB_FETCH', { factory: () => globalThis.fetch.bind(globalThis) });
 
+/** La page des passages de la veille des services externes (`veille.yml`), chez GitHub. */
+export const WATCH_RUNS_PAGE = `https://github.com/${GITHUB_REPOSITORY}/actions/workflows/veille.yml`;
+
 /** La page des passages de la CI d'une branche, chez GitHub. */
 export function ciRunsPage(branch: string): string {
   const query = encodeURIComponent('branch:' + branch);
@@ -17,7 +20,7 @@ export function ciRunsPage(branch: string): string {
 }
 
 interface WorkflowRunsResponse {
-  workflow_runs?: { head_sha?: string; status?: string | null; conclusion?: string | null; html_url?: string }[];
+  workflow_runs?: { updated_at?: string; head_sha?: string; status?: string | null; conclusion?: string | null; html_url?: string }[];
 }
 
 /**
@@ -38,6 +41,30 @@ export class GithubCiApi {
     // Un échec n'est pas gardé : la prochaine ouverture relit.
     void run.then(result => { if (result === null) this.cache.delete(branch); });
     return run;
+  }
+
+  private watch: { readonly at: number; readonly run: Promise<WatchRun | null> } | null = null;
+
+  /** Le dernier passage fini de la veille ; `null` s'il n'y en a pas encore eu (ou si GitHub ne répond pas). Gardé comme la CI. */
+  latestWatch(): Promise<WatchRun | null> {
+    if (this.watch && Date.now() - this.watch.at < GITHUB_CACHE_MS) return this.watch.run;
+    const run = this.readWatch();
+    this.watch = { at: Date.now(), run };
+    void run.then(result => { if (result === null) this.watch = null; });
+    return run;
+  }
+
+  private async readWatch(): Promise<WatchRun | null> {
+    const url = `https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/veille.yml/runs?status=completed&per_page=1`;
+    try {
+      const response = await this.fetch(url, { credentials: 'omit', headers: { Accept: 'application/vnd.github+json' } });
+      if (!response.ok) return null;
+      const latest = ((await response.json()) as WorkflowRunsResponse).workflow_runs?.[0];
+      if (!latest?.updated_at) return null;
+      return { at: latest.updated_at, state: toCiState('completed', latest.conclusion), url: latest.html_url ?? WATCH_RUNS_PAGE };
+    } catch {
+      return null;
+    }
   }
 
   private async read(branch: string): Promise<CiRun | null> {

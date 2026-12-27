@@ -196,3 +196,14 @@ describe('défi de demain', () => {
     expect(alertCount({ verdict: 'aligned', apiDown: false, backup: 'ok', restoreTest: 'ok', jobs: [], ci: [], nextChallenge: state })).toBe(0);
   });
 });
+
+describe('alertList : la veille des services externes', () => {
+  const calm = { verdict: 'aligned', apiDown: false, backup: 'ok', restoreTest: 'ok', jobs: [], ci: [] } as const;
+
+  it('alerte sur un passage en échec seulement', () => {
+    const run = { at: '2026-11-02T06:01:12Z', url: 'https://github.test/veille' };
+    expect(alertList({ ...calm, watch: { ...run, state: 'failure' } })).toEqual([{ key: 'watchFailure' }]);
+    expect(alertList({ ...calm, watch: { ...run, state: 'success' } })).toEqual([]);
+    expect(alertList({ ...calm, watch: null })).toEqual([]);
+  });
+});

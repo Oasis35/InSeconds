@@ -3715,6 +3715,7 @@ export interface CatalogueHealthResponse {
     youtubeQuotaResumesAt?: Date | undefined;
     youtubePendingCount?: number | undefined;
     lastSuggestion?: LastSuggestionResponse | undefined;
+    lastSpotifyFailure?: SpotifyFailureResponse | undefined;
 
     [key: string]: any;
 }
@@ -3982,6 +3983,13 @@ export interface SourcesResponse {
     pool: PoolBalanceResponse;
     candidatesWithoutFans: number;
     youtube: YoutubeSourceStatus;
+
+    [key: string]: any;
+}
+
+export interface SpotifyFailureResponse {
+    at: Date;
+    reason: string;
 
     [key: string]: any;
 }

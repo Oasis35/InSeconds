@@ -6,7 +6,7 @@ import { DEPLOYED_AT, FRONT_COMMIT } from '../../core/build/deployed-at';
 import { TomorrowReadiness, tomorrowReadiness } from '../domain/day-view';
 import { JobLastRun } from '../domain/job';
 import {
-  CI_BRANCHES, CatalogueHealth, CiRun, DeployedBranch, NextChallenge, SystemInfo, alertList, backupExpected, backupTone, expectedNightlyJobs, deployedBranch, deploymentVerdict,
+  CI_BRANCHES, CatalogueHealth, CiRun, DeployedBranch, NextChallenge, SystemInfo, WatchRun, alertList, backupExpected, backupTone, expectedNightlyJobs, deployedBranch, deploymentVerdict,
   nextChallengeState, nightlyJobs,
 } from '../domain/system';
 import { GithubCiApi } from './github-ci.api';
@@ -34,6 +34,8 @@ interface SystemState {
   lastRunsFailed: boolean;
   /** Le dernier passage de la CI de chaque branche déployée (`null` : pas lu chez GitHub) ; vide tant que rien n'est lu. */
   ci: Partial<Record<DeployedBranch, CiRun | null>>;
+  /** Le dernier passage de la veille des services externes ; `null` s'il n'y en a pas, ou pas lu chez GitHub. */
+  watch: WatchRun | null;
   /** Le pool : sans extrait, sans forme d'onde ; `null` tant que ce n'est pas lu (ou en échec : le bloc ne s'affiche pas). */
   catalogue: CatalogueHealth | null;
   /** Le défi de demain ; `null` tant que ce n'est pas lu (ou en échec : la ligne ne s'affiche pas). */
@@ -45,15 +47,15 @@ interface SystemState {
 /**
  * Le panneau technique de l'admin, commun à tous les onglets (fourni par la coquille) : le déploiement (commit du front, de l'API, et
  * dernier commit de la branche chez GitHub), la santé de l'API (la sonde `/health` de `HealthService`), la dernière sauvegarde et son contrôle de restauration, le pool
- * (sans extrait, sans forme d'onde), les tâches de la nuit et le défi de demain, et l'intégration continue de la prod et du staging. Tout est lu en parallèle à l'ouverture de l'admin ; une lecture
+ * (sans extrait, sans forme d'onde), les tâches de la nuit et le défi de demain, l'intégration continue de la prod et du staging, et la veille des services externes. Tout est lu en parallèle à l'ouverture de l'admin ; une lecture
  * en échec n'empêche pas les autres.
  */
 export const SystemStore = signalStore(
   withState<SystemState>({
-    info: null, infoFailed: false, lastRuns: null, lastRunsFailed: false, ci: {}, catalogue: null, nextChallenge: null, readAt: new Date(),
+    info: null, infoFailed: false, lastRuns: null, lastRunsFailed: false, ci: {}, watch: null, catalogue: null, nextChallenge: null, readAt: new Date(),
   }),
   withProps(() => ({ build: inject(FRONT_BUILD), health: inject(HealthService) })),
-  withComputed(({ info, infoFailed, lastRuns, lastRunsFailed, ci, readAt, build, health, nextChallenge }) => {
+  withComputed(({ info, infoFailed, lastRuns, lastRunsFailed, ci, watch, readAt, build, health, nextChallenge }) => {
     const branchRun = computed(() => (build.branch ? ci()[build.branch] ?? null : null));
     const verdict = computed(() => deploymentVerdict(build.commit, info()?.commit ?? null, branchRun()?.headSha ?? null, branchRun()?.state === 'running'));
     const jobs = computed(() => (lastRuns() ? nightlyJobs(lastRuns() ?? [], readAt(), expectedNightlyJobs(build.branch)) : null));
@@ -68,7 +70,7 @@ export const SystemStore = signalStore(
     });
     const alerts = computed(() => alertList({
       verdict: verdict(), apiDown: health.state() === 'ko', backup: backup(), restoreTest: restoreTest(), backupExpected: backupDue(),
-      jobs: jobs() ?? [], ci: ciRuns().map(c => c.run), nextChallenge: next(),
+      jobs: jobs() ?? [], ci: ciRuns().map(c => c.run), watch: watch(), nextChallenge: next(),
     }));
     return {
       /**
@@ -99,7 +101,7 @@ export const SystemStore = signalStore(
     };
   }),
   withMethods((store, system = inject(SystemApi), jobs = inject(JobsApi), github = inject(GithubCiApi)) => ({
-    /** Lit l'état de l'API, celui du pool, le défi de demain, les tâches et la CI des deux branches, en parallèle. */
+    /** Lit l'état de l'API, celui du pool, le défi de demain, les tâches la CI des deux branches et la veille des services externes, en parallèle. */
     async load(): Promise<void> {
       patchState(store, { readAt: new Date() });
       const info = system.getInfo()
@@ -116,7 +118,8 @@ export const SystemStore = signalStore(
         .catch(() => patchState(store, { nextChallenge: null }));
       const ci = CI_BRANCHES.map(branch => github.latestRun(branch)
         .then(run => patchState(store, { ci: { ...store.ci(), [branch]: run } })));
-      await Promise.all([info, runs, catalogue, next, ...ci]);
+      const watch = github.latestWatch().then(value => patchState(store, { watch: value }));
+      await Promise.all([info, runs, catalogue, next, watch, ...ci]);
     },
   })),
 );
