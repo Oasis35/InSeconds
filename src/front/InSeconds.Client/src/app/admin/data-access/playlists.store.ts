@@ -41,6 +41,11 @@ interface PlaylistsState {
   runError: AppError | null;
 }
 
+/** Un refus (playlist purgée, droit retiré, session finie), qu'une nouvelle lecture ne changerait pas ; une coupure, une panne ou une limite de débit passent. */
+function isFinal(error: AppError): boolean {
+  return error.status >= 400 && error.status < 500 && error.status !== 429;
+}
+
 /**
  * La liste des playlists de l'admin et la page de l'une d'elles : les playlists déposées (lues à l'ouverture), les filtres (texte, vue, origine, déposant), et la fiche de la playlist
  * ouverte (lue à chaque ouverture). Les écritures : relancer une vérification, masquer ou rétablir un titre, effacer une playlist supprimée.
@@ -255,11 +260,6 @@ export const AdminPlaylistsStore = signalStore(
         if (id !== null && isFinal(appError)) forget(id);
         patchState(store, { detailStatus: 'error', detailError: appError });
       }
-    }
-
-    /** Un refus (playlist purgée, droit retiré, session finie), qu'une nouvelle lecture ne changerait pas ; une coupure, une panne ou une limite de débit passent. */
-    function isFinal(error: AppError): boolean {
-      return error.status >= 400 && error.status < 500 && error.status !== 429;
     }
 
     function forget(id: number): void {
