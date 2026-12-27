@@ -6,7 +6,7 @@ import { flushMicrotasks } from '../../../core/testing/settle';
 import { AnswerSearchPort } from '../../../gameplay/data-access/answer-search.port';
 import { FakeAudioPort, provideFakeAudio } from '../../../gameplay/data-access/testing/fake-audio.port';
 import { FakeWaveformPort, provideFakeWaveform } from '../../../gameplay/data-access/testing/fake-waveform.port';
-import { FakeLiveApi, LIVE_ABOARD, LIVE_ANSWERED, LIVE_PLAYING, ok, players, provideFakeLiveApi } from '../../data-access/testing/fake-live-api';
+import { FakeLiveApi, LIVE_ABOARD, LIVE_ANSWERED, LIVE_PARKED, LIVE_PLAYING, ok, players, provideFakeLiveApi } from '../../data-access/testing/fake-live-api';
 import { LiveState } from '../../domain/live-state';
 import { LivePage } from './live.page';
 
@@ -52,6 +52,14 @@ describe('LivePage', () => {
     expect(q('live-avatars')?.children).toHaveLength(2);
     expect(q('live-badge')).not.toBeNull();
     expect(q('live-visible')).not.toBeNull();
+  });
+
+  it('avant de rejoindre, rien ne se joue : ceux qui sont là attendent, personne n\'est dit jouer', async () => {
+    const { q, settle } = await render();
+    api.current = ok({ ...LIVE_PARKED, riders: players('Nina (bot)', 'Tom') });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await settle();
+    expect(q('live-riders')?.textContent).toContain('live.riders.readyMany');
   });
 
   it('départ ensemble : « Ça part », « Toi » parmi les autres, qui on connaît', async () => {

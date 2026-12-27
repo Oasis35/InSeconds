@@ -72,6 +72,12 @@ public class SimulatedPlayersTests
         Assert.InRange(Found(2), 0.20, 0.30);
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(5)]
+    public void LaMoyenne_ResteLeNiveauRegle(int count) =>
+        Assert.InRange(ManyTracks(count, 50).SelectMany(t => t).Average(p => p.ArtistCorrect ? 1d : 0), 0.47, 0.53);
+
     [Fact]
     public void QuiTrouveTout_APeuEcoute_EtQuiNeTrouveRien_Longtemps()
     {

@@ -2281,6 +2281,8 @@
       "playedWith": "Jouée avec {{names}}",
       "playingOne": "{{names}} joue",
       "playingMany": "{{names}} jouent",
+      "readyOne": "{{names}} t'attend",
+      "readyMany": "{{names}} t'attendent",
       "answeredOne": "{{names}} a répondu",
       "answeredMany": "{{names}} ont répondu",
       "joinedOne": "{{names}} arrive",
@@ -2846,7 +2848,7 @@
       },
       "BotSuccessPercent": {
         "label": "Niveau des faux adversaires (%)",
-        "help": "Leur chance de trouver l'artiste, et celle de trouver le titre (0 à 100), à partir du morceau suivant."
+        "help": "Leur chance moyenne de trouver l'artiste, et celle de trouver le titre (0 à 100) : certains sont plus forts que d'autres. À partir du morceau suivant."
       }
     },
     "Playlists": {

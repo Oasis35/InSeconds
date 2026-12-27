@@ -2281,6 +2281,8 @@
       "playedWith": "Played with {{names}}",
       "playingOne": "{{names}} is playing",
       "playingMany": "{{names}} are playing",
+      "readyOne": "{{names}} is waiting for you",
+      "readyMany": "{{names}} are waiting for you",
       "answeredOne": "{{names}} answered",
       "answeredMany": "{{names}} answered",
       "joinedOne": "{{names}} joins",
@@ -2846,7 +2848,7 @@
       },
       "BotSuccessPercent": {
         "label": "Simulated opponents' level (%)",
-        "help": "Their chance of finding the artist, and of finding the title (0 to 100), from the next track on."
+        "help": "Their average chance of finding the artist, and of finding the title (0 to 100): some are stronger than others. From the next track."
       }
     },
     "Playlists": {

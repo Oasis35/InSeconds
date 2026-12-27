@@ -77,7 +77,12 @@ public sealed class SimulatedCrowd(Func<CrowdSettings?> settings, Random random)
         if (settings() is not { } current)
             return [];
         var durations = current.Durations.Order().ToList();
-        return [.. Cast(current.Count).Select((name, place) => Draw(name, Characters[place], current, durations, track))];
+        var cast = Cast(current.Count);
+        if (cast.Count == 0)
+            return [];
+        // Les écarts sont recentrés sur ceux qui jouent : la moyenne reste le niveau réglé, quel que soit leur nombre.
+        var mean = Characters.Take(cast.Count).Average(c => c.Skill);
+        return [.. cast.Select((name, place) => Draw(name, (Characters[place].Skill - mean, Characters[place].Pace), current, durations, track))];
     }
 
     private IReadOnlyList<string> Cast(int count)
