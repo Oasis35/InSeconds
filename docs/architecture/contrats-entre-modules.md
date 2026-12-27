@@ -42,6 +42,7 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `IPlayerDevices` | Players | `EfPlayerDevices` | Notifications (les appareils encore connectés) |
 | `INotificationSource` | Notifications | `DailyNotifications` ; chaque mode déclare ses notifications | Notifications |
 | `PseudoRules` | Players | règle pure (caractères permis) | Players (pseudos), Social (noms de groupe) |
+| `IReservedNames` | Players | `ReservedNames` | Players (pseudos), Social (noms de groupe), Playlists (titres de playlist) |
 | `IPlayerDataContributor` | Players | `DailyPlayerData`, `SocialPlayerData`, `CataloguePlayerData` (les propositions et votes des contributeurs), `PlaylistsPlayerData`, `NotificationsPlayerData`, `LivePlayerData`, enregistrés en un seul endroit (`ApiComposition.AddPlayerDataContributors`, partagé par l'API et les commandes de secours) | Players (`PlayerDataExporter`, `AccountErasure` : export et effacement d'un compte), commandes `--export-player` / `--delete-player` |
 | `ITrackDirectory` | Catalogue | `EfTrackDirectory` | Daily, commande `--export-player`, Live (tirer et corriger un morceau) |
 | `ITrackPreviews` | Catalogue | `DeezerTrackPreviews` | Daily (adresse de l'extrait), Live (au départ d'un morceau) |
@@ -51,6 +52,8 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `ITrackDifficulty` | Catalogue | `EfLiveResultStore` **dans Live** (par morceau : réponses, réussites, secondes écoutées ; des totaux, jamais un joueur) | Catalogue, la liste des morceaux de l'admin, par `TrackFeedbackTotals` |
 | `IPlaylistSearchListener` | Catalogue | `PlaylistCountsAfterSearch` **dans Playlists** (recompte les jouables et les muets) | Catalogue, à la fin de la recherche en arrière-plan des versions jouables d'une playlist Deezer (`ResolveSubstitutionsHandler`) |
 | `IPlaylistSource` | Catalogue | `PlaylistSourceRouter` (Deezer, Spotify) | Playlists (lire et vérifier une playlist collée, chercher un morceau ; `PeekAsync` : ce que le cache garde, sans appel ni écriture, pour l'admin et les titres indisponibles) |
+| `IPlaylistConversions` | Catalogue | `SpotifyConversions` | Playlists (préparation en file des playlists Spotify, « Tes playlists ») |
+| `ITrackReleaseYears` | Catalogue | `TrackReleaseYears` | Playlists (l'année des indices) |
 | `ITrackWaveforms` | Catalogue | `EfTrackWaveforms`, enveloppé par `LoggedTrackWaveforms` | Daily (forme d'onde envoyée avec le morceau), Live |
 | `ITrackUsage` | Catalogue | `EfTrackUsage` **dans Daily**, ajouté au conteneur (un futur mode ajoute le sien) | Catalogue, par `ITrackPoolUsage` |
 | `ITrackPoolUsage` | Catalogue | `TrackPoolUsage` (réunit l'`ITrackUsage` de chaque mode) | Catalogue (pool de l'admin, suppression et désactivation d'un morceau déjà utilisé, actualisation depuis Deezer avec noms gardés, taux « Trouvé » de l'artiste d'un candidat du sas : un agrégat calculé à la lecture de la liste), Live (jamais un morceau d'un défi en cours) |

@@ -5,7 +5,7 @@ paths:
 ---
 # Module Playlists
 
-Le « Blind test maison » : un compte colle une playlist Deezer publique, 5 morceaux sont tirés et figés dans un défi partageable par lien. Mode, au même titre que Daily : il **implémente** `IPlayerDataContributor` et ne voit aucun autre mode. Point d'entrée `PlaylistsModule.AddPlaylists()` et `AddPlaylistsPlayerData()`. Aujourd'hui : fondations, création d'un défi et nouveau tirage, parties serveur et purge.
+Le « Blind test maison » : un compte colle une playlist Deezer publique, 5 morceaux sont tirés et figés dans un défi partageable par lien. Mode, au même titre que Daily : il **implémente** `IPlayerDataContributor` et ne voit aucun autre mode. Point d'entrée `PlaylistsModule.AddPlaylists()` et `AddPlaylistsPlayerData()`.
 
 Ce fichier porte ce qui vaut pour tout le module. Le reste est dans `playlists-sources.md` (Spotify, playlist à la main, extraits muets et remplacés, préparation en file), `playlists-suivi.md` (« Tes playlists », vérifications, écran de l'admin, signalement, journal) et `playlists-jeu.md` (jouer, défi de groupe), chargés quand on lit un fichier concerné. **`PlaylistsPersistence.cs` et `Domain/Challenge.cs` servent aux trois** : lire celui du sujet touché.
 
@@ -16,7 +16,7 @@ Ce fichier porte ce qui vaut pour tout le module. Le reste est dans `playlists-s
 ## Ce que le module garde
 
 - `playlists.playlist_challenges` : `Code` (8 caractères, alphabet sans 0, O, 1, I, L ; `ChallengeCode`), `CreatorId` (clé étrangère `RESTRICT` vers `players.players`), `PlaylistId` Deezer, titre tronqué à 100, `Seed`, dates de création et de dernière partie (pour la purge à `PurgeAfterDays`), et deux nombres du tirage (jamais un morceau) : `playable_tracks` (morceaux jouables de la playlist à ce tirage, le « sur N » du panneau « i ») et `announced_tracks` (la taille que Deezer annonçait, Deezer pur seulement ; comparée à la taille de `playlist_sources`, elle donne les nouveaux titres). Nuls pour un défi tiré avant leur ajout.
-- `playlists.playlist_challenge_tracks` : les morceaux figés (id Deezer, artiste, titre, titre affiché, pochette). **Jamais d'audio** (piège 47) ni d'adresse d'extrait (signée, 15 min, piège 14) : elle se redemande à chaque partie par `IPlaylistSource.GetPreviewUrlsAsync`. Le pool de la playlist n'est pas stocké : le tirage se fait à la création, d'après `ChallengeDraw.Pick(joués, n, graine, ISeededShuffle)`.
+- `playlists.playlist_challenge_tracks` : les morceaux figés (id Deezer, artiste, titre, titre affiché, pochette). **Jamais d'audio** (piège 47) ni d'adresse d'extrait (signée, 15 min, piège 14) : elle se redemande à chaque partie par `IPlaylistSource.GetPreviewUrlsAsync`. Le pool d'une playlist Deezer n'est pas stocké (celui d'une playlist faite à la main et les ajouts d'une playlist Spotify le sont : `playlist_pool_additions`, `playlists-sources.md`) ; le tirage se fait à la création, d'après `ChallengeDraw.Pick(joués, n, graine, ISeededShuffle)`.
 - Le texte collé par le joueur ne va jamais dans un journal (piège 36).
 
 ## Décennie des indices
