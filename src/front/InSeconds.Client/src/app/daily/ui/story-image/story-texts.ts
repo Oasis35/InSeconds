@@ -27,7 +27,7 @@ export interface StoryTexts {
 
 function dateText(gameDay: string, lang: string): string {
   const date = new Date(`${gameDay}T00:00:00Z`);
-  const text = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(date);
+  const text = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(date);
   // Intl écrit « 1 janvier » ; le français dit « 1er ».
   return lang === 'fr' ? text.replace(/^1 /, '1er ') : text;
 }

@@ -252,14 +252,14 @@ function challengeImage(pen: Pen, data: StoryData, texts: StoryTexts): void {
       height: 24 + row * data.tracks.length,
       draw: top => {
         pen.text(texts.me, meX, top + 10, poppins(15), colors.player);
-        pen.text(texts.you, youX, top + 10, poppins(15), colors.sound);
+        pen.text(texts.you, youX, top + 10, poppins(15), colors.others);
         data.tracks.forEach((track, i) => {
           const y = top + 24 + row * i + row / 2;
           pen.mystery(SIDE + disc / 2, y, disc);
           const label = track.releaseYear === null ? texts.trackNumber(i + 1) : String(track.releaseYear);
           pen.text(label, SIDE + disc + 14, y, poppins(19), colors.hi, 'left', 130);
           ownTime(pen, track, texts, meX, y, colors.player);
-          pen.text('?', youX, y, poppins(22, 800), colors.sound);
+          pen.text('?', youX, y, poppins(22, 800), colors.others);
         });
       },
     },

@@ -151,6 +151,16 @@ describe('DailyApi', () => {
     expect(stats.scoreDistribution).toEqual([{ minScore: 0, maxScore: 500, count: 2 }]);
   });
 
+  it("un morceau révélé garde son année, `null` quand elle est inconnue", async () => {
+    const track = { position: 1, artist: 'A', title: 'T', deezerTrackId: 3, guessTimeDistribution: [], notFoundCount: 0 };
+    client['getTodayStats'].mockReturnValue(of({
+      yourScore: 850, medianScore: 850, totalPlayers: 1, currentStreak: 1, freezesUsed: 0, freezeMilestone: false,
+      maxPossibleScore: 1700, scoreDistribution: [], tracks: [{ ...track, releaseYear: 1983 }, { ...track, position: 2 }],
+    }));
+
+    expect((await api.stats()).tracks.map(t => t.releaseYear)).toEqual([1983, null]);
+  });
+
   it("l'historique du joueur : des nombres et des `null`, ou `null` sans partie finie", async () => {
     const base = {
       yourScore: 3200, medianScore: 1200, totalPlayers: 1, currentStreak: 2, tracks: [], freezesUsed: 0, freezeMilestone: false,
