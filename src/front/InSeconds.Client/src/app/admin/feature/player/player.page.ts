@@ -127,9 +127,12 @@ export class PlayerPage {
 
   protected readonly dailyFigures = computed<readonly CardFigure[]>(() => {
     const p = this.player();
+    const streak = p?.streakProtected
+      ? { labelKey: 'admin.players.figures.streakProtected', color: 'var(--color-accent-2)' }
+      : { labelKey: 'admin.players.figures.streak', color: p?.currentStreak ? 'var(--color-accent-3)' : undefined };
     return [
       { id: 'games', value: p?.gamesPlayed ?? null, labelKey: 'admin.players.figures.games' },
-      { id: 'streak', value: p?.currentStreak ?? null, labelKey: p?.streakProtected ? 'admin.players.figures.streakProtected' : 'admin.players.figures.streak', color: p?.streakProtected ? 'var(--color-accent-2)' : p?.currentStreak ? 'var(--color-accent-3)' : undefined },
+      { id: 'streak', value: p?.currentStreak ?? null, ...streak },
       { id: 'freezes', value: p?.streakFreezes ?? null, labelKey: 'admin.players.figures.freezes', color: p?.streakFreezes ? 'var(--color-accent-2)' : undefined },
     ];
   });
@@ -146,10 +149,15 @@ export class PlayerPage {
   /** Le titre de la feuille ouverte, `null` quand elle est fermée (ou que l'adresse demande un détail que ce compte n'a pas). */
   protected readonly heading = computed(() => {
     const player = this.player();
-    const titleKey = this.detail.value() === 'defi' ? 'admin.players.daily' : this.detail.value() === 'contributions' && this.contributes() ? 'admin.players.contributions.title' : null;
+    const titleKey = this.titleKey();
     this.language.current();
     return player && titleKey ? `${this.translate.instant(titleKey)} · ${player.pseudo ?? '-'}` : null;
   });
+
+  private titleKey(): string | null {
+    if (this.detail.value() === 'defi') return 'admin.players.daily';
+    return this.detail.value() === 'contributions' && this.contributes() ? 'admin.players.contributions.title' : null;
+  }
 
   constructor() {
     effect(() => {
