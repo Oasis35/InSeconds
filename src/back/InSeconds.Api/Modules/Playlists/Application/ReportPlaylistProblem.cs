@@ -48,7 +48,7 @@ public static class ReportPlaylistProblemEndpoint
 
     public static async Task<PlaylistReportContext> LoadAsync(
         string code, ICurrentPlayer current, IPlayerDirectory players, IChallengeStore challenges, IPlaylistAdminQueries queries, IPlaylistSourceStore sources, ITrackSubstitutions substitutions,
-        IPlaylistSource source, PlaylistsRules rules, CancellationToken ct)
+        IPlaylistSource source, PlaylistsRules rules, IPlaylistTitleMasks masks, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
         if (await players.FindContactAsync(playerId, ct) is not { } contact)
@@ -58,7 +58,7 @@ public static class ReportPlaylistProblemEndpoint
             return new PlaylistReportContext(playerId, contact);
 
         // La même lecture que la fiche de l'admin : ni Deezer ni Spotify ne sont appelés, rien n'est écrit.
-        var playlist = await GetAdminPlaylistEndpoint.LoadAsync(challenge.Id, queries, sources, substitutions, source, challenges, rules, ct);
+        var playlist = await GetAdminPlaylistEndpoint.LoadAsync(challenge.Id, queries, sources, substitutions, source, challenges, rules, masks, ct);
         if (playlist.Detail is not { } detail)
             return new PlaylistReportContext(playerId, contact);
         var latest = detail.Row.ChallengeId == challenge.Id ? challenge : await challenges.FindAsync(detail.Row.ChallengeId, ct);

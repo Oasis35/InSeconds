@@ -75,6 +75,7 @@ namespace Internal.Generated.WolverineHandlers
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efSubstitutionStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfSubstitutionStore(inSecondsDbContext);
             var substitutionResolver = new InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver(playableVersionFinder, efSubstitutionStore, _optionsMonitorOfSubstitutionOptions1, _timeProvider, _substitutionAttempts2, _substitutionActivity2, _loggerOfSubstitutionResolver);
+            var efPlaylistTitleMasks = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistTitleMasks(inSecondsDbContext);
             var trackSubstitutions = new InSeconds.Api.Modules.Catalogue.Application.TrackSubstitutions(efSubstitutionStore, _timeProvider, ((Wolverine.IMessageBus)messageContext), _substitutionAttempts1, _substitutionActivity1, substitutionResolver, _optionsMonitorOfSubstitutionOptions2, _loggerOfTrackSubstitutions);
             var efPlaylistSourceStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistSourceStore(inSecondsDbContext);
             var efPlaylistAdminQueries = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistAdminQueries(inSecondsDbContext);
@@ -105,7 +106,7 @@ namespace Internal.Generated.WolverineHandlers
                 return;
             }
 
-            var playlistReportContext = await InSeconds.Api.Modules.Playlists.Application.ReportPlaylistProblemEndpoint.LoadAsync(code, claimsCurrentPlayer, efPlayerDirectory, efChallengeStore, efPlaylistAdminQueries, efPlaylistSourceStore, trackSubstitutions, playlistSource, _playlistsRules, httpContext.RequestAborted).ConfigureAwait(false);
+            var playlistReportContext = await InSeconds.Api.Modules.Playlists.Application.ReportPlaylistProblemEndpoint.LoadAsync(code, claimsCurrentPlayer, efPlayerDirectory, efChallengeStore, efPlaylistAdminQueries, efPlaylistSourceStore, trackSubstitutions, playlistSource, _playlistsRules, efPlaylistTitleMasks, httpContext.RequestAborted).ConfigureAwait(false);
             var problemDetails2 = InSeconds.Api.Modules.Playlists.Application.ReportPlaylistProblemEndpoint.Validate(playlistReportContext);
             // Evaluate whether the processing should stop if there are any problems
             if (!(ReferenceEquals(problemDetails2, Wolverine.Http.WolverineContinue.NoProblems)))

@@ -42,6 +42,7 @@ namespace Internal.Generated.WolverineHandlers
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efSocialQueries = new InSeconds.Api.Modules.Social.Persistence.EfSocialQueries(inSecondsDbContext);
             var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
+            var efPlaylistTitleMasks = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistTitleMasks(inSecondsDbContext);
             var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
             var efPlaylistPlayQueries = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistPlayQueries(inSecondsDbContext);
             var efChallengeStore = new InSeconds.Api.Modules.Playlists.Persistence.EfChallengeStore(inSecondsDbContext);
@@ -50,7 +51,7 @@ namespace Internal.Generated.WolverineHandlers
             var playlistsAccess = new InSeconds.Api.Modules.Playlists.Application.PlaylistsAccess(_playlistsRules, efPlayerPermissions, efPlayerDirectory);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Playlists.Application.GetGroupChallengeAlertsEndpoint").SetTag("http.route", "/api/playlists/group-challenges").SetTag("http.request.method", "GET");
-            var groupChallengeAlertsLoad = await InSeconds.Api.Modules.Playlists.Application.GetGroupChallengeAlertsEndpoint.LoadAsync(claimsCurrentPlayer, playlistsAccess, groupMemberships, efGroupChallengeStore, efChallengeStore, efPlaylistPlayQueries, efPlayerDirectory, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
+            var groupChallengeAlertsLoad = await InSeconds.Api.Modules.Playlists.Application.GetGroupChallengeAlertsEndpoint.LoadAsync(claimsCurrentPlayer, playlistsAccess, groupMemberships, efGroupChallengeStore, efChallengeStore, efPlaylistPlayQueries, efPlayerDirectory, efPlaylistTitleMasks, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
             var problemDetails1 = InSeconds.Api.Modules.Playlists.Application.GetGroupChallengeAlertsEndpoint.Validate(groupChallengeAlertsLoad);
             // Evaluate whether the processing should stop if there are any problems
             if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))

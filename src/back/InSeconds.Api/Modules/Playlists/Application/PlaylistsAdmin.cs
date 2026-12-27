@@ -26,9 +26,12 @@ namespace InSeconds.Api.Modules.Playlists.Application;
 /// <param name="Stale">La dernière vérification de la source date de plus de 24 h : rien ne la relit hors des visites de son créateur, ce n'est donc qu'une information.</param>
 /// <param name="Searching">Une version jouable de ses muets est en train d'être cherchée en arrière-plan : <paramref name="Silent"/> va encore baisser.</param>
 /// <param name="Problem">Au moins un muet sans solution une fois la recherche finie, ou une playlist disparue.</param>
+/// <param name="TitleMasked">L'admin a masqué le titre et l'image aux joueurs ; <paramref name="Title"/> reste le vrai titre.</param>
+/// <param name="ShownTitle">Le titre que lisent les joueurs : le vrai, ou le titre générique s'il est masqué.</param>
 public sealed record AdminPlaylistResponse(
     int Id, string Title, string Kind, string? CreatorPseudo, DateTimeOffset CreatedAt, DateTimeOffset? LastPlayedAt, DateTimeOffset LastActivityAt, int Challenges, int Sessions, int Finished, int Abandoned,
-    int? Announced, int? Playable, int? Silent, int Replaced, int SentSilent, DateTimeOffset? CheckedAt, DateTimeOffset? NextCheckAt, bool Gone, bool Stale, bool Searching, bool Problem);
+    int? Announced, int? Playable, int? Silent, int Replaced, int SentSilent, DateTimeOffset? CheckedAt, DateTimeOffset? NextCheckAt, bool Gone, bool Stale, bool Searching, bool Problem,
+    bool TitleMasked, string ShownTitle);
 
 public sealed record AdminPlaylistsResponse(IReadOnlyList<AdminPlaylistResponse> Playlists);
 
@@ -62,7 +65,7 @@ public sealed record AdminSilentSearchResponse(int Replaced, int WithoutVersion,
 
 public sealed record AdminPlaylistsLoaded(
     IReadOnlyList<AdminPlaylistRow> Rows, IReadOnlyDictionary<long, PlaylistSourceInfo> Infos, IReadOnlyDictionary<(Guid CreatorId, long PlaylistId), AdminPoolSnapshot> Pools,
-    IReadOnlyDictionary<long, SubstitutionInfo> Applied, SubstitutionsInProgress InProgress);
+    IReadOnlyDictionary<long, SubstitutionInfo> Applied, SubstitutionsInProgress InProgress, IReadOnlySet<long> MaskedTitles);
 
 /// <summary>La recherche des versions jouables d'une playlist, vue de l'admin (lecture seule : rien n'est demandé à Deezer).</summary>
 internal static class AdminSilentSearch
@@ -104,12 +107,12 @@ internal static class AdminPlaylistsSteps
 
     public static async Task<AdminPlaylistsLoaded> LoadAsync(
         IReadOnlyList<AdminPlaylistRow> rows, IReadOnlyDictionary<(Guid CreatorId, long PlaylistId), AdminPoolSnapshot> pools, IPlaylistSourceStore sources, ITrackSubstitutions substitutions,
-        CancellationToken ct)
+        IPlaylistTitleMasks masks, CancellationToken ct)
     {
         var infos = await sources.FindAsync([.. rows.Where(r => r.Kind is "deezer" or "spotify").Select(r => r.PlaylistId).Distinct()], ct);
         // Les muets d'un pool qui ont une version jouable n'en sont plus : la même lecture de la table que « Tes playlists », mais **sans rien écrire** (PeekAsync : pas de date de lecture touchée).
         var applied = await substitutions.PeekAsync([.. pools.Values.SelectMany(p => p.Members.Silent).Distinct()], ct);
-        return new AdminPlaylistsLoaded(rows, infos, pools, applied, substitutions.InProgress());
+        return new AdminPlaylistsLoaded(rows, infos, pools, applied, substitutions.InProgress(), await masks.AmongAsync([.. rows.Select(r => r.PlaylistId)], ct));
     }
 
     public static AdminPlaylistResponse ToResponse(AdminPlaylistRow row, AdminPlaylistsLoaded loaded, IReadOnlyDictionary<Guid, string> pseudos, DateTimeOffset now)
@@ -124,18 +127,19 @@ internal static class AdminPlaylistsSteps
         var checkedAt = info?.CheckedAt ?? snapshot?.LastCheckedAt;
         var gone = info?.Gone ?? false;
         var searching = row.Kind == "deezer" ? loaded.InProgress.DeezerPlaylists.Contains(row.PlaylistId) : snapshot?.Members.Silent.Any(loaded.InProgress.Titles.Contains) ?? false;
+        var masked = loaded.MaskedTitles.Contains(row.PlaylistId);
         return new AdminPlaylistResponse(
             row.ChallengeId, row.Title, row.Kind, pseudos.GetValueOrDefault(row.CreatorId), row.CreatedAt, row.LastPlayedAt, row.LastActivityAt, row.Challenges, row.Sessions, row.Finished, row.Abandoned,
             announced, playable, silent, row.Replaced, row.SentSilent, checkedAt, info?.NextCheckAt, gone, PlaylistHealth.IsStale(info, now), searching,
-            PlaylistHealth.IsProblem(gone, silent, searching));
+            PlaylistHealth.IsProblem(gone, silent, searching), masked, ShownPlaylist.Of(row.Title, null, masked).Title);
     }
 }
 
 public static class ListAdminPlaylistsEndpoint
 {
     public static async Task<AdminPlaylistsLoaded> LoadAsync(
-        IPlaylistAdminQueries queries, IPlaylistSourceStore sources, ITrackSubstitutions substitutions, CancellationToken ct) =>
-        await AdminPlaylistsSteps.LoadAsync(await queries.ListAsync(AdminPlaylistsSteps.MaxRows, ct), await queries.ListPoolsAsync(ct), sources, substitutions, ct);
+        IPlaylistAdminQueries queries, IPlaylistSourceStore sources, ITrackSubstitutions substitutions, IPlaylistTitleMasks masks, CancellationToken ct) =>
+        await AdminPlaylistsSteps.LoadAsync(await queries.ListAsync(AdminPlaylistsSteps.MaxRows, ct), await queries.ListPoolsAsync(ct), sources, substitutions, masks, ct);
 
     /// <summary>
     /// <c>GET /api/admin/playlists</c> : les playlists déposées par les joueurs (une ligne par créateur et playlist, la plus récemment active d'abord, mille au plus),
@@ -161,7 +165,7 @@ public static class GetAdminPlaylistEndpoint
 
     public static async Task<Loaded> LoadAsync(
         int id, IPlaylistAdminQueries queries, IPlaylistSourceStore sources, ITrackSubstitutions substitutions, IPlaylistSource source, IChallengeStore challenges, PlaylistsRules rules,
-        CancellationToken ct)
+        IPlaylistTitleMasks masks, CancellationToken ct)
     {
         var detail = await queries.FindAsync(id, ct);
         if (detail is null)
@@ -174,7 +178,7 @@ public static class GetAdminPlaylistEndpoint
                     [.. detail.Pool.Where(p => p.State != PreviewState.Silent).Select(p => p.DeezerTrackId)], [.. detail.Pool.Where(p => p.State == PreviewState.Silent).Select(p => p.DeezerTrackId)]),
                 detail.Pool.Max(p => p.CheckedAt)),
         };
-        var context = await AdminPlaylistsSteps.LoadAsync([detail.Row], detail.Pool.Count == 0 ? new Dictionary<(Guid CreatorId, long PlaylistId), AdminPoolSnapshot>() : pool, sources, substitutions, ct);
+        var context = await AdminPlaylistsSteps.LoadAsync([detail.Row], detail.Pool.Count == 0 ? new Dictionary<(Guid CreatorId, long PlaylistId), AdminPoolSnapshot>() : pool, sources, substitutions, masks, ct);
         var origin = (await challenges.PlaylistsOfCreatorAsync(detail.Row.CreatorId, ct)).FirstOrDefault(r => r.PlaylistId == detail.Row.PlaylistId)?.OriginReference;
         // Ouvrir une fiche n'appelle ni Deezer ni Spotify et n'écrit rien : seulement ce que le cache garde de la liste.
         var content = detail.Row.Kind == "hand" ? null : await source.PeekAsync(detail.Row.PlaylistId, origin, rules.MaxPlaylistTracksRead, ct);

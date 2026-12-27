@@ -64,6 +64,7 @@ namespace Internal.Generated.WolverineHandlers
             var playableVersionFinder = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Deezer.IPlayableVersionFinder>(serviceScope.ServiceProvider);
             var efSubstitutionStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfSubstitutionStore(inSecondsDbContext);
             var substitutionResolver = new InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver(playableVersionFinder, efSubstitutionStore, _optionsMonitorOfSubstitutionOptions1, _timeProvider, _substitutionAttempts2, _substitutionActivity2, _loggerOfSubstitutionResolver);
+            var efPlaylistTitleMasks = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistTitleMasks(inSecondsDbContext);
             var efChallengeStore = new InSeconds.Api.Modules.Playlists.Persistence.EfChallengeStore(inSecondsDbContext);
             var trackSubstitutions = new InSeconds.Api.Modules.Catalogue.Application.TrackSubstitutions(efSubstitutionStore, _timeProvider, ((Wolverine.IMessageBus)messageContext), _substitutionAttempts1, _substitutionActivity1, substitutionResolver, _optionsMonitorOfSubstitutionOptions2, _loggerOfTrackSubstitutions);
             var efPlaylistSourceStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistSourceStore(inSecondsDbContext);
@@ -95,7 +96,7 @@ namespace Internal.Generated.WolverineHandlers
                     return;
                 }
 
-                var loaded = await InSeconds.Api.Modules.Playlists.Application.GetAdminPlaylistEndpoint.LoadAsync(id, efPlaylistAdminQueries, efPlaylistSourceStore, trackSubstitutions, playlistSource, efChallengeStore, _playlistsRules, httpContext.RequestAborted).ConfigureAwait(false);
+                var loaded = await InSeconds.Api.Modules.Playlists.Application.GetAdminPlaylistEndpoint.LoadAsync(id, efPlaylistAdminQueries, efPlaylistSourceStore, trackSubstitutions, playlistSource, efChallengeStore, _playlistsRules, efPlaylistTitleMasks, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails1 = InSeconds.Api.Modules.Playlists.Application.GetAdminPlaylistEndpoint.Validate(loaded);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))

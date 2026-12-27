@@ -4,7 +4,7 @@ import { PlaylistsClient } from '../../api/playlists/api.generated';
 import { AdminPlaylistsApi } from './playlists.api';
 
 describe('AdminPlaylistsApi', () => {
-  const client = { listAdminPlaylists: vi.fn(), getAdminPlaylist: vi.fn(), refreshAdminPlaylist: vi.fn(), getAdminPlaylistHistory: vi.fn(), getAdminPlaylistRun: vi.fn(), listAdminDeletedPlaylists: vi.fn(), deleteAdminDeletedPlaylist: vi.fn() };
+  const client = { listAdminPlaylists: vi.fn(), getAdminPlaylist: vi.fn(), refreshAdminPlaylist: vi.fn(), maskAdminPlaylistTitle: vi.fn(), unmaskAdminPlaylistTitle: vi.fn(), getAdminPlaylistHistory: vi.fn(), getAdminPlaylistRun: vi.fn(), listAdminDeletedPlaylists: vi.fn(), deleteAdminDeletedPlaylist: vi.fn() };
   const raw = {
     id: 3, title: 'Rock', kind: 'spotify', creatorPseudo: undefined, createdAt: new Date('2026-12-01T10:00:00Z'), lastPlayedAt: undefined,
     lastActivityAt: new Date('2026-12-02T10:00:00Z'), challenges: 1, sessions: 0, finished: 0, abandoned: 0, announced: undefined, playable: 10,
@@ -95,5 +95,17 @@ describe('AdminPlaylistsApi', () => {
     await create().eraseDeleted(77);
 
     expect(client.deleteAdminDeletedPlaylist).toHaveBeenCalledWith(77);
+  });
+
+  it('masque le titre d\'une playlist, ou le rétablit', async () => {
+    client.maskAdminPlaylistTitle.mockReturnValue(of(undefined));
+    client.unmaskAdminPlaylistTitle.mockReturnValue(of(undefined));
+
+    const api = create();
+    await api.setTitleMasked(3, true);
+    await api.setTitleMasked(4, false);
+
+    expect(client.maskAdminPlaylistTitle).toHaveBeenCalledExactlyOnceWith(3);
+    expect(client.unmaskAdminPlaylistTitle).toHaveBeenCalledExactlyOnceWith(4);
   });
 });

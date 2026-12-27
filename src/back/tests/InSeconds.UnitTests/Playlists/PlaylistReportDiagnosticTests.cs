@@ -9,7 +9,7 @@ public class PlaylistReportDiagnosticTests
     private static readonly Guid Player = Guid.Parse("0b1f6f0e-6f5c-4a55-9d3c-2a1b7c1d2e3f");
 
     private static readonly AdminPlaylistResponse Deezer = new(
-        12, "Road trip", "deezer", null, Now.AddDays(-3), Now.AddDays(-1), Now.AddDays(-1), 4, 9, 7, 1, 300, 110, 188, 3, 2, Now.AddHours(-1), Now.AddHours(1), Gone: false, Stale: false, Searching: false, Problem: true);
+        12, "Road trip", "deezer", null, Now.AddDays(-3), Now.AddDays(-1), Now.AddDays(-1), 4, 9, 7, 1, 300, 110, 188, 3, 2, Now.AddHours(-1), Now.AddHours(1), Gone: false, Stale: false, Searching: false, Problem: true, TitleMasked: false, ShownTitle: "Road trip");
 
     private static PlaylistReportDiagnostic Diagnostic(AdminPlaylistResponse playlist) => new(
         Now, "4bf92f3577b34da6a3ce929d0e0e4736", Player, "Alice", playlist, 9876543210, "ABCD2345", "https://www.deezer.com/playlist/9876543210",

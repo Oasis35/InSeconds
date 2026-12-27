@@ -95,6 +95,15 @@ public class GroupChallengeAlertsTests(PostgresFixture postgres) : IAsyncLifetim
     }
 
     [Fact]
+    public async Task UnTitreMasqueParLAdmin_NEstPasDitAuGroupe()
+    {
+        await OpenAsync(Bleus);
+        await _game.Api.ExecuteAsync("INSERT INTO playlists.title_masks (playlist_id, masked_at) VALUES (42, now())");
+
+        Assert.Equal(Challenge.GenericTitle, Assert.Single(await ListAsync(_bob.Client)).Title);
+    }
+
+    [Fact]
     public async Task UnMembreQuiATermine_VoitSonScoreEtSaPlace()
     {
         await OpenAsync(Bleus);

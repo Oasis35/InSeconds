@@ -4,7 +4,7 @@ import { AdminPlaylistsApi } from '../playlists.api';
 
 export function adminPlaylist(overrides: Partial<AdminPlaylist> = {}): AdminPlaylist {
   return {
-    id: 1, title: 'Années 80', kind: 'deezer', creatorPseudo: 'Alice', createdAt: '2026-12-01T10:00:00Z', lastPlayedAt: '2026-12-10T10:00:00Z',
+    id: 1, title: 'Années 80', titleMasked: false, shownTitle: 'Années 80', kind: 'deezer', creatorPseudo: 'Alice', createdAt: '2026-12-01T10:00:00Z', lastPlayedAt: '2026-12-10T10:00:00Z',
     lastActivityAt: '2026-12-10T10:00:00Z', challenges: 1, sessions: 2, finished: 1, abandoned: 1, announced: 40, playable: 38, silent: 0, replaced: 0,
     sentSilent: 0, checkedAt: '2026-12-20T09:00:00Z', nextCheckAt: '2026-12-21T09:00:00Z', gone: false, stale: false, searching: false, problem: false, ...overrides,
   };
@@ -42,6 +42,7 @@ function defaults() {
     deleted: vi.fn<() => Promise<AdminDeletedPlaylist[]>>(() => Promise.resolve([])),
     eraseDeleted: vi.fn<(playlistId: number) => Promise<void>>(() => Promise.resolve()),
     refresh: vi.fn<(id: number) => Promise<void>>(() => Promise.resolve()),
+    setTitleMasked: vi.fn<(id: number, masked: boolean) => Promise<void>>(() => Promise.resolve()),
     history: vi.fn<(id: number) => Promise<AdminRefreshRun[]>>(() => Promise.resolve([])),
     run: vi.fn<(id: number, runId: number) => Promise<AdminRefreshRunDetail>>((_id, runId) => Promise.resolve({ run: adminRefreshRun({ id: runId }), changes: [] })),
     find: vi.fn<(id: number) => Promise<AdminPlaylistDetail>>(() => Promise.resolve(adminPlaylistDetail())),

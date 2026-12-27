@@ -9,7 +9,7 @@ import {
 import { AdminSearchState, AdminSilentSearch } from '../domain/silent-search';
 
 /**
- * Adaptateur de l'écran Playlists de l'admin : seule porte vers le client généré de Playlists pour les routes admin (lecture seule). Rend des types
+ * Adaptateur de l'écran Playlists de l'admin : seule porte vers le client généré de Playlists pour les routes admin (la relance, le masque d'un titre et l'effacement d'une playlist supprimée sont les seules écritures). Rend des types
  * du domaine ; les erreurs sont celles du client (`toAppError`).
  */
 @Injectable()
@@ -34,6 +34,11 @@ export class AdminPlaylistsApi {
   /** Relance la vérification de cette seule playlist (mise en file côté serveur) ; 429 `playlists.refresh_too_soon`, 503 `playlists.refresh_busy`. */
   async refresh(id: number): Promise<void> {
     await firstValueFrom(this.client.refreshAdminPlaylist(id));
+  }
+
+  /** Masque aux joueurs le titre et l'image de la playlist, ou les rétablit. */
+  async setTitleMasked(id: number, masked: boolean): Promise<void> {
+    await firstValueFrom(masked ? this.client.maskAdminPlaylistTitle(id) : this.client.unmaskAdminPlaylistTitle(id));
   }
 
   /** Le journal de la playlist : ses vérifications qui ont changé quelque chose, la plus récente d'abord. */
@@ -75,6 +80,8 @@ function toPlaylist(p: AdminPlaylistResponse): AdminPlaylist {
   return {
     id: p.id,
     title: p.title,
+    titleMasked: p.titleMasked,
+    shownTitle: p.shownTitle,
     kind: p.kind as AdminPlaylistKind,
     creatorPseudo: p.creatorPseudo ?? null,
     createdAt: iso(p.createdAt),

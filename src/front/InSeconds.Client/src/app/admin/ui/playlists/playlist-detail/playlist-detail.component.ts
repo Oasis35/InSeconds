@@ -30,7 +30,7 @@ export type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
  * leur état, pool d'une playlist faite à la main ou convertie avec la version jouable de chaque muet qui en a une, journal des vérifications). Sur PC (`wide`), les
  * listes sont des onglets sous la fiche, les muets ouverts d'office ; sur téléphone, la fiche est courte et chaque ligne ouvre l'écran d'une liste. La page tient la liste
  * ouverte dans l'adresse (`list`), pour que Retour du navigateur revienne à la fiche.
- * Seule action : « Actualiser » relance la vérification, rien ne se modifie (« Voir ses N remplacements » ne fait qu'ouvrir la revue des remplacements sur cette playlist). Ni code de lien, ni pochette, ni audio.
+ * Deux actions : « Actualiser » relance la vérification, « Masquer le titre » cache le titre et l'image aux joueurs, qui lisent un titre générique (« Voir ses N remplacements » ne fait qu'ouvrir la revue des remplacements sur cette playlist). Ni code de lien, ni pochette, ni audio.
  */
 @Component({
   selector: 'app-playlist-detail',
@@ -49,6 +49,10 @@ export type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
         </div>
       } @else {
         <dl class="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
+          @if (d.playlist.titleMasked) {
+            <dt style="color:var(--text-faint)">{{ 'admin.playlists.detail.maskedTitle' | translate }}</dt>
+            <dd class="line-through break-words" data-testid="detail-masked-title">{{ d.playlist.title }}</dd>
+          }
           <dt style="color:var(--text-faint)">{{ 'admin.playlists.detail.owner' | translate }}</dt>
           <dd data-testid="detail-owner">{{ d.playlist.creatorPseudo ?? '-' }} · {{ 'admin.playlists.kind.' + d.playlist.kind | translate }}</dd>
           @if (d.originUrl) {
@@ -95,6 +99,13 @@ export type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
             {{ ('admin.playlists.detail.viewReplacements.' + (replaced === 1 ? 'one' : 'other')) | translate: { count: replaced } }}
           </button>
         }
+
+        <div class="flex flex-col gap-1">
+          <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" data-testid="detail-mask" [disabled]="masking()" (click)="maskRequested.emit(!d.playlist.titleMasked)">
+            {{ (d.playlist.titleMasked ? 'admin.playlists.detail.unmaskTitle' : 'admin.playlists.detail.maskTitle') | translate }}
+          </button>
+          @if (maskErrorKey(); as key) { <p class="text-xs text-(--color-fail)" role="alert" data-testid="detail-mask-error">{{ key | translate }}</p> }
+        </div>
 
         @if (d.search; as search) { <app-silent-sync [search]="search" /> }
 
@@ -184,6 +195,11 @@ export class PlaylistDetailComponent {
   readonly refreshQueued = input(false);
   /** « Actualiser » : relancer la vérification de cette playlist. */
   readonly refresh = output();
+  /** Le masque du titre est en cours d'écriture ; `maskErrorKey` : son refus. */
+  readonly masking = input(false);
+  readonly maskErrorKey = input<string | null>(null);
+  /** « Masquer le titre » (`true`) ou « Rétablir le titre » (`false`). */
+  readonly maskRequested = output<boolean>();
   /** La liste ouverte, tenue par l'adresse ; `null` ou inconnue : aucune (les muets sur PC, la fiche courte sur téléphone). */
   readonly list = input<string | null>(null);
   /** Une liste choisie (onglet, ligne), ou `null` pour revenir à la fiche. */

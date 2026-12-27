@@ -28,6 +28,9 @@ interface PlaylistsState {
   refreshError: AppError | null;
   /** La relance a été prise : la fiche annonce qu'elle se mettra à jour. */
   refreshQueued: boolean;
+  /** Le titre de la fiche ouverte est en train d'être masqué ou rétabli ; son refus s'affiche dans la fiche. */
+  masking: boolean;
+  maskError: AppError | null;
   /** Le journal de la playlist ouverte, lu quand l'onglet Historique s'ouvre ; `null` tant qu'il n'est pas lu. */
   history: readonly AdminRefreshRun[] | null;
   historyStatus: DetailStatus;
@@ -40,13 +43,13 @@ interface PlaylistsState {
 
 /**
  * L'écran Playlists de l'admin : les playlists déposées (lues à l'ouverture), les filtres (texte, vue, origine, déposant), et la fiche de la playlist
- * ouverte (lue à chaque ouverture). Lecture seule : aucune mutation, aucune écriture.
+ * ouverte (lue à chaque ouverture). Les écritures : relancer une vérification, masquer ou rétablir un titre, effacer une playlist supprimée.
  */
 export const AdminPlaylistsStore = signalStore(
   withRequestStatus(),
-  withState<PlaylistsState>({ playlists: [], deleted: [], erasing: null, eraseError: null, filters: NO_PLAYLIST_FILTERS, selectedId: null, details: {}, detailStatus: 'idle', detailError: null, refreshing: false, refreshError: null, refreshQueued: false,
+  withState<PlaylistsState>({ playlists: [], deleted: [], erasing: null, eraseError: null, filters: NO_PLAYLIST_FILTERS, selectedId: null, details: {}, detailStatus: 'idle', detailError: null, refreshing: false, refreshError: null, refreshQueued: false, masking: false, maskError: null,
     history: null, historyStatus: 'idle', historyError: null, openRunId: null, runDetail: null, runError: null }),
-  withComputed(({ playlists, filters, selectedId, details, detailStatus, detailError, refreshing, refreshError, refreshQueued, history, historyStatus, historyError, openRunId, runDetail, runError }) => ({
+  withComputed(({ playlists, filters, selectedId, details, detailStatus, detailError, refreshing, refreshError, refreshQueued, masking, maskError, history, historyStatus, historyError, openRunId, runDetail, runError }) => ({
     filtered: computed(() => filterPlaylists(playlists(), filters())),
     owners: computed(() => ownersOf(playlists())),
     problemCount: computed(() => playlists().filter(p => p.problem).length),
@@ -59,7 +62,7 @@ export const AdminPlaylistsStore = signalStore(
     /** La fiche de la playlist ouverte (`null` tant qu'aucune lecture n'a abouti) et l'état de sa lecture. */
     selectedDetail: computed(() => {
       const id = selectedId();
-      return id === null ? null : { detail: details()[id] ?? null, status: detailStatus(), error: detailError(), refreshing: refreshing(), refreshError: refreshError(), refreshQueued: refreshQueued() };
+      return id === null ? null : { detail: details()[id] ?? null, status: detailStatus(), error: detailError(), refreshing: refreshing(), refreshError: refreshError(), refreshQueued: refreshQueued(), masking: masking(), maskError: maskError() };
     }),
   })),
   withMethods((store, api = inject(AdminPlaylistsApi)) => {
@@ -123,6 +126,32 @@ export const AdminPlaylistsStore = signalStore(
           const appError = await toAppError(error);
           patchState(store, { refreshing: false, refreshError: store.selectedId() === id ? appError : null });
         }
+      },
+
+      /** « Masquer le titre » ou « Rétablir le titre » de la playlist ouverte, puis relit la liste (le masque vaut pour tous ses déposants) et la fiche. */
+      async setTitleMasked(masked: boolean): Promise<void> {
+        const id = store.selectedId();
+        if (id === null || store.masking()) return;
+        patchState(store, { masking: true, maskError: null });
+        try {
+          await api.setTitleMasked(id, masked);
+        } catch (error) {
+          const appError = await toAppError(error);
+          patchState(store, { masking: false, maskError: store.selectedId() === id ? appError : null });
+          return;
+        }
+        // Une lecture partie avant l'écriture dirait l'ancien titre : les jetons la font ignorer.
+        const mineDetail = ++latestDetail;
+        const mineLoad = ++latestLoad;
+        const [detail, playlists] = await Promise.all([api.find(id).catch(() => null), api.list().catch(() => null)]);
+        patchState(store, { masking: false });
+        if (playlists !== null && mineLoad === latestLoad) patchState(store, { playlists }, setFulfilled());
+        if (mineDetail !== latestDetail) return;
+        const known = store.details()[id];
+        // La relecture a échoué : le masque est posé quand même, la fiche le dit.
+        if (detail !== null) keep(id, detail);
+        else if (known) keep(id, { ...known, playlist: { ...known.playlist, titleMasked: masked } });
+        if (store.detailStatus() === 'loading') patchState(store, { detailStatus: 'idle' });
       },
 
       /** Lit le journal de la playlist ouverte (à l'ouverture de l'onglet Historique, ou « Réessayer »). */
@@ -194,7 +223,7 @@ export const AdminPlaylistsStore = signalStore(
 
     async function read(id: number | null): Promise<void> {
       const mine = ++latestDetail;
-      patchState(store, { refreshError: null, refreshQueued: false });
+      patchState(store, { refreshError: null, refreshQueued: false, maskError: null });
       // Une autre playlist : son journal est à lire. La même relue (« Actualiser », « Réessayer ») garde le sien.
       if (id !== store.selectedId()) patchState(store, { history: null, historyStatus: 'idle', historyError: null, openRunId: null, runDetail: null, runError: null });
       if (id === null) {
