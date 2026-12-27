@@ -10,13 +10,14 @@ namespace InSeconds.Api.Modules.Daily.Application;
 public sealed record ScoreBucketResponse(int MinScore, int MaxScore, int Count);
 
 /// <summary>
-/// Un morceau du défi, révélé : son nom, son lien Deezer, sa pochette, ce qu'en ont fait les autres, et la réponse du joueur (vide s'il n'a pas de
+/// Un morceau du défi, révélé : son nom, son année (vide si inconnue), son lien Deezer, sa pochette, ce qu'en ont fait les autres, et la réponse du joueur (vide s'il n'a pas de
 /// partie terminée). Les chiffres sont ceux des parties **terminées**.
 /// </summary>
 public sealed record TrackStatResponse(
     int Position,
     string Artist,
     string Title,
+    int? ReleaseYear,
     long DeezerTrackId,
     string? CoverUrl,
     double? AverageSecondsWhenCorrect,
@@ -182,7 +183,7 @@ public static class GetTodayStatsEndpoint
                 .Select(d => new GuessBucketResponse(d, a.FoundByDuration.GetValueOrDefault(d)))
                 .ToList();
             return new TrackStatResponse(
-                t.Position, info.Artist, info.DisplayTitle, info.DeezerTrackId, info.CoverUrl,
+                t.Position, info.Artist, info.DisplayTitle, info.ReleaseYear, info.DeezerTrackId, info.CoverUrl,
                 a.Found == 0 ? null : Math.Round((double)(a.FoundListenedSum / a.Found), 1),
                 mine?.ArtistCorrect, mine?.TitleCorrect, mine?.ListenedSeconds, mine?.Score,
                 distribution, a.NotFound);

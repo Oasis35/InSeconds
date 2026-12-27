@@ -53,6 +53,7 @@ public class TodayStatsTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.DoesNotContain("Artiste", body, StringComparison.Ordinal);
         Assert.DoesNotContain("deezer", body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("cover", body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("releaseYear", body, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -76,7 +77,7 @@ public class TodayStatsTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task PartieTerminee_RevelelesMorceaux_AvecLesChiffresDesAutres_EtSaReponse()
     {
         await _game.GenerateAsync();
-        await _game.Api.ExecuteAsync("UPDATE catalogue.tracks SET cover_hash = 'abcdef0123456789'");
+        await _game.Api.ExecuteAsync("UPDATE catalogue.tracks SET cover_hash = 'abcdef0123456789', release_year = 1999");
         var alice = await _game.NewPlayerAsync();
         var bob = await _game.NewPlayerAsync();
         var aliceSession = (await alice.StartAsync()).SessionId;
@@ -95,6 +96,7 @@ public class TodayStatsTests(PostgresFixture postgres) : IAsyncLifetime
         var first = stats.Tracks[0];
         Assert.Equal(($"Artiste {firstTrack}", $"Titre {firstTrack}", 1000L + firstTrack), (first.Artist, first.Title, first.DeezerTrackId));
         Assert.Contains("abcdef0123456789", first.CoverUrl, StringComparison.Ordinal);
+        Assert.Equal(1999, first.ReleaseYear);
         // Les autres : un à 1 s, un à 2 s, personne n'a raté ; moyenne 1,5 s.
         Assert.Equal((1.5, 0), (first.AverageSecondsWhenCorrect, first.NotFoundCount));
         Assert.Equal([0, 1, 0, 1, 0, 0, 0], first.GuessTimeDistribution.Select(b => b.Count));
