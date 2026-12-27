@@ -26,7 +26,6 @@ interface Palette {
   readonly sound: string;
   readonly others: string;
   readonly success: string;
-  readonly warn: string;
   readonly fail: string;
 }
 
@@ -42,7 +41,6 @@ function palette(): Palette {
     sound: read('--color-accent-2'),
     others: read('--color-violet'),
     success: read('--color-success'),
-    warn: read('--color-warn'),
     fail: read('--color-fail'),
   };
 }
@@ -78,7 +76,7 @@ class Pen {
     });
   }
 
-  box(x: number, y: number, width: number, height: number, radius: number, color: string, glow = 0, alpha = 1): void {
+  box(x: number, y: number, width: number, height: number, radius: number, color: string, { glow = 0, alpha = 1 } = {}): void {
     const ctx = this.ctx;
     ctx.save();
     ctx.globalAlpha = alpha;
@@ -180,8 +178,17 @@ const line = (pen: Pen, value: string, height: number, font: string, color: stri
   draw: top => pen.text(value, WIDTH / 2, top + height / 2, font, color),
 });
 
-function resultColor(pen: Pen, result: StoryResult): string {
-  return result === 'both' ? pen.colors.success : result === 'one' ? pen.colors.warn : pen.colors.fail;
+/** La barre d'un morceau, comme sur l'accueil : verte, rouge, ou moitié-moitié quand seul l'artiste ou le titre est trouvé. */
+function resultBar(pen: Pen, result: StoryResult, x: number, y: number, width: number): void {
+  const { success, fail } = pen.colors;
+  pen.box(x, y, width, 10, 5, result === 'none' ? fail : success);
+  if (result !== 'one') return;
+  pen.ctx.save();
+  pen.ctx.beginPath();
+  pen.ctx.rect(x + width / 2, y, width / 2, 10);
+  pen.ctx.clip();
+  pen.box(x, y, width, 10, 5, fail);
+  pen.ctx.restore();
 }
 
 /** « Le score » : le score, sa place parmi les scores du jour, et une barre par morceau. */
@@ -202,7 +209,7 @@ function scoreImage(pen: Pen, data: StoryData, texts: StoryTexts): void {
         data.bars.forEach((bar, i) => {
           const height = Math.max(5, bar.height * chart);
           pen.box(SIDE + i * step, top + chart - height, step - 5, height, 5,
-            bar.own ? colors.player : colors.others, bar.own ? 14 : 0, bar.own ? 1 : 0.75);
+            bar.own ? colors.player : colors.others, bar.own ? { glow: 14 } : { alpha: 0.75 });
         });
       },
     });
@@ -224,7 +231,7 @@ function scoreImage(pen: Pen, data: StoryData, texts: StoryTexts): void {
       const width = Math.min(40, (INNER - 8 * (data.tracks.length - 1)) / data.tracks.length);
       let x = (WIDTH - width * data.tracks.length - 8 * (data.tracks.length - 1)) / 2;
       for (const track of data.tracks) {
-        pen.box(x, top, width, 10, 5, resultColor(pen, track.result));
+        resultBar(pen, track.result, x, top, width);
         x += width + 8;
       }
     },
@@ -291,7 +298,7 @@ function secondsImage(pen: Pen, data: StoryData, texts: StoryTexts): void {
           for (let k = 0; k < WAVE_BARS; k++) {
             const height = Math.min(WAVE[(k + i * 3) % WAVE.length] + 4, row - 6);
             const on = k < lit;
-            pen.box(SIDE + k * step, y - height / 2, step - 2, height, 2, on ? colors.sound : colors.hi, on ? 4 : 0, on ? 1 : 0.14);
+            pen.box(SIDE + k * step, y - height / 2, step - 2, height, 2, on ? colors.sound : colors.hi, on ? { glow: 4 } : { alpha: 0.14 });
           }
           ownTime(pen, track, texts, WIDTH - SIDE - 24, y, colors.sound);
         });

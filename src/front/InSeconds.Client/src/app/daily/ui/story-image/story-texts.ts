@@ -1,3 +1,4 @@
+import { formatGameDate } from '../../domain/archive';
 import { StoryData } from '../../domain/story';
 
 /** `TranslateService.instant`, passé par l'appelant. */
@@ -26,10 +27,15 @@ export interface StoryTexts {
 }
 
 function dateText(gameDay: string, lang: string): string {
-  const date = new Date(`${gameDay}T00:00:00Z`);
-  const text = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(date);
+  const text = formatGameDate(gameDay, lang === 'en' ? 'en' : 'fr', 'dayMonth');
   // Intl écrit « 1 janvier » ; le français dit « 1er ».
   return lang === 'fr' ? text.replace(/^1 /, '1er ') : text;
+}
+
+/** « Aucun tube », « 1 tube » ou « n tubes ». */
+function recognisedKey(count: number): string {
+  if (count === 0) return 'recognisedNone';
+  return count === 1 ? 'recognisedOne' : 'recognisedMany';
 }
 
 export function storyTexts(
@@ -37,7 +43,6 @@ export function storyTexts(
 ): StoryTexts {
   const t = (key: string, params?: Record<string, string | number>) => translate(`daily.story.${key}`, params);
   const total = data.tracks.length;
-  const recognisedKey = data.recognised === 0 ? 'recognisedNone' : data.recognised === 1 ? 'recognisedOne' : 'recognisedMany';
   const percent = data.betterThanPercent === null ? null : new Intl.NumberFormat(lang, { style: 'percent' }).format(data.betterThanPercent / 100);
   return {
     date: t('date', { date: dateText(data.gameDay, lang) }),
@@ -54,7 +59,7 @@ export function storyTexts(
     trackNumber: position => t('trackNumber', { position }),
     total: formatSeconds(data.listenedSeconds, lang),
     ofMusic: t('ofMusic'),
-    recognised: t(recognisedKey, { count: data.recognised, total }),
+    recognised: t(recognisedKey(data.recognised), { count: data.recognised, total }),
     andYou: t('andYou'),
     seconds: value => formatSeconds(value, lang),
   };
