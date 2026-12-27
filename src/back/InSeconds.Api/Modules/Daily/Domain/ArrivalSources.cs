@@ -12,6 +12,9 @@ public static partial class ArrivalSources
     public const string Instagram = "instagram";
     public const string TikTok = "tiktok";
     public const string Share = "share";
+
+    /// <summary>Le lien collé dans une story, après « Partager en story ».</summary>
+    public const string Story = "story";
     public const string Direct = "direct";
     public const string Search = "search";
     public const string Other = "other";
@@ -24,7 +27,7 @@ public static partial class ArrivalSources
         null => Unknown,
         // « ig » : la valeur qu'Instagram ajoute lui-même aux liens de ses pages.
         Instagram or "ig" => Instagram,
-        TikTok or Share or Direct => source,
+        TikTok or Share or Story or Direct => source,
         // Un utm_source sans domaine, et l'appli Google d'Android (son référent est un nom d'application).
         "google" or "bing" or "com.google.android.googlequicksearchbox" => Search,
         _ when IsSite(source, "instagram.com") => Instagram,

@@ -11,6 +11,7 @@ public class ArrivalSourcesTests
     [InlineData("instagram.com", "instagram")]
     [InlineData("www.tiktok.com", "tiktok")]
     [InlineData("share", "share")]
+    [InlineData("story", "story")]
     [InlineData("direct", "direct")]
     [InlineData("google.com", "search")]
     [InlineData("www.google.co.uk", "search")]

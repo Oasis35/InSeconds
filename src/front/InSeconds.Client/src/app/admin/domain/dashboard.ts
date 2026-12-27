@@ -49,7 +49,7 @@ export interface Dashboard {
   kpis: DayKpis | null;
 }
 
-const KNOWN_SOURCES: ReadonlySet<string> = new Set(['instagram', 'tiktok', 'share', 'direct', 'other']);
+const KNOWN_SOURCES: ReadonlySet<string> = new Set(['instagram', 'tiktok', 'share', 'story', 'direct', 'other']);
 
 /** La clé i18n d'une source connue (`admin.sources.instagram`) ; `null` pour un domaine, qui s'affiche tel quel. */
 export function sourceLabelKey(source: string): string | null {

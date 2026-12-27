@@ -3619,6 +3619,7 @@
           "position",
           "artist",
           "title",
+          "releaseYear",
           "deezerTrackId",
           "coverUrl",
           "averageSecondsWhenCorrect",
@@ -3640,6 +3641,13 @@
           },
           "title": {
             "type": "string"
+          },
+          "releaseYear": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           },
           "deezerTrackId": {
             "type": "integer",
