@@ -1234,7 +1234,27 @@
           "dismissed": "dismissed"
         }
       },
-      "contributorCount": "Contributors · {{ count }}"
+      "contributorCount": "Contributors · {{ count }}",
+      "daily": "Daily challenge",
+      "account": "Account",
+      "unknown": "This account no longer exists.",
+      "neverSeenYet": "never seen",
+      "figures": {
+        "games": "games",
+        "gamesOne": "game",
+        "streak": "day streak",
+        "streakOne": "day streak",
+        "streakProtected": "day streak, protected",
+        "streakProtectedOne": "day streak, protected",
+        "freezes": "freezes",
+        "freezesOne": "freeze",
+        "proposed": "proposed",
+        "proposedOne": "proposed",
+        "added": "added",
+        "addedOne": "added",
+        "voted": "votes",
+        "votedOne": "vote"
+      }
     },
     "system": {
       "deployment": "Deployment",
@@ -1775,7 +1795,8 @@
       }
     },
     "detail": {
-      "close": "Close details"
+      "close": "Close details",
+      "open": "Details"
     },
     "audience": {
       "notified": "Notifications on: {{count}} account(s)",

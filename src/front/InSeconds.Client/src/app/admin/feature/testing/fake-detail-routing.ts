@@ -14,7 +14,7 @@ export function fakeDetailRouting(initial: Record<string, string> = {}) {
     publish();
   };
   const router = {
-    navigate: vi.fn((_commands: unknown, extras: { queryParams?: Params; replaceUrl?: boolean }) => {
+    navigate: vi.fn((_commands: unknown, extras: { queryParams?: Params; replaceUrl?: boolean } = {}) => {
       const merged = Object.entries({ ...history.at(-1), ...extras.queryParams }).filter(([, value]) => value !== null);
       if (extras.replaceUrl) history.pop();
       history.push(Object.fromEntries(merged) as Record<string, string>);

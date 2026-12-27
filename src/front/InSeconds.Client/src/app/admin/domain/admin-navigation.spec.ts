@@ -2,8 +2,8 @@ import { isTranslated } from './testing/translations';
 import { ADMIN_DOMAINS, DEFAULT_TAB, LEGACY_TAB_NAMES, adminPageOf, sectionCount, sectionOfPage } from './admin-navigation';
 import { ADMIN_ROUTES } from '../feature/admin.routes';
 
-/** Les chemins des pages de l'admin : les enfants de la coque qui chargent une page (les redirections ne comptent pas). */
-const pagePaths = (ADMIN_ROUTES[0].children ?? []).filter(route => route.loadComponent !== undefined).map(route => route.path ?? '');
+/** Les chemins des pages de l'admin : les enfants de la coque qui chargent une page, eux-mêmes ou par leurs enfants (les redirections ne comptent pas). */
+const pagePaths = (ADMIN_ROUTES[0].children ?? []).filter(route => route.loadComponent !== undefined || route.children !== undefined).map(route => route.path ?? '');
 const sections = ADMIN_DOMAINS.flatMap(domain => domain.sections);
 
 describe('navigation de l\'admin', () => {

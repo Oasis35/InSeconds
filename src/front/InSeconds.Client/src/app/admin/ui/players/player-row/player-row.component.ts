@@ -6,9 +6,8 @@ import { PermissionChipsComponent } from '../permission-chips/permission-chips.c
 import { PlayerIconComponent } from '../player-icon/player-icon.component';
 
 /**
- * Une ligne du tableau des comptes inscrits. La choisir (le pseudo, ou la ligne entière à la souris) ouvre la feuille de détail du compte,
- * rendue par la page. Les instants s'affichent en heure locale du navigateur : « JJ/MM/AA à HH:MM » pour la dernière visite,
- * « JJ/MM/AAAA » pour l'inscription. Ses droits sont en pastilles (les interrupteurs sont dans la feuille). L'email est masqué
+ * Une ligne du tableau des comptes inscrits. La choisir (le pseudo, ou la ligne entière à la souris) ouvre la page du compte. Les instants s'affichent en heure locale du navigateur : « JJ/MM/AA à HH:MM » pour la dernière visite,
+ * « JJ/MM/AAAA » pour l'inscription. Ses droits sont en pastilles (les interrupteurs sont sur sa page). L'email est masqué
  * (`c•••@gmail.com`) tant qu'on ne clique pas dessus (minimisation, RGPD) ; le filtre de la page cherche quand même dans l'adresse complète.
  */
 @Component({
@@ -19,12 +18,11 @@ import { PlayerIconComponent } from '../player-icon/player-icon.component';
     'data-testid': 'registered-player',
     class: 'cursor-pointer transition-colors hover:bg-(--bg-inactive)',
     style: 'border-bottom:1px solid var(--border-subtle)',
-    '[style.background]': "open() ? 'var(--bg-inactive)' : null",
     '(click)': 'opened.emit()',
   },
   template: `
     <td class="px-4 py-1 whitespace-nowrap">
-      <button type="button" data-testid="open-player" (click)="opened.emit(); $event.stopPropagation()" [attr.aria-pressed]="open()"
+      <button type="button" data-testid="open-player" (click)="opened.emit(); $event.stopPropagation()"
         class="max-w-full min-h-11 inline-flex items-center text-left cursor-pointer hover:underline text-(--text-hi)">{{ player().pseudo ?? '-' }}</button>
       @if (player().isAdmin) {
         <span class="ml-1.5 text-xs font-semibold px-1.5 py-0.5 rounded-full align-middle"
@@ -70,8 +68,6 @@ import { PlayerIconComponent } from '../player-icon/player-icon.component';
 })
 export class PlayerRowComponent {
   readonly player = input.required<RegisteredPlayer>();
-  /** La feuille de ce compte est ouverte : un fond la marque. */
-  readonly open = input(false);
   readonly opened = output();
   protected readonly emailRevealed = signal(false);
   protected readonly mask = maskEmail;

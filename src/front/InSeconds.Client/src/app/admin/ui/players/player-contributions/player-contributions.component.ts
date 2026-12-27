@@ -4,7 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Contributor, GivenVote, Proposal, RECENT_PROPOSALS_SHOWN } from '../../../domain/contributions';
 
 /**
- * La section « Contributions » de la feuille d'un compte qui a le droit de proposer : ses propositions comptées (toutes, ajoutées au pool,
+ * Le détail des contributions d'un compte qui a le droit de proposer : ses propositions comptées (toutes, ajoutées au pool,
  * écartées, en attente) puis les dernières, datées, avec leur décision ; « Tout l'historique » déplie ce que l'API rend (les 200 dernières).
  * Artiste et titre seulement : jamais d'email, de pochette ni d'extrait. Le composant n'appelle rien.
  */
@@ -14,7 +14,6 @@ import { Contributor, GivenVote, Proposal, RECENT_PROPOSALS_SHOWN } from '../../
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block', 'data-testid': 'player-contributions' },
   template: `
-    <h3 class="text-sm font-semibold pb-1 text-(--text-muted)">{{ 'admin.players.contributions.title' | translate }}</h3>
     @if (contributor(); as c) {
       <dl class="m-0 text-sm" data-testid="contributions-counts">
         @for (row of rows(); track row.key) {
@@ -26,7 +25,7 @@ import { Contributor, GivenVote, Proposal, RECENT_PROPOSALS_SHOWN } from '../../
         }
       </dl>
       @if (c.recent.length > 0) {
-        <h4 class="text-xs font-semibold pt-3 pb-1 m-0 text-(--text-muted)">{{ 'admin.players.contributions.recent' | translate }}</h4>
+        <h3 class="text-xs font-semibold pt-3 pb-1 m-0 text-(--text-muted)">{{ 'admin.players.contributions.recent' | translate }}</h3>
         <ul class="flex flex-col text-sm" data-testid="contributions-recent">
           @for (p of shown(); track p.deezerTrackId + '|' + p.proposedAt) {
             <li class="flex items-start justify-between gap-3 py-2" style="border-top:1px solid var(--border-subtle)" data-testid="contribution">
@@ -45,7 +44,7 @@ import { Contributor, GivenVote, Proposal, RECENT_PROPOSALS_SHOWN } from '../../
         }
       }
       @if (c.voted > 0) {
-        <h4 class="text-xs font-semibold pt-3 pb-1 m-0 text-(--text-muted)" data-testid="contributions-voted">{{ 'admin.players.contributions.voted' | translate: { count: c.voted } }}</h4>
+        <h3 class="text-xs font-semibold pt-3 pb-1 m-0 text-(--text-muted)" data-testid="contributions-voted">{{ 'admin.players.contributions.voted' | translate: { count: c.voted } }}</h3>
         <ul class="flex flex-col text-sm" data-testid="contributions-votes">
           @for (v of shownVotes(); track v.deezerTrackId) {
             <li class="flex flex-col gap-1 py-2" style="border-top:1px solid var(--border-subtle)" data-testid="contribution-vote">

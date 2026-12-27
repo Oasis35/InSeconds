@@ -114,10 +114,10 @@ export class GroupsPage {
     void this.store.load();
   }
 
-  /** Un membre ouvre sa fiche (page Joueurs, feuille `?joueur=`) : l'adresse s'empile, Retour revient à la feuille du groupe. Pseudo introuvable : rien ne se passe. */
+  /** Un membre ouvre sa page : l'adresse s'empile, Retour revient à la feuille du groupe. Pseudo introuvable : rien ne se passe. */
   protected async openMember(pseudo: string): Promise<void> {
     const player = await this.search.playerByPseudo(pseudo);
-    if (player) await this.router.navigate(['/admin', 'joueurs'], { queryParams: { joueur: player.id } });
+    if (player) await this.router.navigate(['/admin', 'joueurs', player.id]);
   }
 
   /** La clé de traduction du refus de la dernière action sur ce groupe, `null` si elle n'a pas été refusée. */

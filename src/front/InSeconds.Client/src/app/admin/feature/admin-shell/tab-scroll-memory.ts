@@ -6,9 +6,9 @@ import { NavigationStart, Router, Scroll } from '@angular/router';
 /** Le temps laissé à un onglet pour charger ses données (et retrouver sa hauteur) avant d'abandonner la reprise de la position. */
 const RESTORE_TIMEOUT_MS = 1500;
 
-/** L'onglet d'une adresse de l'admin (`/admin/joueurs?x=1` : `joueurs`), `null` hors de l'admin. */
+/** La page d'une adresse de l'admin (`/admin/joueurs?x=1` : `joueurs`, `/admin/joueurs/12` : `joueurs/12`), `null` hors de l'admin. */
 export function adminTabOf(url: string): string | null {
-  const match = /^\/admin\/([^/?#]+)/.exec(url);
+  const match = /^\/admin\/([^?#]+)/.exec(url);
   return match ? match[1] : null;
 }
 

@@ -1234,7 +1234,27 @@
           "dismissed": "écarté"
         }
       },
-      "contributorCount": "Contributeurs · {{ count }}"
+      "contributorCount": "Contributeurs · {{ count }}",
+      "daily": "Défi du jour",
+      "account": "Compte",
+      "unknown": "Ce compte n'existe plus.",
+      "neverSeenYet": "jamais vu",
+      "figures": {
+        "games": "parties",
+        "gamesOne": "partie",
+        "streak": "jours de série",
+        "streakOne": "jour de série",
+        "streakProtected": "jours de série, protégée",
+        "streakProtectedOne": "jour de série, protégée",
+        "freezes": "gels",
+        "freezesOne": "gel",
+        "proposed": "proposés",
+        "proposedOne": "proposé",
+        "added": "ajoutés",
+        "addedOne": "ajouté",
+        "voted": "votes",
+        "votedOne": "vote"
+      }
     },
     "system": {
       "deployment": "Déploiement",
@@ -1775,7 +1795,8 @@
       }
     },
     "detail": {
-      "close": "Fermer le détail"
+      "close": "Fermer le détail",
+      "open": "Détail"
     },
     "audience": {
       "notified": "Notifications activées : {{count}} compte(s)",

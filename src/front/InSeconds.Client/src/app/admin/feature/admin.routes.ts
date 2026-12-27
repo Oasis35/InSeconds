@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
-import { RedirectFunction, Router, Routes } from '@angular/router';
+import { CanActivateFn, RedirectFunction, Router, Routes } from '@angular/router';
 import { provideAdminApi } from '../data-access/admin-api.providers';
+import { AdminPlayersStore } from '../data-access/players.store';
 import { AdminShellPage } from './admin-shell/admin-shell.page';
 import { DEFAULT_TAB, LEGACY_TAB_NAMES } from '../domain/admin-navigation';
 
@@ -40,10 +41,16 @@ const statsToAudience: RedirectFunction = () => inject(Router).createUrlTree(['/
 /** L'ancien onglet Actions n'existe plus : son réglage (le cooldown) est en tête des Morceaux, ses témoins dans le panneau technique. */
 const actionsToCatalogue: RedirectFunction = () => inject(Router).createUrlTree(['/admin/catalogue']);
 
+/** L'ancienne feuille d'un joueur (`/admin/joueurs?joueur=<id>`) est devenue sa page. */
+const playerParamToPage: CanActivateFn = ({ queryParamMap }) => {
+  const id = queryParamMap.get('joueur');
+  return id ? inject(Router).createUrlTree(['/admin/joueurs', id]) : true;
+};
+
 /** Un onglet inconnu (`/admin/nimporte`) mène à l'onglet d'arrivée. */
 const unknownTab: RedirectFunction = () => inject(Router).createUrlTree(['/admin', DEFAULT_TAB]);
 
-/** Routes du domaine `admin`, chargées à la demande (`/admin/...`) avec les clients de l'API. Chaque page fournit ses stores. */
+/** Routes du domaine `admin`, chargées à la demande (`/admin/...`) avec les clients de l'API. Chaque page fournit ses stores, sauf la liste des joueurs et la page de l'un d'eux, qui partagent le leur. */
 export const ADMIN_ROUTES: Routes = [
   {
     path: '',
@@ -68,7 +75,15 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'jeu', pathMatch: 'full', redirectTo: gameToHistory },
       { path: 'stats', pathMatch: 'full', redirectTo: statsToAudience },
       { path: 'groupes', loadComponent: () => import('./groups/groups.page').then(m => m.GroupsPage) },
-      { path: 'joueurs', loadComponent: () => import('./players/players.page').then(m => m.PlayersPage) },
+      {
+        path: 'joueurs',
+        // Un seul store pour la liste et la page d'un joueur : revenir à la liste retrouve ses filtres.
+        providers: [AdminPlayersStore],
+        children: [
+          { path: '', pathMatch: 'full', canActivate: [playerParamToPage], loadComponent: () => import('./players/players.page').then(m => m.PlayersPage) },
+          { path: ':id', loadComponent: () => import('./player/player.page').then(m => m.PlayerPage) },
+        ],
+      },
       { path: 'actions', pathMatch: 'full', redirectTo: actionsToCatalogue },
       { path: '**', redirectTo: unknownTab },
     ],
