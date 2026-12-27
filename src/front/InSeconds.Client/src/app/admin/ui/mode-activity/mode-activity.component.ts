@@ -48,14 +48,15 @@ interface Figure {
         }
       </div>
       @if (bars().length > 0) {
-        <app-bar-chart [labels]="labels()" [series]="series()" ariaLabel="admin.activity.chartLabel" />
+        <h2 class="text-xs text-(--text-muted)" data-testid="mode-chart-title">{{ chartTitleKey() | translate }}</h2>
+        <app-bar-chart [labels]="labels()" [series]="series()" [ariaLabel]="chartTitleKey()" />
       }
     </div>
   `,
 })
 export class ModeActivityComponent {
   readonly activity = input.required<ModeActivity>();
-  /** Clé i18n du troisième chiffre (défis créés, réponses). */
+  /** Clé i18n du troisième chiffre (défis créés, réponses) ; sa forme au singulier porte la même clé suivie de `One`. */
   readonly extraLabelKey = input.required<string>();
   readonly lang = input('fr');
 
@@ -63,27 +64,33 @@ export class ModeActivityComponent {
   protected readonly period = signal(DEFAULT_MODE_PERIOD);
 
   private readonly days = computed(() => daysOfPeriod(this.activity().days, this.period()));
-  protected readonly bars = computed(() => gamesBars(this.days()));
+  private readonly chart = computed(() => gamesBars(this.days()));
+  protected readonly bars = computed(() => this.chart().bars);
+  protected readonly chartTitleKey = computed(() => (this.chart().byMonth ? 'admin.activity.gamesByMonth' : 'admin.activity.gamesByDay'));
   protected readonly labels = computed(() => this.bars().map(b => b.label));
   protected readonly series = computed<BarChartSeries[]>(() => [{ labelKey: 'admin.activity.games', color: 'var(--color-violet)', values: this.bars().map(b => b.games) }]);
 
   protected readonly today = computed<Figure[]>(() => {
     const { games, players, extra } = this.activity().today;
     return [
-      { id: 'games', value: this.format(games), labelKey: 'admin.activity.games' },
-      { id: 'players', value: this.format(players), labelKey: 'admin.activity.players' },
-      { id: 'extra', value: this.format(extra), labelKey: this.extraLabelKey() },
+      { id: 'games', value: this.format(games), labelKey: this.plural('admin.activity.games', games) },
+      { id: 'players', value: this.format(players), labelKey: this.plural('admin.activity.players', players) },
+      { id: 'extra', value: this.format(extra), labelKey: this.plural(this.extraLabelKey(), extra) },
     ];
   });
 
   protected readonly figures = computed<Figure[]>(() => {
     const { games, finished, playersPerDay, extra } = modeFigures(this.days());
     return [
-      { id: 'games', value: this.format(games), labelKey: 'admin.activity.games', ...(finished === null ? {} : { noteKey: 'admin.activity.finished', note: this.format(finished) }) },
+      { id: 'games', value: this.format(games), labelKey: this.plural('admin.activity.games', games), ...(finished === null ? {} : { noteKey: this.plural('admin.activity.finished', finished), note: this.format(finished) }) },
       { id: 'players', value: this.format(playersPerDay), labelKey: 'admin.activity.playersPerDay' },
-      { id: 'extra', value: this.format(extra), labelKey: this.extraLabelKey() },
+      { id: 'extra', value: this.format(extra), labelKey: this.plural(this.extraLabelKey(), extra) },
     ];
   });
+
+  private plural(key: string, value: number): string {
+    return new Intl.PluralRules(this.lang()).select(value) === 'one' ? `${key}One` : key;
+  }
 
   private format(value: number): string {
     return new Intl.NumberFormat(this.lang(), { maximumFractionDigits: 1 }).format(value);

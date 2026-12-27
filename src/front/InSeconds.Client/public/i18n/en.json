@@ -1412,7 +1412,12 @@
       "players": "players",
       "playersPerDay": "players per day",
       "created": "challenges created",
-      "chartLabel": "Games over the period"
+      "gamesOne": "game",
+      "finishedOne": "{{ count }} finished",
+      "playersOne": "player",
+      "createdOne": "challenge created",
+      "gamesByDay": "Games per day",
+      "gamesByMonth": "Games per month"
     },
     "stats": {
       "period": "Period",

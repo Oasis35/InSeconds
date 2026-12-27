@@ -24,8 +24,8 @@ describe('mode-activity', () => {
   });
 
   it('une barre par jour jusqu\'à 90 jours, une par mois au-delà, les parties conservées', () => {
-    expect(gamesBars(days(90))).toHaveLength(90);
-    expect(gamesBars(days(2)).map(b => b.label)).toEqual(['01/01', '02/01']);
-    expect(gamesBars(days(91))).toEqual([{ label: '01/2026', games: 31 }, { label: '02/2026', games: 28 }, { label: '03/2026', games: 31 }, { label: '04/2026', games: 1 }]);
+    expect(gamesBars(days(90)).bars).toHaveLength(90);
+    expect(gamesBars(days(2)).bars.map(b => b.label)).toEqual(['01/01', '02/01']);
+    expect(gamesBars(days(91))).toEqual({ byMonth: true, bars: [{ label: '01/2026', games: 31 }, { label: '02/2026', games: 28 }, { label: '03/2026', games: 31 }, { label: '04/2026', games: 1 }] });
   });
 });

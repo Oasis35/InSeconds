@@ -1,8 +1,8 @@
 ---
 paths:
-  - "src/front/InSeconds.Client/src/app/admin/{feature,ui}/{playlists,substitutions}/**"
-  - "src/front/InSeconds.Client/src/app/admin/data-access/{playlists,substitutions}.*"
-  - "src/front/InSeconds.Client/src/app/admin/domain/{admin-playlist,admin-substitution,muted-tracks,silent-search}.*"
+  - "src/front/InSeconds.Client/src/app/admin/{feature,ui}/{playlists,substitutions,mode-activity}/**"
+  - "src/front/InSeconds.Client/src/app/admin/data-access/{playlists,playlist-activity,substitutions}.*"
+  - "src/front/InSeconds.Client/src/app/admin/domain/{admin-playlist,mode-activity,admin-substitution,muted-tracks,silent-search}.*"
 ---
 # Admin : Playlists et Remplacements
 

@@ -1,9 +1,9 @@
 ---
 paths:
   - "src/back/InSeconds.Api/Modules/Playlists/Application/{MyPlaylists,RefreshPlaylistSources,PlaylistsAdmin,PlaylistsAdminActivity,ReportPlaylistProblem,PlaylistReportDiagnostic,PlaylistComposition,PlaylistCounts,PlaylistSubstitutionUsage}.cs"
-  - "src/back/InSeconds.Api/Modules/Playlists/Domain/{PlaylistAdmin,PlaylistHealth,PlaylistSource,RefreshCadence,RefreshJournal}.cs"
-  - "src/back/InSeconds.Api/Modules/Playlists/Persistence/EfPlaylistAdminQueries.cs"
-  - "src/back/tests/**/Playlists/{MyPlaylists,PlaylistSourceRefresh,AdaptiveRefresh,UniversalRefresh,RefreshJournal,RefreshCadence,AdminPlaylists,AdminSilentSearch,ReportPlaylistProblem,PlaylistReportDiagnostic,PlaylistComposition,SubstitutionPlaylistLinks}*.cs"
+  - "src/back/InSeconds.Api/Modules/Playlists/Domain/{PlaylistAdmin,PlaylistDayStats,PlaylistHealth,PlaylistSource,RefreshCadence,RefreshJournal}.cs"
+  - "src/back/InSeconds.Api/Modules/Playlists/Persistence/{EfPlaylistAdminQueries,EfPlaylistDayStatsStore}.cs"
+  - "src/back/tests/**/Playlists/{MyPlaylists,PlaylistsPurge,PlaylistSourceRefresh,AdaptiveRefresh,UniversalRefresh,RefreshJournal,RefreshCadence,AdminPlaylists,AdminSilentSearch,ReportPlaylistProblem,PlaylistReportDiagnostic,PlaylistComposition,SubstitutionPlaylistLinks}*.cs"
 ---
 # Module Playlists : suivi des playlists, admin et journal
 

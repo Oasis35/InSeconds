@@ -1412,7 +1412,12 @@
       "players": "joueurs",
       "playersPerDay": "joueurs par jour",
       "created": "défis créés",
-      "chartLabel": "Parties sur la période"
+      "gamesOne": "partie",
+      "finishedOne": "{{ count }} terminée",
+      "playersOne": "joueur",
+      "createdOne": "défi créé",
+      "gamesByDay": "Parties par jour",
+      "gamesByMonth": "Parties par mois"
     },
     "stats": {
       "period": "Période",

@@ -50,10 +50,15 @@ export function modeFigures(days: readonly ModeDay[]): ModeFigures {
   };
 }
 
+export interface GamesBar {
+  label: string;
+  games: number;
+}
+
 /** Les parties en barres : une par jour (`jj/mm`), ou une par mois (`mm/aaaa`) quand les jours sont trop nombreux. */
-export function gamesBars(days: readonly ModeDay[]): { label: string; games: number }[] {
-  if (days.length <= MAX_DAILY_BARS) return days.map(d => ({ label: `${d.day.slice(8, 10)}/${d.day.slice(5, 7)}`, games: d.games }));
+export function gamesBars(days: readonly ModeDay[]): { byMonth: boolean; bars: readonly GamesBar[] } {
+  if (days.length <= MAX_DAILY_BARS) return { byMonth: false, bars: days.map(d => ({ label: `${d.day.slice(8, 10)}/${d.day.slice(5, 7)}`, games: d.games })) };
   const months = new Map<string, number>();
   for (const { day, games } of days) months.set(day.slice(0, 7), (months.get(day.slice(0, 7)) ?? 0) + games);
-  return [...months].map(([month, games]) => ({ label: `${month.slice(5, 7)}/${month.slice(0, 4)}`, games }));
+  return { byMonth: true, bars: [...months].map(([month, games]) => ({ label: `${month.slice(5, 7)}/${month.slice(0, 4)}`, games })) };
 }

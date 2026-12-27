@@ -27,6 +27,7 @@ describe('ModeActivityComponent', () => {
     expect(['games', 'players', 'extra'].map(id => text(`period-${id}`))).toEqual(['1 200', '5', '30']);
     expect(element.querySelector('[data-testid="period-games"]')?.textContent).toContain('admin.activity.finished');
     expect(bars()).toBe(30);
+    expect(element.querySelector('[data-testid="mode-chart-title"]')?.textContent).toBe('admin.activity.gamesByDay');
   });
 
   it('changer de période recalcule les chiffres et les barres, « Tout » prend tout l\'historique', () => {
@@ -37,6 +38,11 @@ describe('ModeActivityComponent', () => {
     (element.querySelector('[data-testid="period-0"]') as HTMLElement).click();
     fixture.detectChanges();
     expect([text('period-games'), bars()]).toEqual(['1 600', 40]);
+  });
+
+  it('un seul : au singulier, et zéro aussi en français', () => {
+    const { element } = render({ today: { day: '2026-02-10', games: 1, players: 0, extra: 2 }, days: [] });
+    expect(['games', 'players', 'extra'].map(id => element.querySelector(`[data-testid="today-${id}"] p:last-child`)?.textContent)).toEqual(['admin.activity.gamesOne', 'admin.activity.playersOne', 'admin.activity.created']);
   });
 
   it('aucun jour terminé : des zéros et pas de graphique', () => {

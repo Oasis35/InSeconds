@@ -39,6 +39,9 @@ import { injectNestedDetailParam } from '../detail/detail-param';
         <app-admin-load-error [messageKey]="messageKey(error.code)" [traceId]="error.traceId" (retry)="activity.load()" />
       } @else if (activity.activity(); as figures) {
         <app-mode-activity [activity]="figures" extraLabelKey="admin.activity.created" [lang]="language.current()" />
+      } @else {
+        <!-- La place des deux cartes : la liste ne descend pas quand elles arrivent. -->
+        <p class="min-h-[27rem] rounded-(--radius-card) bg-(--bg-surface) p-5 text-center text-sm text-(--text-muted) lg:min-h-[20rem]" role="status" data-testid="activity-loading">{{ 'admin.stats.loading' | translate }}</p>
       }
     </div>
     <!-- PC, fiche ouverte : deux colonnes, comme l'écran Jour. -->
