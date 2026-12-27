@@ -1,16 +1,25 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
+import { Router } from '@angular/router';
+import { MemoryStoragePort, StoragePort } from '../../../core/storage/storage.port';
 import { flushMicrotasks } from '../../../core/testing/settle';
+import { ContributionWelcomeService } from '../../data-access/contribution-welcome.service';
 import { FakeContributionApi, apiProblem, provideFakeContributionApi } from '../../data-access/testing/fake-contribution-api';
+import { WelcomeFlow } from '../welcome/welcome.flow';
 import { ContributeLinkComponent } from './contribute-link.component';
 
 describe('ContributeLinkComponent', () => {
   let api: FakeContributionApi;
 
+  let open: ReturnType<typeof vi.fn>;
+
   beforeEach(() => {
     api = new FakeContributionApi();
-    TestBed.configureTestingModule({ providers: [provideRouter([]), provideTranslateService({ fallbackLang: 'fr' })] });
+    open = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideTranslateService({ fallbackLang: 'fr' }), { provide: StoragePort, useValue: new MemoryStoragePort() }, { provide: WelcomeFlow, useValue: { open } }],
+    });
     TestBed.overrideComponent(ContributeLinkComponent, { set: { providers: provideFakeContributionApi(api) } });
   });
 
@@ -55,5 +64,36 @@ describe('ContributeLinkComponent', () => {
 
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="header-contribute"]')).not.toBeNull();
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="header-contribute-count"]')).toBeNull();
+  });
+
+  async function click() {
+    const fixture = await render();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    (fixture.nativeElement as HTMLElement).querySelector('a')!.click();
+    await flushMicrotasks();
+    return navigate;
+  }
+
+  it('au premier toucher, montre la popup de bienvenue au lieu de naviguer', async () => {
+    const navigate = await click();
+
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('une fois la popup vue, mène droit à l\'écran', async () => {
+    TestBed.inject(ContributionWelcomeService).markWelcomeSeen();
+    const navigate = await click();
+
+    expect(open).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith('/contribuer');
+  });
+
+  it('propositions fermées : pas de popup qui invite à proposer', async () => {
+    api.proposalsOpenValue = false;
+    const navigate = await click();
+
+    expect(open).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith('/contribuer');
   });
 });
