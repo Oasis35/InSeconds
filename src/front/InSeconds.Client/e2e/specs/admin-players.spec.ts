@@ -39,6 +39,10 @@ test.describe('Admin - joueurs', () => {
     await expect(page).toHaveURL(/\/admin\/joueurs\/[^/?]+$/);
     await expect(page.getByTestId('player-pseudo')).toHaveText('JoueurTab');
     await expect(page.getByTestId('figure-games')).toContainText('1');
+    // Il n'a rien fait des playlists : des zéros, sans détail ; le Live, en test, n'est pas montré.
+    await expect(page.getByTestId('figure-playlist-games')).toContainText('0');
+    await expect(page.getByTestId('card-playlists').getByTestId('open-detail')).toHaveCount(0);
+    await expect(page.getByTestId('card-live')).toHaveCount(0);
     await page.getByTestId('card-daily').getByTestId('open-detail').click();
     await expect(page).toHaveURL(/detail=defi/);
     const history = page.getByTestId('admin-detail').getByTestId('player-history');
@@ -68,6 +72,7 @@ test.describe('Admin - joueurs', () => {
     await toggle().click();
     expect((await granted).status()).toBe(204);
     await expect(toggle()).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('card-live')).toBeVisible();
 
     await page.reload();
     await expect(toggle()).toHaveAttribute('aria-checked', 'true');

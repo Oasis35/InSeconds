@@ -25,6 +25,57 @@
         }
       }
     },
+    "/api/admin/live/players/{playerId}": {
+      "get": {
+        "tags": [
+          "Live"
+        ],
+        "operationId": "getAdminPlayerLive",
+        "parameters": [
+          {
+            "name": "playerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlayerLiveResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/live/access": {
       "get": {
         "tags": [
@@ -859,6 +910,65 @@
           }
         }
       },
+      "AdminPlayerLiveResponse": {
+        "required": [
+          "trips",
+          "record",
+          "activeDays",
+          "stopsPerTrip",
+          "games"
+        ],
+        "type": "object",
+        "properties": {
+          "trips": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "record": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "activeDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stopsPerTrip": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "games": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPlayerTrip"
+            }
+          }
+        }
+      },
+      "AdminPlayerTrip": {
+        "required": [
+          "startedAt",
+          "score",
+          "stops"
+        ],
+        "type": "object",
+        "properties": {
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stops": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "AnswerLive": {
         "required": [
           "stopNumber",
@@ -1529,6 +1639,9 @@
     },
     {
       "name": "GetAdminLiveEndpoint"
+    },
+    {
+      "name": "GetAdminPlayerLiveEndpoint"
     },
     {
       "name": "GetLiveAccessEndpoint"

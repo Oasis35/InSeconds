@@ -9,19 +9,22 @@ import { LanguageService } from '../../../core/i18n/language.service';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
 import { ModalService } from '../../../ui/modal/modal.service';
+import { AdminPlayerModesStore } from '../../data-access/player-modes.store';
 import { AdminPlayersStore } from '../../data-access/players.store';
-import { ADMIN_PERMISSION, CONTRIBUTE_PERMISSION, RegisteredPlayer, hasPermission } from '../../domain/registered-player';
+import { ADMIN_PERMISSION, CONTRIBUTE_PERMISSION, RegisteredPlayer, TESTER_PERMISSION, hasPermission } from '../../domain/registered-player';
 import { AdminDetailComponent } from '../../ui/detail/admin-detail.component';
 import { CardFigure, FiguresCardComponent } from '../../ui/figures-card/figures-card.component';
 import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 import { PlayerAccountComponent } from '../../ui/players/player-account/player-account.component';
 import { PlayerContributionsComponent } from '../../ui/players/player-contributions/player-contributions.component';
 import { PlayerHistoryComponent } from '../../ui/players/player-history/player-history.component';
+import { PlayerLiveComponent } from '../../ui/players/player-live/player-live.component';
 import { PermissionChange } from '../../ui/players/player-permissions/player-permissions.component';
+import { PlayerPlaylistsComponent } from '../../ui/players/player-playlists/player-playlists.component';
 import { injectDetailParam } from '../detail/detail-param';
 
 /**
- * `/admin/joueurs/<id>` : tout ce que l'admin sait d'un compte, une carte de chiffres par sujet (le Défi du jour, ses contributions s'il a le droit de proposer), puis
+ * `/admin/joueurs/<id>` : tout ce que l'admin sait d'un compte, une carte de chiffres par sujet (le Défi du jour, les playlists, le Live s'il y a accès ou y a joué, ses contributions s'il a le droit de proposer), puis
  * son compte (droits, notifications, pseudo). « Détail » ouvre les lignes derrière les chiffres dans la feuille (`?detail=defi` : plein écran sur
  * téléphone, panneau à droite sur PC, Retour la ferme). Le store est celui de la liste : y revenir retrouve ses filtres.
  */
@@ -29,8 +32,9 @@ import { injectDetailParam } from '../detail/detail-param';
   selector: 'app-admin-player-page',
   imports: [
     DatePipe, RouterLink, TranslatePipe, ErrorMessageComponent, AdminDetailComponent, AdminLoadErrorComponent, FiguresCardComponent, PlayerAccountComponent,
-    PlayerContributionsComponent, PlayerHistoryComponent,
+    PlayerContributionsComponent, PlayerHistoryComponent, PlayerLiveComponent, PlayerPlaylistsComponent,
   ],
+  providers: [AdminPlayerModesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex w-full min-w-0 justify-center' },
   template: `
@@ -64,6 +68,12 @@ import { injectDetailParam } from '../detail/detail-param';
 
         <div class="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] items-start gap-4">
           <app-figures-card data-testid="card-daily" titleKey="admin.players.daily" [figures]="dailyFigures()" [lang]="language.current()" [open]="detail.value() === 'defi'" (opened)="detail.open('defi')" />
+          <app-figures-card data-testid="card-playlists" titleKey="admin.players.playlists.title" [figures]="playlistFigures()" [lang]="language.current()" [detail]="hasPlaylists()"
+            [errorKey]="modes.playlistsStatus() === 'error' ? 'admin.players.playlists.error' : null" [open]="detail.value() === 'playlists' && hasPlaylists()" (opened)="detail.open('playlists')" />
+          @if (showsLive()) {
+            <app-figures-card data-testid="card-live" titleKey="admin.players.live.title" [figures]="liveFigures()" [lang]="language.current()" [detail]="hasLive()"
+              [errorKey]="modes.liveStatus() === 'error' ? 'admin.players.live.error' : null" [open]="detail.value() === 'live' && hasLive()" (opened)="detail.open('live')" />
+          }
           @if (contributes()) {
             <app-figures-card data-testid="card-contributions" titleKey="admin.players.contributions.title" [figures]="contributionFigures()" [lang]="language.current()"
               [errorKey]="contribution()?.contributor === null && contribution()?.status === 'error' ? 'admin.players.contributions.error' : null"
@@ -95,6 +105,10 @@ import { injectDetailParam } from '../detail/detail-param';
       <app-admin-detail [heading]="title" [mode]="wide() ? 'panel' : 'modal'" (closed)="detail.close()">
         @if (detail.value() === 'defi') {
           <app-player-history data-testid="player-history" [games]="store.selectedHistory()?.games ?? null" [status]="store.selectedHistory()?.status ?? 'loading'" />
+        } @else if (detail.value() === 'playlists') {
+          <app-player-playlists data-testid="player-playlists" [playlists]="modes.playlists()" />
+        } @else if (detail.value() === 'live') {
+          <app-player-live data-testid="player-live" [live]="modes.live()" />
         } @else {
           <app-player-contributions [contributor]="contribution()?.contributor ?? null" [status]="contribution()?.status ?? 'loading'" />
         }
@@ -104,6 +118,7 @@ import { injectDetailParam } from '../detail/detail-param';
 })
 export class PlayerPage {
   protected readonly store = inject(AdminPlayersStore);
+  protected readonly modes = inject(AdminPlayerModesStore);
   protected readonly language = inject(LanguageService);
   protected readonly wide = inject(WIDE_SCREEN);
   protected readonly messageKey = errorMessageKey;
@@ -112,7 +127,7 @@ export class PlayerPage {
   private readonly route = inject(ActivatedRoute);
   /** Le compte de l'adresse : la recherche globale peut mener d'un joueur à l'autre sans quitter la page. */
   protected readonly id = toSignal(this.route.paramMap.pipe(map(params => params.get('id'))), { initialValue: this.route.snapshot.paramMap.get('id') });
-  /** Les lignes derrière une carte (`?detail=defi`, `?detail=contributions`), Retour les referme. */
+  /** Les lignes derrière une carte (`?detail=defi`, `playlists`, `live` ou `contributions`), Retour les referme. */
   protected readonly detail = injectDetailParam('detail');
   /** Le dernier compte cherché dans une liste relue exprès : avant elle, un compte absent est peut-être tout neuf, pas effacé. */
   protected readonly checkedId = signal<string | null>(null);
@@ -134,6 +149,38 @@ export class PlayerPage {
     ];
   });
 
+  protected readonly playlistFigures = computed<readonly CardFigure[]>(() => {
+    const p = this.modes.playlists();
+    return [
+      { id: 'created', value: p?.created ?? null, labelKey: 'admin.players.figures.created' },
+      { id: 'playlist-games', value: p?.games ?? null, labelKey: 'admin.players.figures.games' },
+      { id: 'at-others', value: p?.atOthers ?? null, labelKey: 'admin.players.figures.atOthers' },
+    ];
+  });
+
+  /** Sans défi ni partie, il n'y a pas de détail à ouvrir. */
+  protected readonly hasPlaylists = computed(() => {
+    const p = this.modes.playlists();
+    return p !== null && p.created + p.games > 0;
+  });
+
+  protected readonly liveFigures = computed<readonly CardFigure[]>(() => {
+    const live = this.modes.live();
+    return [
+      { id: 'live-games', value: live?.games ?? null, labelKey: 'admin.players.figures.liveGames' },
+      { id: 'live-record', value: live?.record ?? null, labelKey: 'admin.players.figures.record' },
+      { id: 'live-days', value: live?.activeDays ?? null, labelKey: 'admin.players.figures.activeDays' },
+    ];
+  });
+
+  protected readonly hasLive = computed(() => (this.modes.live()?.games ?? 0) > 0);
+
+  /** Le Live est en test : la carte n'est là que pour qui y a accès, ou y a joué. */
+  protected readonly showsLive = computed(() => {
+    const player = this.player();
+    return this.hasLive() || this.modes.live()?.record != null || (player !== null && hasPermission(player, TESTER_PERMISSION));
+  });
+
   protected readonly contributionFigures = computed<readonly CardFigure[]>(() => {
     const c = this.contribution()?.contributor;
     return [
@@ -143,10 +190,18 @@ export class PlayerPage {
     ];
   });
 
+  /** Les détails que ce compte a, par valeur de l'adresse. */
+  private readonly detailTitles = computed<Readonly<Record<string, string>>>(() => ({
+    defi: 'admin.players.daily',
+    ...(this.hasPlaylists() ? { playlists: 'admin.players.playlists.title' } : {}),
+    ...(this.hasLive() ? { live: 'admin.players.live.title' } : {}),
+    ...(this.contributes() ? { contributions: 'admin.players.contributions.title' } : {}),
+  }));
+
   /** Le titre de la feuille ouverte, `null` quand elle est fermée (ou que l'adresse demande un détail que ce compte n'a pas). */
   protected readonly heading = computed(() => {
     const player = this.player();
-    const titleKey = this.detail.value() === 'defi' ? 'admin.players.daily' : this.detail.value() === 'contributions' && this.contributes() ? 'admin.players.contributions.title' : null;
+    const titleKey = this.detailTitles()[this.detail.value() ?? ''] ?? null;
     this.language.current();
     return player && titleKey ? `${this.translate.instant(titleKey)} · ${player.pseudo ?? '-'}` : null;
   });
@@ -156,6 +211,7 @@ export class PlayerPage {
       const id = this.id();
       untracked(() => {
         void this.store.show(id);
+        void this.modes.show(id);
         void this.store.open().then(() => this.checkedId.set(id));
       });
     });

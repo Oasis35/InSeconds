@@ -7,6 +7,8 @@ import {
   AdminChangeKind, AdminChallengeTrack, AdminDeletedPlaylist, AdminPlaylist, AdminPlaylistComposition, AdminPlaylistDetail, AdminPlaylistKind, AdminPoolState, AdminPoolTrack, AdminRefreshRun, AdminRefreshRunDetail, AdminRunScope, AdminTrackState,
 } from '../domain/admin-playlist';
 import { ModeActivity, ModeDay } from '../domain/mode-activity';
+import { PlayerPlaylists } from '../domain/player-modes';
+import { toGameStatus } from '../domain/registered-player';
 import { AdminSearchState, AdminSilentSearch } from '../domain/silent-search';
 
 /**
@@ -26,6 +28,18 @@ export class AdminPlaylistsApi {
   async activity(): Promise<ModeActivity> {
     const activity = await firstValueFrom(this.client.getAdminPlaylistActivity());
     return { today: toModeDay(activity.today), days: activity.days.map(toModeDay) };
+  }
+
+  /** Ce qu'un joueur a créé et joué ; 404 `common.not_found` si le joueur n'existe plus. */
+  async forPlayer(playerId: string): Promise<PlayerPlaylists> {
+    const found = await firstValueFrom(this.client.getAdminPlayerPlaylists(playerId));
+    return {
+      created: found.created,
+      games: found.sessions,
+      atOthers: found.atOthers,
+      playlists: found.playlists.map(p => ({ id: p.id, title: p.title, challenges: p.challenges, games: p.sessions })),
+      recent: found.games.map(g => ({ title: g.title, creator: g.creatorPseudo ?? null, startedAt: iso(g.startedAt), status: toGameStatus(g.status), score: g.score ?? null })),
+    };
   }
 
   /** Les playlists supprimées par leur dernier créateur, la plus récemment supprimée d'abord. */

@@ -10,8 +10,11 @@ import { ModalService } from '../../../ui/modal/modal.service';
 import {
   FakeAdminPlayersApi, TESTER, fakeAdminNotificationsApi, fakeAdminPlayersApi, playerGame, playersPage, provideAdminPlayersApiFake, registeredPlayer,
 } from '../../data-access/testing/fake-admin-players-api';
+import { fakeAdminLiveApi, playerLive, provideAdminLiveApiFake } from '../../data-access/testing/fake-admin-live-api';
+import { fakeAdminPlaylistsApi, playerPlaylists, provideAdminPlaylistsApiFake } from '../../data-access/testing/fake-admin-playlists-api';
 import { FakeCatalogueApi, contributor, fakeCatalogueApi, problem, provideCatalogueApiFake } from '../../data-access/testing/fake-catalogue-api';
 import { AdminPlayersStore } from '../../data-access/players.store';
+import { PlayerLive, PlayerPlaylists } from '../../domain/player-modes';
 import { RegisteredPlayer } from '../../domain/registered-player';
 import { isTranslated } from '../../domain/testing/translations';
 import { fakeDetailRouting } from '../testing/fake-detail-routing';
@@ -29,6 +32,7 @@ describe('PlayerPage', () => {
 
   async function render(id: string, options: {
     players?: RegisteredPlayer[]; api?: Partial<FakeAdminPlayersApi>; catalogue?: Partial<FakeCatalogueApi>; wide?: boolean; query?: Record<string, string>;
+    playlists?: () => Promise<PlayerPlaylists>; live?: () => Promise<PlayerLive>;
   } = {}) {
     catalogue = fakeCatalogueApi(options.catalogue);
     api = fakeAdminPlayersApi({ list: vi.fn(async () => playersPage(options.players ?? [alice, bob])), ...options.api });
@@ -37,6 +41,7 @@ describe('PlayerPage', () => {
     const params$ = new BehaviorSubject(convertToParamMap({ id }));
     TestBed.configureTestingModule({ providers: [
       provideRouter([]), provideTranslateService(), provideAdminPlayersApiFake(api, notifications), provideCatalogueApiFake(catalogue), AdminPlayersStore,
+      provideAdminPlaylistsApiFake(fakeAdminPlaylistsApi(options.playlists ? { forPlayer: vi.fn(options.playlists) } : {})), provideAdminLiveApiFake(fakeAdminLiveApi(undefined, options.live)),
       { provide: ModalService, useValue: { confirm: modalConfirm } }, { provide: WIDE_SCREEN, useValue: signal(options.wide ?? true) },
       { provide: Location, useFactory: () => Object.assign(Object.create(null), routing.location) },
       { provide: ActivatedRoute, useValue: { ...routing.route, paramMap: params$, snapshot: { ...routing.route.snapshot, paramMap: params$.value } } },
@@ -116,6 +121,53 @@ describe('PlayerPage', () => {
     fixture.destroy();
     TestBed.createComponent(PlayerPage).detectChanges();
     expect(api.history).toHaveBeenCalledTimes(2);
+  });
+
+  describe('Playlists et Live', () => {
+    const played = playerPlaylists({ created: 6, games: 23, atOthers: 17, playlists: [{ id: 13, title: 'Années 2000', challenges: 6, games: 9 }], recent: [{ title: 'Disney', creator: 'Léa', startedAt: '2026-12-19T12:00:00Z', status: 'Completed', score: 580 }] });
+    const rode = playerLive({ games: 17, record: 1420, activeDays: 4, recent: [{ startedAt: '2026-12-26T12:00:00Z', score: 640, stops: 5 }] });
+    const figures = (find: (id: string) => HTMLElement | null, ...ids: string[]) => ids.map(id => find(`figure-${id}`)?.querySelector('dd')?.textContent);
+
+    it('leurs chiffres, et le détail de chacun', async () => {
+      const { find, openDetail, routing } = await render('a', { playlists: async () => played, live: async () => rode });
+      expect(figures(find, 'created', 'playlist-games', 'at-others')).toEqual(['6', '23', '17']);
+      expect(figures(find, 'live-games', 'live-days')).toEqual(['17', '4']);
+      expect(find('figure-live-record')?.textContent).toMatch(/1.420/);
+
+      await openDetail('card-playlists');
+      expect(routing.query()).toEqual({ detail: 'playlists' });
+      expect(find('player-playlists')?.textContent).toContain('Années 2000');
+      await openDetail('card-live');
+      expect(find('player-live')?.textContent).toContain('640');
+    });
+
+    it('sans rien, les chiffres des playlists sont à zéro sans détail, et le Live n\'est montré qu\'à qui y a accès', async () => {
+      const { find } = await render('b', { query: { detail: 'playlists' } });
+      expect(figures(find, 'created', 'playlist-games', 'at-others')).toEqual(['0', '0', '0']);
+      expect(find('card-playlists')?.querySelector('[data-testid="open-detail"]')).toBeNull();
+      expect(find('admin-detail')).toBeNull();
+      expect(find('card-live')).toBeNull();
+    });
+
+    it('un testeur qui n\'a jamais joué au Live a sa carte, sans détail', async () => {
+      const { find } = await render('t', { players: [registeredPlayer({ id: 't', permissions: ['players.tester'] })] });
+      expect(find('card-live')).not.toBeNull();
+      expect(find('card-live')?.querySelector('[data-testid="open-detail"]')).toBeNull();
+    });
+
+    it('un mode qui ne se lit pas le dit dans sa carte, le reste de la page reste', async () => {
+      const { find } = await render('a', { playlists: () => Promise.reject(problem(500, 'common.unexpected')), live: async () => rode });
+      expect(find('card-playlists')?.textContent).toContain('admin.players.playlists.error');
+      expect(find('card-live')?.textContent).toContain('17');
+      expect(find('card-daily')?.textContent).toContain('54');
+    });
+
+    it('toutes les clés des chiffres existent, au pluriel et au singulier', async () => {
+      const { element } = await render('a', { playlists: async () => played, live: async () => rode });
+      for (const label of Array.from(element.querySelectorAll('dt')).map(dt => dt.textContent!.replace(/One$/, ''))) {
+        for (const key of [label, `${label}One`]) expect(isTranslated(key), key).toEqual({ fr: true, en: true });
+      }
+    });
   });
 
   describe('feuille de détail', () => {

@@ -80,6 +80,71 @@ export class LiveClient {
     /**
      * @return OK
      */
+    getAdminPlayerLive(playerId: string): Observable<AdminPlayerLiveResponse> {
+        let url_ = this.baseUrl + "/api/admin/live/players/{playerId}";
+        if (playerId === undefined || playerId === null)
+            throw new globalThis.Error("The parameter 'playerId' must be defined.");
+        url_ = url_.replace("{playerId}", encodeURIComponent("" + playerId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetAdminPlayerLive(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetAdminPlayerLive(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<AdminPlayerLiveResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<AdminPlayerLiveResponse>;
+        }));
+    }
+
+    protected processGetAdminPlayerLive(response: HttpResponseBase): Observable<AdminPlayerLiveResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as AdminPlayerLiveResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
     getLiveAccess(): Observable<LiveAccessResponse> {
         let url_ = this.baseUrl + "/api/live/access";
         url_ = url_.replace(/[?&]$/, "");
@@ -919,6 +984,24 @@ export interface AdminLiveTrackResponse {
     title: string;
     count: number;
     total: number;
+
+    [key: string]: any;
+}
+
+export interface AdminPlayerLiveResponse {
+    trips: number;
+    record: number | undefined;
+    activeDays: number;
+    stopsPerTrip: number;
+    games: AdminPlayerTrip[];
+
+    [key: string]: any;
+}
+
+export interface AdminPlayerTrip {
+    startedAt: Date;
+    score: number;
+    stops: number;
 
     [key: string]: any;
 }

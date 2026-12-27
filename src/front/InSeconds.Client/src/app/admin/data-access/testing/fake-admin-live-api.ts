@@ -1,5 +1,6 @@
 import { Provider } from '@angular/core';
 import { AdminLive } from '../../domain/admin-live';
+import { PlayerLive } from '../../domain/player-modes';
 import { AdminLiveApi } from '../live.api';
 
 export function adminLive(overrides: Partial<AdminLive> = {}): AdminLive {
@@ -9,10 +10,14 @@ export function adminLive(overrides: Partial<AdminLive> = {}): AdminLive {
   };
 }
 
-export type FakeAdminLiveApi = { read: ReturnType<typeof vi.fn<() => Promise<AdminLive>>> };
+export function playerLive(overrides: Partial<PlayerLive> = {}): PlayerLive {
+  return { games: 0, record: null, activeDays: 0, stopsPerGame: 5, recent: [], ...overrides };
+}
 
-export function fakeAdminLiveApi(read: () => Promise<AdminLive> = () => Promise.resolve(adminLive())): FakeAdminLiveApi {
-  return { read: vi.fn(read) };
+export type FakeAdminLiveApi = { read: ReturnType<typeof vi.fn<() => Promise<AdminLive>>>; forPlayer: ReturnType<typeof vi.fn<(playerId: string) => Promise<PlayerLive>>> };
+
+export function fakeAdminLiveApi(read: () => Promise<AdminLive> = () => Promise.resolve(adminLive()), forPlayer: (playerId: string) => Promise<PlayerLive> = () => Promise.resolve(playerLive())): FakeAdminLiveApi {
+  return { read: vi.fn(read), forPlayer: vi.fn(forPlayer) };
 }
 
 export function provideAdminLiveApiFake(api: FakeAdminLiveApi): Provider {
