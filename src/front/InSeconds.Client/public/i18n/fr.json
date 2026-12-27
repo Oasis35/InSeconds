@@ -1335,6 +1335,7 @@
         "jobLate": "Tâche pas relancée depuis plus de 26 h : {{ subject }}",
         "ciFailure": "CI en échec : {{ subject }}",
         "watchFailure": "Veille des services externes en échec",
+        "watchStale": "Veille des services externes pas passée depuis plus de 8 jours",
         "nextChallengeInsufficient": "Pas assez de morceaux pour le défi de demain"
       }
     },

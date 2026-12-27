@@ -1,6 +1,6 @@
 import { JobLastRun, JobState } from './job';
 import {
-  NIGHTLY_JOBS, NIGHTLY_JOB_MAX_AGE_HOURS, NextChallenge, NightlyJob, alertCount, alertList, backupAlert, backupExpected, backupTone, deployedBranch, expectedNightlyJobs, deploymentVerdict, jobTone, nextChallengeState, nightlyJobs, sameCommit, shortCommit, toCiState,
+  NIGHTLY_JOBS, NIGHTLY_JOB_MAX_AGE_HOURS, NextChallenge, NightlyJob, alertCount, alertList, watchStale, backupAlert, backupExpected, backupTone, deployedBranch, expectedNightlyJobs, deploymentVerdict, jobTone, nextChallengeState, nightlyJobs, sameCommit, shortCommit, toCiState,
 } from './system';
 
 const AT = '2026-11-04T00:00:03Z';
@@ -205,5 +205,10 @@ describe('alertList : la veille des services externes', () => {
     expect(alertList({ ...calm, watch: { ...run, state: 'failure' } })).toEqual([{ key: 'watchFailure' }]);
     expect(alertList({ ...calm, watch: { ...run, state: 'success' } })).toEqual([]);
     expect(alertList({ ...calm, watch: null })).toEqual([]);
+    expect(alertList({ ...calm, watchStale: true })).toEqual([{ key: 'watchStale' }]);
+    const at = new Date('2026-11-10T00:00:00Z');
+    expect(watchStale({ ...run, state: 'success' }, at)).toBe(false);
+    expect(watchStale({ ...run, state: 'success' }, new Date('2026-11-11T00:00:00Z'))).toBe(true);
+    expect(watchStale(null, at)).toBe(false);
   });
 });

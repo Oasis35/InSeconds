@@ -7,7 +7,7 @@ import { TomorrowReadiness, tomorrowReadiness } from '../domain/day-view';
 import { JobLastRun } from '../domain/job';
 import {
   CI_BRANCHES, CatalogueHealth, CiRun, DeployedBranch, NextChallenge, SystemInfo, WatchRun, alertList, backupExpected, backupTone, expectedNightlyJobs, deployedBranch, deploymentVerdict,
-  nextChallengeState, nightlyJobs,
+  nextChallengeState, nightlyJobs, watchStale,
 } from '../domain/system';
 import { GithubCiApi } from './github-ci.api';
 import { JobsApi } from './jobs.api';
@@ -70,7 +70,7 @@ export const SystemStore = signalStore(
     });
     const alerts = computed(() => alertList({
       verdict: verdict(), apiDown: health.state() === 'ko', backup: backup(), restoreTest: restoreTest(), backupExpected: backupDue(),
-      jobs: jobs() ?? [], ci: ciRuns().map(c => c.run), watch: watch(), nextChallenge: next(),
+      jobs: jobs() ?? [], ci: ciRuns().map(c => c.run), watch: watch(), watchStale: watchStale(watch(), readAt()), nextChallenge: next(),
     }));
     return {
       /**
@@ -101,7 +101,7 @@ export const SystemStore = signalStore(
     };
   }),
   withMethods((store, system = inject(SystemApi), jobs = inject(JobsApi), github = inject(GithubCiApi)) => ({
-    /** Lit l'état de l'API, celui du pool, le défi de demain, les tâches la CI des deux branches et la veille des services externes, en parallèle. */
+    /** Lit l'état de l'API, celui du pool, le défi de demain, les tâches, la CI des deux branches et la veille des services externes, en parallèle. */
     async load(): Promise<void> {
       patchState(store, { readAt: new Date() });
       const info = system.getInfo()

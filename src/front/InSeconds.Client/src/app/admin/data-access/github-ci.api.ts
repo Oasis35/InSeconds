@@ -55,7 +55,7 @@ export class GithubCiApi {
   }
 
   private async readWatch(): Promise<WatchRun | null> {
-    const url = `https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/veille.yml/runs?status=completed&per_page=1`;
+    const url = `https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/veille.yml/runs?branch=main&status=completed&per_page=1`;
     try {
       const response = await this.fetch(url, { credentials: 'omit', headers: { Accept: 'application/vnd.github+json' } });
       if (!response.ok) return null;

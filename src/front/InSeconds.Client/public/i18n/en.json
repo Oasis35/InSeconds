@@ -1335,6 +1335,7 @@
         "jobLate": "Task not run for more than 26 h: {{ subject }}",
         "ciFailure": "CI failing: {{ subject }}",
         "watchFailure": "External services watch failed",
+        "watchStale": "External services watch has not run for more than 8 days",
         "nextChallengeInsufficient": "Not enough tracks for tomorrow's challenge"
       }
     },

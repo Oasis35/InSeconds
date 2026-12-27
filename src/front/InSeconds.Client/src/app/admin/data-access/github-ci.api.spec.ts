@@ -67,6 +67,6 @@ describe('GithubCiApi', () => {
     await api.latestWatch();
 
     expect(fetch).toHaveBeenCalledTimes(2);
-    expect(fetch.mock.calls[1][0]).toBe('https://api.github.com/repos/Oasis35/InSeconds/actions/workflows/veille.yml/runs?status=completed&per_page=1');
+    expect(fetch.mock.calls[1][0]).toBe('https://api.github.com/repos/Oasis35/InSeconds/actions/workflows/veille.yml/runs?branch=main&status=completed&per_page=1');
   });
 });
