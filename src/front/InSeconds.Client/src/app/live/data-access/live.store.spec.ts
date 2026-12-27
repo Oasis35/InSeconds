@@ -1,3 +1,4 @@
+import { LiveStandings, NO_STANDINGS } from '../domain/live-standings';
 import { TestBed } from '@angular/core/testing';
 import { provideSoundsAvailable } from '../../core/sound/sound-feature';
 import { FakeSoundPort, SoundPort } from '../../core/sound/sound.port';
@@ -414,6 +415,34 @@ describe('LiveStore', () => {
     await reads({ ...LIVE_DONE, trip: { ...LIVE_DONE.trip!, averageWaitSeconds: 12 } });
 
     expect(store.ended()?.averageWaitSeconds).toBe(12);
+  });
+
+  it('la fin lit les classements une fois ; la partie suivante repart sans eux', async () => {
+    const ranked = { group: null, everyone: { today: true, players: 6, rows: [], own: null } };
+    api.ranked = ranked;
+    await store.board();
+    await reads(LIVE_PLAYING);
+    await reads(LIVE_DONE);
+    expect(api.calls).not.toContain('standings');
+    store.showEnd();
+    expect(store.standings()).toBeNull();
+    await reads(LIVE_DONE);
+    await reads(LIVE_DONE);
+    expect(store.standings()).toEqual(ranked);
+    expect(api.calls.filter(c => c === 'standings')).toHaveLength(1);
+  });
+
+  it('des classements arrivés après le départ ne reviennent pas à l\'écran', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    await reads(LIVE_DONE);
+    let arrive!: (standings: LiveStandings) => void;
+    vi.spyOn(api, 'standings').mockReturnValue(new Promise(resolve => (arrive = resolve)));
+    store.showEnd();
+    await store.leave();
+    arrive(NO_STANDINGS);
+    await Promise.resolve();
+    expect(store.standings()).toBeNull();
   });
 
   it('un trajet manqué garde le record, même posé sur un autre appareil', async () => {

@@ -252,6 +252,86 @@ export class LiveClient {
     /**
      * @return OK
      */
+    getLiveStandings(): Observable<LiveStandingsResponse> {
+        let url_ = this.baseUrl + "/api/live/standings";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetLiveStandings(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetLiveStandings(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<LiveStandingsResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<LiveStandingsResponse>;
+        }));
+    }
+
+    protected processGetLiveStandings(response: HttpResponseBase): Observable<LiveStandingsResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as LiveStandingsResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 403) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result403: any = null;
+            result403 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Forbidden", status, _responseText, _headers, result403);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 429) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result429: any = null;
+            result429 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Too Many Requests", status, _responseText, _headers, result429);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
     boardLive(): Observable<LiveStateResponse> {
         let url_ = this.baseUrl + "/api/live/board";
         url_ = url_.replace(/[?&]$/, "");
@@ -795,6 +875,24 @@ export interface LiveAccessResponse {
     [key: string]: any;
 }
 
+export interface LiveEveryoneStandingsResponse {
+    today: boolean;
+    players: number;
+    rows: LiveStandingResponse[];
+    own: LiveStandingResponse | undefined;
+
+    [key: string]: any;
+}
+
+export interface LiveGroupStandingsResponse {
+    name: string;
+    rows: LiveStandingResponse[];
+    own: LiveStandingResponse | undefined;
+    waiting: string[];
+
+    [key: string]: any;
+}
+
 export interface LiveOtherResponse {
     pseudo: string;
     friend: boolean;
@@ -831,6 +929,23 @@ export interface LiveRevealResponse {
 export interface LiveRiderResponse {
     pseudo: string;
     friend: boolean;
+
+    [key: string]: any;
+}
+
+export interface LiveStandingResponse {
+    rank: number;
+    pseudo: string;
+    you: boolean;
+    friend: boolean;
+    score: number;
+
+    [key: string]: any;
+}
+
+export interface LiveStandingsResponse {
+    group: LiveGroupStandingsResponse | undefined;
+    everyone: LiveEveryoneStandingsResponse | undefined;
 
     [key: string]: any;
 }

@@ -185,6 +185,76 @@
         }
       }
     },
+    "/api/live/standings": {
+      "get": {
+        "tags": [
+          "Live"
+        ],
+        "operationId": "getLiveStandings",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveStandingsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/live/board": {
       "post": {
         "tags": [
@@ -760,6 +830,76 @@
           }
         }
       },
+      "LiveEveryoneStandingsResponse": {
+        "required": [
+          "today",
+          "players",
+          "rows",
+          "own"
+        ],
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "boolean"
+          },
+          "players": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiveStandingResponse"
+            }
+          },
+          "own": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiveStandingResponse"
+              }
+            ]
+          }
+        }
+      },
+      "LiveGroupStandingsResponse": {
+        "required": [
+          "name",
+          "rows",
+          "own",
+          "waiting"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiveStandingResponse"
+            }
+          },
+          "own": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiveStandingResponse"
+              }
+            ]
+          },
+          "waiting": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "LiveOtherResponse": {
         "required": [
           "pseudo",
@@ -880,6 +1020,64 @@
           },
           "friend": {
             "type": "boolean"
+          }
+        }
+      },
+      "LiveStandingResponse": {
+        "required": [
+          "rank",
+          "pseudo",
+          "you",
+          "friend",
+          "score"
+        ],
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pseudo": {
+            "type": "string"
+          },
+          "you": {
+            "type": "boolean"
+          },
+          "friend": {
+            "type": "boolean"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "LiveStandingsResponse": {
+        "required": [
+          "group",
+          "everyone"
+        ],
+        "type": "object",
+        "properties": {
+          "group": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiveGroupStandingsResponse"
+              }
+            ]
+          },
+          "everyone": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiveEveryoneStandingsResponse"
+              }
+            ]
           }
         }
       },
@@ -1222,6 +1420,9 @@
     },
     {
       "name": "GetLiveRecordEndpoint"
+    },
+    {
+      "name": "GetLiveStandingsEndpoint"
     },
     {
       "name": "LeaveLiveEndpoint"

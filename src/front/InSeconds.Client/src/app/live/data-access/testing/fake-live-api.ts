@@ -1,3 +1,4 @@
+import { LiveStandings, NO_STANDINGS } from '../../domain/live-standings';
 import { LiveOther, LivePlayer, LiveReveal, LiveState, LiveStop } from '../../domain/live-state';
 import { RoundSubmission } from '../../../gameplay/domain/track-round';
 import { LiveApi, LiveEntry, LiveOutcome } from '../live.api';
@@ -49,6 +50,7 @@ export class FakeLiveApi {
   players = 0;
   friends: readonly string[] = [];
   best: number | null = null;
+  ranked: LiveStandings = NO_STANDINGS;
   current: LiveOutcome = ok(LIVE_PARKED);
   boarded: LiveOutcome = ok(LIVE_ABOARD);
   answered: LiveOutcome = ok(LIVE_ANSWERED);
@@ -73,6 +75,11 @@ export class FakeLiveApi {
 
   record(): Promise<number | null> {
     return Promise.resolve(this.best);
+  }
+
+  standings(): Promise<LiveStandings> {
+    this.calls.push('standings');
+    return Promise.resolve(this.ranked);
   }
 
   board(): Promise<LiveOutcome> {

@@ -262,6 +262,7 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         await AssertRefusedAsync(HttpStatusCode.Forbidden, "live.not_allowed", max.Client.GetAsync("/api/live", Ct));
         await AssertRefusedAsync(HttpStatusCode.Forbidden, "live.not_allowed", max.Client.PostAsync("/api/live/board", null, Ct));
         await AssertRefusedAsync(HttpStatusCode.Forbidden, "live.not_allowed", max.Client.GetAsync("/api/live/record", Ct));
+        await AssertRefusedAsync(HttpStatusCode.Forbidden, "live.not_allowed", max.Client.GetAsync("/api/live/standings", Ct));
         Assert.Equal(HttpStatusCode.Unauthorized, (await _game.Api.CreateClient().GetAsync("/api/live/record", Ct)).StatusCode);
         Assert.False(await OpenForAsync(max));
         Assert.True(await OpenForAsync(_lea));
@@ -420,6 +421,66 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         using var scope = _game.Api.Services.CreateScope();
         var totals = await scope.ServiceProvider.GetRequiredService<TrackFeedbackTotals>().ListTotalsAsync(Ct);
         Assert.Equal((10, 5, 5m), (totals.Values.Sum(t => t.Answers), totals.Values.Sum(t => t.Found), totals.Values.Sum(t => t.ListenedSeconds)));
+    }
+
+    private Task<LiveStandingsResponse?> StandingsAsync(Gamer gamer) => gamer.Client.GetFromJsonAsync<LiveStandingsResponse>("/api/live/standings", Ct);
+
+    /// <summary>Une partie déjà en base, d'un total donné ; <paramref name="stops"/> sous cinq : pas finie.</summary>
+    private Task PastTripAsync(Gamer gamer, int score, int hoursAgo, int stops = LiveTrain.StopsPerTrip) =>
+        _game.Api.ExecuteAsync(
+            $"""
+             INSERT INTO live.answers (player_id, trip_id, artist_correct, title_correct, score, listened_seconds, answered, played_at)
+             SELECT '{gamer.Id}', trip.id, true, true, {score / stops}, 0.5, true, '{_game.Time.GetUtcNow().AddHours(-hoursAgo):O}'
+             FROM (SELECT gen_random_uuid() AS id) trip, generate_series(1, {stops})
+             """);
+
+    [Fact]
+    public async Task FinDePartie_DansUnGroupe_LaMeilleurePartieDeLaSemaineDeChacun()
+    {
+        var nina = await NewTesterAsync();
+        var max = await _game.NewPlayerAsync("MaxSansDroit");
+        await InGroupAsync(_lea, _tom, nina, max);
+        Assert.Equal(new LiveStandingsResponse(null, null), await StandingsAsync(_lea));
+        await PastTripAsync(_tom, 4000, hoursAgo: 48);
+        await PastTripAsync(_tom, 3000, hoursAgo: 24);
+        await PastTripAsync(_tom, 5000, hoursAgo: 24 * 8);
+        await PastTripAsync(nina, 4000, hoursAgo: 24, stops: 4);
+
+        var total = (await TripAsync(found: true)).Trip!.TotalScore;
+
+        var standings = (await StandingsAsync(_lea))!;
+        Assert.Null(standings.Everyone);
+        Assert.Equal("Les Bleus", standings.Group!.Name);
+        Assert.Equal([(1, false, true, 4000), (2, true, false, total)], standings.Group.Rows.Select(r => (r.Rank, r.You, r.Friend, r.Score)));
+        // Nina n'a qu'une partie inachevée ; Max, sans le droit testeur, ne peut pas jouer : rien ne le lui reproche.
+        Assert.StartsWith("Testeur", Assert.Single(standings.Group.Waiting), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task FinDePartie_SansAmiQuiJoue_LeClassementDuJour_SinonDeLaSemaine_SinonRien()
+    {
+        await InGroupAsync(_lea, _tom);
+        List<Gamer> others = [];
+        for (var i = 0; i < 4; i++)
+            others.Add(await NewTesterAsync());
+        await TripAsync(found: false);
+
+        var alone = (await StandingsAsync(_lea))!;
+        Assert.Null(alone.Everyone);
+        Assert.Equal((1, 1), (Assert.Single(alone.Group!.Rows).Rank, alone.Group.Waiting.Count));
+
+        foreach (var (other, index) in others.Select((o, i) => (o, i)))
+            await PastTripAsync(other, 1000 * (index + 1), hoursAgo: 72);
+        var week = (await StandingsAsync(_lea))!.Everyone!;
+        Assert.Equal((false, 5, 5), (week.Today, week.Players, week.Own!.Rank));
+        Assert.Equal([4000, 3000, 2000], week.Rows.Select(r => r.Score));
+
+        foreach (var other in others)
+            await PastTripAsync(other, 500, hoursAgo: 0);
+        var today = (await StandingsAsync(_lea))!.Everyone!;
+        Assert.Equal((true, 5, true), (today.Today, today.Players, today.Own!.You));
+        Assert.Equal([1, 1, 1], today.Rows.Select(r => r.Rank));
+        Assert.All(today.Rows, r => Assert.False(r.Friend || r.You));
     }
 
     [Fact]

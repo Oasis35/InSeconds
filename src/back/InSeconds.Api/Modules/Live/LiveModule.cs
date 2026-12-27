@@ -34,6 +34,7 @@ public static class LiveModule
         services.AddScoped<LiveDraw>();
         services.AddScoped<LiveGate>();
         services.AddScoped<LiveEntryReader>();
+        services.AddScoped<LiveStandingsReader>();
         services.AddScoped<LiveBallot>();
         services.AddScoped<LiveStateReader>();
         services.AddSignalR();

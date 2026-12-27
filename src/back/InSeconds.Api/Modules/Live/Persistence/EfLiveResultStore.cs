@@ -52,6 +52,9 @@ internal sealed class TrackTallyConfiguration : IEntityTypeConfiguration<TrackTa
 
 public sealed class EfLiveResultStore(InSecondsDbContext db) : ILiveResultStore, ITrackDifficulty
 {
+    /// <summary>Bien plus que la durée d'un trajet, absences comprises.</summary>
+    private static readonly TimeSpan TripMargin = TimeSpan.FromHours(3);
+
     /// <summary>Une seule instruction : tout est gardé, ou rien. Un joueur ou un morceau supprimé depuis qu'il a été joué est écarté à la lecture, sans erreur SQL.</summary>
     public async Task SaveAsync(PlayedTrack played, CancellationToken ct)
     {
@@ -85,6 +88,25 @@ public sealed class EfLiveResultStore(InSecondsDbContext db) : ILiveResultStore,
 
     public Task<int?> FindRecordAsync(Guid playerId, CancellationToken ct) =>
         db.Set<LiveRecord>().Where(r => r.PlayerId == playerId).Select(r => (int?)r.Score).FirstOrDefaultAsync(ct);
+
+    public async Task<IReadOnlyList<BestTrip>> ListBestTripsAsync(DateTimeOffset since, IReadOnlyCollection<Guid>? players, CancellationToken ct)
+    {
+        var everyone = players is null;
+        Guid[] ids = players is null ? [] : [.. players];
+        // Un trajet à cheval sur le début de la période compte par sa fin : ses premiers morceaux se cherchent un peu avant.
+        var from = since - TripMargin;
+        return await db.Database.SqlQuery<BestTrip>(
+            $"""
+             SELECT DISTINCT ON (t.player_id) t.player_id, t.score, t.ended_at
+             FROM (
+                SELECT player_id, sum(score)::int AS score, max(played_at) AS ended_at
+                FROM live.answers
+                WHERE played_at >= {from} AND ({everyone} OR player_id = ANY({ids}))
+                GROUP BY player_id, trip_id
+                HAVING count(*) = {LiveTrain.StopsPerTrip} AND max(played_at) >= {since}) t
+             ORDER BY t.player_id, t.score DESC, t.ended_at
+             """).ToListAsync(ct);
+    }
 
     public Task<int> DeleteAnswersBeforeAsync(DateTimeOffset before, CancellationToken ct) =>
         db.Set<LiveAnswer>().Where(a => a.PlayedAt < before).ExecuteDeleteAsync(ct);

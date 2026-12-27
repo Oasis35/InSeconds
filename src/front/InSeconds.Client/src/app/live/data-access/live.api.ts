@@ -1,9 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, firstValueFrom, timeout } from 'rxjs';
-import { LiveClient, LiveRiderResponse, LiveStateResponse, LiveStopResponse } from '../../api/live/api.generated';
+import { LiveClient, LiveRiderResponse, LiveStandingResponse, LiveStateResponse, LiveStopResponse } from '../../api/live/api.generated';
 import { toAppError } from '../../core/errors/app-error';
 import { retrySubmission } from '../../core/errors/retry-submission';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
+import { LiveStanding, LiveStandings, NO_STANDINGS } from '../domain/live-standings';
 import { LivePhase, LivePlayer, LiveState, LiveReaction, LiveStop, LiveVote, asReaction, asVote } from '../domain/live-state';
 
 /** Une relecture restée sans réponse (veille, changement de réseau) est abandonnée : la suivante doit partir, c'est elle qui dit la présence. */
@@ -48,6 +49,19 @@ export class LiveApi {
       return (await firstValueFrom(this.client.getLiveRecord().pipe(retrySubmission()))).score ?? null;
     } catch {
       return null;
+    }
+  }
+
+  /** Les classements de fin de partie ; vides si la lecture échoue : l'écran dit alors avec qui la partie s'est jouée. */
+  async standings(): Promise<LiveStandings> {
+    try {
+      const { group, everyone } = await firstValueFrom(this.client.getLiveStandings().pipe(retrySubmission()));
+      return {
+        group: group ? { name: group.name, waiting: group.waiting, rows: group.rows.map(toStanding), own: group.own ? toStanding(group.own) : null } : null,
+        everyone: everyone ? { today: everyone.today, players: everyone.players, rows: everyone.rows.map(toStanding), own: everyone.own ? toStanding(everyone.own) : null } : null,
+      };
+    } catch {
+      return NO_STANDINGS;
     }
   }
 
@@ -121,6 +135,8 @@ export function toState(response: LiveStateResponse): LiveState {
     riders: response.riders.map(toPlayer),
   };
 }
+
+const toStanding = ({ rank, pseudo, you, friend, score }: LiveStandingResponse): LiveStanding => ({ rank, pseudo, you, friend, score });
 
 const toPlayer = ({ pseudo, friend }: LiveRiderResponse): LivePlayer => ({ pseudo, friend });
 
