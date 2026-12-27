@@ -24,9 +24,6 @@ public sealed class EfLiveVoteStore(InSecondsDbContext db) : ILiveVoteStore, ITr
     public async Task<IReadOnlyDictionary<int, TrackFeedback>> ListAsync(CancellationToken ct) =>
         await db.Set<TrackVotes>().AsNoTracking().Where(v => v.More > 0 || v.Less > 0).ToDictionaryAsync(v => v.TrackId, v => new TrackFeedback(Math.Max(0, v.More), Math.Max(0, v.Less)), ct);
 
-    public async Task<IReadOnlyDictionary<int, TrackTotals>> ListTotalsAsync(CancellationToken ct) =>
-        await db.Set<TrackTally>().AsNoTracking().ToDictionaryAsync(t => t.TrackId, t => new TrackTotals(t.Answers, t.Found, t.ListenedSeconds), ct);
-
     public async Task ApplyAsync(VoteChange change, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(change);

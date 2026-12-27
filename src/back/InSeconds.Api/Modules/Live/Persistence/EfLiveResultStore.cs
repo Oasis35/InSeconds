@@ -4,7 +4,6 @@ using InSeconds.Api.Modules.Live.Domain;
 using InSeconds.Api.Modules.Players.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Npgsql;
 
 namespace InSeconds.Api.Modules.Live.Persistence;
 
@@ -51,61 +50,44 @@ internal sealed class TrackTallyConfiguration : IEntityTypeConfiguration<TrackTa
     }
 }
 
-public sealed class EfLiveResultStore(InSecondsDbContext db) : ILiveResultStore
+public sealed class EfLiveResultStore(InSecondsDbContext db) : ILiveResultStore, ITrackDifficulty
 {
+    /// <summary>Une seule instruction : tout est gardé, ou rien. Un joueur ou un morceau supprimé depuis qu'il a été joué est écarté à la lecture, sans erreur SQL.</summary>
     public async Task SaveAsync(PlayedTrack played, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(played);
         var result = played.Result;
-        // Qui n'a rien écouté (téléphone en veille, page quittée) ne dit rien de la difficulté du morceau.
-        if (result.ListenedSeconds > 0)
-        {
-            var found = result.ArtistCorrect || result.TitleCorrect ? 1 : 0;
-            await UnlessGoneAsync(
-                $"""
-                 INSERT INTO live.track_tallies (track_id, answers, found, listened_seconds)
-                 VALUES ({played.TrackId}, 1, {found}, {result.ListenedSeconds})
-                 ON CONFLICT (track_id) DO UPDATE SET
-                    answers = track_tallies.answers + 1, found = track_tallies.found + {found},
-                    listened_seconds = track_tallies.listened_seconds + {result.ListenedSeconds}
-                 """, ct);
-        }
-
-        if (played.TripScore is > 0 and var score)
-        {
-            await UnlessGoneAsync(
-                $"""
-                 INSERT INTO live.records (player_id, score, set_at) VALUES ({played.PlayerId}, {score}, {played.PlayedAt})
-                 ON CONFLICT (player_id) DO UPDATE SET score = {score}, set_at = {played.PlayedAt} WHERE records.score < {score}
-                 """, ct);
-        }
-
-        await UnlessGoneAsync(
+        var found = played.Found ? 1 : 0;
+        var record = played.RecordCandidate;
+        await db.Database.ExecuteSqlAsync(
             $"""
+             WITH track AS (SELECT id FROM catalogue.tracks WHERE id = {played.TrackId}),
+             player AS (SELECT id FROM players.players WHERE id = {played.PlayerId}),
+             tally AS (
+                INSERT INTO live.track_tallies (track_id, answers, found, listened_seconds)
+                SELECT id, 1, {found}, {result.ListenedSeconds} FROM track WHERE {played.CountsForDifficulty}
+                ON CONFLICT (track_id) DO UPDATE SET
+                    answers = track_tallies.answers + 1, found = track_tallies.found + excluded.found,
+                    listened_seconds = track_tallies.listened_seconds + excluded.listened_seconds),
+             record AS (
+                INSERT INTO live.records (player_id, score, set_at)
+                SELECT id, {record ?? 0}, {played.PlayedAt} FROM player WHERE {record is not null}
+                ON CONFLICT (player_id) DO UPDATE SET score = excluded.score, set_at = excluded.set_at WHERE records.score < excluded.score)
              INSERT INTO live.answers (player_id, trip_id, track_id, artist_correct, title_correct, score, listened_seconds, answered, played_at)
-             VALUES ({played.PlayerId}, {played.TripId}, {played.TrackId}, {result.ArtistCorrect}, {result.TitleCorrect}, {result.Score}, {result.ListenedSeconds},
-                     {result.Answered}, {played.PlayedAt})
+             SELECT id, {played.TripId}, (SELECT id FROM track), {result.ArtistCorrect}, {result.TitleCorrect}, {result.Score}, {result.ListenedSeconds},
+                    {result.Answered}, {played.PlayedAt}
+             FROM player
              """, ct);
     }
+
+    public async Task<IReadOnlyDictionary<int, TrackTotals>> ListTotalsAsync(CancellationToken ct) =>
+        await db.Set<TrackTally>().AsNoTracking().ToDictionaryAsync(t => t.TrackId, t => new TrackTotals(t.Answers, t.Found, t.ListenedSeconds), ct);
 
     public Task<int?> FindRecordAsync(Guid playerId, CancellationToken ct) =>
         db.Set<LiveRecord>().Where(r => r.PlayerId == playerId).Select(r => (int?)r.Score).FirstOrDefaultAsync(ct);
 
     public Task<int> DeleteAnswersBeforeAsync(DateTimeOffset before, CancellationToken ct) =>
         db.Set<LiveAnswer>().Where(a => a.PlayedAt < before).ExecuteDeleteAsync(ct);
-
-    /// <summary>Le joueur ou le morceau supprimé depuis qu'il a été joué : il n'y a plus rien à garder.</summary>
-    private async Task UnlessGoneAsync(FormattableString sql, CancellationToken ct)
-    {
-        try
-        {
-            await db.Database.ExecuteSqlAsync(sql, ct);
-        }
-        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.ForeignKeyViolation)
-        {
-            // Voulu : rien à écrire.
-        }
-    }
 }
 
 /// <summary>Un morceau joué au live, dans la copie des données ; sans artiste ni titre s'il a été supprimé depuis.</summary>

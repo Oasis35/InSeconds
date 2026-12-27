@@ -30,6 +30,7 @@ public static class LiveModule
         services.AddScoped<ILiveVoteStore, EfLiveVoteStore>();
         // L'avis des joueurs pour l'admin de Catalogue, qui ne connaît aucun mode : ajouté, jamais remplacé.
         services.AddScoped<ITrackFeedback, EfLiveVoteStore>();
+        services.AddScoped<ITrackDifficulty, EfLiveResultStore>();
         services.AddScoped<LiveDraw>();
         services.AddScoped<LiveGate>();
         services.AddScoped<LiveEntryReader>();

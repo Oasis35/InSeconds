@@ -121,9 +121,9 @@ const CARD_SORTS: readonly SortColumn[] = ['artist', 'title', 'preview', 'status
                   @let live = heard(t);
                   <td class="px-3 py-2.5 tabular-nums whitespace-nowrap" data-testid="live-found">
                     @if (live !== null) {
-                      <span [style.color]="rateColorOf(live)">{{ live }} %</span>&ngsp;<span class="text-xs text-(--text-faint)">({{ t.heard!.answers }})</span>
+                      <span [style.color]="rateColorOf(live)" [title]="'admin.pool.foundHint' | translate: { count: t.heard!.answers }">{{ live }} %</span>&ngsp;<span class="text-xs text-(--text-faint)">({{ t.heard!.answers }})</span>
                     } @else {
-                      <span class="text-xs text-(--text-muted)">{{ t.heard ? ('admin.pool.liveTooFew' | translate: { count: t.heard.answers }) : '-' }}</span>
+                      <span class="text-xs whitespace-normal text-(--text-muted)">{{ t.heard ? ('admin.pool.liveTooFew' | translate: { count: t.heard.answers }) : '-' }}</span>
                     }
                   </td>
                   <td class="px-3 py-2.5 tabular-nums whitespace-nowrap text-(--text-muted)" data-testid="live-listened">{{ heardFor(t) === null ? '-' : (heardFor(t)! | appSeconds) }}</td>
@@ -255,10 +255,11 @@ export class PoolTableComponent {
   protected readonly found = anyFoundRate;
   protected readonly answers = answerCount;
 
-  /** Le taux repose sur trop peu de réponses : il est grisé. */
+  /** Au Live : la part trouvée et l'écoute moyenne, `null` avec trop peu de réponses. */
   protected readonly heard = heardRate;
   protected readonly heardFor = heardSeconds;
 
+  /** Le taux repose sur trop peu de réponses : il est grisé. */
   protected small(track: PoolTrack): boolean {
     return isSmallSample(this.answers(track));
   }

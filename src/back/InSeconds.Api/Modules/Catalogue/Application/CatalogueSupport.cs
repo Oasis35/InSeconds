@@ -182,7 +182,7 @@ public sealed record TrackSummary(
 /// <param name="Genres">Les genres de l'album du morceau (noms), vides tant qu'ils ne sont pas lus ou si l'album n'en a pas.</param>
 /// <param name="ThemeIds">Les thèmes de la liste de l'admin associés au morceau (plusieurs possibles), vides : aucun.</param>
 /// <param name="Feedback">L'avis des joueurs après l'avoir entendu (<see cref="ITrackFeedback"/>), vide : personne n'a voté.</param>
-/// <param name="Heard">Ce qu'il donne hors du Défi du jour (<see cref="ITrackFeedback.ListTotalsAsync"/>), vide : personne ne l'y a entendu.</param>
+/// <param name="Heard">Ce qu'il donne dans les modes qui mesurent sa difficulté (<see cref="ITrackDifficulty"/>), vide : personne ne l'y a entendu.</param>
 public sealed record TrackListItem(
     int Id, long DeezerTrackId, string Artist, string Title, string? CoverUrl, int? ReleaseYear, int? Rank,
     string PreviewStatus, DateTimeOffset? PreviewCheckedAt, DateTimeOffset? PreviewMissingSince, bool IsDisabled, bool IsUsed, IReadOnlyList<TrackModeUsage> Usages,

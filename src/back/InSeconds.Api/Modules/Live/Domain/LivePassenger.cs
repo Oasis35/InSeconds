@@ -24,7 +24,7 @@ public sealed record LiveRider(Guid? PlayerId, string Pseudo);
 /// <param name="Reaction">Sa réaction à ce morceau (<see cref="LiveReactions"/>) ; vide s'il n'en a pas envoyé.</param>
 public sealed record OtherPlayer(LiveRider Rider, StopResult? Result, string? Reaction);
 
-/// <summary>Un joueur à bord et son trajet, en mémoire seulement (rien de lui n'est écrit en base).</summary>
+/// <summary>Un joueur à bord et son trajet, en mémoire ; ses morceaux joués et son record s'écrivent à part (<see cref="ILiveResultStore"/>).</summary>
 public sealed class LivePassenger
 {
     private readonly List<StopResult> _results = [];

@@ -58,7 +58,7 @@ import { PoolStatusComponent } from '../pool-status/pool-status.component';
         <span class="tabular-nums text-(--text-muted)" data-testid="card-live">
           {{ 'admin.pool.colLiveFound' | translate }} :
           @if (liveRate() !== null) {
-            {{ liveRate() }} % · {{ 'admin.pool.liveListened' | translate: { duration: (liveSeconds()! | appSeconds), count: heard.answers } }}
+            <span [style.color]="rateColorOf(liveRate()!)">{{ liveRate() }} %</span> · {{ 'admin.pool.liveListened' | translate: { duration: (liveSeconds()! | appSeconds), count: heard.answers } }}
           } @else {
             {{ 'admin.pool.liveTooFew' | translate: { count: heard.answers } }}
           }

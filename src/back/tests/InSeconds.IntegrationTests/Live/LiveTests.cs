@@ -261,12 +261,15 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         var max = await _game.NewPlayerAsync("Max");
         await AssertRefusedAsync(HttpStatusCode.Forbidden, "live.not_allowed", max.Client.GetAsync("/api/live", Ct));
         await AssertRefusedAsync(HttpStatusCode.Forbidden, "live.not_allowed", max.Client.PostAsync("/api/live/board", null, Ct));
+        await AssertRefusedAsync(HttpStatusCode.Forbidden, "live.not_allowed", max.Client.GetAsync("/api/live/record", Ct));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _game.Api.CreateClient().GetAsync("/api/live/record", Ct)).StatusCode);
         Assert.False(await OpenForAsync(max));
         Assert.True(await OpenForAsync(_lea));
         Assert.Equal(HttpStatusCode.Unauthorized, (await _game.Api.CreateClient().GetAsync("/api/live", Ct)).StatusCode);
 
         await _game.SetSettingAsync("Live:Enabled", "false");
         await AssertRefusedAsync(HttpStatusCode.NotFound, "live.closed", _lea.Client.GetAsync("/api/live", Ct));
+        await AssertRefusedAsync(HttpStatusCode.NotFound, "live.closed", _lea.Client.GetAsync("/api/live/record", Ct));
         Assert.False(await OpenForAsync(_lea));
     }
 
@@ -459,6 +462,27 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         await results.SaveAsync(gone, Ct);
 
         Assert.Equal((0L, 0L), (await _game.Api.ScalarAsync<long>("SELECT count(*) FROM live.answers"), await _game.Api.ScalarAsync<long>("SELECT count(*) FROM live.records")));
+    }
+
+    [Fact]
+    public async Task UnMorceauSupprime_AvantOuApresLaReponse_LaisseLaLigneSansNom_EtPerdSesTotaux()
+    {
+        await BoardAsync(_lea);
+        var stop = (await DepartAsync(_lea)).Stop!.Number;
+        await _game.Api.ExecuteAsync("DELETE FROM catalogue.tracks WHERE id = " + CurrentTrack());
+        await ReadAsync(AnswerRawAsync(_lea, stop, 0.5m, null, null));
+        await SavedAsync(1);
+
+        stop = (await DepartAsync(_lea)).Stop!.Number;
+        await ReadAsync(AnswerRawAsync(_lea, stop, 0.5m, null, null));
+        await SavedAsync(2);
+        Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM live.track_tallies"));
+        await _game.Api.ExecuteAsync("DELETE FROM catalogue.tracks WHERE id = " + CurrentTrack());
+
+        Assert.Equal((2L, 0L), (await _game.Api.ScalarAsync<long>("SELECT count(*) FROM live.answers WHERE track_id IS NULL"), await _game.Api.ScalarAsync<long>("SELECT count(*) FROM live.track_tallies")));
+        using var scope = _game.Api.Services.CreateScope();
+        var export = (LiveDataExport)await scope.ServiceProvider.GetServices<IPlayerDataContributor>().Single(c => c.Module == LivePlayerData.ModuleName).ExportAsync(_lea.Id, Ct);
+        Assert.All(export.Answers, a => Assert.Equal((null, null), (a.Artist, a.Title)));
     }
 
     [Fact]
