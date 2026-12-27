@@ -13,8 +13,8 @@ const POLL_MS = 15_000;
 
 /**
  * `/admin/live` (Jeux) : qui est à bord en ce moment, la fréquentation du live (aujourd'hui, puis une période), et les morceaux à regarder de près
- * (les plus ratés, ceux que les joueurs veulent entendre moins souvent). Jamais le morceau en cours, ni même qu'un morceau se joue : l'admin joue
- * aussi (piège 31). Les faux adversaires ne comptent nulle part.
+ * (les plus ratés, ceux que les joueurs veulent entendre moins souvent). Rien qui désigne le morceau en cours : l'admin joue aussi
+ * (piège 31). Les faux adversaires ne comptent nulle part.
  */
 @Component({
   selector: 'app-admin-live-page',
@@ -32,8 +32,8 @@ const POLL_MS = 15_000;
           <app-live-aboard [open]="live.open" [aboard]="live.aboard" />
         </app-mode-activity>
         <div class="grid min-w-0 gap-4 lg:grid-cols-2 lg:items-start">
-          <app-live-tracks data-testid="live-most-missed" titleKey="admin.live.mostMissed" [tracks]="live.mostMissed" />
-          <app-live-tracks data-testid="live-least-liked" titleKey="admin.live.leastLiked" [tracks]="live.leastLiked" />
+          <app-live-tracks data-testid="live-most-missed" titleKey="admin.live.mostMissed" countKey="admin.live.missedOutOf" [lang]="language.current()" [tracks]="live.mostMissed" />
+          <app-live-tracks data-testid="live-least-liked" titleKey="admin.live.leastLiked" countKey="admin.live.votesOutOf" [lang]="language.current()" [tracks]="live.leastLiked" />
         </div>
       } @else {
         <p class="rounded-(--radius-card) bg-(--bg-surface) p-5 text-center text-sm text-(--text-muted)" role="status" data-testid="live-loading">{{ 'admin.stats.loading' | translate }}</p>
@@ -48,10 +48,16 @@ export class LivePage {
 
   constructor() {
     const document = inject(DOCUMENT);
-    const timer = setInterval(() => {
+    const poll = (): void => {
       if (document.visibilityState !== 'hidden') void this.store.poll();
-    }, POLL_MS);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    };
+    const timer = setInterval(poll, POLL_MS);
+    // Au retour sur l'onglet, sans attendre le prochain tour : qui était à bord n'y est peut-être plus.
+    document.addEventListener('visibilitychange', poll);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', poll);
+    });
     void this.store.load();
   }
 }

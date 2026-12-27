@@ -18,7 +18,7 @@ public sealed record AdminLiveTrackResponse(string Artist, string Title, int Cou
 /// <param name="Aboard">Les pseudos des joueurs à bord en ce moment, par ordre alphabétique ; jamais les faux adversaires.</param>
 /// <param name="Today">Le jour en cours, encore en train de monter.</param>
 /// <param name="Days">Les jours terminés, du premier jour connu à hier, sans trou, du plus ancien au plus récent.</param>
-/// <param name="MostMissed">Les morceaux les moins trouvés, depuis toujours.</param>
+/// <param name="MostMissed">Les morceaux les moins trouvés, depuis toujours ; relus au plus une fois par heure, jamais pendant un morceau.</param>
 /// <param name="LeastLiked">Les morceaux que les joueurs veulent entendre moins souvent, depuis toujours.</param>
 public sealed record AdminLiveResponse(
     bool Open, IReadOnlyList<string> Aboard, AdminLiveDayResponse Today, IReadOnlyList<AdminLiveDayResponse> Days,
@@ -32,23 +32,22 @@ public static class GetAdminLiveEndpoint
     public const int MaxTracks = 10;
 
     /// <summary>
-    /// <c>GET /api/admin/live</c> : qui est à bord, ce que le live a donné jour par jour, et les morceaux à regarder de près. **Rien du morceau en cours**, ni même qu'un morceau se
-    /// joue : un admin joue aussi (piège 31). Répond aussi quand le live est fermé. Lit le train sans le faire avancer.
+    /// <c>GET /api/admin/live</c> : qui est à bord, ce que le live a donné jour par jour, et les morceaux à regarder de près. **Rien qui désigne le morceau en
+    /// cours** : un admin joue aussi (piège 31), les listes viennent donc de <see cref="LiveTrackLists"/>. Répond aussi quand le live est fermé. Lit le train sans le faire avancer.
     /// </summary>
     [WolverineGet("/api/admin/live", OperationId = "getAdminLive")]
     public static async Task<AdminLiveResponse> Get(
-        LiveStation station, LiveRules rules, IPlayerDirectory players, ILiveDayStatsStore stats, ILiveTrackQueries tracks, ITrackDirectory directory, IGameCalendar calendar, CancellationToken ct)
+        LiveStation station, LiveRules rules, IPlayerDirectory players, ILiveDayStatsStore stats, ILiveTrackQueries tracks, LiveTrackLists lists, ITrackDirectory directory, IGameCalendar calendar, CancellationToken ct)
     {
         var aboard = await players.GetPseudosAsync([.. station.Read((train, now, timings) => train.PresentPlayers(now, timings))], ct);
         var today = calendar.Today;
         var days = (await stats.ListUntilAsync(today, ct)).Select(s => new AdminLiveDayResponse(s.Date, s.Trips, s.Players, s.Answers)).ToList();
-        var missed = await tracks.ListMostMissedAsync(MinListens, MaxTracks, ct);
-        var disliked = await tracks.ListLeastLikedAsync(MaxTracks, ct);
-        var names = await directory.GetAsync([.. missed.Concat(disliked).Select(t => t.TrackId).Distinct()], ct);
+        var worst = await lists.GetAsync(tracks, MinListens, MaxTracks, ct);
+        var names = await directory.GetAsync([.. worst.MostMissed.Concat(worst.LeastLiked).Select(t => t.TrackId).Distinct()], ct);
         return new AdminLiveResponse(
             rules.Enabled, [.. aboard.Values.Order(StringComparer.OrdinalIgnoreCase)],
             days.Find(d => d.Date == today) ?? new AdminLiveDayResponse(today, 0, 0, 0), [.. days.Where(d => d.Date < today)],
-            Named(missed, names), Named(disliked, names));
+            Named(worst.MostMissed, names), Named(worst.LeastLiked, names));
     }
 
     private static List<AdminLiveTrackResponse> Named(IReadOnlyList<LiveTrackCount> tracks, IReadOnlyDictionary<int, TrackInfo> names) =>

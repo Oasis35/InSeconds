@@ -25,6 +25,7 @@ public static class LiveModule
         services.AddSingleton<LiveResultQueue>();
         services.AddSingleton<LiveStation>();
         services.AddSingleton<LiveFriends>();
+        services.AddSingleton<LiveTrackLists>();
         services.AddSingleton<LiveDispatcher>();
         services.AddScoped<ILiveResultStore, EfLiveResultStore>();
         services.AddScoped<ILiveStandingsQueries, EfLiveResultStore>();

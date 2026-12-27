@@ -71,16 +71,48 @@ public class AdminLiveTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Piege31_LeMorceauEnCours_NEstJamaisDit_NiMemeQuUnMorceauSeJoue()
+    public async Task Piege31_LeMorceauEnCours_NEstJamaisDesigne_NiParUneReponse_NiParUnVote()
     {
+        // Tous les morceaux ont de quoi être dans les deux listes : la moindre écoute, le moindre vote s'y verrait.
+        await _game.Api.ExecuteAsync("INSERT INTO live.track_tallies (track_id, answers, found, listened_seconds) SELECT id, 10, 1, 10 FROM catalogue.tracks; INSERT INTO live.track_votes (track_id, more, less) SELECT id, 0, 3 FROM catalogue.tracks");
         await BoardAsync();
         var before = await _game.App.Admin().GetStringAsync("/api/admin/live", Ct);
         _game.Time.Advance(TimeSpan.FromSeconds(5));
         (await _lea.Client.GetAsync("/api/live", Ct)).EnsureSuccessStatusCode();
         var station = _game.Api.Services.GetRequiredService<LiveStation>();
         Assert.Equal(LivePhase.Playing, station.Read((train, _, _) => train.Phase));
-
         Assert.Equal(before, await _game.App.Admin().GetStringAsync("/api/admin/live", Ct));
+
+        var stop = station.Read((train, _, _) => train.Stop!.Number);
+        (await _lea.Client.PostAsJsonAsync("/api/live/answers", new AnswerLive(stop, 0.5m, "Personne", "Rien"), Ct)).EnsureSuccessStatusCode();
+        (await _lea.Client.PostAsJsonAsync("/api/live/votes", new VoteLive(stop, "less"), Ct)).EnsureSuccessStatusCode();
+        for (var i = 0; i < 100 && await _game.Api.ScalarAsync<long>("SELECT count(*) FROM live.track_tallies WHERE answers = 11") == 0; i++)
+            await Task.Delay(50, Ct);
+        Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM live.track_tallies WHERE answers = 11"));
+        Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM live.track_votes WHERE less = 4"));
+
+        var during = await ReadAsync();
+        Assert.All(during.MostMissed, t => Assert.Equal((9, 10), (t.Count, t.Total)));
+        Assert.All(during.LeastLiked, t => Assert.Equal((3, 3), (t.Count, t.Total)));
+        Assert.Equal((10, 10), (during.MostMissed.Count, during.LeastLiked.Count));
+    }
+
+    [Fact]
+    public async Task Piege31_PendantUnMorceau_LesListesNeSeLisentPas_EllesAttendentLaPause()
+    {
+        await _game.Api.ExecuteAsync("INSERT INTO live.track_tallies (track_id, answers, found, listened_seconds) SELECT id, 10, 1, 10 FROM catalogue.tracks");
+        await BoardAsync();
+        _game.Time.Advance(TimeSpan.FromSeconds(5));
+        (await _lea.Client.GetAsync("/api/live", Ct)).EnsureSuccessStatusCode();
+        var station = _game.Api.Services.GetRequiredService<LiveStation>();
+        Assert.Equal(LivePhase.Playing, station.Read((train, _, _) => train.Phase));
+        Assert.Empty((await ReadAsync()).MostMissed);
+
+        (await _lea.Client.PostAsync("/api/live/leave", null, Ct)).EnsureSuccessStatusCode();
+        _game.Time.Advance(TimeSpan.FromMinutes(15));
+        station.Look((_, _, _) => true);
+        Assert.Equal(LivePhase.Parked, station.Read((train, _, _) => train.Phase));
+        Assert.Equal(10, (await ReadAsync()).MostMissed.Count);
     }
 
     [Fact]

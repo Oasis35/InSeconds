@@ -20,16 +20,18 @@ namespace Internal.Generated.WolverineHandlers
         private readonly InSeconds.Api.Infrastructure.Time.IGameCalendar _gameCalendar;
         private readonly InSeconds.Api.Modules.Live.Application.LiveRules _liveRules;
         private readonly InSeconds.Api.Modules.Live.Application.LiveStation _liveStation;
+        private readonly InSeconds.Api.Modules.Live.Application.LiveTrackLists _liveTrackLists;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
         private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.CatalogueOptions> _optionsMonitorOfCatalogueOptions;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public GET_api_admin_live(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Infrastructure.Time.IGameCalendar gameCalendar, InSeconds.Api.Modules.Live.Application.LiveRules liveRules, InSeconds.Api.Modules.Live.Application.LiveStation liveStation, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.CatalogueOptions> optionsMonitorOfCatalogueOptions, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public GET_api_admin_live(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Infrastructure.Time.IGameCalendar gameCalendar, InSeconds.Api.Modules.Live.Application.LiveRules liveRules, InSeconds.Api.Modules.Live.Application.LiveStation liveStation, InSeconds.Api.Modules.Live.Application.LiveTrackLists liveTrackLists, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.CatalogueOptions> optionsMonitorOfCatalogueOptions, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _gameCalendar = gameCalendar;
             _liveRules = liveRules;
             _liveStation = liveStation;
+            _liveTrackLists = liveTrackLists;
             _serviceScopeFactory = serviceScopeFactory;
             _optionsMonitorOfCatalogueOptions = optionsMonitorOfCatalogueOptions;
             _wolverineRuntime = wolverineRuntime;
@@ -50,7 +52,7 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Live.Application.GetAdminLiveEndpoint").SetTag("http.route", "/api/admin/live").SetTag("http.request.method", "GET");
             
             // The actual HTTP request handler execution
-            var adminLiveResponse_response = await InSeconds.Api.Modules.Live.Application.GetAdminLiveEndpoint.Get(_liveStation, _liveRules, efPlayerDirectory, efLiveDayStatsStore, efLiveTrackQueries, efTrackDirectory, _gameCalendar, httpContext.RequestAborted).ConfigureAwait(false);
+            var adminLiveResponse_response = await InSeconds.Api.Modules.Live.Application.GetAdminLiveEndpoint.Get(_liveStation, _liveRules, efPlayerDirectory, efLiveDayStatsStore, efLiveTrackQueries, _liveTrackLists, efTrackDirectory, _gameCalendar, httpContext.RequestAborted).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, adminLiveResponse_response, 404);

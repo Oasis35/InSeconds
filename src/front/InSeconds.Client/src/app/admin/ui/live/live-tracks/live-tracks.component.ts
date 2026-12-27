@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LiveTrackCount } from '../../../domain/admin-live';
 
-/** Une liste de morceaux du live à regarder de près (les plus ratés, à passer moins souvent), chacun avec de quoi en juger : « 9 sur 10 ». */
+/** Une liste de morceaux du live à regarder de près (les plus ratés, à passer moins souvent), chacun avec de quoi en juger : « 9 ratées sur 10 ». */
 @Component({
   selector: 'app-live-tracks',
   imports: [TranslatePipe],
@@ -20,7 +20,7 @@ import { LiveTrackCount } from '../../../domain/admin-live';
               <span class="block truncate text-(--text-hi)">{{ track.title }}</span>
               <span class="block truncate text-xs text-(--text-muted)">{{ track.artist }}</span>
             </span>
-            <span class="shrink-0 tabular-nums text-(--text-light)">{{ 'admin.live.outOf' | translate: { count: track.count, total: track.total } }}</span>
+            <span class="shrink-0 tabular-nums text-(--text-light)">{{ countKey() | translate: { count: number().format(track.count), total: number().format(track.total) } }}</span>
           </li>
         }
       </ol>
@@ -30,5 +30,10 @@ import { LiveTrackCount } from '../../../domain/admin-live';
 export class LiveTracksComponent {
   /** Clé i18n du titre de la liste. */
   readonly titleKey = input.required<string>();
+  /** Clé i18n de ce qui est compté (écoutes ratées, votes), avec `count` et `total`. */
+  readonly countKey = input.required<string>();
   readonly tracks = input.required<readonly LiveTrackCount[]>();
+  readonly lang = input('fr');
+
+  protected readonly number = computed(() => new Intl.NumberFormat(this.lang()));
 }

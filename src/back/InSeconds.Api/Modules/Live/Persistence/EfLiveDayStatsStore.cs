@@ -16,12 +16,14 @@ internal sealed class LiveDayStatsConfiguration : IEntityTypeConfiguration<LiveD
 
 public sealed class EfLiveDayStatsStore(InSecondsDbContext db) : ILiveDayStatsStore
 {
-    /// <summary>Les jours pas encore comptés, jusqu'au jour <c>{0}</c> compris : la nuit les écrit, l'écran de l'admin les lit. Une seule requête pour les deux : le même jour donne les mêmes chiffres.</summary>
+    /// <summary>Les jours pas encore comptés, jusqu'au jour <c>{0}</c> compris : la nuit les écrit, l'écran de l'admin les lit. Une seule requête pour les deux : le même jour donne les mêmes chiffres. Les trois heures d'avant le premier jour disent si une partie à cheval sur minuit a commencé la veille.</summary>
     private const string UncountedDays =
         """
-        WITH played AS (SELECT (played_at AT TIME ZONE 'UTC')::date AS day, player_id, answered FROM live.answers WHERE answered OR listened_seconds > 0),
-        trips AS (SELECT (min(played_at) AT TIME ZONE 'UTC')::date AS day FROM live.answers WHERE answered OR listened_seconds > 0 GROUP BY player_id, trip_id),
-        first_day AS (SELECT coalesce((SELECT max(date) + 1 FROM live.day_stats), (SELECT (min(played_at) AT TIME ZONE 'UTC')::date FROM live.answers)) AS day)
+        WITH first_day AS (SELECT coalesce((SELECT max(date) + 1 FROM live.day_stats), (SELECT (min(played_at) AT TIME ZONE 'UTC')::date FROM live.answers)) AS day),
+        recent AS (SELECT (played_at AT TIME ZONE 'UTC') AS at, player_id, trip_id, answered FROM live.answers
+                   WHERE (answered OR listened_seconds > 0) AND played_at >= (SELECT day::timestamp - interval '3 hours' FROM first_day) AT TIME ZONE 'UTC'),
+        played AS (SELECT at::date AS day, player_id, answered FROM recent),
+        trips AS (SELECT min(at)::date AS day FROM recent GROUP BY player_id, trip_id)
         SELECT d.day AS date,
                (SELECT count(DISTINCT p.player_id) FROM played p WHERE p.day = d.day)::int AS players,
                (SELECT count(*) FROM trips t WHERE t.day = d.day)::int AS trips,

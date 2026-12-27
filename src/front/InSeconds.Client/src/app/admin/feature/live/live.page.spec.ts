@@ -50,4 +50,14 @@ describe('LivePage', () => {
     await vi.advanceTimersByTimeAsync(60_000);
     expect(api.read).toHaveBeenCalledTimes(2);
   });
+
+  it('se relit dès le retour sur l\'onglet', async () => {
+    vi.useFakeTimers();
+    const { api, fixture } = await render();
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(api.read).toHaveBeenCalledTimes(2);
+    fixture.destroy();
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(api.read).toHaveBeenCalledTimes(2);
+  });
 });
