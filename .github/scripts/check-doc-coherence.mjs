@@ -1,8 +1,9 @@
-// Cohérence de la doc : ce que CLAUDE.md, les règles par chemin et docs/ citent existe encore.
+// Cohérence de la doc : ce que CLAUDE.md, les règles par chemin, les agents, les skills et docs/ citent existe encore.
 // Lancé par le job `doc-coherence` de la CI (toujours joué : la doc ne lance aucun autre job) et à la main (il lit l'arbre de travail,
 // sans `git`, en ignorant `.git`, `node_modules`, `bin`, `obj`, `.angular`, `dist`) :
 //   node .github/scripts/check-doc-coherence.mjs
-// Contrôles : tests nommés (classes xUnit, `PiegeNN_…`, specs front), chemins et liens relatifs cités, globs `paths` des
+// Contrôles : tests nommés (classes xUnit, `PiegeNN_…`, specs front), noms de classes, de fonctions et de constantes,
+// chemins et liens relatifs cités, globs `paths` des
 // règles (une règle dont le glob ne correspond plus à rien n'est jamais chargée), numéro du prochain piège, taille des
 // `CLAUDE.md` et des règles (au-delà de la limite, Claude Code n'en charge que le début).
 // Hors périmètre : docs/historique/ (récits datés), les chemins génériques (`*`, `<x>`, `…`) et les
@@ -16,6 +17,31 @@ const ROOTS = ['src/back', 'src/front', 'docs', 'deploy', '.claude', '.github'];
 const CLASS_TOKEN = /^[A-Z]\w*Tests?$/;
 const PIEGE_TOKEN = /^Piege\d+_\w+$/;
 const SPEC_TOKEN = /^[a-z0-9][a-z0-9.-]*\.spec\.ts$/;
+/** Un nom cité, seul ou pointé (`Type.Membre`), parenthèses vides comprises. */
+const NAME_TOKEN = /^[A-Za-z_]\w*(\.[A-Za-z_]\w*)*(\(\))?$/;
+/** Seuls les noms composés désignent à coup sûr du code : `loadCount`, `ScoreRanking`, `MAX_LENGTH`, `play_sessions`. Un mot simple passe. */
+const COMPOUND_NAME = /[a-z0-9][A-Z]|^[A-Z][A-Z0-9]*_[A-Z0-9_]+$|[a-z]_[a-z]/;
+/** Fichiers lus pour savoir quels noms existent : le code et la configuration, jamais la doc. */
+const CODE_FILE = /(\.(cs|csproj|props|slnx|ts|js|mjs|json|html|css|sql|sh|yml|yaml|toml|conf|template|service|timer|xml)|(^|\/)(Dockerfile[^/]*|Caddyfile))$/;
+/** Noms cités que le code n'écrit pas : bibliothèques, outils, variables de GitHub, gabarits de nom. Un nom n'entre ici que s'il n'est pas à nous. */
+export const EXTERNAL_NAMES = new Set([
+  'CAP_NET_BIND_SERVICE',
+  'DeleteData',
+  'DomSanitizer',
+  'DropForeignKey',
+  'DropSchema',
+  'ExecuteDelete',
+  '_PiegeNN',
+  'crossOrigin',
+  'head_ref',
+  'inseconds_deezer_budget_wait_seconds', // le code écrit `inseconds.deezer.budget_wait`, l'export ajoute l'unité
+  'markForCheck',
+  'ngModel',
+  'pg_stat_statements',
+  'pg_trgm',
+  'provideClientHydration',
+  'provideX',
+]);
 /** Au-delà, Claude Code tronque une règle à `paths` (fenêtre de 200 000 tokens) ; même plafond pour les `CLAUDE.md`. */
 export const MAX_INSTRUCTIONS_LENGTH = 40_000;
 const SKIPPED_DIRECTORIES = new Set(['.git', 'node_modules', 'bin', 'obj', '.angular', 'dist', 'coverage', 'playwright-report', 'test-results']);
@@ -29,6 +55,10 @@ export function isDocFile(file) {
     file === 'README.fr.md' ||
     /^src\/(back|front)\/CLAUDE\.md$/.test(file) ||
     file.startsWith('.claude/rules/') ||
+    file.startsWith('.claude/agents/') ||
+    file.startsWith('.claude/skills/') ||
+    file === '.claude/hooks/README.md' ||
+    /^deploy\/.*README\.md$/.test(file) ||
     file.startsWith('docs/')
   );
 }
@@ -63,6 +93,18 @@ function stripCode(text) {
   return parts.map((part, i) => (i % 2 === 1 ? part.replace(/[^\n]/g, ' ') : part)).join('   ');
 }
 
+/** Tous les mots du code, plus les morceaux des chemins (un nom de fichier ou de dossier se cite comme un nom). */
+function codeNames({ files, read }) {
+  const names = new Set();
+  for (const file of files) {
+    for (const part of file.split(/[/.-]/)) names.add(part);
+    // Ce script et ses tests citent des noms disparus ou inventés : ils ne prouvent rien.
+    if (!CODE_FILE.test(file) || file.startsWith('.github/scripts/check-doc-coherence')) continue;
+    for (const [word] of read(file).matchAll(/[A-Za-z_]\w*/g)) names.add(word);
+  }
+  return names;
+}
+
 /** Le contexte d'un contrôle : les fichiers, leur contenu et de quoi signaler une erreur. */
 function makeContext({ files, read }) {
   const fileSet = new Set(files);
@@ -72,6 +114,7 @@ function makeContext({ files, read }) {
     read,
     errors: [],
     csText,
+    names: codeNames({ files, read }),
     specNames: new Set(files.filter((f) => f.endsWith('.spec.ts')).map((f) => path.posix.basename(f))),
     has: (p) => fileSet.has(p),
     exists: (p) => fileSet.has(p) || files.some((f) => f.startsWith(`${p}/`)),
@@ -80,7 +123,7 @@ function makeContext({ files, read }) {
 
 const fail = (ctx, file, text, index, message) => ctx.errors.push(`${file}:${lineOf(text, index)} ${message}`);
 
-/** Un texte entre accents graves cité par la doc : classe de test, test nommé, spec ou chemin. */
+/** Un texte entre accents graves cité par la doc : classe de test, test nommé, spec, chemin ou nom du code. */
 function checkToken(ctx, file, text, match) {
   const token = match[1].trim();
   if (CLASS_TOKEN.test(token)) {
@@ -94,6 +137,14 @@ function checkToken(ctx, file, text, match) {
     const target = token.replace(/:\d+(-\d+)?$/, '').replace(/\/$/, '');
     // Les fichiers `.env*` ne sont pas dans le dépôt (secrets du VPS) : cités, jamais vérifiables.
     if (!path.posix.basename(target).startsWith('.env') && !ctx.exists(target)) fail(ctx, file, text, match.index, `chemin introuvable : ${token}`);
+  } else if (NAME_TOKEN.test(token)) {
+    checkNames(ctx, file, text, match.index, token);
+  }
+}
+
+function checkNames(ctx, file, text, index, token) {
+  for (const name of token.replace('()', '').split('.')) {
+    if (COMPOUND_NAME.test(name) && !ctx.names.has(name) && !EXTERNAL_NAMES.has(name)) fail(ctx, file, text, index, `nom introuvable dans le code : ${name}`);
   }
 }
 

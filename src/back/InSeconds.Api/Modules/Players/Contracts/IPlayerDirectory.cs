@@ -37,7 +37,7 @@ public interface IPlayerDirectory
     /// <summary>Le joueur existe et n'est pas supprimé (invité ou compte).</summary>
     Task<bool> ExistsAsync(Guid playerId, CancellationToken ct);
 
-    /// <summary>Ce nom est-il le pseudo d'un compte (sans la casse) ? Social ne tire jamais un alias déjà pris comme pseudo.</summary>
+    /// <summary>Ce nom est-il le pseudo d'un compte (sans la casse) ?</summary>
     Task<bool> IsPseudoTakenAsync(string pseudo, CancellationToken ct);
 
     /// <summary>
