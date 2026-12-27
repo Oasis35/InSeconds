@@ -38,6 +38,7 @@ Lister les PR fusionnées dans `env/staging` depuis la dernière promotion (num�
   ```
 
 - Seulement après le « go » explicite de Clément sur cette PR, et quand « CI OK » est vert sur la PR.
+- En session cloud, `gh pr` et `gh run` sont refusés : créer la PR par `gh api repos/{owner}/{repo}/pulls -f title="…" -f head=env/staging -f base=main -F body=@<fichier>`, suivre les runs par `gh api 'repos/{owner}/{repo}/actions/runs?branch=main'`, et laisser Clément fusionner (bouton « Create a merge commit »).
 
 ## 4. Après
 

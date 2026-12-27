@@ -208,4 +208,29 @@ public class DailyStreakTests
 
         Assert.Equal(expected, DailyStreak.IsAtRisk(streak, today.AddDays(lastPlayedOffset), freezes, today));
     }
+
+    // --- les bornes ---
+
+    [Fact]
+    public void PremiereCompletion_NeConsommePasLeGelOffert()
+    {
+        var streak = DailyStreak.Create(Guid.NewGuid());
+        streak.GrantAccountCreationFreeze();
+
+        var effect = streak.RecordCompletion(Day, isLinked: true, Rules);
+
+        Assert.Equal((1, 1, 0), (streak.CurrentStreak, (int)streak.Freezes, effect.FreezesUsed));
+    }
+
+    [Fact]
+    public void Vue_AutantDeJoursManquesQueDeGels_Protegee()
+    {
+        var view = DailyStreak.Compute(5, Day.AddDays(-3), 2, Day, isLinked: true, Rules);
+
+        Assert.Equal((StreakStatus.Protected, 5, 0, 2), (view.Status, view.Streak, view.Freezes, view.MissedDays));
+    }
+
+    [Fact]
+    public void Vue_SerieDUnInvitePerdue_PileAuSeuil_LostStreak() =>
+        Assert.Equal(2, DailyStreak.Compute(2, Day.AddDays(-5), 0, Day, isLinked: false, Rules).LostStreak);
 }

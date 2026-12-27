@@ -1,6 +1,6 @@
-# Règles du défi du jour (score, anti-triche, série)
+# Règles du jeu
 
-Les règles du défi du jour (Daily), en une seule source : si le code diverge, c'est le code qui fait foi et ce document qui se corrige.
+Les règles du défi du jour (Daily) et, plus bas, celles des groupes, du Blind test maison, du Live, des notifications et des contributions, en une seule source : si le code diverge, c'est le code qui fait foi et ce document qui se corrige.
 
 Pour chaque règle, la mention **[Back]** / **[Front]** indique où elle est réellement appliquée (utile pour savoir si modifier un réglage en base suffit, ou s'il faut aussi toucher au code).
 
@@ -152,7 +152,7 @@ Un groupe réunit des amis autour d'un classement du Défi du jour. Il exige un 
 
 - **15 membres** au plus par groupe (`Social:MaxMembersPerGroup`), **5 groupes** au plus par joueur (`Social:MaxGroupsPerPlayer`), un nom de **24 caractères** au plus (`Social:MaxNameLength`), contrôlé comme un pseudo.
 - On le rejoint par un **lien d'invitation** (`/ranking/join/<code>`, 8 caractères), que le créateur peut renouveler. L'aperçu d'une invitation ne montre que le nom du groupe et ses places.
-- **Seuls les membres** voient le groupe, les pseudos des autres membres et le classement.
+- **Seuls les membres** voient le groupe, les pseudos des autres membres et le classement. Le Live (en test) est à part : tous ceux qui y jouent voient leurs pseudos, prévenus avant de rejoindre, et les membres d'un même groupe y sont distingués ; la fin d'une partie montre la meilleure partie de la semaine dans le groupe, sinon les trois meilleures du jour parmi tous, sans rien ajouter au classement du Défi.
 - Le créateur qui quitte un groupe où il reste d'autres membres **désigne d'abord son successeur**, parmi les membres déjà présents, par son pseudo : rien n'est automatique, et sans choix il ne part pas (le changement et le départ se font en un seul appel). L'ancien créateur devient un simple membre. Le créateur peut renommer son groupe (mêmes règles de nom qu'à la création). Il peut aussi passer la main sans partir (« Changer de créateur », même choix parmi les membres) ; il ne retrouve alors le statut que si le nouveau créateur le désigne de nouveau. Le dernier qui part supprime le groupe, et l'écran le prévient. Seul l'effacement du compte du créateur passe la main au plus ancien membre (personne ne peut alors choisir). L'admin peut renommer un groupe, remettre son nom à zéro (« Groupe 12 »), le supprimer, confier le groupe à un autre membre, ou retirer un membre ; retirer le créateur oblige à désigner le nouveau, et retirer le dernier membre supprime le groupe. Chaque action de l'admin se confirme sur place.
 
 - **Un jour passé** (« Tes amis ce jour-là », sur la page d'un jour de l'historique, `GET /api/social/groups/{id}/scores/{date}`) : le score de chaque membre qui a fini sa partie ce jour-là, dans le groupe regardé en dernier au classement (une pastille par groupe s'il en a plusieurs) ; rien tant que sa partie est marquée en cours (la veille, jusqu'à ce que la tâche de nuit l'expire, piège 18), et rien pour un invité ou un compte sans groupe.
@@ -167,6 +167,25 @@ Un groupe réunit des amis autour d'un classement du Défi du jour. Il exige un 
 - Un défi tire 5 morceaux d'une playlist Deezer, Spotify ou composée à la main, figés pour tous ceux qui jouent ce lien. Une playlist Spotify se prépare en file d'attente avant d'être jouable.
 - Il ne compte ni pour la série ni pour les classements des groupes. Le créateur peut le proposer à un de ses groupes pour quelques jours.
 - 100 défis au plus par compte ; un défi sans partie depuis 90 jours est supprimé.
+
+## Le Live (en test)
+
+- **Qui joue** : les testeurs, quand le mode est ouvert (`Live:Enabled`). **[Back]**
+- Un « train » où tous ceux qui sont à bord entendent **le même morceau au même moment**. Chacun joue pour son propre record sur **5 morceaux**, sans seconde tentative ni indice. Qui monte en cours de morceau attend le suivant. **[Back]**
+- Un morceau dure 60 secondes au plus (`Live:TrackSeconds`) et se ferme dès que plus personne n'est attendu ; le suivant part après un compte à rebours de 5 secondes (`Live:PauseSeconds`). Les paliers et le barème sont ceux du défi du jour. **[Back]**
+- Après sa propre réponse, on voit les résultats des autres sur ce morceau, on peut réagir et voter « Encore » ou « Moins souvent ». Avec `Live:RevealTogether`, la réponse et les résultats attendent la fin du morceau. **[Back + Front]**
+- En fin de partie : la meilleure partie de la semaine dans son groupe et, si aucun ami n'a joué, les trois meilleures parties du jour (sinon des 7 derniers jours), à partir de 5 joueurs. Rien ne s'ajoute au défi du jour, à la série ni à ses classements. **[Back]**
+
+## Les notifications (en test)
+
+- Réservées aux testeurs, activées sur le téléphone sous le compte à rebours ou au profil. **[Back + Front]**
+- **9 h** (heure de Paris) : rappel si le défi du jour n'est pas commencé. **20 h** : « série en danger », pour une série d'au moins 3 jours jouée la veille, sans gel en réserve, quand le défi n'est ni terminé ni abandonné. **[Back]**
+
+## Contribuer (proposer des morceaux et voter)
+
+- Réservé aux comptes à qui l'admin donne le droit « contributeur ». **[Back]**
+- **Proposer** : on cherche un morceau chez Deezer et on l'envoie. La réponse est « reçu », que le morceau soit retenu ou non (seule une panne de Deezer se dit) ; « Tes envois » les liste et permet d'en annuler un, sans jamais montrer la décision. **[Back + Front]**
+- **Voter** : sur les morceaux que l'admin soumet, « Oui, je le reconnais », « Non » ou « Je ne connais pas ». On ne voit jamais les voix des autres, et l'admin décide seul. **[Back]**
 
 ## Réglages modifiables (`infra.settings`)
 

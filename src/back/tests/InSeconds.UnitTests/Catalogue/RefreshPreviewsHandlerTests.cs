@@ -71,7 +71,7 @@ public class RefreshPreviewsHandlerTests
     private readonly FakeDeezer _deezer;
     private readonly FakeAudio _audio = new();
     private readonly FakeLock _lock = new();
-    private readonly CatalogueTelemetry _telemetry = new(new ServiceCollection().AddMetrics().BuildServiceProvider().GetRequiredService<IMeterFactory>());
+    private readonly CatalogueTelemetry _telemetry = new(new ServiceCollection().AddMetrics().BuildServiceProvider().GetRequiredService<IMeterFactory>(), TimeProvider.System);
     private readonly WaveformCalculator _calculator;
     private readonly FakeRecordingLookup _dates = new();
     private readonly FakeUsage _usage = new();

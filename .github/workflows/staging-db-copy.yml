@@ -42,7 +42,6 @@ jobs:
         uses: ./.github/actions/vps-ssh
         with:
           private-key: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
-          host: ${{ secrets.VPS_HOST }}
           host-key: ${{ secrets.VPS_SSH_HOST_KEY }}
 
       - name: Send anonymization script

@@ -344,6 +344,7 @@ function toPoolTrack(item: TrackListItem): PoolTrack {
     themeIds: item.themeIds ?? [],
     altTitles: item.altTitles ?? [],
     feedback: item.feedback ? { more: item.feedback.more, less: item.feedback.less } : null,
+    heard: item.heard ? { answers: item.heard.answers, found: item.heard.found, listenedSeconds: item.heard.listenedSeconds } : null,
     inCurrentChallenge: item.usages.some(usage => usage.inCurrentChallenge),
   };
 }

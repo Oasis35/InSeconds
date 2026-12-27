@@ -3143,6 +3143,16 @@
                 "$ref": "#/components/schemas/LastSuggestionResponse"
               }
             ]
+          },
+          "lastSpotifyFailure": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SpotifyFailureResponse"
+              }
+            ]
           }
         }
       },
@@ -3921,6 +3931,22 @@
           }
         }
       },
+      "SpotifyFailureResponse": {
+        "required": [
+          "at",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
       "SubmitCandidatesToVote": {
         "required": [
           "candidateIds",
@@ -4396,6 +4422,16 @@
                 "$ref": "#/components/schemas/TrackFeedback"
               }
             ]
+          },
+          "heard": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TrackTotals"
+              }
+            ]
           }
         }
       },
@@ -4522,6 +4558,28 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "TrackTotals": {
+        "required": [
+          "answers",
+          "found",
+          "listenedSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "found": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "listenedSeconds": {
+            "type": "number",
+            "format": "double"
           }
         }
       },

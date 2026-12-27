@@ -1,0 +1,102 @@
+# Charge du Live : des joueurs simulés (SignalR et HTTP) contre l'hôte de test, dans un conteneur aux ressources bornées comme sur
+# le VPS. Lancé à la main seulement, avant d'ouvrir le Live plus largement. Ne vise jamais le staging ni la prod (le script refuse).
+# GitHub ne propose « Run workflow » qu'une fois le fichier sur la branche par défaut.
+name: Charge du Live
+
+on:
+  workflow_dispatch:
+    inputs:
+      players:
+        description: Joueurs simultanés
+        default: "50"
+      duration:
+        description: Durée en secondes
+        default: "180"
+      cpus:
+        description: Processeurs de l'API
+        default: "2"
+      memory:
+        description: Mémoire de l'API
+        default: "1g"
+
+permissions:
+  contents: read
+
+jobs:
+  charge:
+    name: "Charge du Live"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: inseconds
+          POSTGRES_PASSWORD: inseconds_e2e
+          POSTGRES_DB: inseconds_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U inseconds -d inseconds_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: src/back/global.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          check-latest: true
+          cache: 'npm'
+          cache-dependency-path: src/front/InSeconds.Client/package-lock.json
+
+      - name: Publier l'hôte de test (Release)
+        working-directory: src/back
+        run: dotnet publish InSeconds.Api.Testing -c Release -o "$RUNNER_TEMP/host"
+
+      - name: Installer les paquets npm
+        working-directory: src/front/InSeconds.Client
+        run: npm ci --ignore-scripts
+
+      # L'image d'exécution de la prod (src/back/InSeconds.Api/Dockerfile), avec des ressources bornées.
+      - name: Démarrer l'API bornée
+        env:
+          CPUS: ${{ inputs.cpus }}
+          MEMORY: ${{ inputs.memory }}
+        run: |
+          docker run -d --name api --network host --cpus "$CPUS" --memory "$MEMORY" -v "$RUNNER_TEMP/host:/app:ro" -w /app \
+            -e ASPNETCORE_ENVIRONMENT=Testing -e ASPNETCORE_URLS=http://localhost:5175 \
+            -e ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=inseconds_e2e;Username=inseconds;Password=inseconds_e2e" \
+            mcr.microsoft.com/dotnet/aspnet:11.0 dotnet InSeconds.Api.Testing.dll
+          curl -sf --retry 60 --retry-delay 3 --retry-connrefused --retry-all-errors http://localhost:5175/health
+
+      - name: Simuler les joueurs
+        working-directory: src/front/InSeconds.Client
+        env:
+          PLAYERS: ${{ inputs.players }}
+          DURATION_SECONDS: ${{ inputs.duration }}
+        # Processeur et mémoire de l'API relevés toutes les 5 s pendant la charge (après, elle est au repos).
+        run: |
+          (while true; do docker stats --no-stream --format '{{.CPUPerc}} {{.MemUsage}}' api >> "$RUNNER_TEMP/stats.txt" 2>/dev/null; sleep 5; done) &
+          sampler=$!
+          status=0
+          node scripts/live-load.mjs http://localhost:5175 || status=$?
+          kill "$sampler"
+          exit "$status"
+
+      - name: Ressources et journal de l'API
+        if: always()
+        run: |
+          {
+            echo "Processeur le plus haut : $(cut -d' ' -f1 "$RUNNER_TEMP/stats.txt" | sort -n | tail -1)"
+            echo "Mémoire la plus haute : $(cut -d' ' -f2 "$RUNNER_TEMP/stats.txt" | sort -h | tail -1)"
+          } | tee -a "$GITHUB_STEP_SUMMARY" || true
+          docker inspect -f 'Arrêt pour manque de mémoire : {{.State.OOMKilled}}' api || true
+          docker logs api 2>&1 | grep -E -A5 '^(fail|crit)' | head -100 || true

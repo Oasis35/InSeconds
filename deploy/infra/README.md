@@ -29,7 +29,7 @@ connectés au réseau `shared-postgres`.
 
 ### Contenu de la base `inseconds`
 
-Un schéma par module de l'API (`players`, `catalogue`, `daily`, `social`, `notifications`, `playlists`),
+Un schéma par module de l'API (`players`, `catalogue`, `daily`, `social`, `notifications`, `playlists`, `live`),
 plus `infra` (réglages, clés Data Protection, passages des sauvegardes), `messaging` (outbox Wolverine), `jobs`
 (Hangfire) et `extensions` (`citext`). Les migrations de l'API créent ces schémas : rien à
 faire à la main (détail : `.claude/rules/back/modele-de-donnees.md`). L'utilisateur `inseconds`
@@ -194,6 +194,8 @@ d'échec (alerte immédiate). Le contrôle est créé au premier signal (`?creat
 | `catalogue-purge-suggestion-index` | API, tâche Hangfire (index local des suggestions) | 3 h 30 |
 | `players-purge-expired-tokens` | API, tâche Hangfire (jetons, appareils, comptes inactifs) | 3 h 35 |
 | `playlists-purge-challenges` | API, tâche Hangfire (défis sur playlist sans partie depuis 90 jours) | 3 h 40 |
+| `live-purge-answers` | API, tâche Hangfire (réponses du Live de plus de 90 jours) | 3 h 45 |
+| `notifications-send` | API, tâche Hangfire (rappels aux abonnés) | 9 h et 20 h, **heure de Paris** |
 | `inseconds-backup` | `backup.sh` (timer systemd) | 3 h 00 |
 | `inseconds-backup-restore` | `backup-verify.sh` (timer systemd), contrôle de restauration | 4 h 00 |
 
@@ -214,8 +216,8 @@ Signal sur ce projet (redéploiements fréquents, `catalogue-refresh` en pause).
 3. Redéployer l'API (ou attendre le prochain déploiement), puis lancer `./backup.sh` : le contrôle
    `inseconds-backup` apparaît. Les tâches apparaissent à leur premier passage (ou en les lançant
    depuis `/jobs`).
-4. Pour chaque contrôle créé : les réglages par défaut (*Period* 1 jour, *Grace* 1 heure) conviennent,
-   toutes ces tâches tournant une fois par jour. Pour une heure d'alerte plus juste, passer le
+4. Pour chaque contrôle créé : les réglages par défaut (*Period* 1 jour, *Grace* 1 heure) conviennent
+   aux tâches qui tournent une fois par jour (`notifications-send` passe deux fois : la régler en *Cron* `0 9,20 * * *`, fuseau `Europe/Paris`). Pour une heure d'alerte plus juste, passer le
    contrôle en *Cron* avec l'heure du tableau (fuseau `UTC`).
 5. *Integrations* : l'email du compte est branché par défaut (Telegram possible aussi).
 

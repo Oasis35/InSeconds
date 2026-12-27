@@ -182,11 +182,12 @@ public sealed record TrackSummary(
 /// <param name="Genres">Les genres de l'album du morceau (noms), vides tant qu'ils ne sont pas lus ou si l'album n'en a pas.</param>
 /// <param name="ThemeIds">Les thèmes de la liste de l'admin associés au morceau (plusieurs possibles), vides : aucun.</param>
 /// <param name="Feedback">L'avis des joueurs après l'avoir entendu (<see cref="ITrackFeedback"/>), vide : personne n'a voté.</param>
+/// <param name="Heard">Ce qu'il donne dans les modes qui mesurent sa difficulté (<see cref="ITrackDifficulty"/>), vide : personne ne l'y a entendu.</param>
 public sealed record TrackListItem(
     int Id, long DeezerTrackId, string Artist, string Title, string? CoverUrl, int? ReleaseYear, int? Rank,
     string PreviewStatus, DateTimeOffset? PreviewCheckedAt, DateTimeOffset? PreviewMissingSince, bool IsDisabled, bool IsUsed, IReadOnlyList<TrackModeUsage> Usages,
     IReadOnlyList<string> Genres, IReadOnlyList<int>? ThemeIds = null, IReadOnlyList<string>? AltTitles = null,
-    TrackFeedback? Feedback = null);
+    TrackFeedback? Feedback = null, TrackTotals? Heard = null);
 
 /// <summary>L'usage d'un morceau par un mode.</summary>
 /// <param name="Mode">Nom stable du mode (<c>daily</c>).</param>
@@ -406,7 +407,7 @@ public sealed class WaveformOptions
     public int EffectiveDelayMinutes => Math.Max(1, DelayMinutes);
 }
 
-/// <summary>Journal du module. EventId 12xx (Deezer : 1210 à 1223).</summary>
+/// <summary>Journal du module. EventId 12xx, plages dans src/back/CLAUDE.md.</summary>
 internal static partial class CatalogueLog
 {
     // Remplacements d'extraits : des identifiants et le type, jamais un artiste ni un titre (piège 36).
@@ -438,7 +439,7 @@ internal static partial class CatalogueLog
     [LoggerMessage(EventId = 1255, Level = LogLevel.Information, Message = "Morceaux demandés à MusicBrainz : {Asked}, {Corrected} années corrigées, {Unanswered} sans réponse.")]
     public static partial void MusicBrainzCompleted(ILogger logger, int asked, int corrected, int unanswered);
 
-    [LoggerMessage(EventId = 1252, Level = LogLevel.Warning, Message = "Recherche des versions jouables finie, mais les compteurs de la playlist n'ont pas été mis à jour")]
+    [LoggerMessage(EventId = 1257, Level = LogLevel.Warning, Message = "Recherche des versions jouables finie, mais les compteurs de la playlist n'ont pas été mis à jour")]
     public static partial void SearchListenerFailed(ILogger logger, Exception exception);
 
     [LoggerMessage(EventId = 1200, Level = LogLevel.Information,
@@ -451,7 +452,7 @@ internal static partial class CatalogueLog
 
     // Un morceau que Deezer n'a pas renseigné pendant le contrôle (quota, service occupé, panne) : son état est conservé. Seulement des
     // identifiants, jamais le titre ni l'adresse de l'extrait (signée, piège 14). Au plus 50 lignes par passage.
-    [LoggerMessage(EventId = 1210, Level = LogLevel.Warning,
+    [LoggerMessage(EventId = 1258, Level = LogLevel.Warning,
         Message = "Contrôle des previews : Deezer n'a pas répondu pour le morceau {TrackId} (identifiant Deezer {DeezerTrackId}), état conservé.")]
     public static partial void PreviewCheckUnanswered(ILogger logger, int trackId, long deezerTrackId);
 

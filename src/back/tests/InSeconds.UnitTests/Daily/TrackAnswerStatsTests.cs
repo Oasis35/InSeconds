@@ -31,6 +31,14 @@ public class TrackAnswerStatsTests
     }
 
     [Fact]
+    public void UnEchec_NeCompteRienDansLaMoyenne()
+    {
+        var stats = TrackAnswerStats.Build(Prior(found: 1, foundSeconds: 2, notFound: 0, (2m, 1)), new RoundOutcome(false, false, 5), Steps);
+
+        Assert.Equal((2d, 1), (stats.AverageSecondsWhenFound, stats.NotFoundCount));
+    }
+
+    [Fact]
     public void AvecLesAutres_LaReponseCouranteEstComptee()
     {
         // Trois ont déjà trouvé (1 s, 1 s, 3 s) et un a échoué ; celui-ci trouve à 1 s.

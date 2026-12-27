@@ -2,14 +2,16 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { TranslatePipe } from '@ngx-translate/core';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { SecondsPipe } from '../../../ui/format/seconds.pipe';
-import { LiveTrip } from '../../domain/live-state';
+import { LivePlayer, LiveTrip } from '../../domain/live-state';
 import { LiveRidersComponent } from '../live-riders/live-riders.component';
+import { LiveStandings } from '../../domain/live-standings';
+import { LiveStandingsComponent } from '../live-standings/live-standings.component';
 import { RecordOutcome } from '../../domain/record-outcome';
 
-/** La fin d'un trajet : le total, l'écart au record de l'appareil, une barre par morceau, avec qui il l'a joué et les temps moyens (de quoi régler le mode pendant le test). */
+/** La fin d'un trajet : le total, l'écart à son record, une barre par morceau, la meilleure partie de chacun (sinon avec qui il l'a joué) et les temps moyens (de quoi régler le mode pendant le test). */
 @Component({
   selector: 'app-live-trip-end',
-  imports: [TranslatePipe, PointsPipe, SecondsPipe, LiveRidersComponent],
+  imports: [TranslatePipe, PointsPipe, SecondsPipe, LiveRidersComponent, LiveStandingsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex w-full flex-col items-center gap-4 text-center' },
   template: `
@@ -28,8 +30,12 @@ import { RecordOutcome } from '../../domain/record-outcome';
         </li>
       }
     </ul>
-    @if (companions().length) {
-      <app-live-riders class="w-full" idle="playedWith" [riders]="companions()" />
+    @if (standings(); as s) {
+      @if (s.group || s.everyone) {
+        <app-live-standings class="w-full pt-5" [standings]="s" />
+      } @else if (companions().length) {
+        <app-live-riders class="w-full" idle="playedWith" [riders]="companions()" />
+      }
     }
     @if (trip().averageAnswerSeconds !== null) {
       <p class="text-sm tabular-nums text-(--text-light)" data-testid="live-averages">
@@ -45,8 +51,10 @@ import { RecordOutcome } from '../../domain/record-outcome';
 export class LiveTripEndComponent {
   readonly trip = input.required<LiveTrip>();
   readonly outcome = input<RecordOutcome | null>(null);
+  /** `null` tant qu'ils ne sont pas lus : rien ne se montre pour disparaître aussitôt. */
+  readonly standings = input<LiveStandings | null>(null);
   /** Ceux avec qui il l'a joué ; vide seul. */
-  readonly companions = input<readonly string[]>([]);
+  readonly companions = input<readonly LivePlayer[]>([]);
   /** Le plus haut score d'un morceau : la barre pleine. */
   readonly maxScore = input.required<number>();
 

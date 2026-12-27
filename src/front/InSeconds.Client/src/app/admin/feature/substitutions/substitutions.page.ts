@@ -67,7 +67,7 @@ const PLAYLIST_NOT_FOUND = 'catalogue.substitution_playlist_not_found';
         <div class="flex flex-wrap items-center gap-2 px-4 pb-3" data-testid="substitutions-filters">
           @for (view of shownViews(); track view) {
             @if (view === 'all' || view === 'toReview' || countOf(view) > 0 || activeView() === view) {
-              <button type="button" appCountChip data-testid="view-chip" [active]="activeView() === view" (click)="store.setView(view)">
+              <button type="button" appCountChip data-testid="view-chip" [attr.data-view]="view" [active]="activeView() === view" (click)="store.setView(view)">
                 {{ 'admin.substitutions.view.' + view | translate }} <span class="tabular-nums">· {{ countOf(view) }}</span>
               </button>
             }

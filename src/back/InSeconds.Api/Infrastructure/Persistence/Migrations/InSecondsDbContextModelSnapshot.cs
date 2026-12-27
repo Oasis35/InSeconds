@@ -16,7 +16,7 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226202253_LiveTrackVotes";
+    public override string LastMigrationId => "20261227001937_LiveResults";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1239,6 +1239,112 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_answers");
 
                 b.ToTable("answers", "daily");
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Live.Domain.LiveAnswer", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<bool>("Answered")
+                    .HasColumnType("boolean")
+                    .HasColumnName("answered");
+
+                b.Property<bool>("ArtistCorrect")
+                    .HasColumnType("boolean")
+                    .HasColumnName("artist_correct");
+
+                b.Property<decimal>("ListenedSeconds")
+                    .HasPrecision(4, 2)
+                    .HasColumnType("numeric(4,2)")
+                    .HasColumnName("listened_seconds");
+
+                b.Property<DateTimeOffset>("PlayedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("played_at");
+
+                b.Property<Guid>("PlayerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("player_id");
+
+                b.Property<int>("Score")
+                    .HasColumnType("integer")
+                    .HasColumnName("score");
+
+                b.Property<bool>("TitleCorrect")
+                    .HasColumnType("boolean")
+                    .HasColumnName("title_correct");
+
+                b.Property<int?>("TrackId")
+                    .HasColumnType("integer")
+                    .HasColumnName("track_id");
+
+                b.Property<Guid>("TripId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("trip_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_answers");
+
+                b.HasIndex("PlayedAt")
+                    .HasDatabaseName("ix_answers_played_at");
+
+                b.HasIndex("TrackId")
+                    .HasDatabaseName("ix_answers_track_id");
+
+                b.HasIndex("PlayerId", "PlayedAt")
+                    .HasDatabaseName("ix_answers_player_id_played_at");
+
+                b.ToTable("answers", "live");
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Live.Domain.LiveRecord", b =>
+            {
+                b.Property<Guid>("PlayerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("player_id");
+
+                b.Property<int>("Score")
+                    .HasColumnType("integer")
+                    .HasColumnName("score");
+
+                b.Property<DateTimeOffset>("SetAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("set_at");
+
+                b.HasKey("PlayerId")
+                    .HasName("pk_records");
+
+                b.ToTable("records", "live");
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Live.Domain.TrackTally", b =>
+            {
+                b.Property<int>("TrackId")
+                    .HasColumnType("integer")
+                    .HasColumnName("track_id");
+
+                b.Property<int>("Answers")
+                    .HasColumnType("integer")
+                    .HasColumnName("answers");
+
+                b.Property<int>("Found")
+                    .HasColumnType("integer")
+                    .HasColumnName("found");
+
+                b.Property<decimal>("ListenedSeconds")
+                    .HasPrecision(12, 2)
+                    .HasColumnType("numeric(12,2)")
+                    .HasColumnName("listened_seconds");
+
+                b.HasKey("TrackId")
+                    .HasName("pk_track_tallies");
+
+                b.ToTable("track_tallies", "live");
             });
 
         modelBuilder.Entity("InSeconds.Api.Modules.Live.Domain.TrackVotes", b =>
@@ -2561,6 +2667,42 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_answers_sessions_session_id");
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Live.Domain.LiveAnswer", b =>
+            {
+                b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
+                    .WithMany()
+                    .HasForeignKey("PlayerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_answers_players_player_id");
+
+                b.HasOne("InSeconds.Api.Modules.Catalogue.Domain.Track", null)
+                    .WithMany()
+                    .HasForeignKey("TrackId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_answers_tracks_track_id");
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Live.Domain.LiveRecord", b =>
+            {
+                b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
+                    .WithMany()
+                    .HasForeignKey("PlayerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_records_players_player_id");
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Live.Domain.TrackTally", b =>
+            {
+                b.HasOne("InSeconds.Api.Modules.Catalogue.Domain.Track", null)
+                    .WithMany()
+                    .HasForeignKey("TrackId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_track_tallies_tracks_track_id");
             });
 
         modelBuilder.Entity("InSeconds.Api.Modules.Live.Domain.TrackVotes", b =>

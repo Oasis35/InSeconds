@@ -46,7 +46,11 @@ public sealed class LiveOptions
     [HotSetting(Group = "live")]
     public bool BotsEnabled { get; set; }
 
-    /// <summary>Le nombre de faux adversaires (de 1 à 6), au prochain morceau.</summary>
+    /// <summary>Les faux adversaires ne font que compléter : <see cref="BotCount"/> devient le nombre de joueurs visé, les vrais prenant leur place.</summary>
+    [HotSetting(Group = "live")]
+    public bool BotsFill { get; set; }
+
+    /// <summary>Le nombre de faux adversaires (de 1 à 6), au prochain morceau ; avec <see cref="BotsFill"/>, le nombre de joueurs visé.</summary>
     [HotSetting(Group = "live", Min = 1, Max = 6, Effective = nameof(EffectiveBotCount))]
     public int BotCount { get; set; } = DefaultBotCount;
 
@@ -60,7 +64,7 @@ public sealed class LiveOptions
 
     public int EffectiveAbsenceSeconds => AbsenceSeconds is >= 6 and <= 60 ? AbsenceSeconds : DefaultAbsenceSeconds;
 
-    public int EffectiveBotCount => BotCount >= 1 && BotCount <= SimulatedPlayers.MaxCount ? BotCount : DefaultBotCount;
+    public int EffectiveBotCount => BotCount >= 1 && BotCount <= SimulatedCrowd.MaxCount ? BotCount : DefaultBotCount;
 
     public int EffectiveBotSuccessPercent => BotSuccessPercent is >= 0 and <= 100 ? BotSuccessPercent : DefaultBotSuccessPercent;
 }
@@ -76,13 +80,16 @@ public sealed class LiveRules(IOptionsMonitor<LiveOptions> options, IRoundRules 
 
     public IReadOnlyList<DurationScore> DurationScores => round.DurationScores;
 
-    /// <summary>Les faux adversaires du morceau qui part ; aucun quand le réglage est fermé.</summary>
-    public IReadOnlyList<SimulatedPlayer> DrawBots(TimeSpan track)
+    /// <summary>Les faux adversaires demandés en ce moment ; vide quand le réglage est fermé.</summary>
+    public CrowdSettings? Crowd
     {
-        var current = options.CurrentValue;
-        return current.BotsEnabled
-            ? SimulatedPlayers.Draw(current.EffectiveBotCount, current.EffectiveBotSuccessPercent, round.AllowedDurations, track, Random.Shared)
-            : [];
+        get
+        {
+            var current = options.CurrentValue;
+            return current.BotsEnabled
+                ? new CrowdSettings(current.EffectiveBotCount, current.EffectiveBotSuccessPercent, round.AllowedDurations, round.Scoring, current.BotsFill)
+                : null;
+        }
     }
 
     public LiveTimings Timings

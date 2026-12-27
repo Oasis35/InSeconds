@@ -10,13 +10,13 @@ Argument : `$ARGUMENTS` (nom en PascalCase, qui dit ce que fait la migration).
 
 ## Avant
 
-- Chaque entité déclare son schéma (celui de son module : `players`, `catalogue`, `daily`, `social`, `playlists`, `live`, `infra`), **rien dans `public`** ; noms en snake_case.
+- Chaque entité déclare son schéma (celui de son module : `players`, `catalogue`, `daily`, `social`, `playlists`, `live`, `notifications`, `infra`), **rien dans `public`** ; noms en snake_case.
 - Pas de navigation EF entre modules : un identifiant, et une clé étrangère déclarée par le nom du type.
 - Table avec une colonne `player_id` : à ajouter au contributeur RGPD du module (piège 48, `Players/PlayerDataTests` lit toutes les colonnes `player_id`).
 
 ## Créer
 
-`dotnet-ef` est un outil global (la CI installe la version 11.0.1) : `dotnet tool install --global dotnet-ef --version 11.0.1` s'il manque.
+`dotnet-ef` est un outil local, à la version du manifeste `src/back/.config/dotnet-tools.json` (celle de la CI) : `dotnet tool restore` depuis `src/back` avant la première commande.
 
 Depuis `src/back/InSeconds.Api` :
 

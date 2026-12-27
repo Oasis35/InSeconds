@@ -9,6 +9,9 @@
 - [ ] **Fin de la reprise des anciens cookies** (#237, vers le 14/01/2027) - `legacy_tokens`, `LegacyCookieTransitionMiddleware`, anciennes clés Data Protection non chiffrées
 - [ ] **Supprimer la classe d'appareil des joueurs** (à décider, irréversible) - `players.players.device_class` n'est plus notée ni utilisée, et un invité n'est jamais effacé : migration qui retire la colonne, puis le champ `deviceClass` de l'export et la phrase de `/privacy`
 
+- [ ] **Retirer les décors de Noël et du Nouvel An** (en janvier, après leur dernier jour) - `ui/new-year`, puis ses usages (`BrandComponent`, `HomePage`) et leurs mentions
+- [ ] **Retirer l'annonce des groupes** (terminée) - `GroupsAnnounce*`, `HomeAnnounceSlotComponent`, clés i18n et E2E `groups-announce.spec.ts`, avec ses mentions dans `.claude/rules/front/social.md`, `docs/conformite/rgpd.md` et le texte de `/privacy` (FR et EN)
+
 ## Rétention & engagement
 
 > Inspiré des mécaniques Wordle / Heardle / NYT Connections. Priorité décroissante.
@@ -43,5 +46,5 @@ Les décisions déjà prises vivent dans [`architecture/decisions.md`](architect
 
 - Playlists : le test de création simultanée ne prouve pas le verrou d'attribution des codes (le tirage est aléatoire) : un générateur de code injectable le permettrait.
 - Playlists : l'état « à réparer » d'une playlist ne vit que sur l'appareil. `LastDrawnByCreatorAsync` relit tous les défis du créateur sur la playlist (pas de table des morceaux vus).
-- Playlists : `ForTurn` (le refus d'un tour en `ProblemDetails`) est écrit dans `DailyErrors` et dans `PlaylistsSupport`, avec chacun ses codes. Pas de test de concurrence sur les routes de partie (deux démarrages, deux réponses). `MarkPlayed` écrit sur le défi à chaque réponse.
+- Playlists : `ForTurn` (le refus d'un tour en `ProblemDetails`) est écrit dans `DailyErrors` et dans `PlaylistsSupport`, avec chacun ses codes. `MarkPlayed` écrit sur le défi à chaque réponse.
 - Playlists Spotify (risque et décision : `architecture/decisions.md`). Suites : un identifiant de source explicite à la place de l'id négatif (laissé : l'id négatif sert de clé stable du tirage, le lien relisible est déjà dans `origin_reference`), un test d'intégration du 503 de bout en bout.

@@ -6,7 +6,7 @@ paths:
 ---
 # Domaine account : identité, connexion, profil
 
-Connexion par lien magique, vérification du lien, profil, appareils, confirmation de changement d'email, droits RGPD. `account` n'importe aucun autre domaine ; `daily` et `runs` l'importent pour `SessionLoader`, l'admin pour `BrowserIdComponent`.
+Connexion par lien magique, vérification du lien, profil, appareils, confirmation de changement d'email, droits RGPD. `account` n'importe aucun autre domaine ; `daily` l'importe pour `SessionLoader`, l'admin pour `BrowserIdComponent`.
 
 ## Démarrage et session
 
@@ -34,7 +34,7 @@ Connexion par lien magique, vérification du lien, profil, appareils, confirmati
 - Appareils repliés à chaque visite (`devicesOpen`) ; « Déconnecter les autres appareils » reste visible liste repliée. Déconnexion = cet appareil seulement (piège 39).
 - « Télécharger mes données » : `PlayersApi.exportMyData` (`GET /api/players/me/export`), JSON remis en forme, enregistré directement par `FileDownload` (`core/download/`, lien `blob:` cliqué puis retiré), nom tiré de `exportedAt`.
 - « Supprimer mon compte » : un lien en dernier qui ouvre `DeleteAccountDialog` (`ModalService.open` avec l'injecteur de la page, pour `ProfileStore`) ; « Supprimer » actif seulement pour le bon pseudo (`samePseudo` : sans espaces autour ni casse, comme le back) ; `ProfileStore.deleteAccount` vide la session et la page revient à `/`. Un refus `players.pseudo_mismatch` s'affiche dans la fenêtre, sans code technique.
-- Le profil n'affiche ni série ni gels ; il mène au choix du nom du classement général par un simple lien (`account` n'importe pas `social`).
+- Le profil n'affiche ni série ni gels .
 - `BrowserIdComponent` copie l'identifiant du navigateur par `ClipboardService` (piège 45).
 
 ## Tests
@@ -43,7 +43,7 @@ Connexion par lien magique, vérification du lien, profil, appareils, confirmati
 
 ## Notifications
 
-- **Testeurs seulement** (`players.tester`) : bouton « Notifications » sous le compte à rebours de la carte du jour (projeté par `daily` dans `[cardNotify]`), bloc « Notifications » au profil (un seul interrupteur « Activer les notifications »). Rien sans service worker (dev, E2E).
+- **Testeurs seulement** (`players.tester`) : bouton « Notifications » sous le compte à rebours de la carte du jour (projeté par `daily` dans `[cardNotify]`), bloc « Notifications » au profil (un seul interrupteur « Activer les notifications »). Rien sans service worker (dev, E2E de `e2e/`) ; `e2e-pwa/notifications.spec.ts` les joue sur un build qui en a un.
 - **Panneau** (`NotificationPromptComponent`, sur l'accueil défi fait) : après la 3e partie, rien d'activé, jamais par-dessus une autre fenêtre ; « Plus tard » le ramène une fois 14 jours après (`domain/notification-prompt.ts`).
 - `NotificationsStore` est à la racine : bouton, panneau et profil partagent l'état ; chaque composant garde son test du droit testeur.
 - `PushPort` est la seule porte vers `SwPush` ; l'autorisation se demande **dans le toucher**, jamais au chargement. iPhone hors écran d'accueil : le bouton montre les étapes d'installation.

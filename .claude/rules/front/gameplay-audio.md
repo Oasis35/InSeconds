@@ -5,7 +5,7 @@ paths:
 ---
 # Domaine gameplay : la manche, le lecteur, la forme d'onde
 
-La manche d'un morceau (écouter, répondre, voir la réponse), faite pour être partagée par les modes (le jeu du jour aujourd'hui). **`gameplay` n'importe aucun mode** (Sheriff). Les composants `ui/` sont présentationnels ; `TrackResultsListComponent`, `DeezerBadgeComponent`, `ShareButtonComponent` et `ResumeScreenComponent` y vivent parce que les deux modes s'en servent sans s'importer.
+La manche d'un morceau (écouter, répondre, voir la réponse), partagée par les modes (défi du jour, Blind test maison, Live). **`gameplay` n'importe aucun mode** (Sheriff). Les composants `ui/` sont présentationnels ; `TrackResultsListComponent`, `DeezerBadgeComponent` et `ShareButtonComponent` y vivent parce que plusieurs modes (ou leurs écrans) s'en servent sans s'importer.
 
 ## Le mode pilote, la manche ne connaît ni le réseau ni les points
 
@@ -47,7 +47,7 @@ Remontées du lecteur (`data-access/audio-diagnostics.ts`), jamais l'adresse de 
 
 ## La forme d'onde
 
-**Piège 50, côté front : forme calculée par l'API** - la forme arrive avec le morceau (`TrackSlot.waveform`, `RunCurrentTrack.waveform`, blob base64, `RoundConfig.waveform`) ; `waveformFromBlob` (`domain/waveform.ts`) la lit au `start` (une autre version d'en-tête ou un blob abîmé rend `null`) et la ramène à 60 barres avec le même relief que le calcul navigateur : dessinée dès la première image. Sans elle, repli `WaveformPort` (`DecodedWaveform`) : calcul dans le navigateur à l'événement `playing`, une fois par morceau, jamais en économie de données, `fetch` en `cache: 'no-store'` décodé par un `OfflineAudioContext` (ne touche pas la session audio de l'iPhone), puis Warning `WaveformFallback` (une fois par morceau et par page). **Jamais d'`AnalyserNode` sur la lecture** (pièges 44 et 46). Tests : `waveform.spec.ts`, `track-round.store.spec.ts`, `decoded-waveform.spec.ts`.
+**Piège 50, côté front : forme calculée par l'API** - la forme arrive avec le morceau (`TrackSlot.waveform`, blob base64, `RoundConfig.waveform`) ; `waveformFromBlob` (`domain/waveform.ts`) la lit au `start` (une autre version d'en-tête ou un blob abîmé rend `null`) et la ramène à 60 barres avec le même relief que le calcul navigateur : dessinée dès la première image. Sans elle, repli `WaveformPort` (`DecodedWaveform`) : calcul dans le navigateur à l'événement `playing`, une fois par morceau, jamais en économie de données, `fetch` en `cache: 'no-store'` décodé par un `OfflineAudioContext` (ne touche pas la session audio de l'iPhone), puis Warning `WaveformFallback` (une fois par morceau et par page). **Jamais d'`AnalyserNode` sur la lecture** (pièges 44 et 46). Tests : `waveform.spec.ts`, `track-round.store.spec.ts`, `decoded-waveform.spec.ts`.
 
 - `SmoothPlayhead` (`domain/playhead.ts`) lisse la position pour l'affichage seulement ; l'arrêt reste au lecteur.
 - `TrackRoundStore.bass` lit l'enveloppe des basses à `position` (0 à l'arrêt) : `MembraneComponent` fait battre le bouton ↺ et la pochette de la révélation.

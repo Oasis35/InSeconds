@@ -15,7 +15,10 @@ test.describe('Contributeurs', () => {
     await api.grantPermission(playerId, 'catalogue.contribute');
 
     await page.goto('/');
+    // Premier toucher : la popup dit pourquoi cet écran, son bouton y mène. Elle ne revient pas.
     await page.getByTestId('header-contribute').click();
+    await expect(page.getByRole('dialog')).toContainText('Et si ta chanson passait au défi ?');
+    await page.getByTestId('welcome-propose').click();
     await expect(page).toHaveURL(/\/contribuer$/);
 
     await page.getByTestId('proposer-query').fill('E2E');
@@ -60,6 +63,7 @@ test.describe('Contributeurs', () => {
     await page.goto('/');
     await expect(page.getByTestId('header-contribute-count')).toHaveText('2');
     await page.getByTestId('header-contribute').click();
+    await page.getByTestId('welcome-propose').click();
     await page.getByTestId('tab-voter').click();
     await expect(page).toHaveURL(/\/contribuer\/voter$/);
     await expect(page.getByTestId('voter-card')).toBeVisible();

@@ -48,6 +48,7 @@ En PowerShell : `$env:GIT_AUTHOR_NAME='Clément'; $env:GIT_AUTHOR_EMAIL='clement
   gh pr create --draft --base env/staging --title "<titre>" --body-file <fichier>
   ```
 
+- En session cloud, les commandes `gh pr` et `gh run` sont refusées : passer par `gh api`. Créer : `gh api repos/{owner}/{repo}/pulls -f title="<titre>" -f head=feat/$ARGUMENTS -f base=env/staging -F draft=true -F body=@<fichier>`. Suivre : `gh api repos/{owner}/{repo}/commits/<sha>/check-runs` et `gh api 'repos/{owner}/{repo}/actions/runs?branch=feat/$ARGUMENTS'` ; journal d'un job : `gh api repos/{owner}/{repo}/actions/jobs/<id>/logs`. Sortir du brouillon : `gh api -X POST repos/{owner}/{repo}/pulls/<numéro>/ccr/ready_for_review`.
 - Jamais de `git push --force` (refusé par les permissions) ; pour réécrire la branche de travail : `--force-with-lease`, jamais sur `main` ni `env/staging`.
 
 ## 6. CI

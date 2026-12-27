@@ -1,8 +1,9 @@
 version: 2
 updates:
   # Les PR visent env/staging (testées au staging avant main), d'où le target-branch.
+  # `/` couvre .github/workflows ; les actions locales (.github/actions/*) doivent être nommées.
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories: ["/", "/.github/actions/*"]
     target-branch: "env/staging"
     schedule:
       interval: "monthly"

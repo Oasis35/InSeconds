@@ -9,6 +9,7 @@ describe('TechPanelComponent', () => {
     const fixture = TestBed.createComponent(TechPanelComponent);
     fixture.componentRef.setInput('jobsUrl', '/jobs');
     fixture.componentRef.setInput('grafanaUrl', 'https://grafana.test');
+    fixture.componentRef.setInput('watchUrl', 'https://github.test/veille');
     for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
@@ -223,5 +224,26 @@ describe('TechPanelComponent', () => {
     const row = element.querySelector('[data-testid="nightly-job"]')!;
     expect(row.textContent).toContain('admin.system.jobTone.late');
     expect(row.querySelector<HTMLElement>('[data-testid="tech-icon"]')?.style.color).toBe('var(--text-error)');
+  });
+
+  it('la veille : la date du dernier passage liée chez GitHub, en rouge quand il a échoué, « pas encore de passage » sinon', () => {
+    const none = render();
+    expect(none.byTestId('watch-line')?.textContent).toContain('admin.system.noWatch');
+    expect(none.byTestId('watch-line')?.getAttribute('href')).toBe('https://github.test/veille');
+    TestBed.resetTestingModule();
+
+    const failed = render({ watch: { at: '2026-11-02T06:01:00Z', state: 'failure', url: 'https://github.test/run' } });
+    expect(failed.byTestId('watch-line')?.textContent).toContain('admin.system.ciState.failure');
+    expect(failed.byTestId('watch-line')?.getAttribute('href')).toBe('https://github.test/run');
+    expect(failed.byTestId('watch-line')?.style.color).toBe('var(--text-error)');
+  });
+
+  it('Spotify : « aucun échec », ou la date et la raison de la dernière lecture ratée', () => {
+    const pool = { missingPreviewCount: 0, missingWaveformCount: 0 };
+    expect(render({ catalogue: pool }).byTestId('spotify-line')?.textContent).toContain('admin.system.noSpotifyFailure');
+    TestBed.resetTestingModule();
+
+    const failed = render({ catalogue: { ...pool, lastSpotifyFailure: { at: '2026-11-04T10:00:00Z', reason: 'unreadable' } } });
+    expect(failed.byTestId('spotify-line')?.textContent).toContain('admin.system.spotifyReason.unreadable');
   });
 });

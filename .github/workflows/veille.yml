@@ -1,0 +1,33 @@
+# Veille des services externes : les vrais Spotify, Deezer et MusicBrainz répondent-ils encore dans la forme que le code lit ?
+# Hors de la CI (un service en panne ne doit pas bloquer une PR). La page Système de l'admin lit le dernier passage.
+# GitHub ne planifie que les workflows de la branche par défaut : le passage hebdomadaire commence après la promotion vers main.
+name: Veille
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # lundi 6 h UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: veille
+  cancel-in-progress: true
+
+jobs:
+  services:
+    name: "Veille : Spotify, Deezer, MusicBrainz"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: src/back/global.json
+
+      # Les seuls tests « Explicit » du projet : la veille (tests/InSeconds.UnitTests/Canary).
+      - name: Interroger les vrais services
+        working-directory: src/back
+        run: dotnet test --project tests/InSeconds.UnitTests -- --explicit only

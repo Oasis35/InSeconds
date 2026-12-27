@@ -447,7 +447,7 @@ public partial class FindClipsTests(PostgresFixture postgres)
 
         // Le contributeur le repropose : le candidat remonte au sas, sans recherche (il est déjà lu).
         Assert.Equal(HttpStatusCode.OK, (await contributor.PostAsJsonAsync("/api/catalogue/contrib/proposals", new ProposeTrack(101), Ct)).StatusCode);
-        await Task.Delay(TimeSpan.FromSeconds(2), Ct);
+        await Waiting.MessagesHandledAsync(app.Api, Ct);
 
         Assert.Equal(0L, await app.Api.ScalarAsync<long>($"SELECT count(*) FROM catalogue.candidates WHERE id = {id} AND dismissed_at IS NOT NULL"));
         Assert.Equal(1, Searches(app));
@@ -499,8 +499,11 @@ public partial class FindClipsTests(PostgresFixture postgres)
             await scope.ServiceProvider.GetRequiredService<IMessageBus>().PublishAsync(new LookupCandidateVideos([id]));
 
         await Waiting.UntilAsync(() => Task.FromResult(Searches(app)), n => n >= 1, "La recherche n'est jamais partie.", Ct);
-        // Un rejeu automatique (nouvelle tentative, reprise) dépenserait de nouveau 100 unités : on laisse le temps à Wolverine d'en lancer un.
-        await Task.Delay(TimeSpan.FromSeconds(4), Ct);
+        // Un rejeu automatique (nouvelle tentative, reprise) dépenserait de nouveau 100 unités : on attend qu'il ne reste plus aucun message
+        // à traiter ni à rejouer plus tard (en attente, planifié).
+        await Waiting.UntilAsync(
+            async () => await app.Api.ScalarAsync<long>("SELECT count(*) FROM messaging.wolverine_incoming_envelopes WHERE status <> 'Handled'") == 0,
+            "Le message attend encore d'être traité ou rejoué.", Ct);
 
         Assert.Equal(1, Searches(app));
         Assert.Null(await StateAsync(app, id));

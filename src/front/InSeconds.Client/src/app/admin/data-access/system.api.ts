@@ -3,7 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { AdminClient, BackupFailureResponse } from '../../api/admin/api.generated';
 import { CatalogueClient } from '../../api/catalogue/api.generated';
 import { DailyClient } from '../../api/daily/api.generated';
-import { BackupFailure, CatalogueHealth, NextChallenge, SystemInfo } from '../domain/system';
+import { BackupFailure, CatalogueHealth, NextChallenge, SystemInfo, SpotifyFailureReason } from '../domain/system';
 
 /**
  * Adaptateur du panneau technique : l'état de l'API (`GET /api/admin/system`), celui du pool (`GET /api/admin/catalogue/health`) et le
@@ -32,12 +32,14 @@ export class SystemApi {
   async getCatalogueHealth(): Promise<CatalogueHealth> {
     const response = await firstValueFrom(this.catalogue.getCatalogueHealth());
     const last = response.lastSuggestion;
+    const spotify = response.lastSpotifyFailure;
     return {
       missingPreviewCount: response.missingPreviewCount,
       missingWaveformCount: response.missingWaveformCount,
       youtubeQuotaResumesAt: toInstant(response.youtubeQuotaResumesAt),
       youtubePendingCount: response.youtubePendingCount ?? null,
       lastSuggestion: last ? { at: toInstant(last.at) ?? '', added: last.added, seen: last.seen, sasFull: last.sasFull } : null,
+      lastSpotifyFailure: spotify ? { at: toInstant(spotify.at) ?? '', reason: spotify.reason as SpotifyFailureReason } : null,
     };
   }
 
