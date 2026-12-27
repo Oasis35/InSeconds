@@ -51,9 +51,9 @@ Les deux dernières (`PlayerDataCommand`) enregistrent les contributeurs par `Ap
 - **CHECK aligné sur le validateur** : une contrainte de base (longueur d'un pseudo, statut, priorité) reprend la règle du validateur FluentValidation, pour qu'un contournement de l'API ne laisse rien passer.
 - **Deux collections dans une même requête EF = `.AsSplitQuery()`** (projection ou `Include`), posé requête par requête (pas de réglage global).
 - **`citext`** vit dans le schéma `extensions` : ses opérateurs ne sont trouvés que si `extensions` est dans le `search_path`. Toute connexion ouverte hors du `DbContext` passe par `DatabaseServiceCollectionExtensions.WithExtensionsSearchPath`, sinon PostgreSQL compare en `text`, sensible à la casse, sans erreur.
-- **Ports** : le store (`I<M>Store`, écritures, agrégats suivis, verrous) est dans `Domain/` ; les ports de lecture (`I<M>Queries`, projections directes) dans `Application/` (le domaine ne les utilise jamais) ; implémentations `Ef…` publiques dans `Persistence/` (Wolverine refuse une implémentation interne au `codegen write`). Politiques du domaine (`ITrackSelector`, `IRunScoringPolicy`…) dans `Domain/`.
+- **Ports** : le store (`I<M>Store`, écritures, agrégats suivis, verrous) est dans `Domain/` ; les ports de lecture (`I<M>Queries`, projections directes) dans `Application/` (le domaine ne les utilise jamais) ; implémentations `Ef…` publiques dans `Persistence/` (Wolverine refuse une implémentation interne au `codegen write`). Politiques du domaine (`ITrackSelector`…) dans `Domain/`.
 - **Table avec une colonne `player_id`** : effacée et exportée par le contributeur RGPD du module (`IPlayerDataContributor`), sinon `PlayerDataTests` et `PlayerDataExportCoverageTests` échouent (piège 48).
-- **Conflit d'unicité attendu** (deux écritures simultanées) : un `IExceptionHandler` du module dérivé de `Infrastructure/Persistence/UniqueViolationExceptionHandler` le rend en 409 avec son code (`AccountConflictExceptionHandler`, `TrackConflictExceptionHandler`, `AliasConflictExceptionHandler`).
+- **Conflit d'unicité attendu** (deux écritures simultanées) : un `IExceptionHandler` du module dérivé de `Infrastructure/Persistence/UniqueViolationExceptionHandler` le rend en 409 avec son code (`AccountConflictExceptionHandler`, `TrackConflictExceptionHandler`).
 - **`SaveChanges`** : la liste des exceptions est celle de `HandlerRulesTests.AllowedSaveChangesCallers` ; une entrée de plus s'y justifie.
 
 ## Recette : ajouter un endpoint de bout en bout
@@ -62,7 +62,7 @@ Les deux dernières (`PlayerDataCommand`) enregistrent les contributeurs par `Ap
 2. **Étapes Wolverine**, dans l'ordre du code généré : `Before` (rare : contrôle d'origine), `LoadAsync` (agrégat ou record de chargement, par le store), `Validate` ou `ValidateAsync` (renvoie `<M>Problems.X()` ou `WolverineContinue.NoProblems`), puis `Get` / `Post` / `Put` / `Delete`. Jamais de `SaveChangesAsync` ni d'`IResult` ; `[EmptyResponse]` pour un 204 ; un message à publier se renvoie (ou `OutgoingMessages`) et part dans la même transaction.
 3. **`[NotBody]`** sur tout paramètre complexe chargé ou injecté qui n'est pas le corps (sinon Wolverine tente de le lire dans le corps, 400 sans message), y compris un service concret (`DailyRules`, `DailyMetrics`) quand il est le seul paramètre complexe.
 4. **Attributs** : `[WolverinePost("/api/<m>/…", OperationId = "verbeNom")]`, `[Authorize]` si un joueur est exigé (rien à poser pour `/api/admin*` : la policy Admin est automatique, `SecurityTests` le vérifie), `[ProducesResponseType<ProblemDetails>(StatusCodes.Status4xx…)]` pour chaque 401/403/404/409/429 (le 400 de validation est déduit), `[EnableRateLimiting(RateLimitPolicies.X)]` si la route crée, écrit en rafale ou appelle Deezer (politique existante ou nouvelle dans `InSeconds.Infrastructure/RateLimiting`). `[NonTransactional]` seulement pour un traitement long ou une écriture qui doit être visible avant la fin (cas écrits dans les règles des modules).
-5. **Code d'erreur** `module.raison` dans `<M>ErrorCodes` (`PlayersErrorCodes`, `CatalogueErrorCodes`, `DailyErrorCodes` / `DailyAdminErrorCodes`, `SocialErrorCodes`, `LiveErrorCodes`, `ErrorCodes` pour `common.*`), ProblemDetails fabriqué dans `<M>Problems` ; jamais renommé ; ajouté à `published-error-codes.json` (liste commitée côté front, vérifiée par `PublishedErrorCodesTests` : `UPDATE_PUBLISHED_ERROR_CODES=1` la réécrit) puis au front dans `ERROR_MESSAGE_KEYS`.
+5. **Code d'erreur** `module.raison` dans `<M>ErrorCodes` (`PlayersErrorCodes`, `CatalogueErrorCodes`, `DailyErrorCodes` / `DailyAdminErrorCodes`, `SocialErrorCodes`, `LiveErrorCodes`, `PlaylistsErrorCodes`, `HotSettingsErrorCodes`, `ErrorCodes` pour `common.*`), ProblemDetails fabriqué dans `<M>Problems` ; jamais renommé ; ajouté à `published-error-codes.json` (liste commitée côté front, vérifiée par `PublishedErrorCodesTests` : `UPDATE_PUBLISHED_ERROR_CODES=1` la réécrit) puis au front dans `ERROR_MESSAGE_KEYS`.
 6. **Port** nommé par l'intention (méthode ajoutée au store ou au port de lecture), **migration** si le schéma change.
 7. **Codegen** : `rm -rf InSeconds.Api/Internal/Generated && dotnet run --project InSeconds.Api -- codegen write`, **avant les tests** (ils relisent le code commité).
 8. **Test d'intégration** dans `tests/InSeconds.IntegrationTests/<M>/` (cf. [Tests d'intégration](#tests-dintégration)).
@@ -87,7 +87,7 @@ Les deux dernières (`PlayerDataCommand`) enregistrent les contributeurs par `Ap
 
 - `PostgresFixture` est une fixture d'assembly (`[assembly: AssemblyFixture]`) : un conteneur pour la suite, une base neuve par classe par `CreateDatabaseAsync()` dans `InitializeAsync` (copie d'une base modèle migrée), `CreateEmptyDatabaseAsync()` pour les tests du premier démarrage.
 - `new ApiFactory(connectionString, configureServices, settings)` : l'API en mémoire, faux Deezer toujours branché (`api.FakeDeezer`), Hangfire sans serveur (les tests appellent les tâches), rate limiting coupé. `CreateClient(TestUser.Player)` / `TestUser.Admin` simule un joueur par en-têtes ; sans eux, le vrai cookie. `ExecuteAsync(sql)` et `ScalarAsync<T>(sql)` pour préparer ou lire la base.
-- Harnais par module : `DailyApi`, `GameApi`, `CatalogueApi`, `MagicLinkApi`, `RunGame`. Journaux : `CapturedLogs` (niveau, EventId, message). Staging simulé : `TestCertificate.StagingSettings()`.
+- Harnais par module : `DailyApi`, `GameApi`, `CatalogueApi`, `MagicLinkApi`. Journaux : `CapturedLogs` (niveau, EventId, message). Staging simulé : `TestCertificate.StagingSettings()`.
 - Un test du back qui lit un fichier du front porte `[Trait("Lit", "front")]` : la CI le joue aussi quand seul le front change (`FrontReadingTestsRulesTests`).
 - Noms en français `Situation_Resultat` ; un test d'un piège porte `PiegeNN_` (ou `_PiegeNN`), un test de sécurité `SN_`. Un test qui démarre un vrai serveur Hangfire va dans la collection `HangfireServerCollection` (seule à passer, Hangfire garde un état global).
 - `Assert` de xUnit seulement.
@@ -116,20 +116,25 @@ Une plage par module, jamais un identifiant réutilisé (les tableaux Grafana et
 
 | Plage | Classe | Zone |
 |---|---|---|
-| 1000 à 1003, 1005, 1300 à 1317 | `DailyLog` | parties, indices (1317) ; génération, stats, tâches, réparations admin |
+| 1000 à 1003, 1005, 1300 à 1317, 1321 | `DailyLog` | parties, indices (1317) ; génération, stats, tâches, réparations admin, tirage aux règles de diversité relâchées (1321) |
 | 1006, 1008 à 1010, 1012, 1013 | `PlayersLog` | connexion, effacement, purge, pseudo remis à zéro, droits donnés ou retirés |
+| 1014 | `RequestMagicLinkLog` | plafond de liens de connexion atteint |
 | 1007, 1011 | `EmailLog` | emails (`InSeconds.Infrastructure`) |
 | 11xx | `ClientErrorLog` | erreurs du front et rapports CSP |
 | 14xx | `NotificationsLog` | envois des notifications |
 | 1120 | `OriginLog` | requête qui écrit depuis une origine inconnue (méthode, route masquée, origine tronquée ; `InSeconds.Api/Infrastructure/Security`) |
 | 1110 | `RateLimitLog` | requête refusée par une limite (la route seulement, `InSeconds.Infrastructure`) |
-| 1200 à 1209, 1230 à 1239, 1243 à 1249 | `CatalogueLog` | pool, candidats, formes d'onde, revérification des extraits, suggestions, propositions et voix des contributeurs, clips YouTube (recherche, revérification), remplacements d'extraits (1246 à 1249) |
+| 1200 à 1209, 1230 à 1239, 1243 à 1252, 1254 à 1256 | `CatalogueLog` | pool, candidats, formes d'onde, revérification des extraits, suggestions, propositions et voix des contributeurs, clips YouTube (recherche, revérification), remplacements d'extraits (1246 à 1249), index des suggestions (1250, 1251), MusicBrainz (1254 à 1256) |
 | 1210 à 1229, 1252, 1253 | `DeezerLog` | client Deezer (1228 : budget d'appels épuisé, 1229 : adresse d'extrait sans date d'expiration, 1252 et 1253 : lecture par ISRC) |
 | 1240 à 1242 | `YouTubeLog` | client YouTube |
+| 1320 | `CachingLog` | cache Deezer en base indisponible |
 | 1700 à 1706 | `LiveLog` | morceau parti (son identifiant et le nombre de joueurs), aucun morceau préparé, préparation abandonnée ou en échec, lecture des amis en échec, résultat pas gardé |
 | 1800 à 1812 | `SocialLog` | groupes, classement |
+| 1900 à 1908 | `PlaylistsLog` | Blind test maison |
+| 1950, 1951 | `SpotifyLog` | page Spotify illisible, lecture en panne ou hors délai |
+| 1960 | `HotSettingsLog` | réglage changé depuis l'admin |
 
-Un nouvel identifiant prend le suivant de sa plage (le prochain du Catalogue : 1256) ; un nouveau module prend une centaine libre (15xx ou 16xx).
+Un nouvel identifiant prend le suivant de sa plage (le prochain du Catalogue : 1257) ; un nouveau module prend une centaine libre (15xx ou 16xx).
 
 ## Document OpenAPI
 

@@ -9,6 +9,9 @@
 - [ ] **Fin de la reprise des anciens cookies** (#237, vers le 14/01/2027) - `legacy_tokens`, `LegacyCookieTransitionMiddleware`, anciennes clés Data Protection non chiffrées
 - [ ] **Supprimer la classe d'appareil des joueurs** (à décider, irréversible) - `players.players.device_class` n'est plus notée ni utilisée, et un invité n'est jamais effacé : migration qui retire la colonne, puis le champ `deviceClass` de l'export et la phrase de `/privacy`
 
+- [ ] **Retirer les décors de Noël et du Nouvel An** (en janvier, après leur dernier jour) - `ui/new-year`, le composant de marque et leurs mentions
+- [ ] **Retirer l'annonce des groupes** (terminée) - `GroupsAnnounce*`, `HomeAnnounceSlotComponent`, clés i18n et E2E `groups-announce.spec.ts`, avec ses mentions dans `.claude/rules/front/social.md` et `docs/conformite/rgpd.md`
+
 ## Rétention & engagement
 
 > Inspiré des mécaniques Wordle / Heardle / NYT Connections. Priorité décroissante.

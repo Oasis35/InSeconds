@@ -23,7 +23,7 @@ Argument facultatif : `$ARGUMENTS` (un fichier de spec, ou `-g "<titre>"`).
    export E2E_DB_CONNECTION="Host=localhost;Port=5432;Database=inseconds_e2e;Username=inseconds;Password=<DB_PASSWORD>"
    ```
 
-3. Dépendances du front : `npm ci` dans `src/front/InSeconds.Client`, et Chromium de Playwright (`npx playwright install chromium` la première fois).
+3. Dépendances du front : `npm ci` dans `src/front/InSeconds.Client`, et Chromium de Playwright (`npx playwright install chromium` la première fois ; en session cloud, Chromium est déjà installé : ne pas le réinstaller).
 
 ## Lancer
 

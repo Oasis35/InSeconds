@@ -54,6 +54,16 @@ Les choix déjà faits, avec leur raison, pour ne pas les rediscuter ni les réi
 - **Une information à un seul endroit** dans la doc : une copie parallèle finit toujours par dériver du code.
 - **Mobile first** : toute proposition d'écran se pense d'abord pour un téléphone.
 
+## Idées écartées
+
+Proposées puis refusées : ne pas les reproposer sans un fait nouveau.
+
+- **Lien de défi avec le score d'un ami** (25/11/2026) : l'invité a déjà le partage en émojis ; pour aller plus loin il faut un compte.
+- **Mode « Découverte » sans score** : jugé scolaire, comme une visite de musée.
+- **Connexion d'un compte Spotify ou Deezer** (17/12/2026) : trop peu d'utilisateurs, et les quotas des deux services sont fermés.
+- **Centre de notifications avec de la publicité** : le jeu est sans publicité (mentions légales).
+- **Comptage des partages** : non retenu.
+
 ## Retrait de la Survie
 
 Le mode Survie (module `Runs`, schéma `runs`) a été retiré en entier (12/2026) : code, tables, colonnes, réglages, docs. Il n'était ouvert qu'aux testeurs ; le droit `players.tester` reste pour réserver un mode en test. Ce qui n'existait que pour lui a disparu avec lui (classement général, alias musicaux, pseudo d'invité, niveau et disques). L'histoire du mode est dans [`historique/`](../historique/README.md). Un nouveau mode se branche sur ce qui est resté : `Gameplay`, `Catalogue`, `Social` (`IMemberScoreSource`) et les emplacements de l'accueil (`HOME_MODE_ENTRIES`).
