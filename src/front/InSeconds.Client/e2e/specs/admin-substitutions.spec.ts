@@ -6,7 +6,7 @@ import { AdminPage } from '../pages/admin.page';
 // `/api/e2e/seed-substitutions` (aucun écran ne les crée) ; « C'est bon », « Refuser » et « Changer » passent par la vraie API et le faux Deezer.
 
 const row = (page: Page, original: string) => page.getByTestId('substitution').filter({ hasText: original });
-const view = (page: Page, name: string) => page.getByTestId('view-chip').filter({ hasText: name });
+const view = (page: Page, name: string) => page.locator(`[data-testid="view-chip"][data-view="${name}"]`);
 
 test.describe('Admin - remplacements', () => {
   test.beforeEach(async ({ page, api }) => {
@@ -22,7 +22,7 @@ test.describe('Admin - remplacements', () => {
     await row(page, 'Titre muet 1').getByTestId('confirm-substitution').click();
 
     await expect(page.getByTestId('substitution')).toHaveCount(2);
-    await view(page, 'Relus').click();
+    await view(page, 'reviewed').click();
     await expect(row(page, 'Titre muet 1').getByTestId('substitution-reviewed')).toBeVisible();
     await expect(page.getByTestId('substitution')).toHaveCount(1);
   });
@@ -32,11 +32,11 @@ test.describe('Admin - remplacements', () => {
     await page.getByTestId('confirm-yes').click();
 
     await expect(page.getByTestId('substitution')).toHaveCount(2);
-    await view(page, 'Refusés').click();
+    await view(page, 'rejected').click();
     await expect(row(page, 'Titre muet 2').getByTestId('substitution-rejected')).toBeVisible();
 
     await row(page, 'Titre muet 2').getByTestId('restore-substitution').click();
-    await view(page, 'À relire').click();
+    await view(page, 'toReview').click();
     await expect(page.getByTestId('substitution')).toHaveCount(3);
   });
 
@@ -47,7 +47,7 @@ test.describe('Admin - remplacements', () => {
     await page.getByTestId('change-result').filter({ hasText: 'E2E Track 5010' }).getByTestId('change-choose').click();
 
     await expect(page.getByTestId('change-original')).toHaveCount(0);
-    await view(page, 'Choisis').click();
+    await view(page, 'chosen').click();
     const chosen = row(page, 'Titre muet 3');
     await expect(chosen.getByTestId('substitution-replacement-name')).toHaveText('E2E Artist · E2E Track 5010');
     await expect(chosen.getByTestId('substitution-chosen')).toBeVisible();
