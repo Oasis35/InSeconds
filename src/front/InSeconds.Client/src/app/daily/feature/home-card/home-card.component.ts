@@ -260,7 +260,8 @@ export class DailyHomeCardComponent implements OnInit {
   /** « Partager en story » : le choix parmi les trois images de la partie du jour. */
   protected openStory(): void {
     const stats = this.store.stats();
-    const story = stats && storyData(stats, todayUtc(new Date()));
+    const day = this.store.statsDay();
+    const story = stats && day && storyData(stats, day);
     if (story) this.modal.openSheet<void, StorySheetData, StorySheetComponent>(StorySheetComponent, { data: { story, lang: this.language.current() } });
   }
 

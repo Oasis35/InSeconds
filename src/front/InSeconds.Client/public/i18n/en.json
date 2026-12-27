@@ -1923,6 +1923,7 @@
       "preparing": "Preparing…",
       "linkHint": "The link is copied when you share: paste it with the Link sticker.",
       "downloaded": "Picture saved and link copied: add them to your story.",
+      "downloadedNoLink": "Picture saved. The link wasn't copied: the picture shows inseconds.cc.",
       "linkFailed": "The link wasn't copied. The picture shows inseconds.cc.",
       "failed": "Couldn't share the picture.",
       "variants": {

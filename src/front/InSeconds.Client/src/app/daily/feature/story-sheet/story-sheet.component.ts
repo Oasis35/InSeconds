@@ -22,7 +22,7 @@ interface Preview {
 }
 
 /** Ce qui reste à dire au joueur après le toucher, quand le panneau ne se ferme pas. */
-type Notice = 'downloaded' | 'linkFailed' | 'failed' | null;
+type Notice = 'downloaded' | 'downloadedNoLink' | 'linkFailed' | 'failed' | null;
 
 /**
  * Le panneau « Ton image » : les trois images de story en vignettes, puis le partage. Les trois sont fabriquées à l'ouverture, pour que le toucher
@@ -55,7 +55,7 @@ type Notice = 'downloaded' | 'linkFailed' | 'failed' | null;
         <p class="text-[13px] text-center text-(--text-muted)" role="status" data-testid="story-status">
           {{ 'daily.story.' + (notice() ?? 'linkHint') | translate }}
         </p>
-        <button appButton variant="primary" size="lg" [block]="true" type="button" data-testid="story-send" [disabled]="!previews()" (click)="share()">
+        <button appButton variant="primary" size="lg" [block]="true" type="button" data-testid="story-send" [disabled]="!previews() || sending()" (click)="share()">
           {{ 'daily.story.button' | translate }}
         </button>
       </div>
@@ -73,6 +73,8 @@ export class StorySheetComponent {
   /** « Le défi » d'abord : c'est celle qui donne envie de jouer. */
   protected readonly selected = signal<StoryVariant>('challenge');
   protected readonly notice = signal<Notice>(null);
+  /** Un envoi à la fois : un second toucher ferait échouer le menu du téléphone, et l'image serait enregistrée à tort. */
+  protected readonly sending = signal(false);
   private destroyed = false;
 
   constructor() {
@@ -101,12 +103,17 @@ export class StorySheetComponent {
 
   protected async share(): Promise<void> {
     const preview = this.previews()?.find(p => p.variant === this.selected());
-    if (!preview) return;
-    const { outcome, linkCopied } = await this.sharing.share(preview.file);
-    if (outcome === 'cancelled') return;
-    if (outcome === 'failed') this.notice.set('failed');
-    else if (!linkCopied) this.notice.set('linkFailed');
-    else if (outcome === 'downloaded') this.notice.set('downloaded');
-    else this.ref.close();
+    if (!preview || this.sending()) return;
+    this.sending.set(true);
+    try {
+      const { outcome, linkCopied } = await this.sharing.share(preview.file);
+      if (outcome === 'cancelled') return;
+      if (outcome === 'failed') this.notice.set('failed');
+      else if (outcome === 'downloaded') this.notice.set(linkCopied ? 'downloaded' : 'downloadedNoLink');
+      else if (!linkCopied) this.notice.set('linkFailed');
+      else this.ref.close();
+    } finally {
+      this.sending.set(false);
+    }
   }
 }

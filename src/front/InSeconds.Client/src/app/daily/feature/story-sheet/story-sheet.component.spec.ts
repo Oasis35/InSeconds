@@ -54,8 +54,29 @@ describe('StorySheetComponent', () => {
     expect(close).toHaveBeenCalled();
   });
 
+  it('un double toucher n\'envoie qu\'une fois', async () => {
+    share.mockReset().mockReturnValue(new Promise<StoryShareResult>(() => {}));
+    const { find } = await open();
+
+    find('story-send')!.click();
+    find('story-send')!.click();
+
+    expect(share).toHaveBeenCalledTimes(1);
+  });
+
+  it('libère les adresses des vignettes à la fermeture', async () => {
+    const revoke = vi.spyOn(URL, 'revokeObjectURL');
+    await open();
+
+    TestBed.resetTestingModule();
+
+    expect(revoke).toHaveBeenCalledTimes(3);
+    revoke.mockRestore();
+  });
+
   it.each([
     [{ outcome: 'downloaded', linkCopied: true }, 'daily.story.downloaded'],
+    [{ outcome: 'downloaded', linkCopied: false }, 'daily.story.downloadedNoLink'],
     [{ outcome: 'shared', linkCopied: false }, 'daily.story.linkFailed'],
     [{ outcome: 'failed', linkCopied: true }, 'daily.story.failed'],
     [{ outcome: 'cancelled', linkCopied: true }, 'daily.story.linkHint'],
