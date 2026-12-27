@@ -1,4 +1,4 @@
-import { LiveOther, LiveReveal, LiveState, LiveStop } from '../../domain/live-state';
+import { LiveOther, LivePlayer, LiveReveal, LiveState, LiveStop } from '../../domain/live-state';
 import { RoundSubmission } from '../../../gameplay/domain/track-round';
 import { LiveApi, LiveEntry, LiveOutcome } from '../live.api';
 import { LiveFeed } from '../live.feed';
@@ -8,13 +8,19 @@ export const LIVE_REVEAL: LiveReveal = {
 };
 
 export const LIVE_OTHERS: readonly LiveOther[] = [
-  { pseudo: 'Léa', done: false, artistCorrect: false, titleCorrect: false, listenedSeconds: 0, reaction: null },
-  { pseudo: 'Tom', done: true, artistCorrect: true, titleCorrect: true, listenedSeconds: 1, reaction: 'bravo' },
+  { pseudo: 'Léa', friend: true, done: false, artistCorrect: false, titleCorrect: false, score: 0, listenedSeconds: 0, reaction: null },
+  { pseudo: 'Tom', friend: false, done: true, artistCorrect: true, titleCorrect: true, score: 1000, listenedSeconds: 0.5, reaction: 'bravo' },
 ];
 
 export const LIVE_STOP: LiveStop = {
-  number: 7, remainingSeconds: 60, totalSeconds: 60, playing: true, previewUrl: 'https://cdn.example/a.mp3', waveform: null, listenedSeconds: 0, reveal: null, others: [], answered: [], reaction: null, sent: false, vote: null,
+  number: 7, remainingSeconds: 60, totalSeconds: 60, playing: true, previewUrl: 'https://cdn.example/a.mp3', waveform: null, listenedSeconds: 0, reveal: null, players: 3, others: [], answered: [], reaction: null, sent: false, vote: null,
 };
+
+/** Des joueurs par leur pseudo ; un `*` au bout : un ami. */
+export const players = (...names: readonly string[]): readonly LivePlayer[] => names.map(name => {
+  const friend = name.endsWith('*');
+  return { pseudo: friend ? name.slice(0, -1) : name, friend };
+});
 
 /** Un train à l'arrêt, personne à bord. */
 export const LIVE_PARKED: LiveState = {
@@ -24,7 +30,7 @@ export const LIVE_PARKED: LiveState = {
 };
 
 /** À bord, le premier morceau va partir. */
-export const LIVE_ABOARD: LiveState = { ...LIVE_PARKED, phase: 'countdown', aboard: true, nextInSeconds: 5, trip: { length: 5, totalScore: 0, completed: false, averageAnswerSeconds: null, averageWaitSeconds: null, stops: [] } };
+export const LIVE_ABOARD: LiveState = { ...LIVE_PARKED, phase: 'countdown', aboard: true, nextInSeconds: 5, trip: { length: 5, totalScore: 0, completed: false, averageAnswerSeconds: null, averageWaitSeconds: null, recordBefore: null, stops: [] } };
 
 /** Le joueur cherche le morceau en cours. */
 export const LIVE_PLAYING: LiveState = { ...LIVE_ABOARD, phase: 'playing', nextInSeconds: null, stop: LIVE_STOP };
@@ -32,7 +38,7 @@ export const LIVE_PLAYING: LiveState = { ...LIVE_ABOARD, phase: 'playing', nextI
 /** Il a répondu : 850 points, les autres cherchent encore. */
 export const LIVE_ANSWERED: LiveState = {
   ...LIVE_PLAYING, waitingForOthers: 2, stop: { ...LIVE_STOP, remainingSeconds: 21, reveal: LIVE_REVEAL, others: LIVE_OTHERS },
-  trip: { length: 5, totalScore: 850, completed: false, averageAnswerSeconds: null, averageWaitSeconds: null, stops: [{ stopNumber: 7, artistCorrect: true, titleCorrect: true, score: 850 }] },
+  trip: { length: 5, totalScore: 850, completed: false, averageAnswerSeconds: null, averageWaitSeconds: null, recordBefore: null, stops: [{ stopNumber: 7, artistCorrect: true, titleCorrect: true, score: 850 }] },
 };
 
 export const ok = (state: LiveState): LiveOutcome => ({ kind: 'ok', state });
@@ -41,6 +47,8 @@ export const ok = (state: LiveState): LiveOutcome => ({ kind: 'ok', state });
 export class FakeLiveApi {
   open = true;
   players = 0;
+  friends: readonly string[] = [];
+  best: number | null = null;
   current: LiveOutcome = ok(LIVE_PARKED);
   boarded: LiveOutcome = ok(LIVE_ABOARD);
   answered: LiveOutcome = ok(LIVE_ANSWERED);
@@ -51,7 +59,7 @@ export class FakeLiveApi {
 
   access(): Promise<LiveEntry> {
     this.calls.push('access');
-    return Promise.resolve({ open: this.open, players: this.players });
+    return Promise.resolve({ open: this.open, players: this.players, friends: this.friends });
   }
 
   async state(): Promise<LiveOutcome> {
@@ -61,6 +69,10 @@ export class FakeLiveApi {
     this.holdState = null;
     await hold;
     return outcome;
+  }
+
+  record(): Promise<number | null> {
+    return Promise.resolve(this.best);
   }
 
   board(): Promise<LiveOutcome> {

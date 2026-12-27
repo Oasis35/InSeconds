@@ -12,7 +12,7 @@ using Wolverine.Http;
 namespace InSeconds.Api.Modules.Live.Application;
 
 // Les routes du live. Le train est en mémoire : l'action se fait dans LoadAsync, vérification et changement sous le même verrou, Validate traduit le refus et Post
-// rend l'état. Rien n'est écrit en base, sauf le compteur d'un vote (une seule instruction, hors du verrou), d'où NonTransactional.
+// rend l'état. Seul un vote s'écrit en base pendant la demande (une seule instruction, hors du verrou), d'où NonTransactional ; les morceaux joués s'écrivent à part (LiveResultWriter).
 
 /// <summary>Le joueur a écouté ce palier sur ce morceau.</summary>
 public sealed record ListenLive(int StopNumber, decimal ListenedSeconds);
@@ -69,8 +69,9 @@ public sealed class VoteLiveValidator : AbstractValidator<VoteLive>
 }
 
 /// <summary>Le live est-il ouvert à ce joueur ? Sans erreur ni signe de présence : c'est l'accueil qui demande, pour montrer son bouton.</summary>
-/// <param name="Players">Combien d'autres joueurs y sont, sans dire lesquels ; 0 si le mode est fermé pour lui.</param>
-public sealed record LiveAccessResponse(bool Open, int Players);
+/// <param name="Players">Combien d'autres joueurs y sont, amis compris ; 0 si le mode est fermé pour lui.</param>
+/// <param name="Friends">Les pseudos de ceux qui partagent un groupe avec lui, les seuls que l'accueil nomme.</param>
+public sealed record LiveAccessResponse(bool Open, int Players, IReadOnlyList<string> Friends);
 
 public static class GetLiveAccessEndpoint
 {
@@ -81,15 +82,12 @@ public static class GetLiveAccessEndpoint
     [EnableRateLimiting(RateLimitPolicies.LivePlay)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-    public static async Task<LiveAccessResponse> Get(LiveGate gate, LiveStation station, ICurrentPlayer current, CancellationToken ct) =>
-        await gate.CheckAsync(ct) == LiveAccess.Open
-            ? new LiveAccessResponse(true, station.Look((train, now, timings) => train.RidersFor(current.PlayerId!.Value, now, timings).Count))
-            : new LiveAccessResponse(false, 0);
+    public static Task<LiveAccessResponse> Get(LiveEntryReader entry, CancellationToken ct) => entry.ReadAsync(ct);
 }
 
 public static class GetLiveEndpoint
 {
-    public static Task<LiveTurn> LoadAsync(LiveGate gate, CancellationToken ct) => gate.EnterAsync((_, _, _) => LiveRefusal.None, ct);
+    public static Task<LiveTurn> LoadAsync(LiveGate gate, CancellationToken ct) => gate.WatchAsync(ct);
 
     public static ProblemDetails Validate(LiveTurn turn) => LiveProblems.For(turn);
 
@@ -103,6 +101,29 @@ public static class GetLiveEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public static LiveStateResponse Get(LiveStateReader reader) => reader.Read();
+}
+
+/// <summary>Le meilleur total d'une partie, gardé avec le compte.</summary>
+/// <param name="Score">Vide sans aucun point.</param>
+public sealed record LiveRecordResponse(int? Score);
+
+public static class GetLiveRecordEndpoint
+{
+    public static async Task<LiveTurn> LoadAsync(LiveGate gate, CancellationToken ct) => new(await gate.CheckAsync(ct));
+
+    public static ProblemDetails Validate(LiveTurn turn) => LiveProblems.For(turn);
+
+    /// <summary><c>GET /api/live/record</c> : son record, lu à l'ouverture de l'écran.</summary>
+    [NonTransactional]
+    [Authorize]
+    [WolverineGet("/api/live/record", OperationId = "getLiveRecord")]
+    [EnableRateLimiting(RateLimitPolicies.LivePlay)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public static async Task<LiveRecordResponse> Get(ILiveResultStore results, ICurrentPlayer current, CancellationToken ct) =>
+        new(await results.FindRecordAsync(current.PlayerId!.Value, ct));
 }
 
 public static class BoardLiveEndpoint
@@ -213,11 +234,7 @@ public static class VoteLiveEndpoint
 
 public static class LeaveLiveEndpoint
 {
-    public static Task<LiveTurn> LoadAsync(LiveGate gate, CancellationToken ct) => gate.EnterAsync((train, playerId, _) =>
-    {
-        train.Leave(playerId);
-        return LiveRefusal.None;
-    }, ct);
+    public static Task<LiveTurn> LoadAsync(LiveGate gate, CancellationToken ct) => gate.LeaveAsync(ct);
 
     public static ProblemDetails Validate(LiveTurn turn) => LiveProblems.For(turn);
 

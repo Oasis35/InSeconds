@@ -109,6 +109,14 @@ describe('sortTracks', () => {
     expect(sortTracks([silent, loved, disliked], { column: 'votes', direction: 'desc' }).map(t => t.id)).toEqual([1, 2, 3]);
   });
 
+  it('trie par ce que donne le Live : le moins trouvé, le plus écouté, trop peu de réponses en dernier', () => {
+    const hard = track({ id: 1, heard: { answers: 10, found: 2, listenedSeconds: 65 } });
+    const easy = track({ id: 2, heard: { answers: 6, found: 6, listenedSeconds: 6 } });
+    const few = track({ id: 3, heard: { answers: 4, found: 0, listenedSeconds: 40 } });
+    expect(sortTracks([few, easy, hard], { column: 'liveFound', direction: 'asc' }).map(t => t.id)).toEqual([1, 2, 3]);
+    expect(sortTracks([few, easy, hard], { column: 'liveListened', direction: 'desc' }).map(t => t.id)).toEqual([1, 2, 3]);
+  });
+
   it('met toujours les morceaux désactivés en fin de liste', () => {
     const off = track({ id: 9, artist: 'Abba', isDisabled: true });
     expect(sortTracks([off, c, a], null).map(t => t.id)).toEqual([3, 1, 9]);

@@ -9,7 +9,7 @@ import { FAKE_SYSTEM_INFO, FakeGithubCiApi, FakeSystemApi, fakeGithubCiApi, fake
 const COMMIT = FAKE_SYSTEM_INFO.commit as string;
 const NIGHT_JOBS = [
   'catalogue-refresh', 'daily-generate-challenge', 'daily-close-day', 'catalogue-purge-suggestion-index', 'players-purge-expired-tokens',
-  'playlists-purge-challenges', 'catalogue-youtube-clips',
+  'playlists-purge-challenges', 'live-purge-answers', 'catalogue-youtube-clips',
 ];
 
 /** Les tâches de la nuit, réussies cette nuit (avant la lecture figée à 09 h 30) ; `skip` en retire. */
@@ -54,7 +54,7 @@ describe('SystemStore', () => {
     expect(github.latestRun.mock.calls.map(c => c[0])).toEqual(['main', 'env/staging']);
     expect(store.branchHead()).toBe(COMMIT);
     expect(store.verdict()).toBe('aligned');
-    expect(store.jobs()?.map(j => j.id)).toHaveLength(7);
+    expect(store.jobs()?.map(j => j.id)).toHaveLength(8);
     expect(store.catalogue()).toEqual({ missingPreviewCount: 0, missingWaveformCount: 0 });
     expect(store.nextChallengeState()).toEqual({ kind: 'ready', eligibleCount: 212, generated: false });
     expect(store.alerts()).toBe(0);
@@ -116,6 +116,17 @@ describe('SystemStore', () => {
     expect(store.restoreTest()).toBe('failed');
     expect(store.backup()).not.toBe('failed');
     expect(store.alerts()).toBeGreaterThanOrEqual(1);
+  });
+
+  it('une veille en échec, ou pas passée depuis plus de 8 jours, alerte', async () => {
+    const run = (at: string, state: 'success' | 'failure') => vi.fn(() => Promise.resolve({ at, state, url: '' }));
+    const failed = await create({ github: { latestWatch: run('2026-11-02T06:01:00Z', 'failure') } });
+    expect(failed.watch()?.state).toBe('failure');
+    expect(failed.alertList()).toEqual([{ key: 'watchFailure' }]);
+    TestBed.resetTestingModule();
+
+    const old = await create({ github: { latestWatch: run('2026-10-20T06:01:00Z', 'success') } });
+    expect(old.alertList()).toEqual([{ key: 'watchStale' }]);
   });
 
   it('une tâche en échec et une CI rouge comptent chacune une alerte', async () => {

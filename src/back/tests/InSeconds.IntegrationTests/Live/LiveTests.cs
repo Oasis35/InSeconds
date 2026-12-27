@@ -5,6 +5,8 @@ using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Live.Application;
 using InSeconds.Api.Modules.Live.Domain;
+using InSeconds.Api.Modules.Live.Persistence;
+using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.IntegrationTests.Daily;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -141,7 +143,7 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task LesAutresJoueurs_NArriventQuApresSaPropreReponse_SansTexteNiScore()
+    public async Task LesAutresJoueurs_NArriventQuApresSaPropreReponse_AvecSesPoints_SansTexte()
     {
         await BoardAsync(_lea);
         await BoardAsync(_tom);
@@ -155,7 +157,7 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
 
         // Léa cherche encore : elle sait que Tom est à bord, rien ne lui dit qu'il a trouvé.
         var before = await ReadAsync(_lea.Client.GetAsync("/api/live", Ct));
-        Assert.StartsWith("Testeur", Assert.Single(before.Riders), StringComparison.Ordinal);
+        Assert.StartsWith("Testeur", Assert.Single(before.Riders).Pseudo, StringComparison.Ordinal);
         Assert.Empty(before.Stop!.Others);
         Assert.Equal(before.Riders, before.Stop.Answered);
 
@@ -163,6 +165,9 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         var other = Assert.Single(lea.Stop!.Others);
         Assert.StartsWith("Testeur", other.Pseudo, StringComparison.Ordinal);
         Assert.Equal((true, true, false, 1m), (other.Done, other.ArtistCorrect, other.TitleCorrect, other.ListenedSeconds));
+        // Ses points sur ce morceau, de quoi classer les deux : ceux que Tom voit chez lui.
+        Assert.Equal((tom.Stop.Reveal!.Score, 2), (other.Score, lea.Stop.Players));
+        Assert.True(other.Score > 0);
         Assert.DoesNotContain("reconnaissable", await _lea.Client.GetStringAsync("/api/live", Ct), StringComparison.Ordinal);
         Assert.DoesNotContain(_logs.Entries, e => e.Message.Contains(other.Pseudo, StringComparison.Ordinal));
     }
@@ -183,7 +188,8 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         var lea = await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, null, null));
         Assert.False(lea.Stop!.Sent);
         Assert.NotNull(lea.Stop.Reveal);
-        Assert.Single(lea.Stop.Others);
+        Assert.Equal(2, lea.Stop.Players);
+        Assert.Equal((await StateAsync(_tom)).Stop!.Reveal!.Score, Assert.Single(lea.Stop.Others, o => o.Score > 0).Score);
         Assert.NotNull((await StateAsync(_tom)).Stop!.Reveal);
     }
 
@@ -255,12 +261,15 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         var max = await _game.NewPlayerAsync("Max");
         await AssertRefusedAsync(HttpStatusCode.Forbidden, "live.not_allowed", max.Client.GetAsync("/api/live", Ct));
         await AssertRefusedAsync(HttpStatusCode.Forbidden, "live.not_allowed", max.Client.PostAsync("/api/live/board", null, Ct));
+        await AssertRefusedAsync(HttpStatusCode.Forbidden, "live.not_allowed", max.Client.GetAsync("/api/live/record", Ct));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _game.Api.CreateClient().GetAsync("/api/live/record", Ct)).StatusCode);
         Assert.False(await OpenForAsync(max));
         Assert.True(await OpenForAsync(_lea));
         Assert.Equal(HttpStatusCode.Unauthorized, (await _game.Api.CreateClient().GetAsync("/api/live", Ct)).StatusCode);
 
         await _game.SetSettingAsync("Live:Enabled", "false");
         await AssertRefusedAsync(HttpStatusCode.NotFound, "live.closed", _lea.Client.GetAsync("/api/live", Ct));
+        await AssertRefusedAsync(HttpStatusCode.NotFound, "live.closed", _lea.Client.GetAsync("/api/live/record", Ct));
         Assert.False(await OpenForAsync(_lea));
     }
 
@@ -272,21 +281,236 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
     [Fact]
     public async Task AvantDeMonter_OnVoitQuiJoue_EtLAccueilSeulementCombien()
     {
-        Assert.Equal(new LiveAccessResponse(true, 0), await AccessAsync(_tom));
+        Assert.Equivalent(new LiveAccessResponse(true, 0, []), await AccessAsync(_tom), strict: true);
         await BoardAsync(_lea);
         await DepartAsync(_lea);
 
         var seen = await StateAsync(_tom);
-        Assert.StartsWith("Testeur", Assert.Single(seen.Riders), StringComparison.Ordinal);
+        Assert.StartsWith("Testeur", Assert.Single(seen.Riders).Pseudo, StringComparison.Ordinal);
         // Le pseudo, rien du morceau (piège 31).
         Assert.False(seen.Aboard);
         Assert.Equal((false, (string?)null, (LiveRevealResponse?)null), (seen.Stop!.Playing, seen.Stop.PreviewUrl, seen.Stop.Reveal));
-        Assert.Equal(new LiveAccessResponse(true, 1), await AccessAsync(_tom));
+        Assert.Equivalent(new LiveAccessResponse(true, 1, []), await AccessAsync(_tom), strict: true);
         // Regarder ne fait pas monter : Léa ne voit personne.
         Assert.Empty((await StateAsync(_lea)).Riders);
 
         var max = await _game.NewPlayerAsync("MaxSansDroit");
-        Assert.Equal(new LiveAccessResponse(false, 0), await AccessAsync(max));
+        Assert.Equivalent(new LiveAccessResponse(false, 0, []), await AccessAsync(max), strict: true);
+    }
+
+    private Task InGroupAsync(params Gamer[] members) => _game.Api.ExecuteAsync(
+        $"INSERT INTO social.groups (id, name, invite_code, owner_id, created_at) VALUES (900, 'Les Bleus', 'livegrou', '{members[0].Id}', now());"
+        + $"INSERT INTO social.group_members (group_id, player_id, joined_at) VALUES {string.Join(',', members.Select(m => $"(900, '{m.Id}', now())"))}");
+
+    [Fact]
+    public async Task UnAmiDeGroupe_PasseDevant_EtLAccueilNeNommeQueLui()
+    {
+        var zoe = await NewTesterAsync();
+        await InGroupAsync(_lea, zoe);
+        foreach (var gamer in new[] { _lea, _tom, zoe })
+            await BoardAsync(gamer);
+        var viewer = (await StateAsync(_lea)).Riders;
+
+        Assert.Equal([true, false], viewer.Select(r => r.Friend));
+        Assert.All((await StateAsync(_tom)).Riders, r => Assert.False(r.Friend));
+        var access = await AccessAsync(_lea);
+        Assert.Equal((2, viewer[0].Pseudo), (access.Players, Assert.Single(access.Friends)));
+        Assert.Empty((await AccessAsync(_tom)).Friends);
+
+        // Au morceau : qui a répondu, puis le classement, disent aussi lesquels sont des amis.
+        await DepartAsync(_lea, _tom, zoe);
+        await ReadAsync(AnswerRawAsync(_tom, 1, 0.5m, null, null));
+        var searching = await ReadAsync(AnswerRawAsync(zoe, 1, 0.5m, null, null));
+        Assert.Equal(3, searching.Stop!.Players);
+        Assert.Equal([true, false], (await StateAsync(_lea)).Stop!.Answered.Select(r => r.Friend));
+        var others = (await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, null, null))).Stop!.Others;
+        Assert.Equal(viewer[0].Pseudo, Assert.Single(others, o => o.Friend).Pseudo);
+
+        // Le groupe quitté ne se voit plus, au bout d'une minute.
+        await _game.Api.ExecuteAsync("DELETE FROM social.group_members WHERE group_id = 900");
+        _game.Time.Advance(LiveFriends.Freshness);
+        await BoardAsync(zoe);
+        Assert.Empty((await AccessAsync(_lea)).Friends);
+        Assert.All((await StateAsync(_lea)).Riders, r => Assert.False(r.Friend));
+    }
+
+    [Fact]
+    public async Task LAccueil_NeCompteJamaisLesFauxAdversaires()
+    {
+        await _game.SetSettingAsync("Live:BotsEnabled", "true");
+        await BoardAsync(_lea);
+        await DepartAsync(_lea);
+
+        Assert.Equal(1, (await AccessAsync(_tom)).Players);
+        Assert.Equal(4, (await StateAsync(_tom)).Riders.Count);
+    }
+
+    [Fact]
+    public async Task LesAmis_SontOublies_SansAucuneDemande()
+    {
+        await InGroupAsync(_lea, _tom);
+        await BoardAsync(_lea);
+        var friends = _game.Api.Services.GetRequiredService<LiveFriends>();
+        Assert.Equal([_tom.Id], friends.Of(_lea.Id));
+
+        for (var minute = 0; minute <= 10; minute++)
+            _game.Time.Advance(TimeSpan.FromMinutes(1));
+
+        Assert.Empty(friends.Of(_lea.Id));
+    }
+
+    [Fact]
+    public async Task LesAmis_SOublientAuDepart_EtUneBaseMuetteNeRefuseRien()
+    {
+        await InGroupAsync(_lea, _tom);
+        await BoardAsync(_lea);
+        var friends = _game.Api.Services.GetRequiredService<LiveFriends>();
+        await _lea.Client.PostAsync("/api/live/leave", null, Ct);
+        Assert.Empty(friends.Of(_lea.Id));
+
+        await _game.Api.ExecuteAsync("ALTER TABLE social.group_members RENAME TO indisponible");
+
+        Assert.True((await BoardAsync(_lea)).Aboard);
+        Assert.Contains(_logs.Entries, e => e.Message.StartsWith("Live : lecture des amis", StringComparison.Ordinal));
+    }
+
+    /// <summary>Une fois écrits, à part des demandes, ce nombre de morceaux joués.</summary>
+    private async Task SavedAsync(long answers)
+    {
+        for (var attempt = 0; attempt < 100 && await _game.Api.ScalarAsync<long>("SELECT count(*) FROM live.answers") < answers; attempt++)
+            await Task.Delay(50, Ct);
+        Assert.Equal(answers, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM live.answers"));
+    }
+
+    private async Task<int?> RecordAsync(Gamer gamer) => (await gamer.Client.GetFromJsonAsync<LiveRecordResponse>("/api/live/record", Ct))!.Score;
+
+    /// <summary>Un trajet entier de Léa seule, tout trouvé au premier palier ou rien.</summary>
+    private async Task<LiveStateResponse> TripAsync(bool found)
+    {
+        var state = await BoardAsync(_lea);
+        for (var i = 0; i < LiveTrain.StopsPerTrip; i++)
+        {
+            state = await DepartAsync(_lea);
+            var id = CurrentTrack();
+            state = await ReadAsync(AnswerRawAsync(_lea, state.Stop!.Number, 0.5m, found ? $"Artiste {id}" : null, found ? $"Chanson {id}" : null));
+        }
+
+        return state;
+    }
+
+    [Fact]
+    public async Task UnTrajetFini_GardeSesReponses_LeMeilleurTotal_EtCeQueDonneChaqueMorceau()
+    {
+        Assert.Null(await RecordAsync(_lea));
+        var best = (await TripAsync(found: true)).Trip!;
+        Assert.Null(best.RecordBefore);
+        await SavedAsync(5);
+        Assert.Equal(best.TotalScore, await RecordAsync(_lea));
+
+        var worse = (await TripAsync(found: false)).Trip!;
+        Assert.Equal((0, best.TotalScore), (worse.TotalScore, worse.RecordBefore));
+        await SavedAsync(10);
+        Assert.Equal(best.TotalScore, await RecordAsync(_lea));
+        Assert.Null(await RecordAsync(_tom));
+
+        // Deux parties, sans saisie ; et par morceau, des totaux sans joueur.
+        Assert.Equal(2L, await _game.Api.ScalarAsync<long>("SELECT count(DISTINCT trip_id) FROM live.answers"));
+        Assert.Equal((10L, 5L), (await _game.Api.ScalarAsync<long>("SELECT sum(answers) FROM live.track_tallies"), await _game.Api.ScalarAsync<long>("SELECT sum(found) FROM live.track_tallies")));
+
+        using var scope = _game.Api.Services.CreateScope();
+        var totals = await scope.ServiceProvider.GetRequiredService<TrackFeedbackTotals>().ListTotalsAsync(Ct);
+        Assert.Equal((10, 5, 5m), (totals.Values.Sum(t => t.Answers), totals.Values.Sum(t => t.Found), totals.Values.Sum(t => t.ListenedSeconds)));
+    }
+
+    [Fact]
+    public async Task LesFauxAdversaires_EtQuiNARienEcoute_NeDisentRienDeLaDifficulte()
+    {
+        await _game.SetSettingAsync("Live:BotsEnabled", "true");
+        await BoardAsync(_lea);
+        var stop = (await DepartAsync(_lea)).Stop!.Number;
+        await ReadAsync(AnswerRawAsync(_lea, stop, 0, null, null));
+
+        await SavedAsync(1);
+        Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM live.track_tallies"));
+    }
+
+    [Fact]
+    public async Task Piege48_SesReponsesEtSonRecord_SortentDansSaCopie_EtPartentAvecLui_PasLesTotauxDesMorceaux()
+    {
+        await TripAsync(found: true);
+        await SavedAsync(5);
+        using var scope = _game.Api.Services.CreateScope();
+        var data = scope.ServiceProvider.GetServices<IPlayerDataContributor>().Single(c => c.Module == LivePlayerData.ModuleName);
+
+        var export = (LiveDataExport)await data.ExportAsync(_lea.Id, Ct);
+        Assert.Equal((5, export.Answers.Sum(a => a.Score)), (export.Answers.Count, export.Record!.Score));
+        Assert.All(export.Answers, a => Assert.StartsWith("Artiste", a.Artist, StringComparison.Ordinal));
+        Assert.Empty(((LiveDataExport)await data.ExportAsync(_tom.Id, Ct)).Answers);
+
+        Assert.Equal(1, await data.DeleteAsync(_lea.Id, Ct));
+        Assert.Equal((0L, 0L), (await _game.Api.ScalarAsync<long>("SELECT count(*) FROM live.answers"), await _game.Api.ScalarAsync<long>("SELECT count(*) FROM live.records")));
+        Assert.Equal(5L, await _game.Api.ScalarAsync<long>("SELECT sum(answers) FROM live.track_tallies"));
+    }
+
+    [Fact]
+    public async Task UnCompteEffaceEnPleinePartie_NeLaisseRien()
+    {
+        using var scope = _game.Api.Services.CreateScope();
+        var results = scope.ServiceProvider.GetRequiredService<ILiveResultStore>();
+        var gone = new PlayedTrack(Guid.NewGuid(), Guid.NewGuid(), 1, new StopResult(1, true, true, 1000, 0.5m, true, TimeSpan.FromSeconds(4)), _game.Time.GetUtcNow(), 1000);
+
+        await results.SaveAsync(gone, Ct);
+
+        Assert.Equal((0L, 0L), (await _game.Api.ScalarAsync<long>("SELECT count(*) FROM live.answers"), await _game.Api.ScalarAsync<long>("SELECT count(*) FROM live.records")));
+    }
+
+    [Fact]
+    public async Task UnMorceauSupprime_AvantOuApresLaReponse_LaisseLaLigneSansNom_EtPerdSesTotaux()
+    {
+        await BoardAsync(_lea);
+        var stop = (await DepartAsync(_lea)).Stop!.Number;
+        await _game.Api.ExecuteAsync("DELETE FROM catalogue.tracks WHERE id = " + CurrentTrack());
+        await ReadAsync(AnswerRawAsync(_lea, stop, 0.5m, null, null));
+        await SavedAsync(1);
+
+        stop = (await DepartAsync(_lea)).Stop!.Number;
+        await ReadAsync(AnswerRawAsync(_lea, stop, 0.5m, null, null));
+        await SavedAsync(2);
+        Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM live.track_tallies"));
+        await _game.Api.ExecuteAsync("DELETE FROM catalogue.tracks WHERE id = " + CurrentTrack());
+
+        Assert.Equal((2L, 0L), (await _game.Api.ScalarAsync<long>("SELECT count(*) FROM live.answers WHERE track_id IS NULL"), await _game.Api.ScalarAsync<long>("SELECT count(*) FROM live.track_tallies")));
+        using var scope = _game.Api.Services.CreateScope();
+        var export = (LiveDataExport)await scope.ServiceProvider.GetServices<IPlayerDataContributor>().Single(c => c.Module == LivePlayerData.ModuleName).ExportAsync(_lea.Id, Ct);
+        Assert.All(export.Answers, a => Assert.Equal((null, null), (a.Artist, a.Title)));
+    }
+
+    [Fact]
+    public async Task Purge_LesReponsesDePlusDe90Jours_PartentEtLeRecordReste()
+    {
+        await TripAsync(found: true);
+        await SavedAsync(5);
+        await _game.Api.ExecuteAsync("UPDATE live.answers SET played_at = played_at - interval '91 days' WHERE id IN (SELECT id FROM live.answers ORDER BY id LIMIT 3)");
+
+        using var scope = _game.Api.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<LiveAnswersPurgeJob>().RunAsync(Ct);
+
+        Assert.Equal(2L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM live.answers"));
+        Assert.NotNull(await RecordAsync(_lea));
+    }
+
+    [Fact]
+    public async Task UneBaseEnPanne_NArretePasLaPartie_EtSeJournalise()
+    {
+        await BoardAsync(_lea);
+        await _game.Api.ExecuteAsync("ALTER TABLE live.answers RENAME TO indisponible");
+        var stop = (await DepartAsync(_lea)).Stop!.Number;
+
+        Assert.NotNull((await ReadAsync(AnswerRawAsync(_lea, stop, 0.5m, null, null))).Stop!.Reveal);
+
+        for (var attempt = 0; attempt < 100 && !_logs.Entries.Any(e => e.Message.StartsWith("Live : résultat", StringComparison.Ordinal)); attempt++)
+            await Task.Delay(50, Ct);
+        Assert.Contains(_logs.Entries, e => e.Message.StartsWith("Live : résultat", StringComparison.Ordinal));
     }
 
     private static Task<HttpResponseMessage> VoteAsync(Gamer gamer, int stop, string vote) => gamer.Client.PostAsJsonAsync("/api/live/votes", new VoteLive(stop, vote), Ct);
@@ -316,7 +540,7 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.BadRequest, (await VoteAsync(_lea, 1, "jamais")).StatusCode);
         Assert.Equal(["less", "more", "track_id"], (await _game.Api.ScalarAsync<string>(
-            "SELECT string_agg(column_name, ',' ORDER BY column_name) FROM information_schema.columns WHERE table_schema = 'live'"))!.Split(','));
+            "SELECT string_agg(column_name, ',' ORDER BY column_name) FROM information_schema.columns WHERE table_schema = 'live' AND table_name = 'track_votes'"))!.Split(','));
     }
 
     [Fact]
@@ -459,6 +683,20 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ChaqueJoueurEstOublie_ASonHeure_MemeSiUnAutreEstPartiApresLui()
+    {
+        await BoardAsync(_lea);
+        _game.Time.Advance(TimeSpan.FromMinutes(9));
+        await BoardAsync(_tom);
+        var station = _game.Api.Services.GetRequiredService<LiveStation>();
+
+        _game.Time.Advance(TimeSpan.FromMinutes(1));
+
+        // Lu tel quel : c'est le réveil qui l'a oubliée, pas cette lecture.
+        Assert.Equal((false, true), station.Read((train, _, _) => (train.Find(_lea.Id) is not null, train.Find(_tom.Id) is not null)));
+    }
+
+    [Fact]
     public async Task LesJournaux_NePortentNiLaSaisie_NiLAdresseDeLExtrait()
     {
         await BoardAsync(_lea);
@@ -537,6 +775,7 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         var (tomHub, tom) = await ConnectAsync(_tom);
         await using var disposeLea = leaHub;
         await using var disposeTom = tomHub;
+        await InGroupAsync(_lea, _tom);
         Assert.True((await BoardAsync(_lea)).Push);
         await BoardAsync(_tom);
 
@@ -550,7 +789,8 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         var id = CurrentTrack();
         await ReadAsync(AnswerRawAsync(_tom, 1, 0.5m, $"Artiste {id}", null));
         var after = await NextAsync(lea, s => s.WaitingForOthers == 0);
-        Assert.Empty(after.Stop!.Others);
+        Assert.True(Assert.Single(after.Stop!.Answered).Friend);
+        Assert.Empty(after.Stop.Others);
         Assert.Null(after.Stop.Reveal);
         Assert.True(after.Sequence > departure.Sequence);
     }

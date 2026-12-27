@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { TranslatePipe } from '@ngx-translate/core';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { GRAFANA_DASHBOARD_URL, JOBS_DASHBOARD_URL } from '../../data-access/admin-api.providers';
-import { ciRunsPage } from '../../data-access/github-ci.api';
+import { WATCH_RUNS_PAGE, ciRunsPage } from '../../data-access/github-ci.api';
 import { SystemStore } from '../../data-access/system.store';
 import { TomorrowReadinessComponent } from '../../ui/dashboard/tomorrow-readiness/tomorrow-readiness.component';
 import { CiLine, TechPanelComponent } from '../../ui/system/tech-panel/tech-panel.component';
@@ -27,7 +27,7 @@ import { CiLine, TechPanelComponent } from '../../ui/system/tech-panel/tech-pane
         [backup]="system.backup()" [backupAt]="system.info()?.lastBackupAt ?? null" [backupOffSite]="system.info()?.lastBackupOffSite ?? null" [backupExpected]="system.backupExpected()" [alerts]="system.alertList()"
         [backupFailure]="system.info()?.backupFailure ?? null" [restoreTest]="system.restoreTest()"
         [restoreTestAt]="system.info()?.lastRestoreTestAt ?? null" [restoreTestFailure]="system.info()?.restoreTestFailure ?? null"
-        [jobs]="system.jobs()" [jobsFailed]="system.lastRunsFailed()" [ci]="ciLines()" [jobsUrl]="jobsUrl" [grafanaUrl]="grafanaUrl"
+        [jobs]="system.jobs()" [jobsFailed]="system.lastRunsFailed()" [ci]="ciLines()" [watch]="system.watch()" [watchUrl]="watchUrl" [jobsUrl]="jobsUrl" [grafanaUrl]="grafanaUrl"
         [catalogue]="system.catalogue()" [nextChallenge]="system.nextChallengeState()">
         @if (!wide()) {
           <!-- Téléphone : « Demain » n'a pas de rail, la carte est ici. -->
@@ -42,6 +42,7 @@ export class SystemPage {
   protected readonly wide = inject(WIDE_SCREEN);
   protected readonly jobsUrl = inject(JOBS_DASHBOARD_URL);
   protected readonly grafanaUrl = GRAFANA_DASHBOARD_URL;
+  protected readonly watchUrl = WATCH_RUNS_PAGE;
 
   /** La CI de la prod puis du staging, chacune liée à son dernier passage (ou à la liste des passages de sa branche). */
   protected readonly ciLines = computed<CiLine[]>(() => this.system.ciRuns().map(({ branch, run }) => ({

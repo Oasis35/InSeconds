@@ -11,6 +11,7 @@ import { RoundScoreComponent } from '../../../gameplay/ui/round-score/round-scor
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
+import { formatOrdinal } from '../../../ui/format/ordinal';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { SecondsPipe } from '../../../ui/format/seconds.pipe';
 import { LiveStore } from '../../data-access/live.store';
@@ -21,7 +22,7 @@ import { LiveTripEndComponent } from '../../ui/live-trip-end/live-trip-end.compo
 import { LiveReactionsComponent } from '../../ui/live-reactions/live-reactions.component';
 import { LiveRidersComponent } from '../../ui/live-riders/live-riders.component';
 import { LiveVoteComponent } from '../../ui/live-vote/live-vote.component';
-import { LiveOthersComponent } from '../../ui/live-others/live-others.component';
+import { LiveRankingComponent } from '../../ui/live-ranking/live-ranking.component';
 
 /**
  * Le live (`/live`, testeurs) : monter, attendre le prochain départ, jouer les mêmes morceaux que les autres au même moment, chacun pour soi. La manche est
@@ -31,7 +32,7 @@ import { LiveOthersComponent } from '../../ui/live-others/live-others.component'
   selector: 'app-live-page',
   imports: [
     TranslatePipe, RouterLink, PointsPipe, SecondsPipe, BrandComponent, ButtonComponent, DecorBackgroundComponent, TrackRoundComponent, RoundScoreComponent, RoundNextComponent,
-    LiveBadgeComponent, LiveClockComponent, LiveHeaderComponent, LiveOthersComponent, LiveRidersComponent, LiveReactionsComponent, LiveTripEndComponent, LiveVoteComponent,
+    LiveBadgeComponent, LiveClockComponent, LiveHeaderComponent, LiveRankingComponent, LiveRidersComponent, LiveReactionsComponent, LiveTripEndComponent, LiveVoteComponent,
   ],
   providers: [LiveStore, TrackRoundStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +56,9 @@ export class LivePage {
 
   /** « En direct » sur tous les écrans du mode, pas sur ceux qui disent qu'on n'y a pas accès. */
   protected readonly onAir = computed(() => ['board', 'waiting', 'round', 'ended'].includes(this.store.screen()));
+
+  /** « 2e » : sa place sur le morceau fini pour tous. */
+  protected readonly place = computed(() => { const s = this.store.standing(); return s ? formatOrdinal(s.rank, this.language.current()) : null; });
 
   protected readonly ceil = Math.ceil;
 

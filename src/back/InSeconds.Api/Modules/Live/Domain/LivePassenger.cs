@@ -15,20 +15,25 @@ public sealed record StopResult(int StopNumber, bool ArtistCorrect, bool TitleCo
     public static StopResult Missed(int stopNumber, decimal listenedSeconds, TimeSpan time) => new(stopNumber, false, false, 0, listenedSeconds, false, time);
 }
 
+/// <summary>Un joueur du live vu par un autre.</summary>
+/// <param name="PlayerId">De quoi reconnaître un ami de groupe, jamais rendu à un téléphone ; vide : un faux adversaire.</param>
+public sealed record LiveRider(Guid? PlayerId, string Pseudo);
+
 /// <summary>Un autre joueur du même morceau, tel qu'on le montre.</summary>
 /// <param name="Result">Vide : il cherche encore.</param>
 /// <param name="Reaction">Sa réaction à ce morceau (<see cref="LiveReactions"/>) ; vide s'il n'en a pas envoyé.</param>
-public sealed record OtherPlayer(string Pseudo, StopResult? Result, string? Reaction);
+public sealed record OtherPlayer(LiveRider Rider, StopResult? Result, string? Reaction);
 
-/// <summary>Un joueur à bord et son trajet, en mémoire seulement (rien de lui n'est écrit en base).</summary>
+/// <summary>Un joueur à bord et son trajet, en mémoire ; ses morceaux joués et son record s'écrivent à part (<see cref="ILiveResultStore"/>).</summary>
 public sealed class LivePassenger
 {
     private readonly List<StopResult> _results = [];
 
-    internal LivePassenger(Guid playerId, string pseudo, DateTimeOffset now)
+    internal LivePassenger(Guid playerId, string pseudo, int best, DateTimeOffset now)
     {
         PlayerId = playerId;
         Pseudo = pseudo;
+        BestBefore = best;
         LastSeenAt = now;
     }
 
@@ -39,6 +44,12 @@ public sealed class LivePassenger
 
     /// <summary>Le dernier signe de vie (le téléphone relit l'état toutes les deux secondes).</summary>
     public DateTimeOffset LastSeenAt { get; internal set; }
+
+    /// <summary>Son trajet en cours, sous lequel ses réponses sont gardées.</summary>
+    public Guid TripId { get; private set; } = Guid.NewGuid();
+
+    /// <summary>Son meilleur total **avant** ce trajet ; 0 sans record.</summary>
+    public int BestBefore { get; private set; }
 
     /// <summary>Les arrêts de son trajet, dans l'ordre ; ceux partis pendant son absence n'y figurent pas.</summary>
     public IReadOnlyList<StopResult> Results => _results;
@@ -84,6 +95,8 @@ public sealed class LivePassenger
     /// <summary>Son résultat à cet arrêt ; vide tant qu'il n'a pas répondu.</summary>
     public StopResult? ResultAt(int stopNumber) => _results.LastOrDefault(r => r.StopNumber == stopNumber);
 
+    internal LiveRider Rider => new(PlayerId, Pseudo);
+
     internal bool IsPresent(DateTimeOffset now, TimeSpan absence) => now - LastSeenAt < absence;
 
     /// <summary>Il joue cet arrêt et n'a pas encore répondu.</summary>
@@ -91,6 +104,8 @@ public sealed class LivePassenger
 
     internal void NewTrip()
     {
+        BestBefore = Math.Max(BestBefore, TotalScore);
+        TripId = Guid.NewGuid();
         _results.Clear();
         StopNumber = null;
     }

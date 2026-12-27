@@ -115,6 +115,76 @@
         }
       }
     },
+    "/api/live/record": {
+      "get": {
+        "tags": [
+          "Live"
+        ],
+        "operationId": "getLiveRecord",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveRecordResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/live/board": {
       "post": {
         "tags": [
@@ -670,7 +740,8 @@
       "LiveAccessResponse": {
         "required": [
           "open",
-          "players"
+          "players",
+          "friends"
         ],
         "type": "object",
         "properties": {
@@ -680,15 +751,23 @@
           "players": {
             "type": "integer",
             "format": "int32"
+          },
+          "friends": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
       "LiveOtherResponse": {
         "required": [
           "pseudo",
+          "friend",
           "done",
           "artistCorrect",
           "titleCorrect",
+          "score",
           "listenedSeconds",
           "reaction"
         ],
@@ -696,6 +775,9 @@
         "properties": {
           "pseudo": {
             "type": "string"
+          },
+          "friend": {
+            "type": "boolean"
           },
           "done": {
             "type": "boolean"
@@ -706,6 +788,10 @@
           "titleCorrect": {
             "type": "boolean"
           },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          },
           "listenedSeconds": {
             "type": "number",
             "format": "double"
@@ -715,6 +801,21 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "LiveRecordResponse": {
+        "required": [
+          "score"
+        ],
+        "type": "object",
+        "properties": {
+          "score": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -764,6 +865,21 @@
           "deezerTrackId": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "LiveRiderResponse": {
+        "required": [
+          "pseudo",
+          "friend"
+        ],
+        "type": "object",
+        "properties": {
+          "pseudo": {
+            "type": "string"
+          },
+          "friend": {
+            "type": "boolean"
           }
         }
       },
@@ -840,7 +956,7 @@
           "riders": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/LiveRiderResponse"
             }
           }
         }
@@ -855,6 +971,7 @@
           "waveform",
           "listenedSeconds",
           "reveal",
+          "players",
           "others",
           "answered",
           "reaction",
@@ -904,6 +1021,10 @@
               }
             ]
           },
+          "players": {
+            "type": "integer",
+            "format": "int32"
+          },
           "others": {
             "type": "array",
             "items": {
@@ -913,7 +1034,7 @@
           "answered": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/LiveRiderResponse"
             }
           },
           "reaction": {
@@ -940,6 +1061,7 @@
           "completed",
           "averageAnswerSeconds",
           "averageWaitSeconds",
+          "recordBefore",
           "stops"
         ],
         "type": "object",
@@ -968,6 +1090,13 @@
               "number"
             ],
             "format": "double"
+          },
+          "recordBefore": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           },
           "stops": {
             "type": "array",
@@ -1090,6 +1219,9 @@
     },
     {
       "name": "GetLiveEndpoint"
+    },
+    {
+      "name": "GetLiveRecordEndpoint"
     },
     {
       "name": "LeaveLiveEndpoint"

@@ -20,6 +20,8 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
         private readonly FluentValidation.IValidator<InSeconds.Api.Modules.Live.Application.ReactLive> _validatorOfReactLive;
         private readonly InSeconds.Api.Modules.Live.Application.LiveDispatcher _liveDispatcher;
+        private readonly InSeconds.Api.Modules.Live.Application.LiveFriends _liveFriends1;
+        private readonly InSeconds.Api.Modules.Live.Application.LiveFriends _liveFriends2;
         private readonly InSeconds.Api.Modules.Live.Application.LiveRules _liveRules;
         private readonly InSeconds.Api.Modules.Live.Application.LiveStation _liveStation1;
         private readonly InSeconds.Api.Modules.Live.Application.LiveStation _liveStation2;
@@ -28,11 +30,13 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Live.Application.ReactLive> _problemDetailSourceOfReactLive;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public POST_api_live_reactions(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, FluentValidation.IValidator<InSeconds.Api.Modules.Live.Application.ReactLive> validatorOfReactLive, InSeconds.Api.Modules.Live.Application.LiveDispatcher liveDispatcher, InSeconds.Api.Modules.Live.Application.LiveRules liveRules, InSeconds.Api.Modules.Live.Application.LiveStation __liveStation1, InSeconds.Api.Modules.Live.Application.LiveStation __liveStation2, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Live.Application.ReactLive> problemDetailSourceOfReactLive, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public POST_api_live_reactions(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, FluentValidation.IValidator<InSeconds.Api.Modules.Live.Application.ReactLive> validatorOfReactLive, InSeconds.Api.Modules.Live.Application.LiveDispatcher liveDispatcher, InSeconds.Api.Modules.Live.Application.LiveFriends __liveFriends1, InSeconds.Api.Modules.Live.Application.LiveFriends __liveFriends2, InSeconds.Api.Modules.Live.Application.LiveRules liveRules, InSeconds.Api.Modules.Live.Application.LiveStation __liveStation1, InSeconds.Api.Modules.Live.Application.LiveStation __liveStation2, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Live.Application.ReactLive> problemDetailSourceOfReactLive, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _validatorOfReactLive = validatorOfReactLive;
             _liveDispatcher = liveDispatcher;
+            _liveFriends1 = __liveFriends1;
+            _liveFriends2 = __liveFriends2;
             _liveRules = liveRules;
             _liveStation1 = __liveStation1;
             _liveStation2 = __liveStation2;
@@ -45,16 +49,19 @@ namespace Internal.Generated.WolverineHandlers
         public override async System.Threading.Tasks.Task Handle(Microsoft.AspNetCore.Http.HttpContext httpContext)
         {
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
-            var liveStateReader = new InSeconds.Api.Modules.Live.Application.LiveStateReader(_liveStation2, _liveDispatcher, _liveRules, claimsCurrentPlayer);
+            var liveStateReader = new InSeconds.Api.Modules.Live.Application.LiveStateReader(_liveStation2, _liveDispatcher, _liveRules, _liveFriends2, claimsCurrentPlayer);
             var messageContext = new Wolverine.Runtime.MessageContext(_wolverineRuntime);
             Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             await using var serviceScope = _serviceScopeFactory.CreateAsyncScope();
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efSocialQueries = new InSeconds.Api.Modules.Social.Persistence.EfSocialQueries(inSecondsDbContext);
+            var efLiveResultStore = new InSeconds.Api.Modules.Live.Persistence.EfLiveResultStore(inSecondsDbContext);
+            var groupMemberships = new InSeconds.Api.Modules.Social.Application.GroupMemberships(efSocialQueries);
             var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
             var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
-            var liveGate = new InSeconds.Api.Modules.Live.Application.LiveGate(_liveRules, claimsCurrentPlayer, efPlayerPermissions, efPlayerDirectory, _liveStation1);
+            var liveGate = new InSeconds.Api.Modules.Live.Application.LiveGate(_liveRules, claimsCurrentPlayer, efPlayerPermissions, efPlayerDirectory, _liveFriends1, groupMemberships, efLiveResultStore, _liveStation1);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Live.Application.ReactLiveEndpoint").SetTag("http.route", "/api/live/reactions").SetTag("http.request.method", "POST");
             // Reading the request body via JSON deserialization
             var (request, jsonContinue) = await ReadNonNullJsonAsync<InSeconds.Api.Modules.Live.Application.ReactLive>(httpContext);

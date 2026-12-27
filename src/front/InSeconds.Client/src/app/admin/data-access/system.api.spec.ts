@@ -49,7 +49,7 @@ describe('SystemApi', () => {
     catalogue.getCatalogueHealth.mockReturnValue(of({ missingPreviewCount: 3, missingWaveformCount: 0 }));
 
     expect(await api.getCatalogueHealth()).toEqual({
-      missingPreviewCount: 3, missingWaveformCount: 0, youtubeQuotaResumesAt: null, youtubePendingCount: null, lastSuggestion: null,
+      missingPreviewCount: 3, missingWaveformCount: 0, youtubeQuotaResumesAt: null, youtubePendingCount: null, lastSuggestion: null, lastSpotifyFailure: null,
     });
   });
 
@@ -57,11 +57,13 @@ describe('SystemApi', () => {
     catalogue.getCatalogueHealth.mockReturnValue(of({
       missingPreviewCount: 0, missingWaveformCount: 0, youtubeQuotaResumesAt: new Date('2026-12-15T08:00:00Z'), youtubePendingCount: 12,
       lastSuggestion: { at: new Date('2026-12-14T10:30:00Z'), added: 7, seen: 80, sasFull: false },
+      lastSpotifyFailure: { at: new Date('2026-12-14T11:00:00Z'), reason: 'timeout' },
     }));
 
     expect(await api.getCatalogueHealth()).toEqual({
       missingPreviewCount: 0, missingWaveformCount: 0, youtubeQuotaResumesAt: '2026-12-15T08:00:00.000Z', youtubePendingCount: 12,
       lastSuggestion: { at: '2026-12-14T10:30:00.000Z', added: 7, seen: 80, sasFull: false },
+      lastSpotifyFailure: { at: '2026-12-14T11:00:00.000Z', reason: 'timeout' },
     });
   });
 

@@ -17,7 +17,7 @@ describe('CatalogueApi : extrait et versions d\'un morceau', () => {
     sendTrackToVote: vi.fn(() => of({ created: true })),
     getContributor: vi.fn(),
     listTracks: vi.fn(() => of([
-      { id: 1, deezerTrackId: 10, artist: 'A', title: 'T', previewStatus: 'available', usages: [], genres: [], feedback: { more: 3, less: 1 } },
+      { id: 1, deezerTrackId: 10, artist: 'A', title: 'T', previewStatus: 'available', usages: [], genres: [], feedback: { more: 3, less: 1 }, heard: { answers: 4, found: 1, listenedSeconds: 9.5 } },
       { id: 2, deezerTrackId: 20, artist: 'B', title: 'U', previewStatus: 'available', usages: [], genres: [] },
     ])),
   };
@@ -55,6 +55,10 @@ describe('CatalogueApi : extrait et versions d\'un morceau', () => {
 
   it('lit les votes du Live d\'un morceau, `null` sans vote', async () => {
     expect((await api.listTracks()).map(t => t.feedback)).toEqual([{ more: 3, less: 1 }, null]);
+  });
+
+  it('lit ce que donne un morceau au Live, `null` si personne ne l\'y a entendu', async () => {
+    expect((await api.listTracks()).map(t => t.heard)).toEqual([{ answers: 4, found: 1, listenedSeconds: 9.5 }, null]);
   });
 
   it('vide un thème en une requête et rend le nombre de liens retirés', async () => {

@@ -81,7 +81,7 @@ public sealed class LiveRules(IOptionsMonitor<LiveOptions> options, IRoundRules 
     {
         var current = options.CurrentValue;
         return current.BotsEnabled
-            ? SimulatedPlayers.Draw(current.EffectiveBotCount, current.EffectiveBotSuccessPercent, round.AllowedDurations, track, Random.Shared)
+            ? SimulatedPlayers.Draw(current.EffectiveBotCount, current.EffectiveBotSuccessPercent, round.AllowedDurations, round.Scoring, track, Random.Shared)
             : [];
     }
 

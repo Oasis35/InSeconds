@@ -38,7 +38,7 @@ Tous les ports en `51xx` (4200 est pris par d'autres projets). Avant d'en change
 
 ```
 .claude/        hooks, sous-agents, skills, règles par chemin (rules/)
-.github/        workflows (ci.yml, staging-db-copy.yml), actions (stop-run, vps-ssh), modèle de brief, dependabot
+.github/        workflows (ci.yml, staging-db-copy.yml, veille.yml), actions (stop-run, vps-ssh), modèle de brief, dependabot
 deploy/         infra (Postgres partagé, sauvegardes), caddy, grafana (tableaux JSON), vps (deploy.sh, smoke-test.sh, copie prod → staging)
 docs/           sommaire dans docs/README.md
 src/back/       InSeconds.slnx : Api (modules), Infrastructure, Deezer, MusicBrainz, Waveform, YouTube, Api.Testing, tests/
@@ -59,13 +59,13 @@ Une API (`InSeconds.Api`) découpée en modules (`Modules/<Module>/`), chacun av
 | `Gameplay` | la mécanique d'un morceau (manche, correction, tirage) : logique pure, ni table ni route | partagé |
 | `Daily` | le défi du jour, parties, score, série et gels, statistiques, admin du jeu | mode |
 | `Playlists` | les défis sur playlist Deezer (le « Blind test maison » ; création réservée à l'accès au mode : testeurs, ou tous les comptes si `Playlists:OpenToAll`) : tables, tirage, réglages, effacement et export du créateur, préparation en file des playlists Spotify (`POST`, `GET` et `DELETE /api/playlists/imports`), création d'un défi et nouveau tirage (`POST /api/playlists`, `POST /api/playlists/{code}/redraw`), suppression par son créateur (`DELETE /api/playlists/{code}`, avec `GET …/deletion` pour ce qui s'arrêterait), titres indisponibles d'une playlist pour son seul créateur (`GET /api/playlists/{code}/unavailable`), jeu par le lien (lire et extraits publics ; parties serveur d'un joueur, invité compris, avec les mêmes règles que le Daily) et signalement d'un problème par mail à l'éditeur (`POST /api/playlists/{code}/report`, compte créateur, rien en base) | mode |
-| `Live` | le live en test (droit testeur, `Live:Enabled` fermé hors staging) : un « train » où tous entendent le même morceau en même temps, chacun pour son record ; les joueurs en mémoire seulement, une table de votes **sans joueur** ; routes `/api/live*` (monter, lire l'état toutes les 2 s, écouter, répondre, descendre) ; avec `Live:PushEnabled`, hub SignalR `/api/live/hub` qui pousse l'état ; après sa réponse, des réactions (`POST /api/live/reactions`) et un vote sur le morceau (`POST /api/live/votes`) | mode |
+| `Live` | le live en test (droit testeur, `Live:Enabled` fermé hors staging) : un « train » où tous entendent le même morceau en même temps, chacun pour son record ; le train et ses joueurs en mémoire, les réponses (90 jours) et le record de chacun en base, votes et totaux par morceau **sans joueur** ; routes `/api/live*` (monter, lire l'état toutes les 2 s, écouter, répondre, descendre) ; avec `Live:PushEnabled`, hub SignalR `/api/live/hub` qui pousse l'état ; après sa réponse, des réactions (`POST /api/live/reactions`) et un vote sur le morceau (`POST /api/live/votes`) | mode |
 
 Couches d'un module : `Domain/` (entités, politiques, store), `Application/` (endpoints, handlers, ports de lecture), `Persistence/` (EF), `Contracts/` (ce que les autres modules ont le droit d'utiliser). Projets autour, qui ne connaissent ni l'API ni les modules : `InSeconds.Infrastructure` (email, observabilité, proxies, rate limiting, CORS, en-têtes), `InSeconds.Deezer`, `InSeconds.Waveform`, `InSeconds.MusicBrainz`, `InSeconds.YouTube` ; et `InSeconds.Api.Testing`, l'hôte de test (faux services, routes `/api/e2e`, documents OpenAPI), jamais dans l'image de prod. Contrats entre modules : [`docs/architecture/contrats-entre-modules.md`](docs/architecture/contrats-entre-modules.md).
 
 ### Règles dures (vérifiées en CI)
 
-- **Frontières** (`ArchitectureTests`, NetArchTest) : un module n'utilise des autres que leurs `Contracts/`. Un noyau ne connaît aucun mode : un mode **implémente** un contrat du noyau (`IPlayerDataContributor`, `ITrackUsage`, `IMemberScoreSource`, `IAccountCreationHook`, `IPlaylistSearchListener`, `ISubstitutionUsage`, `ITrackFeedback`, `INotificationSource`, `IPlayerFeatures`), sans exception. Deux modes ne se voient pas. Le dossier `InSeconds.Api/Infrastructure` ne connaît aucun module, sauf les points d'entrée nommés (`ApiComposition`, `WolverineSetup`, `PlayerDataCommand`). Pas de navigation EF entre modules : des identifiants, et des clés étrangères déclarées par le nom du type.
+- **Frontières** (`ArchitectureTests`, NetArchTest) : un module n'utilise des autres que leurs `Contracts/`. Un noyau ne connaît aucun mode : un mode **implémente** un contrat du noyau (`IPlayerDataContributor`, `ITrackUsage`, `IMemberScoreSource`, `IAccountCreationHook`, `IPlaylistSearchListener`, `ISubstitutionUsage`, `ITrackFeedback`, `ITrackDifficulty`, `INotificationSource`, `IPlayerFeatures`), sans exception. Deux modes ne se voient pas. Le dossier `InSeconds.Api/Infrastructure` ne connaît aucun module, sauf les points d'entrée nommés (`ApiComposition`, `WolverineSetup`, `PlayerDataCommand`). Pas de navigation EF entre modules : des identifiants, et des clés étrangères déclarées par le nom du type.
 - **Schémas** : rien dans `public` (vide), chaque entité déclare son schéma, noms en snake_case.
 - **Horloge** : jamais `DateTime.UtcNow`/`Now`/`Today` (ni `DateTimeOffset`) dans `InSeconds.Api` : `TimeProvider` ou `IGameCalendar` (`ClockUsageTests`).
 - **Ports nommés** par l'intention (`IPlayerStore`, `ICatalogueQueries`…), jamais de repository générique.
@@ -87,6 +87,7 @@ Une ligne par réglage : `key` = chemin de configuration complet, `value` en `js
 | `catalogue-purge-suggestion-index` | `30 3 * * *` | purge de l'index des suggestions et des remplacements dormants |
 | `players-purge-expired-tokens` | `35 3 * * *` | durées de conservation RGPD |
 | `playlists-purge-challenges` | `40 3 * * *` | purge des défis sur playlist et de leurs sources |
+| `live-purge-answers` | `45 3 * * *` | purge des réponses du Live de plus de 90 jours |
 | `catalogue-youtube-clips` | `15 8 * * *`, en pause au staging | clips YouTube du sas |
 | `notifications-send` | `0 9,20 * * *`, **heure de Paris** | rappels aux abonnés |
 | `catalogue-refresh` | `0 23 * * *`, jamais au staging (piège 16) | recontrôle du pool |
@@ -115,7 +116,7 @@ Base `inseconds` en prod, `inseconds_staging` au staging, un schéma par module,
 | `social` | `groups`, `group_members` |
 | `notifications` | `subscriptions`, `deliveries`, `vapid_keys` |
 | `playlists` | `playlist_challenges`, `playlist_challenge_tracks`, `group_challenges`, `playlist_sources`, `playlist_imports`, `playlist_pool_additions`, `refresh_runs`, `refresh_run_changes`, `play_sessions`, `play_answers` |
-| `live` | `track_votes` |
+| `live` | `track_votes`, `answers`, `records`, `track_tallies` |
 | `infra` | `settings`, `data_protection_keys`, `backup_runs`, `deezer_cache`, `__ef_migrations_history` |
 | `messaging` / `jobs` / `extensions` | Wolverine / Hangfire / `citext` |
 
@@ -151,7 +152,7 @@ Le reste (migrations, options de l'API, E2E) : `src/back/CLAUDE.md` et `src/fron
 Référence complète : [`docs/exploitation/deploiement.md`](docs/exploitation/deploiement.md). Savoir de déploiement (pièges compris) : `.claude/rules/deploy.md`.
 
 - **L'IP publique du VPS n'est jamais écrite dans le dépôt** (ni doc, ni code, ni workflow) : elle permettrait de contourner Cloudflare. Elle vit dans `~/.ssh/config` (alias `vpsovh`), le secret `VPS_HOST` et le DNS.
-- **Prod** : push sur `main` → « CI OK » → job `deploy` → `deploy/vps/deploy.sh` (migrations par `--migrate-only` avant de remplacer les conteneurs, test de fumée). **Staging** : push sur `env/staging` → `deploy-staging`, `ASPNETCORE_ENVIRONMENT=Staging` (jamais `Development` ni `Testing` : l'API est publique), base copiée de la prod et anonymisée, tous les emails redirigés.
+- **Prod** : push sur `main` → « CI OK » → job `deploy` → `deploy/vps/deploy.sh` (migrations par `--migrate-only` avant de remplacer les conteneurs, test de fumée), puis `prod-smoke` ouvre le site dans Chromium et WebKit. **Staging** : push sur `env/staging` → `deploy-staging`, `ASPNETCORE_ENVIRONMENT=Staging` (jamais `Development` ni `Testing` : l'API est publique), base copiée de la prod et anonymisée, tous les emails redirigés.
 - La CI ne touche **jamais** `deploy/infra` ni `deploy/caddy` (déploiement manuel).
 - **Promouvoir un admin** : SQL manuel uniquement (piège 5).
 
@@ -172,7 +173,7 @@ Sous-agents (`.claude/agents/`, lecture seule) : `relecteur-pr` **avant de sorti
 
 `.github/workflows/ci.yml` (push sur toutes les branches). Détail des jobs, des durées et de Dependabot : [`docs/exploitation/ci.md`](docs/exploitation/ci.md).
 
-- **« CI OK »** est le seul check exigé ; **tout nouveau job doit entrer dans ses `needs`**. `deploy` et `deploy-staging` l'attendent.
+- **« CI OK »** est le seul check exigé ; **tout nouveau job doit entrer dans ses `needs`**. `deploy` et `deploy-staging` l'attendent (et `prod-smoke`, après `deploy`, reste hors de ces `needs`).
 - Seuls tournent les jobs des zones touchées par rapport à `env/staging` (back, front, E2E et clients pour l'un ou l'autre, rien pour la doc et `.claude/`, hors les jobs `forme` et `doc-coherence` qui tournent toujours), tout sur `main` et `env/staging`. Sur une branche de travail, le premier job en échec annule le run, et chaque push annule le run précédent : regrouper les corrections et laisser un run aller au bout avant de dire « CI verte ».
 - Les tests d'intégration sont répartis en quatre jobs par dossier (`GROUP_1` à `GROUP_3` dans `ci.yml`, le reste au quatrième) : renommer un de ces dossiers casse le job.
 - Avant de pousser : migration EF générée après un changement d'entité, code Wolverine régénéré, clients NSwag régénérés, `npm run build` et `npm run lint:arch` verts. Une erreur de format ou de lint se corrige en local, jamais en désactivant un check. Les avertissements SonarCloud se traitent dans la même PR (un fichier généré s'exclut dans l'UI SonarCloud).
@@ -250,8 +251,8 @@ Une ligne par surface ; le détail fonctionnel est dans la doc citée, les libel
 - **Historique du défi** (`/history/daily`, un jour passé, `a-reecouter`, `profil`) : calendrier du mois, réponses publiées dès le lendemain (**rien sous 5 joueurs**), morceaux ratés, profil d'oreille. Pas de mode entraînement. [`docs/regles-du-jeu.md`](docs/regles-du-jeu.md).
 - **Accueil et barre du bas** (pour tout le monde, invité compris) : la carte du défi, puis la carte amis et les autres modes, branchés par `HOME_MODE_ENTRIES` ; barre Jouer, Groupes, Historique, Profil ou Connexion. `.claude/rules/front/home.md`, `.claude/rules/front/social.md`.
 - **Blind test maison** (tuile de l'accueil, `/playlists/new`, `/p/<code>`, `/history/groups`) : défis sur playlist, créés par les comptes qui y ont accès (testeurs, ou tous si `Playlists:OpenToAll`), joués par le lien. [`docs/regles-du-jeu.md`](docs/regles-du-jeu.md).
-- **Live** (`/live`, en test : droit testeur et `Live:Enabled`) : monter, jouer le morceau que tous entendent au même moment, enchaîner cinq morceaux ; on voit qui est à bord et qui a répondu, on réagit et on vote sur le morceau après sa réponse, et la révélation peut se faire ensemble (`Live:RevealTogether`) ; entrée « Live » tout en bas de l'accueil, avec le nombre de joueurs. `.claude/rules/front/live.md`.
-- **Groupes et classements** (`/ranking`, `?period=today`, `/ranking/new`, `/ranking/join/<code>`) : ouverts à tout compte ; le classement d'un groupe est celui du Défi du jour (« Cette semaine », « Aujourd'hui » fermé tant que le joueur n'a pas fini son défi) ; seuls les membres d'un groupe voient ses pseudos ; il n'y a pas de classement général. [`docs/regles-du-jeu.md`](docs/regles-du-jeu.md#les-groupes).
+- **Live** (`/live`, en test : droit testeur et `Live:Enabled`) : monter, jouer le morceau que tous entendent au même moment, enchaîner cinq morceaux ; on voit qui est à bord (ses amis de groupe d'abord) et qui a répondu, puis le classement du morceau, on réagit et on vote sur le morceau après sa réponse, et la révélation peut se faire ensemble (`Live:RevealTogether`) ; entrée « Live » tout en bas de l'accueil, avec ses amis qui y jouent, sinon le nombre de joueurs. `.claude/rules/front/live.md`.
+- **Groupes et classements** (`/ranking`, `?period=today`, `/ranking/new`, `/ranking/join/<code>`) : ouverts à tout compte ; le classement d'un groupe est celui du Défi du jour (« Cette semaine », « Aujourd'hui » fermé tant que le joueur n'a pas fini son défi) ; seuls les membres d'un groupe voient ses pseudos (au Live, à part, tous les joueurs se voient) ; il n'y a pas de classement général. [`docs/regles-du-jeu.md`](docs/regles-du-jeu.md#les-groupes).
 - **Contribuer** (`/contribuer`, `/contribuer/voter`, droit `catalogue.contribute`) : proposer un morceau et voter (piège 54). `.claude/rules/front/contribution.md`.
 - **Compte** (`/account/**`) : lien magique (alerte par email à chaque connexion à un compte existant), pseudo, changement d'email, appareils, « Tes données » (export, suppression). [`docs/conformite/rgpd.md`](docs/conformite/rgpd.md).
 - **Admin** (`/admin/**`, droit `players.admin`), trois domaines : **Pilotage** (Jour, Historique, Système, Réglages), **Contenu** (À valider, Morceaux, Thèmes, Sources, Playlists, Remplacements), **Communauté** (Joueurs, Audience, Groupes), et une recherche globale. `.claude/rules/front/admin.md`.

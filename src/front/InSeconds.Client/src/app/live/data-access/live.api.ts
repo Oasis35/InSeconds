@@ -1,10 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, firstValueFrom, timeout } from 'rxjs';
-import { LiveClient, LiveStateResponse, LiveStopResponse } from '../../api/live/api.generated';
+import { LiveClient, LiveRiderResponse, LiveStateResponse, LiveStopResponse } from '../../api/live/api.generated';
 import { toAppError } from '../../core/errors/app-error';
 import { retrySubmission } from '../../core/errors/retry-submission';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
-import { LivePhase, LiveState, LiveReaction, LiveStop, LiveVote, asReaction, asVote } from '../domain/live-state';
+import { LivePhase, LivePlayer, LiveState, LiveReaction, LiveStop, LiveVote, asReaction, asVote } from '../domain/live-state';
 
 /** Une relecture restée sans réponse (veille, changement de réseau) est abandonnée : la suivante doit partir, c'est elle qui dit la présence. */
 export const STATE_TIMEOUT_MS = 5000;
@@ -17,7 +17,10 @@ export type LiveOutcome =
 /** Ce que l'accueil sait du live. */
 export interface LiveEntry {
   readonly open: boolean;
+  /** Combien d'autres vrais joueurs y sont, amis compris. */
   readonly players: number;
+  /** Les pseudos de ses amis de groupe qui y jouent. */
+  readonly friends: readonly string[];
 }
 
 /** Adaptateur de l'API du live : seule porte d'entrée vers le client généré ; il rend des types du domaine et des promesses qui n'échouent pas. */
@@ -28,15 +31,24 @@ export class LiveApi {
   /** Le bouton de l'accueil : le mode est-il ouvert, et combien d'autres y jouent. Une coupure passagère est retentée, une panne qui dure le laisse caché. */
   async access(): Promise<LiveEntry> {
     try {
-      const { open, players } = await firstValueFrom(this.client.getLiveAccess().pipe(retrySubmission()));
-      return { open, players };
+      const { open, players, friends } = await firstValueFrom(this.client.getLiveAccess().pipe(retrySubmission()));
+      return { open, players, friends };
     } catch {
-      return { open: false, players: 0 };
+      return { open: false, players: 0, friends: [] };
     }
   }
 
   state(): Promise<LiveOutcome> {
     return this.outcome(this.client.getLive().pipe(timeout(STATE_TIMEOUT_MS)));
+  }
+
+  /** Son meilleur total, gardé avec le compte ; `null` sans record, ou si la lecture échoue (l'écran s'en passe). */
+  async record(): Promise<number | null> {
+    try {
+      return (await firstValueFrom(this.client.getLiveRecord().pipe(retrySubmission()))).score ?? null;
+    } catch {
+      return null;
+    }
   }
 
   board(): Promise<LiveOutcome> {
@@ -99,16 +111,18 @@ export function toState(response: LiveStateResponse): LiveState {
     trip: trip
       ? {
           length: trip.length, totalScore: trip.totalScore, completed: trip.completed,
-          averageAnswerSeconds: trip.averageAnswerSeconds ?? null, averageWaitSeconds: trip.averageWaitSeconds ?? null,
+          averageAnswerSeconds: trip.averageAnswerSeconds ?? null, averageWaitSeconds: trip.averageWaitSeconds ?? null, recordBefore: trip.recordBefore ?? null,
           stops: trip.stops.map(s => ({ stopNumber: s.stopNumber, artistCorrect: s.artistCorrect, titleCorrect: s.titleCorrect, score: s.score })),
         }
       : null,
     durationScores: response.durations.map(d => ({ seconds: d.seconds, score: d.score })),
     push: response.push,
     sequence: response.sequence,
-    riders: response.riders,
+    riders: response.riders.map(toPlayer),
   };
 }
+
+const toPlayer = ({ pseudo, friend }: LiveRiderResponse): LivePlayer => ({ pseudo, friend });
 
 function toStop(stop: LiveStopResponse): LiveStop {
   const { reveal } = stop;
@@ -122,10 +136,11 @@ function toStop(stop: LiveStopResponse): LiveStop {
           deezerTrackId: reveal.deezerTrackId,
         }
       : null,
+    players: stop.players,
     others: stop.others.map(o => ({
-      pseudo: o.pseudo, done: o.done, artistCorrect: o.artistCorrect, titleCorrect: o.titleCorrect, listenedSeconds: o.listenedSeconds, reaction: asReaction(o.reaction),
+      pseudo: o.pseudo, friend: o.friend, done: o.done, artistCorrect: o.artistCorrect, titleCorrect: o.titleCorrect, score: o.score, listenedSeconds: o.listenedSeconds, reaction: asReaction(o.reaction),
     })),
-    answered: stop.answered,
+    answered: stop.answered.map(toPlayer),
     reaction: asReaction(stop.reaction),
     sent: stop.sent,
     vote: asVote(stop.vote),

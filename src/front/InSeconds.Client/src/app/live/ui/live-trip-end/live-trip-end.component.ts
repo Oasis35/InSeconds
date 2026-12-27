@@ -2,11 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { TranslatePipe } from '@ngx-translate/core';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { SecondsPipe } from '../../../ui/format/seconds.pipe';
-import { LiveTrip } from '../../domain/live-state';
+import { LivePlayer, LiveTrip } from '../../domain/live-state';
 import { LiveRidersComponent } from '../live-riders/live-riders.component';
 import { RecordOutcome } from '../../domain/record-outcome';
 
-/** La fin d'un trajet : le total, l'écart au record de l'appareil, une barre par morceau, avec qui il l'a joué et les temps moyens (de quoi régler le mode pendant le test). */
+/** La fin d'un trajet : le total, l'écart à son record, une barre par morceau, avec qui il l'a joué et les temps moyens (de quoi régler le mode pendant le test). */
 @Component({
   selector: 'app-live-trip-end',
   imports: [TranslatePipe, PointsPipe, SecondsPipe, LiveRidersComponent],
@@ -46,7 +46,7 @@ export class LiveTripEndComponent {
   readonly trip = input.required<LiveTrip>();
   readonly outcome = input<RecordOutcome | null>(null);
   /** Ceux avec qui il l'a joué ; vide seul. */
-  readonly companions = input<readonly string[]>([]);
+  readonly companions = input<readonly LivePlayer[]>([]);
   /** Le plus haut score d'un morceau : la barre pleine. */
   readonly maxScore = input.required<number>();
 

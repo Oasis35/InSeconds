@@ -17,6 +17,13 @@ export interface TrackFeedback {
   readonly less: number;
 }
 
+/** Ce qu'il donne au Live, tous joueurs réunis : une difficulté, à part de celle du Défi. */
+export interface TrackHeard {
+  readonly answers: number;
+  readonly found: number;
+  readonly listenedSeconds: number;
+}
+
 /**
  * Un morceau du pool tel que l'admin le voit. Le pool est commun à tous les modes : `isUsed` vient du back (un mode
  * au moins l'a joué), et `usages` donne ce que chaque mode en a fait (le Daily : déblocage,
@@ -43,6 +50,8 @@ export interface PoolTrack {
   readonly themeIds: readonly number[];
   /** Ce que les joueurs du Live en pensent après l'avoir entendu ; `null` : aucun vote. */
   readonly feedback: TrackFeedback | null;
+  /** `null` : personne ne l'a entendu au Live. */
+  readonly heard: TrackHeard | null;
   /** Dans le défi du jour d'un mode : peut être renommé (avec un avertissement) mais pas désactivé. */
   readonly inCurrentChallenge: boolean;
 }
@@ -149,6 +158,16 @@ export function answerCount(track: Pick<PoolTrack, 'usages'>): number {
 /** L'écart entre « Encore » et « Moins souvent » (le plus bas : le moins aimé) ; `null` sans vote. */
 export function feedbackBalance(track: Pick<PoolTrack, 'feedback'>): number | null {
   return track.feedback ? track.feedback.more - track.feedback.less : null;
+}
+
+/** Au Live, la part de ceux qui ont trouvé l'artiste ou le titre, en pourcentage arrondi ; `null` sous `SMALL_SAMPLE_ANSWERS` écoutes. */
+export function heardRate(track: Pick<PoolTrack, 'heard'>): number | null {
+  return track.heard && !isSmallSample(track.heard.answers) ? Math.round((track.heard.found / track.heard.answers) * 100) : null;
+}
+
+/** Au Live, l'écoute moyenne en secondes, au dixième ; `null` sous `SMALL_SAMPLE_ANSWERS` écoutes. */
+export function heardSeconds(track: Pick<PoolTrack, 'heard'>): number | null {
+  return track.heard && !isSmallSample(track.heard.answers) ? Math.round((track.heard.listenedSeconds / track.heard.answers) * 10) / 10 : null;
 }
 
 /** « Artiste - Titre », la forme sous laquelle un morceau est nommé dans l'admin. */
