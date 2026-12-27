@@ -11,10 +11,17 @@ public sealed class DailyActivitySource(InSecondsDbContext db) : IPlayerActivity
 {
     public string Mode => "daily";
 
-    public Task<DateOnly?> FindFirstDayAsync(CancellationToken ct) => Played().MinAsync(p => (DateOnly?)p.Day, ct);
+    public int? KeptDays => null;
+
+    public bool CountsEveryArrival => true;
+
+    public Task<DateOnly?> FindFirstDayAsync(CancellationToken ct) => db.Set<DailyChallenge>().MinAsync(c => (DateOnly?)c.Date, ct);
 
     public async Task<IReadOnlyList<PlayerActiveDay>> ListActiveDaysAsync(DateOnly first, DateOnly last, CancellationToken ct) =>
         await Played().Where(p => p.Day >= first && p.Day <= last).Select(p => new PlayerActiveDay(p.PlayerId, p.Day)).ToListAsync(ct);
+
+    public async Task<IReadOnlyCollection<Guid>> ListPlayersBeforeAsync(DateOnly day, CancellationToken ct) =>
+        await Played().Where(p => p.Day < day).Select(p => p.PlayerId).Distinct().ToListAsync(ct);
 
     /// <summary>Un jour figé garde les parties de sa photo (une par joueur) : l'effacement d'un joueur ne la change pas.</summary>
     public async Task<int> CountPlayersAsync(DateOnly day, CancellationToken ct)

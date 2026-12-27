@@ -8,10 +8,10 @@ describe('StatsStore', () => {
     return { api, store: TestBed.inject(StatsStore) };
   }
 
-  it('charge la période par défaut', async () => {
+  it('charge la période par défaut, tous modes', async () => {
     const { api, store } = setup();
-    await store.load(store.period());
-    expect(api.getStats).toHaveBeenCalledWith(30);
+    await store.reload();
+    expect(api.getStats).toHaveBeenCalledWith(30, null);
     expect(store.isFulfilled()).toBe(true);
     expect(store.stats()?.days).toBe(30);
   });
@@ -21,13 +21,23 @@ describe('StatsStore', () => {
     await store.selectPeriod(30);
     expect(api.getStats).not.toHaveBeenCalled();
     await store.selectPeriod(7);
-    expect(api.getStats).toHaveBeenCalledWith(7);
+    expect(api.getStats).toHaveBeenCalledWith(7, null);
     expect(store.period()).toBe(7);
+  });
+
+  it('changer de mode relit la même période, le même mode ne relit pas', async () => {
+    const { api, store } = setup();
+    await store.selectMode(null);
+    expect(api.getStats).not.toHaveBeenCalled();
+    await store.selectMode('live');
+    expect(api.getStats).toHaveBeenLastCalledWith(30, 'live');
+    await store.selectPeriod(7);
+    expect(api.getStats).toHaveBeenLastCalledWith(7, 'live');
   });
 
   it('un échec garde l\'erreur', async () => {
     const { store } = setup(fakeStatsApi({ getStats: vi.fn(() => Promise.reject(new Error('x'))) }));
-    await store.load(30);
+    await store.reload();
     expect(store.error()).not.toBeNull();
   });
 });

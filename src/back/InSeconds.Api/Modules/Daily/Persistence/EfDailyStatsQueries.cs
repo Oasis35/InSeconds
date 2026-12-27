@@ -209,22 +209,6 @@ public sealed class EfDailyStatsQueries(InSecondsDbContext db) : IDailyStatsQuer
             .ToDictionaryAsync(x => x.PlayerId, x => x.Count, ct);
     }
 
-    public async Task<IReadOnlyList<PlayedDay>> ListPlayedDaysAsync(DateOnly first, DateOnly last, CancellationToken ct)
-    {
-        var challenges = db.Set<DailyChallenge>().AsNoTracking();
-        var sessions = db.Set<DailySession>().AsNoTracking();
-        return await (from s in sessions
-                      join c in challenges on s.ChallengeId equals c.Id
-                      where c.Date >= first && c.Date <= last
-                      select new PlayedDay(
-                          s.PlayerId, c.Date,
-                          !(from earlier in sessions
-                            join ec in challenges on earlier.ChallengeId equals ec.Id
-                            where earlier.PlayerId == s.PlayerId && ec.Date < c.Date
-                            select earlier.Id).Any()))
-            .ToListAsync(ct);
-    }
-
     public async Task<int?> GetBestScoreAsync(Guid playerId, CancellationToken ct) =>
         await db.Set<DailySession>().AsNoTracking()
             .Where(s => s.PlayerId == playerId && s.Status == SessionStatus.Completed)

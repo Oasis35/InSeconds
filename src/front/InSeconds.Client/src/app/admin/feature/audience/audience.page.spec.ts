@@ -18,7 +18,7 @@ describe('AudiencePage', () => {
   it('charge 30 jours et montre les trois blocs', async () => {
     const { api, element } = await setup();
 
-    expect(api.getStats).toHaveBeenCalledWith(30);
+    expect(api.getStats).toHaveBeenCalledWith(30, null);
     for (const id of ['audience-figures', 'audience-weeks', 'audience-sources']) expect(byId(element, id), id).not.toBeNull();
     expect(element.querySelectorAll('[data-testid="figure-before"]')).toHaveLength(3);
     expect(element.querySelectorAll('[data-testid="source-row"]')).toHaveLength(3);
@@ -44,7 +44,19 @@ describe('AudiencePage', () => {
     byId(element, 'period-7')!.click();
     await settle(fixture);
 
-    expect(api.getStats).toHaveBeenLastCalledWith(7);
+    expect(api.getStats).toHaveBeenLastCalledWith(7, null);
+  });
+
+  it('un clic sur un mode relit la même période, « Tous » y revient', async () => {
+    const { api, fixture, element } = await setup();
+
+    byId(element, 'mode-live')!.click();
+    await settle(fixture);
+    expect(api.getStats).toHaveBeenLastCalledWith(30, 'live');
+
+    byId(element, 'mode-all')!.click();
+    await settle(fixture);
+    expect(api.getStats).toHaveBeenLastCalledWith(30, null);
   });
 
   it('une erreur de lecture : le message et « Réessayer », qui relit la période', async () => {

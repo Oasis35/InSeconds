@@ -8,16 +8,17 @@ import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.co
 import { AudienceFiguresComponent } from '../../ui/stats/audience-figures/audience-figures.component';
 import { AudienceSourcesComponent } from '../../ui/stats/audience-sources/audience-sources.component';
 import { AudienceWeeksComponent } from '../../ui/stats/audience-weeks/audience-weeks.component';
+import { ModeFilterComponent } from '../../ui/stats/mode-filter/mode-filter.component';
 import { StatsPeriodComponent } from '../../ui/stats/stats-period/stats-period.component';
 
 /**
- * `/admin/audience` (Communauté) : le jeu garde-t-il ses joueurs ? Sur 7, 30 ou 90 jours terminés : trois chiffres (joueurs par jour,
+ * `/admin/audience` (Communauté) : le jeu garde-t-il ses joueurs ? Tous modes ou un seul, sur 7, 30 ou 90 jours terminés : trois chiffres (joueurs par jour,
  * habitués, nouveaux restés) et leur évolution, les joueurs par semaine, puis d'où viennent les nouveaux.
  */
 @Component({
   selector: 'app-admin-audience-page',
   imports: [
-    TranslatePipe, AdminLoadErrorComponent, StatsPeriodComponent, AudienceFiguresComponent, AudienceWeeksComponent, AudienceSourcesComponent,
+    TranslatePipe, AdminLoadErrorComponent, ModeFilterComponent, StatsPeriodComponent, AudienceFiguresComponent, AudienceWeeksComponent, AudienceSourcesComponent,
   ],
   providers: [StatsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,10 +26,13 @@ import { StatsPeriodComponent } from '../../ui/stats/stats-period/stats-period.c
   template: `
     <h1 class="sr-only">{{ 'admin.nav.audience' | translate }}</h1>
     <section class="w-full max-w-2xl lg:max-w-none grid gap-4 lg:grid-cols-2 lg:items-start" data-testid="admin-audience-page">
-      <app-stats-period class="lg:col-span-2" [period]="store.period()" (periodSelected)="store.selectPeriod($event)" />
+      <div class="lg:col-span-2 min-w-0 flex flex-col gap-2 lg:flex-row lg:justify-between">
+        <app-mode-filter [mode]="store.mode()" (modeSelected)="store.selectMode($event)" />
+        <app-stats-period [period]="store.period()" (periodSelected)="store.selectPeriod($event)" />
+      </div>
 
       @if (store.error(); as error) {
-        <app-admin-load-error class="lg:col-span-2" [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" (retry)="store.load(store.period())" />
+        <app-admin-load-error class="lg:col-span-2" [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" (retry)="store.reload()" />
       }
 
       @if (notified() !== null) {
@@ -68,7 +72,7 @@ export class AudiencePage {
   protected readonly notified = signal<number | null>(null);
 
   constructor() {
-    void this.store.load(this.store.period());
+    void this.store.reload();
     void inject(AdminNotificationsApi)
       .subscribers()
       .then(subscribers => this.notified.set(subscribers.size))

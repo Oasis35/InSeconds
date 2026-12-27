@@ -3,6 +3,7 @@
 using InSeconds.Api.Infrastructure.Time;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using System;
 using System.Linq;
 using Wolverine.Http;
@@ -10,20 +11,22 @@ using Wolverine.Runtime;
 
 namespace Internal.Generated.WolverineHandlers
 {
-    // START: GET_api_admin_daily_stats
+    // START: GET_api_admin_players_audience_stats
     [global::System.CodeDom.Compiler.GeneratedCode("JasperFx", "1.0.0")]
-    public sealed class GET_api_admin_daily_stats : Wolverine.Http.HttpHandler
+    public sealed class GET_api_admin_players_audience_stats : Wolverine.Http.HttpHandler
     {
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
         private readonly InSeconds.Api.Infrastructure.Time.IGameCalendar _gameCalendar;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
+        private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Playlists.Application.PlaylistsOptions> _optionsMonitorOfPlaylistsOptions;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public GET_api_admin_daily_stats(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Infrastructure.Time.IGameCalendar gameCalendar, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public GET_api_admin_players_audience_stats(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Infrastructure.Time.IGameCalendar gameCalendar, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Playlists.Application.PlaylistsOptions> optionsMonitorOfPlaylistsOptions, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _gameCalendar = gameCalendar;
             _serviceScopeFactory = serviceScopeFactory;
+            _optionsMonitorOfPlaylistsOptions = optionsMonitorOfPlaylistsOptions;
             _wolverineRuntime = wolverineRuntime;
         }
 
@@ -36,9 +39,12 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
-            var efDailyHistoryQueries = new InSeconds.Api.Modules.Daily.Persistence.EfDailyHistoryQueries(inSecondsDbContext);
-            var efDailyStatsQueries = new InSeconds.Api.Modules.Daily.Persistence.EfDailyStatsQueries(inSecondsDbContext);
-            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Daily.Application.GetStatsEndpoint").SetTag("http.route", "/api/admin/daily/stats").SetTag("http.request.method", "GET");
+            var liveActivitySource = new InSeconds.Api.Modules.Live.Persistence.LiveActivitySource(inSecondsDbContext);
+            var playlistActivitySource = new InSeconds.Api.Modules.Playlists.Persistence.PlaylistActivitySource(inSecondsDbContext, _optionsMonitorOfPlaylistsOptions);
+            var dailyActivitySource = new InSeconds.Api.Modules.Daily.Persistence.DailyActivitySource(inSecondsDbContext);
+            System.Collections.Generic.IEnumerable<InSeconds.Api.Modules.Players.Contracts.IPlayerActivitySource> playerActivitySourceIEnumerable = new InSeconds.Api.Modules.Players.Contracts.IPlayerActivitySource[]{dailyActivitySource, playlistActivitySource, liveActivitySource};
+            var playerActivity = new InSeconds.Api.Modules.Players.Application.PlayerActivity(playerActivitySourceIEnumerable);
+            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Players.Application.GetAudienceStatsEndpoint").SetTag("http.route", "/api/admin/players/audience/stats").SetTag("http.request.method", "GET");
             string days_rawValue = httpContext.Request.Query["days"];
             System.Nullable<int> days = default;
 
@@ -52,7 +58,8 @@ namespace Internal.Generated.WolverineHandlers
                 return;
             }
 
-            var problemDetails1 = InSeconds.Api.Modules.Daily.Application.GetStatsEndpoint.Validate(days);
+            string? mode = httpContext.Request.Query["mode"];
+            var problemDetails1 = InSeconds.Api.Modules.Players.Application.GetAudienceStatsEndpoint.Validate(days, mode, playerActivity);
             // Evaluate whether the processing should stop if there are any problems
             if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
             {
@@ -62,14 +69,14 @@ namespace Internal.Generated.WolverineHandlers
 
             
             // The actual HTTP request handler execution
-            var statsResponse_response = await InSeconds.Api.Modules.Daily.Application.GetStatsEndpoint.Get(days, efDailyStatsQueries, efDailyHistoryQueries, efPlayerDirectory, _gameCalendar, httpContext.RequestAborted).ConfigureAwait(false);
+            var statsResponse_response = await InSeconds.Api.Modules.Players.Application.GetAudienceStatsEndpoint.Get(days, mode, playerActivity, efPlayerDirectory, _gameCalendar, httpContext.RequestAborted).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, statsResponse_response, 404);
         }
     }
 
-    // END: GET_api_admin_daily_stats
+    // END: GET_api_admin_players_audience_stats
     
     
 }

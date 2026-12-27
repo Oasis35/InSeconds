@@ -22,7 +22,7 @@ export function stats(overrides: Partial<Stats> = {}): Stats {
 
 function defaults() {
   return {
-    getStats: vi.fn<(days: number) => Promise<Stats>>(days => Promise.resolve(stats({ days }))),
+    getStats: vi.fn<(days: number, mode: string | null) => Promise<Stats>>(days => Promise.resolve(stats({ days }))),
   } satisfies Record<keyof StatsApi, unknown>;
 }
 

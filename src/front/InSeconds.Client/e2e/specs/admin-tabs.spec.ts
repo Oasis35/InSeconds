@@ -89,6 +89,12 @@ test.describe('Admin - chargement paresseux par onglet', () => {
     await page.getByTestId('segment-audience').click();
     await expect(page).toHaveURL(/\/admin\/audience$/);
     await expect(page.getByTestId('admin-session-footer')).toBeVisible();
+    // L'Audience s'ouvre sur tous les modes ; un mode relit les chiffres, sans changer d'adresse.
+    await expect(page.getByTestId('mode-all')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('audience-figures')).toBeVisible();
+    const read = page.waitForResponse(r => r.url().includes('/api/admin/players/audience/stats') && r.url().includes('mode=live'));
+    await page.getByTestId('mode-live').click();
+    expect((await read).status()).toBe(200);
     await bottom.getByRole('link', { name: 'Contenu' }).click();
     await expect(page).toHaveURL(/\/admin\/catalogue$/);
     await expect(page.getByTestId('admin-segments').getByRole('link')).toHaveText(['À valider', 'Morceaux', 'Thèmes', 'Sources', 'Remplacés']);

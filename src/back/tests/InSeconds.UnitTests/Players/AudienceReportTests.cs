@@ -1,7 +1,7 @@
-using InSeconds.Api.Modules.Daily.Domain;
+using InSeconds.Api.Modules.Players.Domain;
 using InSeconds.Api.Modules.Players.Contracts;
 
-namespace InSeconds.UnitTests.Daily;
+namespace InSeconds.UnitTests.Players;
 
 public class AudienceReportTests
 {
@@ -14,8 +14,8 @@ public class AudienceReportTests
     private static IEnumerable<PlayedDay> Plays(Guid id, bool playedBefore, params int[] daysAgo) =>
         daysAgo.Select(d => new PlayedDay(id, Ago(d), !playedBefore && d == daysAgo.Max()));
 
-    private static AudienceReport Build(int days, IEnumerable<PlayedDay> plays, IEnumerable<PlayerArrival>? arrivals = null, DateOnly? launch = null) =>
-        AudienceReport.Build(days, Today, launch ?? Launch, plays.ToList(), (arrivals ?? []).ToList());
+    private static AudienceReport Build(int days, IEnumerable<PlayedDay> plays, IEnumerable<PlayerArrival>? arrivals = null, DateOnly? launch = null, int? keptDays = null) =>
+        AudienceReport.Build(days, Today, launch ?? Launch, keptDays, plays.ToList(), (arrivals ?? []).ToList());
 
     [Fact]
     public void Habitue_AuMoinsQuatreJoursSurSept_AujourdhuiExclu()
@@ -44,6 +44,9 @@ public class AudienceReportTests
         Assert.Null(Build(90, []).Previous);
         Assert.NotNull(Build(7, [], launch: Ago(14)).Previous);
         Assert.Null(Build(7, [], launch: Ago(13)).Previous);
+        // Une période d'avant déjà purgée, même en partie, ne se compare pas.
+        Assert.NotNull(Build(30, [], keptDays: 90).Previous);
+        Assert.Null(Build(30, [], keptDays: 59).Previous);
     }
 
     [Fact]

@@ -40,7 +40,7 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `IPlayerFeatures` | Players | les accès qu'un mode ouvre sans ligne en base (Playlists : `playlists.access`) | `GET /api/players/me` |
 | `IPlayerPermissions`, `IPermissionDeclaration` | Players | `EfPlayerPermissions` ; chaque module déclare ses droits par `IPermissionDeclaration` (Players : `players.tester`, Catalogue : `catalogue.contribute`) | les modes en test, Live et Playlists (le droit `players.tester`) |
 | `IPlayerDevices` | Players | `EfPlayerDevices` | Notifications (les appareils encore connectés) |
-| `IPlayerActivitySource` | Players | `DailyActivitySource`, `PlaylistActivitySource`, `LiveActivitySource` (les jours où un joueur a joué dans le mode) | Players, par `PlayerActivity`, qui réunit les modes : les joueurs différents d'un jour, comptés chaque nuit, et ceux de chaque mode pour la page Jour de l'admin |
+| `IPlayerActivitySource` | Players | `DailyActivitySource`, `PlaylistActivitySource`, `LiveActivitySource` (les jours où un joueur a joué dans le mode, qui y avait déjà joué, combien de temps ses parties sont gardées) | Players, par `PlayerActivity`, qui réunit les modes : les joueurs différents d'un jour, comptés chaque nuit, ceux de chaque mode pour la page Jour de l'admin, et l'audience d'un mode ou de tous (page Audience) |
 | `INotificationSource` | Notifications | `DailyNotifications` ; chaque mode déclare ses notifications | Notifications |
 | `PseudoRules` | Players | règle pure (caractères permis) | Players (pseudos), Social (noms de groupe) |
 | `IReservedNames` | Players | `ReservedNames` | Players (pseudos), Social (noms de groupe), Playlists (titres de playlist) |

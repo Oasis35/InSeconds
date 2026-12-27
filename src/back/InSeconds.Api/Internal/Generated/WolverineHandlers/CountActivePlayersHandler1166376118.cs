@@ -2,6 +2,7 @@
 #pragma warning disable
 using InSeconds.Api.Infrastructure.Time;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using System.Collections.Generic;
 
 namespace Internal.Generated.WolverineHandlers
@@ -12,12 +13,14 @@ namespace Internal.Generated.WolverineHandlers
     {
         private readonly InSeconds.Api.Infrastructure.Time.IGameCalendar _gameCalendar;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
+        private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Playlists.Application.PlaylistsOptions> _optionsMonitorOfPlaylistsOptions;
         private readonly System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> _domainEventScraperIEnumerable;
 
-        public CountActivePlayersHandler1166376118(InSeconds.Api.Infrastructure.Time.IGameCalendar gameCalendar, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable)
+        public CountActivePlayersHandler1166376118(InSeconds.Api.Infrastructure.Time.IGameCalendar gameCalendar, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Playlists.Application.PlaylistsOptions> optionsMonitorOfPlaylistsOptions, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable)
         {
             _gameCalendar = gameCalendar;
             _serviceScopeFactory = serviceScopeFactory;
+            _optionsMonitorOfPlaylistsOptions = optionsMonitorOfPlaylistsOptions;
             _domainEventScraperIEnumerable = domainEventScraperIEnumerable;
         }
 
@@ -28,7 +31,7 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var liveActivitySource = new InSeconds.Api.Modules.Live.Persistence.LiveActivitySource(inSecondsDbContext);
-            var playlistActivitySource = new InSeconds.Api.Modules.Playlists.Persistence.PlaylistActivitySource(inSecondsDbContext);
+            var playlistActivitySource = new InSeconds.Api.Modules.Playlists.Persistence.PlaylistActivitySource(inSecondsDbContext, _optionsMonitorOfPlaylistsOptions);
             var dailyActivitySource = new InSeconds.Api.Modules.Daily.Persistence.DailyActivitySource(inSecondsDbContext);
             System.Collections.Generic.IEnumerable<InSeconds.Api.Modules.Players.Contracts.IPlayerActivitySource> playerActivitySourceIEnumerable = new InSeconds.Api.Modules.Players.Contracts.IPlayerActivitySource[]{dailyActivitySource, playlistActivitySource, liveActivitySource};
             var playerActivity = new InSeconds.Api.Modules.Players.Application.PlayerActivity(playerActivitySourceIEnumerable);

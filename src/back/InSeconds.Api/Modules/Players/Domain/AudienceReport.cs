@@ -1,8 +1,8 @@
 using InSeconds.Api.Modules.Players.Contracts;
 
-namespace InSeconds.Api.Modules.Daily.Domain;
+namespace InSeconds.Api.Modules.Players.Domain;
 
-/// <summary>Une partie, tout statut : le joueur, le jour du défi, et si c'est sa toute première.</summary>
+/// <summary>Un jour joué : le joueur, le jour, et si c'est son tout premier (dans le mode lu, ou tous modes).</summary>
 public sealed record PlayedDay(Guid PlayerId, DateOnly Date, bool First);
 
 /// <summary>Les nouveaux restés : parmi ceux dont le septième jour tombe dans la période (<c>Eligible</c>), ceux qui ont joué ce jour-là.</summary>
@@ -15,7 +15,7 @@ public sealed record AudienceFigures(double PlayersPerDay, int Regulars, StayedC
 public sealed record AudienceWeek(DateOnly Start, int Regulars, int Others, int Newcomers);
 
 /// <param name="Current">Les chiffres de la période.</param>
-/// <param name="Previous">Ceux de la période d'avant, de même durée ; vide si le jeu n'existait pas encore à son début.</param>
+/// <param name="Previous">Ceux de la période d'avant, de même durée ; vide si le jeu n'existait pas encore à son début, ou si ses parties sont déjà purgées.</param>
 /// <param name="Weeks">Des semaines pleines de sept jours, la dernière finie hier, de la plus ancienne à la plus récente.</param>
 /// <param name="Sources">Les arrivés de la période par groupe de sources (<see cref="ArrivalSources"/>), le plus nombreux d'abord, le reste à la fin.</param>
 public sealed record AudienceReport(AudienceFigures Current, AudienceFigures? Previous, IReadOnlyList<AudienceWeek> Weeks, IReadOnlyList<CohortRow> Sources)
@@ -35,9 +35,10 @@ public sealed record AudienceReport(AudienceFigures Current, AudienceFigures? Pr
     /// <summary>
     /// Le rapport des <paramref name="days"/> derniers jours **terminés** : aujourd'hui, encore en cours, ferait baisser les chiffres.
     /// </summary>
-    /// <param name="launch">Le jour du premier défi : aucun jour d'avant ne compte dans une moyenne ; vide sans défi.</param>
+    /// <param name="launch">Le premier jour joué : aucun jour d'avant ne compte dans une moyenne ; vide si personne n'a joué.</param>
+    /// <param name="keptDays">Depuis combien de jours toutes les parties sont encore en base ; vide si elles le sont toutes.</param>
     public static AudienceReport Build(
-        int days, DateOnly today, DateOnly? launch, IReadOnlyCollection<PlayedDay> plays, IReadOnlyCollection<PlayerArrival> arrivals)
+        int days, DateOnly today, DateOnly? launch, int? keptDays, IReadOnlyCollection<PlayedDay> plays, IReadOnlyCollection<PlayerArrival> arrivals)
     {
         ArgumentNullException.ThrowIfNull(plays);
         ArgumentNullException.ThrowIfNull(arrivals);
@@ -55,7 +56,7 @@ public sealed record AudienceReport(AudienceFigures Current, AudienceFigures? Pr
         var recent = arrivals.Where(a => a.Day >= first && a.Day <= last).ToList();
         return new AudienceReport(
             Figures(first, last),
-            start <= previousFirst ? Figures(previousFirst, first.AddDays(-1)) : null,
+            start <= previousFirst && (keptDays is null || 2 * days <= keptDays) ? Figures(previousFirst, first.AddDays(-1)) : null,
             WeeksOf(plays, Math.Max(MinWeeks, days / WeekDays), last, start),
             ReturnCohorts.By(recent, played, today, a => ArrivalSources.GroupOf(a.Source)).OrderBy(r => ArrivalSources.Rank(r.Key)).ToList());
     }

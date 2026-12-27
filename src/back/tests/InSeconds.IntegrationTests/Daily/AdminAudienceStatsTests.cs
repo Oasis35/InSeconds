@@ -1,13 +1,13 @@
 using System.Net;
-using InSeconds.Api.Modules.Daily.Application;
+using InSeconds.Api.Modules.Players.Application;
 using static InSeconds.IntegrationTests.Daily.DailyApi;
 
 namespace InSeconds.IntegrationTests.Daily;
 
 /// <summary>La page Audience de l'admin : les trois chiffres, les semaines et les arrivées par source (le calcul fin : <c>AudienceReportTests</c>).</summary>
-public class AdminStatsTests(PostgresFixture postgres) : IAsyncLifetime
+public class AdminAudienceStatsTests(PostgresFixture postgres) : IAsyncLifetime
 {
-    private const string Route = "/api/admin/daily/stats";
+    private const string Route = "/api/admin/players/audience/stats";
 
     private GameApi _game = null!;
 
@@ -41,6 +41,64 @@ public class AdminStatsTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("admin.invalid_period", await response.Content.ReadAsStringAsync(Ct));
+    }
+
+    [Fact]
+    public async Task ModeInconnu_400()
+    {
+        var response = await _game.App.Admin().GetAsync(Route + "?mode=runs", Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("admin.invalid_mode", await response.Content.ReadAsStringAsync(Ct));
+    }
+
+    private Task PlayLiveAsync(Gamer player, DateOnly day) => _game.Api.ExecuteAsync(
+        $"INSERT INTO live.answers (player_id, trip_id, artist_correct, title_correct, score, listened_seconds, answered, played_at) VALUES ('{player.Id}', gen_random_uuid(), true, true, 1, 0.5, true, '{day:yyyy-MM-dd} 12:00:00+00')");
+
+    [Fact]
+    public async Task TousLesModes_UnJoueurCompteUneFoisParJour_EtUnHabitueJoueQuatreJoursQuelQueSoitLeMode()
+    {
+        for (var back = 4; back >= 1; back--)
+            await _game.App.AddChallengeAsync(Today.AddDays(-back), 1, 2, 3, 4, 5);
+        var alice = await _game.NewPlayerAsync("Alice");
+        // Deux jours au Défi, trois au Live, dont un en commun : quatre jours différents.
+        foreach (var back in new[] { 4, 3 })
+            await _game.AddSessionAsync(alice.Id, Today.AddDays(-back), 1, (1m, true, true, false, 850));
+        foreach (var back in new[] { 3, 2, 1 })
+            await PlayLiveAsync(alice, Today.AddDays(-back));
+
+        Assert.Equal(new StatsFiguresResponse(1, 1, 0, 0), (await ReadAsync("?days=7")).Current);
+        Assert.Equal(new StatsFiguresResponse(0.5, 0, 0, 0), (await ReadAsync("?days=7&mode=daily")).Current);
+        Assert.Equal(new StatsFiguresResponse(1, 0, 0, 0), (await ReadAsync("?days=7&mode=live")).Current);
+        Assert.Equal(0, (await ReadAsync("?days=7&mode=playlists")).Current.PlayersPerDay);
+        // Au Live, elle est nouvelle ; tous modes, elle est déjà une habituée.
+        Assert.Equal(1, (await ReadAsync("?days=7&mode=live")).Weeks[^1].Newcomers);
+        Assert.Equal(new StatsWeekResponse(Today.AddDays(-7), 1, 0, 0), (await ReadAsync("?days=7")).Weeks[^1]);
+    }
+
+    [Fact]
+    public async Task ArriveesDUnMode_CellesDeQuiYAJoueLeJourMeme_LeDefiLesPrendToutes()
+    {
+        var day = Today.AddDays(-3);
+        await _game.App.AddChallengeAsync(day, 1, 2, 3, 4, 5);
+        var live = await NewArrivalAsync(day, "instagram");
+        await NewArrivalAsync(day, "share");
+        await PlayLiveAsync(live, day);
+        await PlayLiveAsync(live, day.AddDays(1));
+
+        Assert.Equal([new StatsCohortResponse("instagram", 1, 1, 1, 0, 0)], (await ReadAsync("?mode=live")).Sources);
+        Assert.Equal(2, (await ReadAsync("?mode=daily")).Sources.Sum(s => s.New));
+        Assert.Equal(2, (await ReadAsync()).Sources.Sum(s => s.New));
+    }
+
+    [Fact]
+    public async Task QuatreVingtDixJours_SeulLeDefiSeCompare_LesAutresModesPurgentLeursParties()
+    {
+        await _game.App.AddChallengeAsync(Today.AddDays(-200), 1, 2, 3, 4, 5);
+
+        Assert.NotNull((await ReadAsync("?days=90&mode=daily")).Previous);
+        Assert.Null((await ReadAsync("?days=90")).Previous);
+        Assert.NotNull((await ReadAsync("?days=30")).Previous);
     }
 
     [Fact]

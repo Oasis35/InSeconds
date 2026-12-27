@@ -10,6 +10,10 @@ public sealed class LiveActivitySource(InSecondsDbContext db) : IPlayerActivityS
 {
     public string Mode => "live";
 
+    public int? KeptDays => LiveRetention.Answers.Days;
+
+    public bool CountsEveryArrival => false;
+
     public async Task<DateOnly?> FindFirstDayAsync(CancellationToken ct) =>
         (await db.Database.SqlQuery<DateOnly?>($"SELECT (min(played_at) AT TIME ZONE 'UTC')::date AS value FROM live.answers WHERE answered OR listened_seconds > 0").ToListAsync(ct)).Single();
 
@@ -20,6 +24,9 @@ public sealed class LiveActivitySource(InSecondsDbContext db) : IPlayerActivityS
              WHERE (answered OR listened_seconds > 0)
                 AND played_at >= {first}::timestamp AT TIME ZONE 'UTC' AND played_at < {last.AddDays(1)}::timestamp AT TIME ZONE 'UTC'
              """).ToListAsync(ct);
+
+    public async Task<IReadOnlyCollection<Guid>> ListPlayersBeforeAsync(DateOnly day, CancellationToken ct) =>
+        await db.Database.SqlQuery<Guid>($"SELECT DISTINCT player_id AS value FROM live.answers WHERE (answered OR listened_seconds > 0) AND played_at < {day}::timestamp AT TIME ZONE 'UTC'").ToListAsync(ct);
 
     public async Task<int> CountPlayersAsync(DateOnly day, CancellationToken ct) =>
         await db.Set<LiveDayStats>().Where(s => s.Date == day).Select(s => (int?)s.Players).FirstOrDefaultAsync(ct) ?? (await ListActiveDaysAsync(day, day, ct)).Count;

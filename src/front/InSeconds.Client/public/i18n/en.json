@@ -37,7 +37,8 @@
       "pool_insufficient": "Pool too small: add tracks with a preview.",
       "recompute_in_progress": "A recompute of all days is already running.",
       "setting_unknown": "This setting cannot be changed here.",
-      "setting_invalid": "Value refused: out of range or inconsistent. Nothing was saved."
+      "setting_invalid": "Value refused: out of range or inconsistent. Nothing was saved.",
+      "invalid_mode": "This game mode doesn't exist."
     },
     "players": {
       "email_taken": "This address is already used by another account.",
@@ -1855,7 +1856,9 @@
       "colDay1": "Back the next day",
       "colDay7": "A week later",
       "sourcesHint": "Newcomers who arrived in the period, in people: the total can differ from the \"stayed\" figure above, counted on the day they came back. A dash: nobody has had time to come back yet.",
-      "noArrival": "No newcomer in this period."
+      "noArrival": "No newcomer in this period.",
+      "mode": "Game mode",
+      "allModes": "All"
     },
     "history": {
       "monthChallenges": "{{ month }} challenges",

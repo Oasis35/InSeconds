@@ -1,16 +1,16 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { DailyClient, StatsCohortResponse, StatsFiguresResponse, StatsWeekResponse } from '../../api/daily/api.generated';
+import { PlayersClient, StatsCohortResponse, StatsFiguresResponse, StatsWeekResponse } from '../../api/players/api.generated';
 import { AudienceFigures, AudienceSource, AudienceWeek, Stats } from '../domain/stats';
 
 /** Adaptateur de la page Audience de l'admin. Rend des types du domaine, jours en texte `aaaa-mm-jj`. */
 @Injectable()
 export class StatsApi {
-  private readonly client = inject(DailyClient);
+  private readonly client = inject(PlayersClient);
 
-  /** L'audience des `days` derniers jours terminés (7, 30 ou 90). */
-  async getStats(days: number): Promise<Stats> {
-    const r = await firstValueFrom(this.client.getStats(days));
+  /** L'audience des `days` derniers jours terminés (7, 30 ou 90), d'un mode ou de tous (`null`). */
+  async getStats(days: number, mode: string | null): Promise<Stats> {
+    const r = await firstValueFrom(this.client.getAudienceStats(days, mode ?? undefined));
     return {
       days: r.days,
       current: toFigures(r.current),

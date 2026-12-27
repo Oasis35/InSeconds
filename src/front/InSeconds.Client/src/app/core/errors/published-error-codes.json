@@ -2,6 +2,7 @@
   "admin.close_day_failed",
   "admin.day_not_over",
   "admin.invalid_date",
+  "admin.invalid_mode",
   "admin.invalid_month",
   "admin.invalid_period",
   "admin.pool_insufficient",
