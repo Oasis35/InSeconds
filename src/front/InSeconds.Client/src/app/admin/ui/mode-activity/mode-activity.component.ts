@@ -14,7 +14,8 @@ interface Figure {
 
 /**
  * La fréquentation d'un mode, en tête de sa page : aujourd'hui (le jour monte encore), puis une période de jours terminés avec ses parties en
- * barres (violet : les joueurs). Les joueurs d'une période se disent par jour : un total compterait plusieurs fois qui revient.
+ * barres (violet : les joueurs). Les joueurs d'une période se disent par jour : un total compterait plusieurs fois qui revient. Le contenu projeté
+ * (qui est à bord du live) se place au-dessus d'« Aujourd'hui ».
  */
 @Component({
   selector: 'app-mode-activity',
@@ -22,6 +23,8 @@ interface Figure {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-start' },
   template: `
+    <div class="flex min-w-0 flex-col gap-4">
+    <ng-content />
     <div class="flex min-w-0 flex-col gap-3 rounded-(--radius-card) bg-(--bg-surface) p-4" data-testid="mode-today">
       <h2 class="text-sm font-semibold text-(--text-muted)">{{ 'admin.activity.today' | translate }}</h2>
       <div class="grid grid-cols-3 gap-3">
@@ -32,6 +35,7 @@ interface Figure {
           </div>
         }
       </div>
+    </div>
     </div>
 
     <div class="flex min-w-0 flex-col gap-3 rounded-(--radius-card) bg-(--bg-surface) p-4" data-testid="mode-period">

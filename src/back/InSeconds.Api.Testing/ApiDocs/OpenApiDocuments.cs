@@ -34,7 +34,7 @@ public static class OpenApiDocuments
         // Les défis sur playlist (Playlists) : la création, puis le jeu, et l'écran Playlists de l'admin.
         AddModuleDocument(services, Playlists, tag: "Playlists", "api/playlists", "api/admin/playlists");
         // Le live en test (Live) : le train et ses actions.
-        AddModuleDocument(services, Live, tag: "Live", "api/live");
+        AddModuleDocument(services, Live, tag: "Live", "api/live", "api/admin/live");
         // Les notifications sur le téléphone (Notifications) : les réglages de l'appareil et la liste des abonnés de l'admin.
         AddModuleDocument(services, Notifications, tag: "Notifications", "api/notifications", "api/admin/notifications");
         // L'infrastructure, pas un module : le suivi des tâches planifiées, l'état du système (commit de l'API, dernière sauvegarde) et l'écran Réglages.

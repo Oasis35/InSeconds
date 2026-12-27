@@ -655,6 +655,7 @@
       "settings": "Settings",
       "candidates": "To review",
       "sources": "Sources",
+      "live": "Live",
       "playlists": "Playlists",
       "substitutions": "Replaced",
       "attention": "needs a look",
@@ -1405,6 +1406,15 @@
         "deezer": "Deezer"
       }
     },
+    "live": {
+      "now": "Right now",
+      "aboard": "aboard",
+      "closed": "Live closed",
+      "mostMissed": "Most missed",
+      "leastLiked": "To play less often",
+      "outOf": "{{ count }} of {{ total }}",
+      "noTrack": "No track"
+    },
     "activity": {
       "today": "Today",
       "games": "games",
@@ -1416,6 +1426,8 @@
       "finishedOne": "{{ count }} finished",
       "playersOne": "player",
       "createdOne": "challenge created",
+      "answers": "answers",
+      "answersOne": "answer",
       "gamesByDay": "Games per day",
       "gamesByMonth": "Games per month"
     },

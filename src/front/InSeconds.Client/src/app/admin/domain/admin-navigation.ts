@@ -39,6 +39,7 @@ export const ADMIN_DOMAINS: readonly AdminDomain[] = [
     sections: [
       { path: 'historique', label: 'admin.nav.daily' },
       { path: 'playlists', label: 'admin.nav.playlists' },
+      { path: 'live', label: 'admin.nav.live' },
     ],
   },
   {
