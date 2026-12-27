@@ -232,4 +232,12 @@ export class ApiTestClient {
     });
     if (!res.ok) throw new Error(`seedPlaylistJournal failed: ${res.status}`);
   }
+
+  /** Des remplacements automatiques à relire (écran « Remplacements ») : « Titre muet N » remplacé par « E2E Track 500x ». */
+  async seedSubstitutions(count: number): Promise<void> {
+    const res = await fetch(`${BASE}/api/e2e/seed-substitutions`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ count }),
+    });
+    if (!res.ok) throw new Error(`seedSubstitutions failed: ${res.status}`);
+  }
 }
