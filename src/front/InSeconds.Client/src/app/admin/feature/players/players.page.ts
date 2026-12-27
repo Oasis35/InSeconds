@@ -18,7 +18,7 @@ const STREAK_BUCKETS: ReadonlySet<string> = new Set(['oneDay', 'short', 'long'])
  * `/admin/joueurs` : les comptes inscrits, les plus récemment vus d'abord (ou les derniers inscrits, au choix), avec un filtre texte et des
  * pastilles-compteurs qui sont des filtres (récents, testeurs, contributeurs, séries). Choisir un compte ouvre sa page
  * (`/admin/joueurs/<id>`, `PlayerPage`). Sur PC, un tableau ; sur téléphone, une carte par compte.
- * La liste est relue à chaque ouverture, sans quitter l'écran : le store vit avec les deux pages, revenir d'un joueur retrouve les filtres ; un échec de lecture se réessaie sur place.
+ * La liste est relue à chaque ouverture, sans quitter l'écran : le store est celui de `PlayersSectionPage`, revenir d'un joueur retrouve les filtres ; un échec de lecture se réessaie sur place.
  */
 @Component({
   selector: 'app-admin-players-page',

@@ -8,7 +8,7 @@ import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { flushMicrotasks } from '../../../core/testing/settle';
 import { ModalService } from '../../../ui/modal/modal.service';
 import {
-  FakeAdminPlayersApi, TESTER, fakeAdminPlayersApi, playerGame, playersPage, provideAdminPlayersApiFake, registeredPlayer,
+  FakeAdminPlayersApi, TESTER, fakeAdminNotificationsApi, fakeAdminPlayersApi, playerGame, playersPage, provideAdminPlayersApiFake, registeredPlayer,
 } from '../../data-access/testing/fake-admin-players-api';
 import { FakeCatalogueApi, contributor, fakeCatalogueApi, problem, provideCatalogueApiFake } from '../../data-access/testing/fake-catalogue-api';
 import { AdminPlayersStore } from '../../data-access/players.store';
@@ -31,10 +31,11 @@ describe('PlayerPage', () => {
   } = {}) {
     catalogue = fakeCatalogueApi(options.catalogue);
     api = fakeAdminPlayersApi({ list: vi.fn(async () => playersPage(options.players ?? [alice, bob])), ...options.api });
+    const notifications = fakeAdminNotificationsApi();
     const routing = fakeDetailRouting(options.query);
     const params$ = new BehaviorSubject(convertToParamMap({ id }));
     TestBed.configureTestingModule({ providers: [
-      provideRouter([]), provideTranslateService(), provideAdminPlayersApiFake(api), provideCatalogueApiFake(catalogue), AdminPlayersStore,
+      provideRouter([]), provideTranslateService(), provideAdminPlayersApiFake(api, notifications), provideCatalogueApiFake(catalogue), AdminPlayersStore,
       { provide: ModalService, useValue: { confirm: modalConfirm } }, { provide: WIDE_SCREEN, useValue: signal(options.wide ?? true) },
       { provide: Location, useFactory: () => Object.assign(Object.create(null), routing.location) },
       { provide: ActivatedRoute, useValue: { ...routing.route, paramMap: params$, snapshot: { ...routing.route.snapshot, paramMap: params$.value } } },
@@ -55,7 +56,7 @@ describe('PlayerPage', () => {
       find(card)!.querySelector<HTMLElement>('[data-testid="open-detail"]')!.click();
       await settle();
     };
-    return { fixture, element, settle, find, openDetail, routing, goTo: async (next: string) => { params$.next(convertToParamMap({ id: next })); await settle(); } };
+    return { fixture, element, settle, find, notifications, openDetail, routing, goTo: async (next: string) => { params$.next(convertToParamMap({ id: next })); await settle(); } };
   }
 
   const switchOf = (element: HTMLElement, key = 'players.tester') =>
@@ -79,6 +80,19 @@ describe('PlayerPage', () => {
     const { find } = await render('inconnu');
     expect(find('player-unknown')).not.toBeNull();
     expect(find('back-to-players')?.getAttribute('href')).toBe('/admin/joueurs');
+  });
+
+  it('un compte tout neuf, absent de la liste déjà lue : la page le cherche avant de le dire effacé', async () => {
+    const carol = registeredPlayer({ id: 'c', pseudo: 'Carol' });
+    const { find, goTo } = await render('a');
+    let release!: () => void;
+    api.list.mockImplementation(() => new Promise(resolve => { release = () => resolve(playersPage([alice, bob, carol])); }));
+    await goTo('c');
+    expect(find('player-loading')).not.toBeNull();
+    expect(find('player-unknown')).toBeNull();
+    release();
+    await goTo('c');
+    expect(find('player-pseudo')?.textContent).toBe('Carol');
   });
 
   it('un échec de lecture se réessaie', async () => {
@@ -239,6 +253,28 @@ describe('PlayerPage', () => {
       (element.querySelector('[data-testid="confirm-pseudo-reset"]') as HTMLElement).click();
       await settle();
       expect(element.querySelector('[data-testid="pseudo-reset-error"]')).not.toBeNull();
+    });
+  });
+
+  describe('notifications', () => {
+    const notified = registeredPlayer({ id: 'n', pseudo: 'Nina', notifications: { devices: ['Safari · iPhone'] } });
+
+    it('l\'essai part et son issue s\'affiche ; réinitialiser demande confirmation, un refus se dit dans la carte', async () => {
+      const { find, settle, notifications } = await render('n', { players: [alice, notified] });
+      find('notification-test')!.click();
+      await settle();
+      expect(notifications.sendTest).toHaveBeenCalledWith('n');
+      expect(find('notification-result')).not.toBeNull();
+
+      modalConfirm.mockResolvedValueOnce(false);
+      find('notification-reset')!.click();
+      await settle();
+      expect(notifications.reset).not.toHaveBeenCalled();
+
+      notifications.reset.mockRejectedValueOnce(problem(500, 'common.unexpected'));
+      find('notification-reset')!.click();
+      await settle();
+      expect(find('player-account')?.querySelector('[role="alert"]')).not.toBeNull();
     });
   });
 

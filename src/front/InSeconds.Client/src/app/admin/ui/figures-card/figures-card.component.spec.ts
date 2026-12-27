@@ -21,11 +21,11 @@ describe('FiguresCardComponent', () => {
     expect(element.querySelector('[data-testid="figure-streak"] dd')?.textContent).toBe('-');
   });
 
-  it('un seul : le libellé passe au singulier', () => {
+  it.each([[1, 'gamesOne'], [0, 'gamesOne'], [2, 'games']])('%i : le libellé s\'accorde (en français, zéro est au singulier)', (value, label) => {
     const { host, fixture, element } = renderHost(HostComponent);
-    host.figures.set([{ id: 'games', value: 1, labelKey: 'games' }]);
+    host.figures.set([{ id: 'games', value, labelKey: 'games' }]);
     fixture.detectChanges();
-    expect(element.querySelector('[data-testid="figure-games"] dt')?.textContent).toBe('gamesOne');
+    expect(element.querySelector('[data-testid="figure-games"] dt')?.textContent).toBe(label);
   });
 
   it('« Détail » demande la feuille, et dit si elle est ouverte ; sans rien de plus à voir, pas de bouton', () => {

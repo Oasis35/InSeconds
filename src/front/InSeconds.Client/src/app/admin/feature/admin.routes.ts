@@ -1,7 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, RedirectFunction, Router, Routes } from '@angular/router';
 import { provideAdminApi } from '../data-access/admin-api.providers';
-import { AdminPlayersStore } from '../data-access/players.store';
 import { AdminShellPage } from './admin-shell/admin-shell.page';
 import { DEFAULT_TAB, LEGACY_TAB_NAMES } from '../domain/admin-navigation';
 
@@ -50,7 +49,7 @@ const playerParamToPage: CanActivateFn = ({ queryParamMap }) => {
 /** Un onglet inconnu (`/admin/nimporte`) mène à l'onglet d'arrivée. */
 const unknownTab: RedirectFunction = () => inject(Router).createUrlTree(['/admin', DEFAULT_TAB]);
 
-/** Routes du domaine `admin`, chargées à la demande (`/admin/...`) avec les clients de l'API. Chaque page fournit ses stores, sauf la liste des joueurs et la page de l'un d'eux, qui partagent le leur. */
+/** Routes du domaine `admin`, chargées à la demande (`/admin/...`) avec les clients de l'API. Chaque page fournit ses stores, sauf la liste des joueurs et la page de l'un d'eux, qui partagent celui de `PlayersSectionPage`. */
 export const ADMIN_ROUTES: Routes = [
   {
     path: '',
@@ -77,8 +76,7 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'groupes', loadComponent: () => import('./groups/groups.page').then(m => m.GroupsPage) },
       {
         path: 'joueurs',
-        // Un seul store pour la liste et la page d'un joueur : revenir à la liste retrouve ses filtres.
-        providers: [AdminPlayersStore],
+        loadComponent: () => import('./players/players-section.page').then(m => m.PlayersSectionPage),
         children: [
           { path: '', pathMatch: 'full', canActivate: [playerParamToPage], loadComponent: () => import('./players/players.page').then(m => m.PlayersPage) },
           { path: ':id', loadComponent: () => import('./player/player.page').then(m => m.PlayerPage) },

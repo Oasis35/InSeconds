@@ -6,7 +6,7 @@ export interface CardFigure {
   readonly id: string;
   /** `null` : inconnu, un tiret prend sa place. */
   readonly value: number | null;
-  /** Clé i18n de ce qui est compté, au pluriel ; la même suivie de `One` au singulier. */
+  /** Clé i18n de ce qui est compté, au pluriel ; la même suivie de `One` au singulier (zéro compris, en français). */
   readonly labelKey: string;
   /** Une couleur qui a un sens (`var(--…)`), sinon celle du texte. */
   readonly color?: string;
@@ -20,7 +20,7 @@ export interface CardFigure {
   selector: 'app-figures-card',
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex min-w-0 flex-col gap-2 rounded-(--radius-card) border bg-(--bg-surface) px-4 pb-4 pt-1', '[style.border-color]': "open() ? 'var(--text-hi)' : 'transparent'" },
+  host: { class: 'flex min-w-0 flex-col gap-2 rounded-(--radius-card) border bg-(--bg-surface) px-4 pb-4 pt-1', '[style.border-color]': "open() ? 'var(--text-hi)' : 'var(--border-medium)'" },
   template: `
     <div class="flex min-h-11 items-center justify-between gap-3">
       <h2 class="min-w-0 text-sm font-semibold text-(--text-hi)">{{ titleKey() | translate }}</h2>
@@ -58,6 +58,7 @@ export class FiguresCardComponent {
 
   protected readonly shown = computed(() => {
     const number = new Intl.NumberFormat(this.lang());
-    return this.figures().map(f => ({ ...f, labelKey: f.value === 1 ? `${f.labelKey}One` : f.labelKey, text: f.value === null ? '-' : number.format(f.value) }));
+    const plural = new Intl.PluralRules(this.lang());
+    return this.figures().map(f => ({ ...f, labelKey: f.value !== null && plural.select(f.value) === 'one' ? `${f.labelKey}One` : f.labelKey, text: f.value === null ? '-' : number.format(f.value) }));
   });
 }

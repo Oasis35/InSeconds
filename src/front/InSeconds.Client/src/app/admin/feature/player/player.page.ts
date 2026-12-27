@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -35,7 +35,7 @@ import { injectDetailParam } from '../detail/detail-param';
   host: { class: 'flex w-full min-w-0 justify-center' },
   template: `
     <section class="flex w-full min-w-0 max-w-2xl flex-col gap-4 lg:max-w-none" [style.padding-right]="wide() && heading() ? '27rem' : null" data-testid="admin-player-page">
-      <a routerLink="/admin/joueurs" class="inline-flex min-h-11 items-center self-start text-sm text-(--color-accent-2) hover:underline" data-testid="back-to-players">‹ {{ 'admin.nav.players' | translate }}</a>
+      <a routerLink="/admin/joueurs" class="-mb-3 inline-flex min-h-11 items-center self-start text-sm text-(--color-accent-2) hover:underline" data-testid="back-to-players">‹ {{ 'admin.nav.players' | translate }}</a>
       @if (store.error(); as error) {
         <app-admin-load-error [messageKey]="messageKey(error.code)" [traceId]="error.traceId" (retry)="store.load()" />
       } @else if (!store.isFulfilled()) {
@@ -51,21 +51,16 @@ import { injectDetailParam } from '../detail/detail-param';
           <p class="text-sm text-(--text-muted)" data-testid="player-facts">
             {{ 'admin.players.createdLabel' | translate }} {{ p.createdAt | date: 'dd/MM/yyyy' }} ·
             @if (p.lastSeenAt; as seen) {
-              {{ 'admin.players.seenOn' | translate: { date: ('admin.players.lastSeenAt' | translate: { date: (seen | date: 'dd/MM/yy'), time: (seen | date: 'HH:mm') }) } }}
+              @if (isToday(seen)) {
+                {{ 'admin.players.seenToday' | translate: { time: (seen | date: 'HH:mm') } }}
+              } @else {
+                {{ 'admin.players.seenOn' | translate: { date: ('admin.players.lastSeenAt' | translate: { date: (seen | date: 'dd/MM/yyyy'), time: (seen | date: 'HH:mm') }) } }}
+              }
             } @else {
               {{ 'admin.players.neverSeenYet' | translate }}
             }
           </p>
         </header>
-
-        @if (notificationAction(p.id)?.error; as notificationError) {
-          <app-error-message [messageKey]="messageKey(notificationError.code)" [traceId]="notificationError.traceId" />
-        }
-        @if (store.permissionError(); as permissionError) {
-          <div data-testid="permission-error">
-            <app-error-message [messageKey]="messageKey(permissionError.code)" [traceId]="permissionError.traceId" />
-          </div>
-        }
 
         <div class="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] items-start gap-4">
           <app-figures-card data-testid="card-daily" titleKey="admin.players.daily" [figures]="dailyFigures()" [lang]="language.current()" [open]="detail.value() === 'defi'" (opened)="detail.open('defi')" />
@@ -78,8 +73,19 @@ import { injectDetailParam } from '../detail/detail-param';
             [pseudoPending]="store.pseudoResetPending().includes(p.id)" [pseudoErrorKey]="pseudoErrorKey()"
             [notificationPending]="notificationAction(p.id)?.pending ?? false" [notificationResults]="notificationAction(p.id)?.results ?? null"
             (notificationTested)="store.testNotification(p.id)" (notificationResetAsked)="resetNotifications(p)"
-            (permissionToggled)="changePermission(p, $event)" (pseudoResetConfirmed)="store.resetPseudo(p.id)" />
+            (permissionToggled)="changePermission(p, $event)" (pseudoResetConfirmed)="store.resetPseudo(p.id)">
+            @if (notificationAction(p.id)?.error; as notificationError) {
+              <app-error-message [messageKey]="messageKey(notificationError.code)" [traceId]="notificationError.traceId" />
+            }
+            @if (store.permissionError(); as permissionError) {
+              <div data-testid="permission-error">
+                <app-error-message [messageKey]="messageKey(permissionError.code)" [traceId]="permissionError.traceId" />
+              </div>
+            }
+          </app-player-account>
         </div>
+      } @else if (checkedId() !== id()) {
+        <p class="text-sm text-(--text-muted)" role="status" data-testid="player-loading">{{ 'admin.players.loading' | translate }}</p>
       } @else {
         <p class="text-sm text-(--text-muted)" role="status" data-testid="player-unknown">{{ 'admin.players.unknown' | translate }}</p>
       }
@@ -105,9 +111,11 @@ export class PlayerPage {
   private readonly translate = inject(TranslateService);
   private readonly route = inject(ActivatedRoute);
   /** Le compte de l'adresse : la recherche globale peut mener d'un joueur à l'autre sans quitter la page. */
-  private readonly id = toSignal(this.route.paramMap.pipe(map(params => params.get('id'))), { initialValue: this.route.snapshot.paramMap.get('id') });
+  protected readonly id = toSignal(this.route.paramMap.pipe(map(params => params.get('id'))), { initialValue: this.route.snapshot.paramMap.get('id') });
   /** Les lignes derrière une carte (`?detail=defi`, `?detail=contributions`), Retour les referme. */
   protected readonly detail = injectDetailParam('detail');
+  /** Le dernier compte cherché dans une liste relue exprès : avant elle, un compte absent est peut-être tout neuf, pas effacé. */
+  protected readonly checkedId = signal<string | null>(null);
   protected readonly player = computed(() => this.store.players().find(p => p.id === this.id()) ?? null);
   protected readonly contributes = computed(() => {
     const player = this.player();
@@ -146,7 +154,10 @@ export class PlayerPage {
   constructor() {
     effect(() => {
       const id = this.id();
-      untracked(() => void this.store.show(id));
+      untracked(() => {
+        void this.store.show(id);
+        void this.store.open().then(() => this.checkedId.set(id));
+      });
     });
     effect(() => {
       const id = this.contributionTarget();
@@ -154,7 +165,11 @@ export class PlayerPage {
     });
     // La page quittée, le compte se referme : le rouvrir relit son historique.
     inject(DestroyRef).onDestroy(() => void this.store.show(null));
-    void this.store.open();
+  }
+
+  /** L'instant est du jour même, à l'heure du navigateur. */
+  protected isToday(instant: string): boolean {
+    return new Date(instant).toDateString() === new Date().toDateString();
   }
 
   /** Le dernier admin ne peut pas perdre son droit : le serveur le refuse (409), l'écran le dit d'avance. */

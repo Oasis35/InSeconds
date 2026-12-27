@@ -20,7 +20,7 @@ Ce fichier porte ce qui vaut pour toutes les pages. Le détail d'une page est da
 
 ## Règles communes
 
-- **Chaque page ne charge ses données qu'à son ouverture** (vérifié par un E2E). Stores fournis par la page ; `AdminCounts` (à la racine, les pages étant détruites au changement de page) garde les effectifs et les oublie quand le joueur de la session change.
+- **Chaque page ne charge ses données qu'à son ouverture** (vérifié par un E2E). Stores fournis par la page (Joueurs : par `PlayersSectionPage`, pour la liste et la page d'un joueur), jamais par une route ; `AdminCounts` (à la racine, les pages étant détruites au changement de page) garde les effectifs et les oublie quand le joueur de la session change.
 - **Aucune mutation locale** : après chaque action, la liste est relue ; une action rend l'erreur à afficher dans sa fenêtre, ou `null`.
 - **Fenêtres par `ModalService` avec `injector: inject(Injector)`** : sans lui, le CDK Dialog ne voit que la racine et ne trouve pas `PoolStore`.
 - **Deux mises en page** (`lg`, 1024 px) : le jeton `WIDE_SCREEN` (`core/layout/wide-screen.ts`, signal sur `matchMedia`, remplacé dans les tests) choisit celle que la page **rend**. Une seule à la fois : deux copies cachées par CSS doubleraient les `data-testid` (les E2E tournent à 1280 px, donc sur la mise en page PC).

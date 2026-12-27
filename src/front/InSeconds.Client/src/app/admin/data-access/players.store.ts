@@ -113,9 +113,11 @@ export const AdminPlayersStore = signalStore(
     async function refresh(): Promise<void> {
       const mine = ++latestLoad;
       try {
-        const page = await api.list();
+        const known = store.definitions();
+        const [page, definitions] = await Promise.all([api.list(), known.length > 0 ? known : api.listPermissionDefinitions()]);
         if (mine !== latestLoad) return;
-        patchState(store, { players: page.players, nextDayReturnRate: page.nextDayReturnRate });
+        // Elle a pu dépasser un `load` en cours : c'est elle qui finit le chargement.
+        patchState(store, { players: page.players, nextDayReturnRate: page.nextDayReturnRate, definitions }, setFulfilled());
       } catch (error) {
         const appError = await toAppError(error);
         if (mine === latestLoad) patchState(store, setError(appError));
