@@ -114,6 +114,12 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
         return taken;
     }
 
+    /// <summary>Le trajet que ce joueur vient de finir, une fois son dernier résultat montré ; vide s'il n'est pas à bord ou s'il joue encore.</summary>
+    public BestTrip? FinishedTrip(Guid playerId, bool together) =>
+        Find(playerId) is { } passenger && passenger.TripShown(WithheldStop(together)) is { Completed: true } trip
+            ? new BestTrip(playerId, trip.TotalScore, passenger.LastResultAt)
+            : null;
+
     /// <summary>Combien de joueurs ont pris cet arrêt.</summary>
     public int PlayersAt(int stopNumber) => _passengers.Values.Count(p => p.StopNumber == stopNumber);
 
@@ -441,7 +447,7 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
 
     private void Finish(LivePassenger passenger, LiveStop stop, StopResult result, DateTimeOffset at)
     {
-        passenger.Record(result);
+        passenger.Record(result, at);
         _finished.Add(new PlayedTrack(passenger.PlayerId, passenger.TripId, stop.Track.TrackId, result, at, passenger.TripCompleted ? passenger.TotalScore : null));
     }
 

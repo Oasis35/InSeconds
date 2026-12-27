@@ -74,6 +74,12 @@ public sealed class LivePassenger
 
     public bool TripCompleted => _results.Count >= LiveTrain.StopsPerTrip;
 
+    /// <summary>Quand son dernier résultat a été connu : trajet fini, l'heure de sa fin.</summary>
+    public DateTimeOffset LastResultAt { get; private set; }
+
+    /// <summary>Il a commencé un trajet : un morceau joué, ou en train de se jouer.</summary>
+    public bool HasStartedTrip => _results.Count > 0 || StopNumber is not null;
+
     /// <summary>L'arrêt qu'il joue ou vient de jouer ; vide s'il est monté depuis et attend le prochain.</summary>
     public int? StopNumber { get; private set; }
 
@@ -136,8 +142,9 @@ public sealed class LivePassenger
         return all.Count == 0 ? null : TimeSpan.FromSeconds(all.Average(t => t.TotalSeconds));
     }
 
-    internal void Record(StopResult result)
+    internal void Record(StopResult result, DateTimeOffset at)
     {
+        LastResultAt = at;
         _results.Add(result);
         LastResult = result;
     }

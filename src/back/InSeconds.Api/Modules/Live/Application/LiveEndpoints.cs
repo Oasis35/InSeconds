@@ -126,6 +126,24 @@ public static class GetLiveRecordEndpoint
         new(await results.FindRecordAsync(current.PlayerId!.Value, ct));
 }
 
+public static class GetLiveStandingsEndpoint
+{
+    public static async Task<LiveTurn> LoadAsync(LiveGate gate, CancellationToken ct) => new(await gate.CheckAsync(ct));
+
+    public static ProblemDetails Validate(LiveTurn turn) => LiveProblems.For(turn);
+
+    /// <summary><c>GET /api/live/standings</c> : les classements de fin de partie ; vides pour qui n'a pas de partie finie.</summary>
+    [NonTransactional]
+    [Authorize]
+    [WolverineGet("/api/live/standings", OperationId = "getLiveStandings")]
+    [EnableRateLimiting(RateLimitPolicies.LivePlay)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public static Task<LiveStandingsResponse> Get(LiveStandingsReader standings, CancellationToken ct) => standings.ReadAsync(ct);
+}
+
 public static class BoardLiveEndpoint
 {
     public static Task<LiveTurn> LoadAsync(LiveGate gate, CancellationToken ct) => gate.BoardAsync(ct);

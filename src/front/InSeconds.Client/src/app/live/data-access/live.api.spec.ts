@@ -39,6 +39,19 @@ describe('LiveApi', () => {
     });
   });
 
+  it('lit les classements de fin de partie, `null` en cas de refus', async () => {
+    const own = { rank: 12, pseudo: 'Moi', you: true, friend: false, score: 1850 };
+    const first = { rank: 1, pseudo: 'Nico', you: false, friend: false, score: 4250 };
+    const everyone = { today: true, players: 34, rows: [first], own };
+    const read = api.standings();
+    http.expectOne(r => r.url.endsWith('/api/live/standings')).flush(new Blob([JSON.stringify({ group: null, everyone })]));
+    expect(await read).toEqual({ group: null, everyone });
+
+    const refused = api.standings();
+    http.expectOne(r => r.url.endsWith('/api/live/standings')).flush(new Blob(['{}']), { status: 403, statusText: 'Refus' });
+    expect(await refused).toBeNull();
+  });
+
   it('distingue le mode fermé, le droit manquant, le refus et la panne', async () => {
     expect(await refuse(api.state(), 404, 'live.closed')).toEqual({ kind: 'closed' });
     expect(await refuse(api.state(), 403, 'live.not_allowed')).toEqual({ kind: 'not_allowed' });

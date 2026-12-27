@@ -10,6 +10,7 @@ import { stakeAt } from '../../gameplay/domain/stake';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
 import { LiveOther, LivePlayer, LiveReaction, LiveReveal, LiveState, LiveStop, LiveTrip, LiveVote, RiderChanges, secondsLeft, refreshDelay, riderChanges, keepFinished, ownLine, toRoundResult, tripPosition, withCompanions } from '../domain/live-state';
 import { finalStanding, rankTrack } from '../domain/track-ranking';
+import { LiveStandings, NO_STANDINGS } from '../domain/live-standings';
 import { RecordOutcome, recordOutcome } from '../domain/record-outcome';
 import { LiveApi, LiveOutcome } from './live.api';
 import { LiveFeed } from './live.feed';
@@ -57,6 +58,8 @@ interface LiveStoreState {
   news: (RiderChanges & { readonly until: number }) | null;
   /** « Voir le résultat » : le trajet terminé à l'écran, gardé même si le serveur l'oublie. */
   ended: LiveTrip | null;
+  /** La meilleure partie de chacun, lue une fois à la fin de ce trajet ; `null` avant. */
+  standings: LiveStandings | null;
   /** Son meilleur trajet, gardé avec le compte ; `null` avant le premier. */
   record: number | null;
   /** Le trajet terminé face au record d'avant lui. */
@@ -65,7 +68,7 @@ interface LiveStoreState {
 
 const initialState: LiveStoreState = {
   train: null, receivedAt: 0, now: 0, refusal: null, failures: 0, joined: false, boarding: false, boardFailed: false,
-  startedStop: 0, reveal: null, others: [], incomplete: false, companions: [], news: null, ended: null, record: null, outcome: null,
+  startedStop: 0, reveal: null, others: [], incomplete: false, companions: [], news: null, ended: null, standings: null, record: null, outcome: null,
 };
 
 /**
@@ -194,13 +197,27 @@ export const LiveStore = signalStore(
       keepBest(trip.totalScore);
     };
 
+    /** Une lecture perdue garde les classements déjà là ; sans eux, l'écran dit avec qui la partie s'est jouée. */
+    const loadStandings = async (): Promise<void> => {
+      const from = ride;
+      const standings = await api.standings();
+      if (!disposed && from === ride && store.ended()) patchState(store, { standings: standings ?? store.standings() ?? NO_STANDINGS });
+    };
+
+    /** La fin du trajet à l'écran, avec les classements du moment. */
+    const end = (trip: LiveTrip) => {
+      patchState(store, { ended: trip, standings: null });
+      void loadStandings();
+    };
+
     /** Le morceau en cours se joue sans lui. */
     const watch = (stop: LiveStop, trip: LiveTrip | null) => {
       if (stop.number === store.startedStop()) return;
       if (store.startedStop() > 0 && !store.reveal()) {
         // Le train est reparti sans lui en pleine manche (téléphone en veille) : elle ne se répond plus, il attend le suivant, ou son trajet est fini.
         round.reset();
-        patchState(store, { startedStop: 0, ended: trip?.completed ? trip : null });
+        patchState(store, { startedStop: 0 });
+        if (trip?.completed) end(trip);
       } else if (store.others().some(o => !o.done)) {
         // Son morceau est fini pour tous : personne n'« écoute encore ».
         patchState(store, { others: store.others().filter(o => o.done), incomplete: true });
@@ -226,6 +243,14 @@ export const LiveStore = signalStore(
       else if (round.phase() !== 'submitting') round.timeUp({ artist: null, title: null });
     };
 
+    /** La fin est à l'écran, le jeu continue sans lui. */
+    const refreshEnd = (before: LiveState | null, train: LiveState) => {
+      // L'attente du dernier morceau n'est connue qu'une fois celui-ci fini pour tous.
+      if (train.trip?.completed) patchState(store, { ended: train.trip });
+      // Un morceau vient de finir : un ami a peut-être terminé sa partie avec lui.
+      if (before?.phase === 'playing' && train.phase !== 'playing') void loadStandings();
+    };
+
     const receive = (incoming: LiveState) => {
       const now = performance.now();
       const latest = store.train();
@@ -240,8 +265,7 @@ export const LiveStore = signalStore(
       // Avant tout le reste : un trajet terminé pendant que la page était fermée compte aussi pour le record.
       if (train.trip?.completed) settle(train.trip);
       if (store.ended()) {
-        // L'attente du dernier morceau n'est connue qu'une fois celui-ci fini pour tous.
-        if (train.trip?.completed) patchState(store, { ended: train.trip });
+        refreshEnd(latest, train);
         return;
       }
       if (!store.joined()) return;
@@ -317,7 +341,7 @@ export const LiveStore = signalStore(
           ride++;
           // Un trajet repris garde ceux que cette page a déjà vus ; un nouveau repart de personne.
           const resumed = !!outcome.state.trip?.stops.length;
-          patchState(store, { joined: true, outcome: null, ended: null, startedStop: 0, reveal: null, others: [], companions: resumed ? store.companions() : [] });
+          patchState(store, { joined: true, outcome: null, ended: null, standings: null, startedStop: 0, reveal: null, others: [], companions: resumed ? store.companions() : [] });
         }
         accept(outcome);
       },
@@ -359,7 +383,7 @@ export const LiveStore = signalStore(
         const trip = store.trip();
         if (!trip) return;
         round.reset();
-        patchState(store, { ended: trip });
+        end(trip);
       },
 
       async leave(): Promise<void> {
