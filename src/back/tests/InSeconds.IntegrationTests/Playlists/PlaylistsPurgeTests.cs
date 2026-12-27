@@ -127,6 +127,32 @@ public class PlaylistsPurgeTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Compteurs_UnJoueurNeCompteQuUneFoisParJour_UneReponseSuffit_UnAbandonNEstPasFini_MinuitEstUtc()
+    {
+        var alice = await _game.NewPlayerAsync("Alice");
+        var bob = await _game.NewPlayerAsync("Bob");
+        var today = DateOnly.FromDateTime(_game.Time.GetUtcNow().UtcDateTime);
+        string At(int daysAgo, string time) => $"timestamptz '{today.AddDays(-daysAgo):yyyy-MM-dd} {time}+00'";
+        // Alice : une partie commencée à J-3 juste avant minuit, une réponse à J-2 juste après ; une autre à J-3, abandonnée. Bob : une partie à J-3.
+        var first = await CreateChallengeAsync(alice.Id, At(3, "00:00:00"), At(2, "00:01:00"));
+        var second = await CreateChallengeAsync(alice.Id, At(3, "12:00:00"), At(3, "12:00:00"));
+        await PlayAsync(alice.Id, first);
+        await PlayAsync(alice.Id, second);
+        await PlayAsync(bob.Id, second);
+        await _game.Api.ExecuteAsync(
+            $"""
+             UPDATE playlists.play_sessions SET started_at = {At(3, "23:59:59")};
+             UPDATE playlists.play_sessions SET status = 2, ended_at = {At(3, "23:59:59")} WHERE player_id = '{alice.Id}' AND challenge_id = (SELECT id FROM playlists.playlist_challenges WHERE code = '{second}');
+             INSERT INTO playlists.play_answers (session_id, position, listened_seconds, artist_correct, title_correct, score, hint_level, answered_at)
+             SELECT id, 1, 0.5, true, true, 100, 0, {At(2, "00:00:00")} FROM playlists.play_sessions WHERE status = 0 AND player_id = '{alice.Id}';
+             """);
+
+        await RunAsync();
+
+        Assert.Equal("3:2,3,0,2 2:0,0,0,1", await DaysAsync());
+    }
+
+    [Fact]
     public async Task Compteurs_UnJourDejaCompte_NeSeRecompteJamais_EtUneNuitManqueeSeRattrape()
     {
         var alice = await _game.NewPlayerAsync("Alice");

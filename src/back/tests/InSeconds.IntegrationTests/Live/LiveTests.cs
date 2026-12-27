@@ -680,20 +680,22 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
     {
         await TripAsync(found: true);
         await SavedAsync(5);
-        // Une partie à cheval sur minuit, il y a 92 et 91 jours : une seule partie, le jour où elle commence ; un temps écoulé n'est pas une réponse.
+        // Une partie à cheval sur minuit, il y a 92 et 91 jours : une seule partie, le jour où elle commence ; un temps écoulé n'est pas une réponse. Tom est à bord sans rien écouter : il ne compte pas.
         var today = DateOnly.FromDateTime(_game.Time.GetUtcNow().UtcDateTime);
         await _game.Api.ExecuteAsync(
             $"""
              UPDATE live.answers SET played_at = timestamptz '{today.AddDays(-92):yyyy-MM-dd} 23:59:00+00' WHERE id IN (SELECT id FROM live.answers ORDER BY id LIMIT 3);
              UPDATE live.answers SET played_at = timestamptz '{today.AddDays(-91):yyyy-MM-dd} 00:01:00+00' WHERE id IN (SELECT id FROM live.answers ORDER BY id DESC LIMIT 2);
              UPDATE live.answers SET answered = false WHERE id = (SELECT max(id) FROM live.answers);
+             INSERT INTO live.answers (player_id, trip_id, artist_correct, title_correct, score, listened_seconds, answered, played_at)
+             VALUES ('{_tom.Id}', gen_random_uuid(), false, false, 0, 0, false, timestamptz '{today.AddDays(-91):yyyy-MM-dd} 00:01:00+00');
              """);
 
         using var scope = _game.Api.Services.CreateScope();
         var job = scope.ServiceProvider.GetRequiredService<LiveAnswersPurgeJob>();
         var report = Assert.IsType<Dictionary<string, object?>>(await job.RunAsync(Ct));
 
-        Assert.Equal((5, 92), (report["answers"], report["daysCounted"]));
+        Assert.Equal((6, 92), (report["answers"], report["daysCounted"]));
         const string Days = "SELECT string_agg(date || ':' || players || ',' || trips || ',' || answers, ' ' ORDER BY date) FROM live.day_stats WHERE players > 0";
         var expected = $"{today.AddDays(-92):yyyy-MM-dd}:1,1,3 {today.AddDays(-91):yyyy-MM-dd}:1,0,1";
         Assert.Equal(expected, await _game.Api.ScalarAsync<string>(Days));

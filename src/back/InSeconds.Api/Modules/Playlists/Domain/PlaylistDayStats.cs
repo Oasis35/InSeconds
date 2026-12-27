@@ -2,7 +2,7 @@ namespace InSeconds.Api.Modules.Playlists.Domain;
 
 /// <summary>
 /// Ce qu'un jour (UTC) a donné sur les défis sur playlist : des totaux, sans aucun identifiant. Écrits une fois, la nuit suivante, avant la purge des défis : ils restent quand les
-/// parties s'effacent. Un jour compté ne se recompte jamais.
+/// parties s'effacent. Un jour compté ne se recompte jamais, et ce qu'un joueur a supprimé avant la nuit n'y est pas.
 /// </summary>
 public sealed class PlaylistDayStats
 {

@@ -46,7 +46,7 @@ public static class CountPlaylistDaysHandler
 /// <summary>
 /// Tâche <c>playlists-purge-challenges</c>, chaque nuit à 3 h 40 UTC : applique la durée de conservation des défis sur playlist (RGPD art. 5.1.e).
 /// Trois étapes, chacune dans sa transaction : les compteurs des jours passés, la marque « clos » des défis de groupe arrivés à leur date de fin, puis la purge (la même tâche, la
-/// même heure, un seul contrôle healthchecks). Un compteur en échec arrête la tâche avant la purge : rien ne s'efface sans avoir été compté. En échec, la tâche se retente (Hangfire,
+/// même heure, un seul contrôle healthchecks). Un compteur en échec arrête la tâche avant la purge : la purge n'efface rien sans l'avoir compté. En échec, la tâche se retente (Hangfire,
 /// puis le soir suivant).
 /// </summary>
 public sealed class PlaylistsPurgeJob(IMessageBus bus) : IScheduledJob

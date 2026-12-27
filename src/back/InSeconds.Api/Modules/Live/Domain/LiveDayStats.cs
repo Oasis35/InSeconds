@@ -2,7 +2,8 @@ namespace InSeconds.Api.Modules.Live.Domain;
 
 /// <summary>
 /// Ce qu'un jour (UTC) a donné au live : des totaux, sans aucun identifiant, et sans les joueurs simulés (ils n'écrivent aucune réponse). Écrits une fois, la nuit suivante, avant la
-/// purge des réponses : ils restent quand elles s'effacent. Un jour compté ne se recompte jamais.
+/// purge des réponses : ils restent quand elles s'effacent. Un jour compté ne se recompte jamais, et ce qu'un joueur a effacé avant la nuit n'y est
+/// pas. Qui est à bord sans rien écouter ni répondre (téléphone en veille) ne compte ni comme joueur ni comme partie.
 /// </summary>
 public sealed class LiveDayStats
 {
@@ -12,7 +13,7 @@ public sealed class LiveDayStats
 
     public DateOnly Date { get; private set; }
 
-    /// <summary>Les joueurs différents qui ont joué un morceau ce jour-là.</summary>
+    /// <summary>Les joueurs différents qui ont écouté un morceau ou répondu ce jour-là.</summary>
     public int Players { get; private set; }
 
     /// <summary>Les parties commencées ce jour-là, à leur premier morceau joué.</summary>

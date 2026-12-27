@@ -19,9 +19,9 @@ public sealed class EfLiveDayStatsStore(InSecondsDbContext db) : ILiveDayStatsSt
     public Task<int> CountUntilAsync(DateOnly lastDay, CancellationToken ct) =>
         db.Database.ExecuteSqlAsync(
             $"""
-             WITH played AS (SELECT (played_at AT TIME ZONE 'UTC')::date AS day, player_id, answered FROM live.answers),
-             trips AS (SELECT (min(played_at) AT TIME ZONE 'UTC')::date AS day FROM live.answers GROUP BY player_id, trip_id),
-             first_day AS (SELECT coalesce((SELECT max(date) + 1 FROM live.day_stats), (SELECT min(day) FROM played)) AS day)
+             WITH played AS (SELECT (played_at AT TIME ZONE 'UTC')::date AS day, player_id, answered FROM live.answers WHERE answered OR listened_seconds > 0),
+             trips AS (SELECT (min(played_at) AT TIME ZONE 'UTC')::date AS day FROM live.answers WHERE answered OR listened_seconds > 0 GROUP BY player_id, trip_id),
+             first_day AS (SELECT coalesce((SELECT max(date) + 1 FROM live.day_stats), (SELECT (min(played_at) AT TIME ZONE 'UTC')::date FROM live.answers)) AS day)
              INSERT INTO live.day_stats (date, players, trips, answers)
              SELECT d.day,
                     (SELECT count(DISTINCT p.player_id) FROM played p WHERE p.day = d.day),
