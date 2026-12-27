@@ -7,7 +7,7 @@ import { openOtherDevice } from '../pages/login.page';
 
 // Le live à deux : chacun ne voit l'autre qu'une fois qu'il a répondu lui-même.
 
-/** Un testeur sur son propre appareil, à quai. */
+/** Un testeur sur son propre appareil. */
 async function arriveAs(browser: Browser, api: ApiTestClient, pseudo: string): Promise<Page> {
   const page = await openOtherDevice(browser);
   await page.addInitScript(() => {
@@ -17,8 +17,6 @@ async function arriveAs(browser: Browser, api: ApiTestClient, pseudo: string): P
   await page.clock.install({ time: Date.now() });
   const playerId = await loginAsPlayer(page, `${pseudo.toLowerCase()}@e2e.test`, pseudo);
   await api.grantPermission(playerId, 'players.tester');
-  await page.goto('/live');
-  await expect(page.getByTestId('live-board-button')).toBeVisible();
   return page;
 }
 
@@ -37,6 +35,13 @@ test.describe('Live à deux', () => {
   test('l\'autre joueur apparaît après sa propre réponse, et le morceau suivant attend tout le monde', async ({ browser, api }) => {
     const tom = await arriveAs(browser, api, 'TomLive');
     const zoe = await arriveAs(browser, api, 'ZoeLive');
+    // Ils ont un groupe en commun, d'avant le Live : l'un est un ami pour l'autre.
+    const group = (await (await tom.request.post('/api/social/groups', { data: { name: 'Les potes' } })).json()) as { inviteCode: string };
+    expect((await zoe.request.post(`/api/social/invitations/${group.inviteCode}/join`)).ok()).toBe(true);
+    for (const page of [tom, zoe]) {
+      await page.goto('/live');
+      await expect(page.getByTestId('live-board-button')).toBeVisible();
+    }
     // Le direct passe bien par le WebSocket, à travers le proxy : un état y arrive.
     const pushed = tom.waitForEvent('websocket', ws => ws.url().includes('/api/live/hub'))
       .then(ws => ws.waitForEvent('framereceived', frame => String(frame.payload).includes('"state"')));
@@ -58,8 +63,9 @@ test.describe('Live à deux', () => {
     await expect(zoeLine).toContainText('ZoeLive');
     await expect(zoeLine).toHaveAttribute('data-outcome', 'searching');
     await expect(tom.getByTestId('live-waiting-others')).toBeVisible();
-    // Zoé sait que Tom est là et qu'il a répondu, rien de plus.
+    // Zoé sait que Tom a répondu, rien de plus.
     await expect(zoe.getByTestId('live-riders')).toContainText('TomLive');
+    await expect(zoe.getByTestId('live-answers')).toContainText('1');
     // Le direct s'écrit sous la saisie : ni le lecteur ni le champ n'ont bougé.
     expect(await heights()).toEqual(before);
     expect((await zoe.getByTestId('live-riders').boundingBox())!.y).toBeGreaterThan(before[1]!.y);
@@ -70,6 +76,9 @@ test.describe('Live à deux', () => {
     await expect(zoe.getByTestId('live-other')).toContainText('TomLive');
     await expect(zoe.getByTestId('live-other')).toHaveAttribute('data-outcome', 'missed');
     await expect(zoeLine).toHaveAttribute('data-outcome', 'missed');
+    // Rien de trouvé pour l'un comme pour l'autre : à égalité.
+    await expect(tom.getByTestId('live-standing')).toContainText('1er');
+    await expect(zoe.getByTestId('live-standing')).toContainText('1er');
     await expect(tom.getByTestId('live-next')).toBeVisible();
     await expect(zoe.getByTestId('live-next')).toBeVisible();
 
@@ -83,7 +92,9 @@ test.describe('Live à deux', () => {
     await expect(tom.getByTestId('live-vote-less')).toHaveAttribute('aria-pressed', 'true');
     await expect(zoe.getByTestId('live-vote-less')).toHaveAttribute('aria-pressed', 'false');
 
+    // À l'accueil, un ami qui joue se lit par son nom, même seul.
     await tom.getByTestId('live-leave').click();
+    await expect(tom.getByTestId('live-entry-players')).toContainText('ZoeLive');
     await zoe.getByTestId('live-leave').click();
     await tom.context().close();
     await zoe.context().close();

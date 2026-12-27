@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { TranslatePipe } from '@ngx-translate/core';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { SecondsPipe } from '../../../ui/format/seconds.pipe';
-import { LiveTrip } from '../../domain/live-state';
+import { LivePlayer, LiveTrip } from '../../domain/live-state';
 import { LiveRidersComponent } from '../live-riders/live-riders.component';
 import { RecordOutcome } from '../../domain/record-outcome';
 
@@ -46,7 +46,7 @@ export class LiveTripEndComponent {
   readonly trip = input.required<LiveTrip>();
   readonly outcome = input<RecordOutcome | null>(null);
   /** Ceux avec qui il l'a joué ; vide seul. */
-  readonly companions = input<readonly string[]>([]);
+  readonly companions = input<readonly LivePlayer[]>([]);
   /** Le plus haut score d'un morceau : la barre pleine. */
   readonly maxScore = input.required<number>();
 

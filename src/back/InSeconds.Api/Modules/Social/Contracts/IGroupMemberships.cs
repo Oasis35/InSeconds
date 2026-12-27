@@ -4,7 +4,7 @@ namespace InSeconds.Api.Modules.Social.Contracts;
 public sealed record MemberGroup(int GroupId, string Name, IReadOnlyList<Guid> MemberIds);
 
 /// <summary>
-/// Ce qu'un mode a le droit de savoir des groupes pour y proposer un défi. **Toujours du point de vue d'un membre** : un groupe reste privé pour qui
+/// Ce qu'un mode a le droit de savoir des groupes, pour y proposer un défi ou reconnaître les amis d'un joueur. **Toujours du point de vue d'un membre** : un groupe reste privé pour qui
 /// n'en est pas membre, donc rien n'est rendu (ni « inconnu », ni « existe ») à un joueur hors du groupe. Implémenté par Social, utilisé par les modes.
 /// </summary>
 public interface IGroupMemberships

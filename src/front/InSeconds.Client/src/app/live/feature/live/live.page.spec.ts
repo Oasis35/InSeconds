@@ -7,7 +7,7 @@ import { AnswerSearchPort } from '../../../gameplay/data-access/answer-search.po
 import { FakeAudioPort, provideFakeAudio } from '../../../gameplay/data-access/testing/fake-audio.port';
 import { FakeWaveformPort, provideFakeWaveform } from '../../../gameplay/data-access/testing/fake-waveform.port';
 import { LIVE_RECORD_KEY } from '../../data-access/live-record';
-import { FakeLiveApi, LIVE_ABOARD, LIVE_ANSWERED, LIVE_PLAYING, ok, provideFakeLiveApi } from '../../data-access/testing/fake-live-api';
+import { FakeLiveApi, LIVE_ABOARD, LIVE_ANSWERED, LIVE_PLAYING, ok, players, provideFakeLiveApi } from '../../data-access/testing/fake-live-api';
 import { LiveState } from '../../domain/live-state';
 import { LivePage } from './live.page';
 
@@ -46,20 +46,21 @@ describe('LivePage', () => {
 
   it('avant de rejoindre : qui joue, et dans combien de temps part le prochain morceau', async () => {
     const { q, settle } = await render();
-    api.current = ok({ ...LIVE_PLAYING, aboard: false, riders: ['Léa', 'Tom'], stop: { ...LIVE_PLAYING.stop!, playing: false } });
+    api.current = ok({ ...LIVE_PLAYING, aboard: false, riders: players('Léa*', 'Tom'), stop: { ...LIVE_PLAYING.stop!, playing: false } });
     document.dispatchEvent(new Event('visibilitychange'));
     await settle();
     expect(q('live-departure')?.textContent).toContain('live.inProgress');
-    expect(q('live-riders')?.textContent).toContain('live.riders.playingMany');
+    expect(q('live-riders')?.textContent).toContain('live.riders.playingOne');
     expect(q('live-avatars')?.children).toHaveLength(2);
     expect(q('live-badge')).not.toBeNull();
+    expect(q('live-visible')).not.toBeNull();
   });
 
-  it('départ ensemble : « Ça part », « Toi » parmi les autres, combien on est', async () => {
-    const { q } = await render({ ...LIVE_ABOARD, riders: ['Léa', 'Tom'] });
+  it('départ ensemble : « Ça part », « Toi » parmi les autres, qui on connaît', async () => {
+    const { q } = await render({ ...LIVE_ABOARD, riders: players('Léa*', 'Tom') });
     expect(q('live-departure')?.textContent).toContain('live.starting');
     expect(q('live-avatars')?.firstElementChild?.textContent?.trim()).toBe('live.you');
-    expect(q('live-players')).not.toBeNull();
+    expect(q('live-riders-rest')?.textContent).toContain('live.riders.restOne');
   });
 
   it('le morceau se fait attendre (décompte à zéro) : l\'écran le dit, plus « Ça part »', async () => {
@@ -107,6 +108,14 @@ describe('LivePage', () => {
   it('tout le monde a répondu : le compte à rebours du morceau suivant', async () => {
     const { q } = await render({ ...LIVE_ANSWERED, phase: 'countdown', nextInSeconds: 4, waitingForOthers: 0 });
     expect(q('live-next')?.textContent).toContain('4');
+    // Léa cherchait encore : pas de place définitive.
+    expect(q('live-standing')).toBeNull();
+  });
+
+  it('morceau fini pour tous : sa place à côté du morceau suivant', async () => {
+    const others = LIVE_ANSWERED.stop!.others.map(o => ({ ...o, done: true }));
+    const { q } = await render({ ...LIVE_ANSWERED, phase: 'countdown', nextInSeconds: 4, waitingForOthers: 0, stop: { ...LIVE_ANSWERED.stop!, others } });
+    expect(q('live-standing')?.textContent).toMatch(/2(e|nd)\s+live\.outOf/);
   });
 
   it('cinquième morceau : « Voir le résultat », le total, puis « Rester à bord » repart', async () => {

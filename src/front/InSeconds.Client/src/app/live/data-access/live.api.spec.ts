@@ -24,17 +24,17 @@ describe('LiveApi', () => {
   it('traduit l\'état : les champs absents deviennent `null`, les paliers gardent leurs points', async () => {
     const call = api.state();
     http.expectOne('/api/live').flush(body({
-      phase: 'playing', aboard: true, pauseSeconds: 5, waitingForOthers: 1, stop: { number: 3, remainingSeconds: 12.5, totalSeconds: 60, playing: true, listenedSeconds: 1, sent: false,
-        others: [{ pseudo: 'Tom', done: true, artistCorrect: true, titleCorrect: false, listenedSeconds: 3, reaction: 'bravo' }], answered: ['Tom'], vote: 'less' },
-      trip: { length: 5, totalScore: 0, completed: false, stops: [] }, durations: [{ seconds: 0.5, score: 1000 }],
+      phase: 'playing', aboard: true, pauseSeconds: 5, waitingForOthers: 1, stop: { number: 3, remainingSeconds: 12.5, totalSeconds: 60, playing: true, listenedSeconds: 1, sent: false, players: 2,
+        others: [{ pseudo: 'Tom', friend: true, done: true, artistCorrect: true, titleCorrect: false, score: 275, listenedSeconds: 3, reaction: 'bravo' }], answered: [{ pseudo: 'Tom', friend: true }], vote: 'less' },
+      trip: { length: 5, totalScore: 0, completed: false, stops: [] }, durations: [{ seconds: 0.5, score: 1000 }], riders: [{ pseudo: 'Tom', friend: true }],
     }));
     expect(await call).toEqual({
       kind: 'ok',
       state: {
         phase: 'playing', aboard: true, nextInSeconds: null, pauseSeconds: 5, waitingForOthers: 1,
-        stop: { number: 3, remainingSeconds: 12.5, totalSeconds: 60, playing: true, previewUrl: null, waveform: null, listenedSeconds: 1, reveal: null, reaction: null, sent: false, vote: 'less',
-          others: [{ pseudo: 'Tom', done: true, artistCorrect: true, titleCorrect: false, listenedSeconds: 3, reaction: 'bravo' }], answered: ['Tom'] },
-        trip: { length: 5, totalScore: 0, completed: false, averageAnswerSeconds: null, averageWaitSeconds: null, stops: [] }, durationScores: [{ seconds: 0.5, score: 1000 }],
+        stop: { number: 3, remainingSeconds: 12.5, totalSeconds: 60, playing: true, previewUrl: null, waveform: null, listenedSeconds: 1, reveal: null, reaction: null, sent: false, vote: 'less', players: 2,
+          others: [{ pseudo: 'Tom', friend: true, done: true, artistCorrect: true, titleCorrect: false, score: 275, listenedSeconds: 3, reaction: 'bravo' }], answered: [{ pseudo: 'Tom', friend: true }] },
+        trip: { length: 5, totalScore: 0, completed: false, averageAnswerSeconds: null, averageWaitSeconds: null, stops: [] }, durationScores: [{ seconds: 0.5, score: 1000 }], riders: [{ pseudo: 'Tom', friend: true }],
       },
     });
   });
@@ -93,7 +93,7 @@ describe('LiveApi', () => {
       await fail();
       await fail();
       await fail();
-      expect(await entry).toEqual({ open: false, players: 0 });
+      expect(await entry).toEqual({ open: false, players: 0, friends: [] });
     });
   });
 

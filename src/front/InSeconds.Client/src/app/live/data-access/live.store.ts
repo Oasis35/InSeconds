@@ -8,7 +8,8 @@ import { answerSound } from '../../gameplay/domain/answer-sound';
 import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
 import { stakeAt } from '../../gameplay/domain/stake';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
-import { LiveOther, LiveReaction, LiveReveal, LiveState, LiveStop, LiveTrip, LiveVote, RiderChanges, secondsLeft, refreshDelay, riderChanges, ownLine, toRoundResult, tripPosition, withCompanions } from '../domain/live-state';
+import { LiveOther, LivePlayer, LiveReaction, LiveReveal, LiveState, LiveStop, LiveTrip, LiveVote, RiderChanges, secondsLeft, refreshDelay, riderChanges, keepFinished, ownLine, toRoundResult, tripPosition, withCompanions } from '../domain/live-state';
+import { finalStanding, rankTrack } from '../domain/track-ranking';
 import { RecordOutcome, recordOutcome } from '../domain/record-outcome';
 import { LiveRecord } from './live-record';
 import { LiveApi, LiveOutcome } from './live.api';
@@ -49,8 +50,10 @@ interface LiveStoreState {
   reveal: LiveReveal | null;
   /** Les autres joueurs de cet arrêt, une fois son résultat connu ; gardés comme lui. */
   others: readonly LiveOther[];
+  /** Le morceau s'est fini sans que cette page voie le résultat de tous (téléphone en veille) : aucune place ne s'annonce. */
+  incomplete: boolean;
   /** Ceux avec qui ce trajet s'est joué, dès que cette page les a vus sur un de ses morceaux. */
-  companions: readonly string[];
+  companions: readonly LivePlayer[];
   /** La dernière arrivée ou le dernier départ, et jusqu'à quand l'annoncer. */
   news: (RiderChanges & { readonly until: number }) | null;
   /** « Voir le résultat » : le trajet terminé à l'écran, gardé même si le serveur l'oublie. */
@@ -63,7 +66,7 @@ interface LiveStoreState {
 
 const initialState: LiveStoreState = {
   train: null, receivedAt: 0, now: 0, refusal: null, failures: 0, joined: false, boarding: false, boardFailed: false,
-  startedStop: 0, reveal: null, others: [], companions: [], news: null, ended: null, record: null, outcome: null,
+  startedStop: 0, reveal: null, others: [], incomplete: false, companions: [], news: null, ended: null, record: null, outcome: null,
 };
 
 /**
@@ -77,6 +80,11 @@ export const LiveStore = signalStore(
     const stop = computed(() => store.train()?.stop ?? null);
     /** Le temps qui reste au morceau en cours, le sien ou celui des autres. */
     const remaining = computed(() => secondsLeft(stop()?.remainingSeconds ?? 0, elapsed()));
+    /** Le classement du morceau dont le résultat est à l'écran ; vide sans autre joueur. */
+    const ranking = computed(() => {
+      const reveal = store.reveal();
+      return reveal && store.others().length ? rankTrack(ownLine(reveal), store.others()) : [];
+    });
     return {
       screen: computed((): LiveScreen => {
         const refusal = store.refusal();
@@ -88,8 +96,16 @@ export const LiveStore = signalStore(
       }),
       remaining,
       riders: computed(() => store.train()?.riders ?? []),
-      /** Sa propre ligne parmi les joueurs du morceau, une fois son résultat connu. */
-      you: computed(() => { const r = store.reveal(); return r ? ownLine(r) : null; }),
+      ranking,
+      /** Sa place sur ce morceau, une fois fini pour tous. */
+      standing: computed(() => store.incomplete() ? null : finalStanding(ranking())),
+      /** « 4 réponses sur 8 » pendant qu'il cherche ou attend le résultat ; `null` seul, ou tant que personne n'a répondu. */
+      answers: computed(() => {
+        const s = stop();
+        if (!s || s.number !== store.startedStop() || store.reveal()) return null;
+        const count = s.answered.length + (s.sent ? 1 : 0);
+        return s.players > 1 && count > 0 ? { count, players: s.players } : null;
+      }),
       /** Sa réaction au morceau dont le résultat est à l'écran ; `canReact` : ce morceau est encore celui du train et d'autres y sont. */
       reaction: computed((): LiveReaction | null => { const s = stop(); return s && s.number === store.startedStop() ? s.reaction : null; }),
       canReact: computed(() => stop()?.number === store.startedStop() && store.reveal() !== null && store.others().length > 0),
@@ -99,7 +115,7 @@ export const LiveStore = signalStore(
       /** Sa réponse est partie, le résultat arrive pour tout le monde à la fin du morceau. */
       waitingReveal: computed(() => { const s = stop(); return !!s && s.number === store.startedStop() && s.sent && !store.reveal(); }),
       /** Qui a répondu au morceau qu'il cherche encore ; vide une fois son résultat à l'écran, qui en dit plus. */
-      answered: computed((): readonly string[] => { const s = stop(); return s && s.number === store.startedStop() && !store.reveal() ? s.answered : []; }),
+      answered: computed((): readonly LivePlayer[] => { const s = stop(); return s && s.number === store.startedStop() && !store.reveal() ? s.answered : []; }),
       riderNews: computed((): RiderChanges | null => { const news = store.news(); return news && store.now() < news.until ? news : null; }),
       /** Les durées pleines, pour l'anneau des chronos. */
       trackSeconds: computed(() => stop()?.totalSeconds ?? 0),
@@ -134,7 +150,7 @@ export const LiveStore = signalStore(
     const listening = new ListeningReporter((stopNumber, seconds) => api.listened(stopNumber, seconds));
 
     const startRound = (stop: LiveStop, train: LiveState) => {
-      patchState(store, { startedStop: stop.number, reveal: null, others: [] });
+      patchState(store, { startedStop: stop.number, reveal: null, others: [], incomplete: false });
       listening.forget(stop.number);
       round.start({
         trackId: stop.number,
@@ -181,7 +197,7 @@ export const LiveStore = signalStore(
         patchState(store, { startedStop: 0, ended: trip?.completed ? trip : null });
       } else if (store.others().some(o => !o.done)) {
         // Son morceau est fini pour tous : personne n'« écoute encore ».
-        patchState(store, { others: store.others().filter(o => o.done) });
+        patchState(store, { others: store.others().filter(o => o.done), incomplete: true });
       }
     };
 
@@ -239,7 +255,7 @@ export const LiveStore = signalStore(
       if (stop.number !== store.startedStop()) startRound(stop, train);
       if (stop.sent) awaitResult();
       showReveal(stop);
-      patchState(store, { others: stop.others, companions: withCompanions(store.companions(), stop.others) });
+      patchState(store, { others: keepFinished(store.others(), stop.others), companions: withCompanions(store.companions(), stop.others) });
     };
 
     const accept = (outcome: LiveOutcome): boolean => {

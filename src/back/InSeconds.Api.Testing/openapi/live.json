@@ -670,7 +670,8 @@
       "LiveAccessResponse": {
         "required": [
           "open",
-          "players"
+          "players",
+          "friends"
         ],
         "type": "object",
         "properties": {
@@ -680,15 +681,23 @@
           "players": {
             "type": "integer",
             "format": "int32"
+          },
+          "friends": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
       "LiveOtherResponse": {
         "required": [
           "pseudo",
+          "friend",
           "done",
           "artistCorrect",
           "titleCorrect",
+          "score",
           "listenedSeconds",
           "reaction"
         ],
@@ -696,6 +705,9 @@
         "properties": {
           "pseudo": {
             "type": "string"
+          },
+          "friend": {
+            "type": "boolean"
           },
           "done": {
             "type": "boolean"
@@ -705,6 +717,10 @@
           },
           "titleCorrect": {
             "type": "boolean"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
           },
           "listenedSeconds": {
             "type": "number",
@@ -764,6 +780,21 @@
           "deezerTrackId": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "LiveRiderResponse": {
+        "required": [
+          "pseudo",
+          "friend"
+        ],
+        "type": "object",
+        "properties": {
+          "pseudo": {
+            "type": "string"
+          },
+          "friend": {
+            "type": "boolean"
           }
         }
       },
@@ -840,7 +871,7 @@
           "riders": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/LiveRiderResponse"
             }
           }
         }
@@ -855,6 +886,7 @@
           "waveform",
           "listenedSeconds",
           "reveal",
+          "players",
           "others",
           "answered",
           "reaction",
@@ -904,6 +936,10 @@
               }
             ]
           },
+          "players": {
+            "type": "integer",
+            "format": "int32"
+          },
           "others": {
             "type": "array",
             "items": {
@@ -913,7 +949,7 @@
           "answered": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/LiveRiderResponse"
             }
           },
           "reaction": {

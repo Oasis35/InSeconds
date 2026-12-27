@@ -7,10 +7,11 @@ import { FakeLiveApi, provideFakeLiveApi } from '../../data-access/testing/fake-
 import { LiveHomeEntryComponent } from './live-home-entry.component';
 
 describe('LiveHomeEntryComponent', () => {
-  async function render(permissions: string[], open: boolean, players = 0) {
+  async function render(permissions: string[], open: boolean, players = 0, friends: string[] = []) {
     const api = new FakeLiveApi();
     api.open = open;
     api.players = players;
+    api.friends = friends;
     TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([])] });
     TestBed.overrideComponent(LiveHomeEntryComponent, { set: { providers: [provideFakeLiveApi(api)] } });
     TestBed.inject(SessionStore).signedIn({ id: 'p1', pseudo: 'Alice', email: 'a@example.com', isGuest: false, isAdmin: false, permissions });
@@ -25,11 +26,16 @@ describe('LiveHomeEntryComponent', () => {
     expect((await render(['players.tester'], true)).link?.getAttribute('href')).toBe('/live');
   });
 
-  it('dit combien d\'autres y jouent, et rien quand il n\'y a personne', async () => {
-    const players = (link: Element | null) => link?.querySelector('[data-testid="live-entry-players"]')?.textContent;
-    expect(players((await render(['players.tester'], true, 3)).link)).toBe('live.playersMany');
-    TestBed.resetTestingModule();
-    expect(players((await render(['players.tester'], true)).link)).toBeUndefined();
+  it.each([
+    ['du monde, aucun ami', 5, [], 'live.playersMany'],
+    ['un seul inconnu', 1, [], undefined],
+    ['personne', 0, [], undefined],
+    ['un ami, même seul', 1, ['Léa'], 'live.riders.playingOne'],
+    ['deux amis et personne d\'autre', 2, ['Léa', 'Tom'], 'live.riders.playingMany'],
+    ['des amis et du monde', 7, ['Léa', 'Tom', 'Zoé'], 'Léa, Tom live.riders.restMany'],
+  ])('%s : ce que dit l\'entrée', async (_, players, friends, expected) => {
+    const text = (await render(['players.tester'], true, players, friends)).link?.querySelector('[data-testid="live-entry-players"]')?.textContent?.trim().replace(/\s+/g, ' ');
+    expect(text).toBe(expected);
   });
 
   it('reste caché quand le mode est fermé', async () => {

@@ -710,15 +710,18 @@ export interface ListenLive {
 export interface LiveAccessResponse {
     open: boolean;
     players: number;
+    friends: string[];
 
     [key: string]: any;
 }
 
 export interface LiveOtherResponse {
     pseudo: string;
+    friend: boolean;
     done: boolean;
     artistCorrect: boolean;
     titleCorrect: boolean;
+    score: number;
     listenedSeconds: number;
     reaction: string | undefined;
 
@@ -739,6 +742,13 @@ export interface LiveRevealResponse {
     [key: string]: any;
 }
 
+export interface LiveRiderResponse {
+    pseudo: string;
+    friend: boolean;
+
+    [key: string]: any;
+}
+
 export interface LiveStateResponse {
     phase: string;
     aboard: boolean;
@@ -750,7 +760,7 @@ export interface LiveStateResponse {
     durations: DurationScore[];
     push: boolean;
     sequence: number;
-    riders: string[];
+    riders: LiveRiderResponse[];
 
     [key: string]: any;
 }
@@ -764,8 +774,9 @@ export interface LiveStopResponse {
     waveform: string | undefined;
     listenedSeconds: number;
     reveal: LiveRevealResponse | undefined;
+    players: number;
     others: LiveOtherResponse[];
-    answered: string[];
+    answered: LiveRiderResponse[];
     reaction: string | undefined;
     sent: boolean;
     vote: string | undefined;

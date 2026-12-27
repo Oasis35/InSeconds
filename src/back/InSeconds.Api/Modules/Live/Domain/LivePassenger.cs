@@ -15,10 +15,14 @@ public sealed record StopResult(int StopNumber, bool ArtistCorrect, bool TitleCo
     public static StopResult Missed(int stopNumber, decimal listenedSeconds, TimeSpan time) => new(stopNumber, false, false, 0, listenedSeconds, false, time);
 }
 
+/// <summary>Un joueur du live vu par un autre.</summary>
+/// <param name="PlayerId">De quoi reconnaître un ami de groupe, jamais rendu à un téléphone ; vide : un faux adversaire.</param>
+public sealed record LiveRider(Guid? PlayerId, string Pseudo);
+
 /// <summary>Un autre joueur du même morceau, tel qu'on le montre.</summary>
 /// <param name="Result">Vide : il cherche encore.</param>
 /// <param name="Reaction">Sa réaction à ce morceau (<see cref="LiveReactions"/>) ; vide s'il n'en a pas envoyé.</param>
-public sealed record OtherPlayer(string Pseudo, StopResult? Result, string? Reaction);
+public sealed record OtherPlayer(LiveRider Rider, StopResult? Result, string? Reaction);
 
 /// <summary>Un joueur à bord et son trajet, en mémoire seulement (rien de lui n'est écrit en base).</summary>
 public sealed class LivePassenger
@@ -83,6 +87,8 @@ public sealed class LivePassenger
 
     /// <summary>Son résultat à cet arrêt ; vide tant qu'il n'a pas répondu.</summary>
     public StopResult? ResultAt(int stopNumber) => _results.LastOrDefault(r => r.StopNumber == stopNumber);
+
+    internal LiveRider Rider => new(PlayerId, Pseudo);
 
     internal bool IsPresent(DateTimeOffset now, TimeSpan absence) => now - LastSeenAt < absence;
 

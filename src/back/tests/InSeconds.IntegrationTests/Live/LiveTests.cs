@@ -141,7 +141,7 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task LesAutresJoueurs_NArriventQuApresSaPropreReponse_SansTexteNiScore()
+    public async Task LesAutresJoueurs_NArriventQuApresSaPropreReponse_AvecSesPoints_SansTexte()
     {
         await BoardAsync(_lea);
         await BoardAsync(_tom);
@@ -155,7 +155,7 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
 
         // Léa cherche encore : elle sait que Tom est à bord, rien ne lui dit qu'il a trouvé.
         var before = await ReadAsync(_lea.Client.GetAsync("/api/live", Ct));
-        Assert.StartsWith("Testeur", Assert.Single(before.Riders), StringComparison.Ordinal);
+        Assert.StartsWith("Testeur", Assert.Single(before.Riders).Pseudo, StringComparison.Ordinal);
         Assert.Empty(before.Stop!.Others);
         Assert.Equal(before.Riders, before.Stop.Answered);
 
@@ -163,6 +163,9 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         var other = Assert.Single(lea.Stop!.Others);
         Assert.StartsWith("Testeur", other.Pseudo, StringComparison.Ordinal);
         Assert.Equal((true, true, false, 1m), (other.Done, other.ArtistCorrect, other.TitleCorrect, other.ListenedSeconds));
+        // Ses points sur ce morceau, de quoi classer les deux : ceux que Tom voit chez lui.
+        Assert.Equal((tom.Stop.Reveal!.Score, 2), (other.Score, lea.Stop.Players));
+        Assert.True(other.Score > 0);
         Assert.DoesNotContain("reconnaissable", await _lea.Client.GetStringAsync("/api/live", Ct), StringComparison.Ordinal);
         Assert.DoesNotContain(_logs.Entries, e => e.Message.Contains(other.Pseudo, StringComparison.Ordinal));
     }
@@ -183,7 +186,8 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         var lea = await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, null, null));
         Assert.False(lea.Stop!.Sent);
         Assert.NotNull(lea.Stop.Reveal);
-        Assert.Single(lea.Stop.Others);
+        Assert.Equal(2, lea.Stop.Players);
+        Assert.Equal((await StateAsync(_tom)).Stop!.Reveal!.Score, Assert.Single(lea.Stop.Others, o => o.Score > 0).Score);
         Assert.NotNull((await StateAsync(_tom)).Stop!.Reveal);
     }
 
@@ -272,21 +276,97 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
     [Fact]
     public async Task AvantDeMonter_OnVoitQuiJoue_EtLAccueilSeulementCombien()
     {
-        Assert.Equal(new LiveAccessResponse(true, 0), await AccessAsync(_tom));
+        Assert.Equivalent(new LiveAccessResponse(true, 0, []), await AccessAsync(_tom), strict: true);
         await BoardAsync(_lea);
         await DepartAsync(_lea);
 
         var seen = await StateAsync(_tom);
-        Assert.StartsWith("Testeur", Assert.Single(seen.Riders), StringComparison.Ordinal);
+        Assert.StartsWith("Testeur", Assert.Single(seen.Riders).Pseudo, StringComparison.Ordinal);
         // Le pseudo, rien du morceau (piège 31).
         Assert.False(seen.Aboard);
         Assert.Equal((false, (string?)null, (LiveRevealResponse?)null), (seen.Stop!.Playing, seen.Stop.PreviewUrl, seen.Stop.Reveal));
-        Assert.Equal(new LiveAccessResponse(true, 1), await AccessAsync(_tom));
+        Assert.Equivalent(new LiveAccessResponse(true, 1, []), await AccessAsync(_tom), strict: true);
         // Regarder ne fait pas monter : Léa ne voit personne.
         Assert.Empty((await StateAsync(_lea)).Riders);
 
         var max = await _game.NewPlayerAsync("MaxSansDroit");
-        Assert.Equal(new LiveAccessResponse(false, 0), await AccessAsync(max));
+        Assert.Equivalent(new LiveAccessResponse(false, 0, []), await AccessAsync(max), strict: true);
+    }
+
+    private Task InGroupAsync(params Gamer[] members) => _game.Api.ExecuteAsync(
+        $"INSERT INTO social.groups (id, name, invite_code, owner_id, created_at) VALUES (900, 'Les Bleus', 'livegrou', '{members[0].Id}', now());"
+        + $"INSERT INTO social.group_members (group_id, player_id, joined_at) VALUES {string.Join(',', members.Select(m => $"(900, '{m.Id}', now())"))}");
+
+    [Fact]
+    public async Task UnAmiDeGroupe_PasseDevant_EtLAccueilNeNommeQueLui()
+    {
+        var zoe = await NewTesterAsync();
+        await InGroupAsync(_lea, zoe);
+        foreach (var gamer in new[] { _lea, _tom, zoe })
+            await BoardAsync(gamer);
+        var viewer = (await StateAsync(_lea)).Riders;
+
+        Assert.Equal([true, false], viewer.Select(r => r.Friend));
+        Assert.All((await StateAsync(_tom)).Riders, r => Assert.False(r.Friend));
+        var access = await AccessAsync(_lea);
+        Assert.Equal((2, viewer[0].Pseudo), (access.Players, Assert.Single(access.Friends)));
+        Assert.Empty((await AccessAsync(_tom)).Friends);
+
+        // Au morceau : qui a répondu, puis le classement, disent aussi lesquels sont des amis.
+        await DepartAsync(_lea, _tom, zoe);
+        await ReadAsync(AnswerRawAsync(_tom, 1, 0.5m, null, null));
+        var searching = await ReadAsync(AnswerRawAsync(zoe, 1, 0.5m, null, null));
+        Assert.Equal(3, searching.Stop!.Players);
+        Assert.Equal([true, false], (await StateAsync(_lea)).Stop!.Answered.Select(r => r.Friend));
+        var others = (await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, null, null))).Stop!.Others;
+        Assert.Equal(viewer[0].Pseudo, Assert.Single(others, o => o.Friend).Pseudo);
+
+        // Le groupe quitté ne se voit plus, au bout d'une minute.
+        await _game.Api.ExecuteAsync("DELETE FROM social.group_members WHERE group_id = 900");
+        _game.Time.Advance(LiveFriends.Freshness);
+        await BoardAsync(zoe);
+        Assert.Empty((await AccessAsync(_lea)).Friends);
+        Assert.All((await StateAsync(_lea)).Riders, r => Assert.False(r.Friend));
+    }
+
+    [Fact]
+    public async Task LAccueil_NeCompteJamaisLesFauxAdversaires()
+    {
+        await _game.SetSettingAsync("Live:BotsEnabled", "true");
+        await BoardAsync(_lea);
+        await DepartAsync(_lea);
+
+        Assert.Equal(1, (await AccessAsync(_tom)).Players);
+        Assert.Equal(4, (await StateAsync(_tom)).Riders.Count);
+    }
+
+    [Fact]
+    public async Task LesAmis_SontOublies_SansAucuneDemande()
+    {
+        await InGroupAsync(_lea, _tom);
+        await BoardAsync(_lea);
+        var friends = _game.Api.Services.GetRequiredService<LiveFriends>();
+        Assert.Equal([_tom.Id], friends.Of(_lea.Id));
+
+        for (var minute = 0; minute <= 10; minute++)
+            _game.Time.Advance(TimeSpan.FromMinutes(1));
+
+        Assert.Empty(friends.Of(_lea.Id));
+    }
+
+    [Fact]
+    public async Task LesAmis_SOublientAuDepart_EtUneBaseMuetteNeRefuseRien()
+    {
+        await InGroupAsync(_lea, _tom);
+        await BoardAsync(_lea);
+        var friends = _game.Api.Services.GetRequiredService<LiveFriends>();
+        await _lea.Client.PostAsync("/api/live/leave", null, Ct);
+        Assert.Empty(friends.Of(_lea.Id));
+
+        await _game.Api.ExecuteAsync("ALTER TABLE social.group_members RENAME TO indisponible");
+
+        Assert.True((await BoardAsync(_lea)).Aboard);
+        Assert.Contains(_logs.Entries, e => e.Message.StartsWith("Live : lecture des amis", StringComparison.Ordinal));
     }
 
     private static Task<HttpResponseMessage> VoteAsync(Gamer gamer, int stop, string vote) => gamer.Client.PostAsJsonAsync("/api/live/votes", new VoteLive(stop, vote), Ct);
@@ -459,6 +539,20 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ChaqueJoueurEstOublie_ASonHeure_MemeSiUnAutreEstPartiApresLui()
+    {
+        await BoardAsync(_lea);
+        _game.Time.Advance(TimeSpan.FromMinutes(9));
+        await BoardAsync(_tom);
+        var station = _game.Api.Services.GetRequiredService<LiveStation>();
+
+        _game.Time.Advance(TimeSpan.FromMinutes(1));
+
+        // Lu tel quel : c'est le réveil qui l'a oubliée, pas cette lecture.
+        Assert.Equal((false, true), station.Read((train, _, _) => (train.Find(_lea.Id) is not null, train.Find(_tom.Id) is not null)));
+    }
+
+    [Fact]
     public async Task LesJournaux_NePortentNiLaSaisie_NiLAdresseDeLExtrait()
     {
         await BoardAsync(_lea);
@@ -537,6 +631,7 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         var (tomHub, tom) = await ConnectAsync(_tom);
         await using var disposeLea = leaHub;
         await using var disposeTom = tomHub;
+        await InGroupAsync(_lea, _tom);
         Assert.True((await BoardAsync(_lea)).Push);
         await BoardAsync(_tom);
 
@@ -550,7 +645,8 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         var id = CurrentTrack();
         await ReadAsync(AnswerRawAsync(_tom, 1, 0.5m, $"Artiste {id}", null));
         var after = await NextAsync(lea, s => s.WaitingForOthers == 0);
-        Assert.Empty(after.Stop!.Others);
+        Assert.True(Assert.Single(after.Stop!.Answered).Friend);
+        Assert.Empty(after.Stop.Others);
         Assert.Null(after.Stop.Reveal);
         Assert.True(after.Sequence > departure.Sequence);
     }

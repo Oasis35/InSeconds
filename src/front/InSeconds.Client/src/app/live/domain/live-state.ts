@@ -18,13 +18,19 @@ export interface LiveReveal {
   readonly deezerTrackId: number;
 }
 
-/** Un autre joueur du même morceau ; ni ce qu'il a tapé, ni son score. */
-export interface LiveOther {
+/** Un autre joueur du live ; `friend` : ils ont un groupe en commun. */
+export interface LivePlayer {
   readonly pseudo: string;
+  readonly friend: boolean;
+}
+
+/** Un autre joueur du même morceau, avec ses points sur ce morceau ; jamais ce qu'il a tapé. */
+export interface LiveOther extends LivePlayer {
   /** Faux : il cherche encore. */
   readonly done: boolean;
   readonly artistCorrect: boolean;
   readonly titleCorrect: boolean;
+  readonly score: number;
   readonly listenedSeconds: number;
   /** Sa réaction à ce morceau ; `null` s'il n'en a pas envoyé. */
   readonly reaction: LiveReaction | null;
@@ -54,10 +60,12 @@ export interface LiveStop {
   readonly waveform: string | null;
   readonly listenedSeconds: number;
   readonly reveal: LiveReveal | null;
+  /** Combien jouent ce morceau, lui compris. */
+  readonly players: number;
   /** Les autres joueurs de ce morceau ; vide tant que le joueur n'a pas son propre résultat. */
   readonly others: readonly LiveOther[];
-  /** Les pseudos des autres qui ont répondu : le fait seul, connu même en cherchant encore. */
-  readonly answered: readonly string[];
+  /** Les autres qui ont répondu : le fait seul, connu même en cherchant encore. */
+  readonly answered: readonly LivePlayer[];
   /** La réaction qu'il a envoyée à ce morceau. */
   readonly reaction: LiveReaction | null;
   /** Sa réponse est partie et son résultat est retenu jusqu'à la fin du morceau (révélation ensemble). */
@@ -99,32 +107,55 @@ export interface LiveState {
   readonly push: boolean;
   /** Monte à chaque état rendu par le serveur : de deux états reçus, le plus petit est le plus ancien. */
   readonly sequence: number;
-  /** Les pseudos des autres joueurs à bord, connus aussi avant de monter. */
-  readonly riders: readonly string[];
+  /** Les autres joueurs à bord, amis d'abord, connus aussi avant de monter. */
+  readonly riders: readonly LivePlayer[];
 }
 
 /** Qui est monté et qui est descendu entre deux états. */
 export interface RiderChanges {
-  readonly joined: readonly string[];
-  readonly left: readonly string[];
+  readonly joined: readonly LivePlayer[];
+  readonly left: readonly LivePlayer[];
 }
 
-export function riderChanges(before: readonly string[], after: readonly string[]): RiderChanges {
-  return { joined: after.filter(name => !before.includes(name)), left: before.filter(name => !after.includes(name)) };
+export function riderChanges(before: readonly LivePlayer[], after: readonly LivePlayer[]): RiderChanges {
+  const missing = (from: readonly LivePlayer[]) => (player: LivePlayer) => !from.some(p => p.pseudo === player.pseudo);
+  return { joined: after.filter(missing(before)), left: before.filter(missing(after)) };
 }
 
 /** « Léa, Tom et Nina », dans la langue de l'interface. */
 export const joinNames = (names: readonly string[], lang: string): string => new Intl.ListFormat(lang, { type: 'conjunction' }).format(names);
 
-/** Ceux avec qui la partie s'est jouée : les joueurs déjà croisés, plus ceux de ce morceau, sans doublon et par ordre alphabétique. */
-export function withCompanions(met: readonly string[], others: readonly LiveOther[]): readonly string[] {
-  const added = others.map(o => o.pseudo).filter(pseudo => !met.includes(pseudo));
-  return added.length ? [...met, ...added].sort((a, b) => a.localeCompare(b)) : met;
+/** Au-delà, une phrase compte les joueurs au lieu de les nommer. */
+const MAX_NAMES = 3;
+
+/** Des joueurs tels qu'une phrase les dit : les amis par leur nom, le reste en nombre ; sans ami, les autres par leur nom. */
+export interface LiveCrowd {
+  readonly friends: boolean;
+  readonly names: readonly string[];
+  readonly rest: number;
+}
+
+export function crowd(players: readonly LivePlayer[], max = MAX_NAMES): LiveCrowd {
+  const friends = players.filter(p => p.friend);
+  const names = (friends.length ? friends : players).slice(0, max).map(p => p.pseudo);
+  return { friends: friends.length > 0, names, rest: players.length - names.length };
+}
+
+/** Ceux avec qui la partie s'est jouée : les joueurs déjà croisés, plus ceux de ce morceau, sans doublon, amis d'abord puis par ordre alphabétique. */
+export function withCompanions(met: readonly LivePlayer[], others: readonly LiveOther[]): readonly LivePlayer[] {
+  const added = riderChanges(met, others).joined.map(({ pseudo, friend }) => ({ pseudo, friend }));
+  return added.length ? [...met, ...added].sort((a, b) => Number(b.friend) - Number(a.friend) || a.pseudo.localeCompare(b.pseudo)) : met;
+}
+
+/** Les autres du morceau à l'écran, relus : qui avait fini puis a quitté garde sa ligne, sinon les places bougeraient sous les yeux de ceux qui restent. */
+export function keepFinished(before: readonly LiveOther[], after: readonly LiveOther[]): readonly LiveOther[] {
+  const present = new Set(after.map(o => o.pseudo));
+  return [...after, ...before.filter(o => o.done && !present.has(o.pseudo))];
 }
 
 /** Le joueur lui-même, sur la même ligne que les autres ; son nom est « Toi ». */
 export const ownLine = (reveal: LiveReveal): LiveOther => ({
-  pseudo: '', done: true, artistCorrect: reveal.artistCorrect, titleCorrect: reveal.titleCorrect, listenedSeconds: reveal.listenedSeconds, reaction: null,
+  pseudo: '', friend: false, done: true, artistCorrect: reveal.artistCorrect, titleCorrect: reveal.titleCorrect, score: reveal.score, listenedSeconds: reveal.listenedSeconds, reaction: null,
 });
 
 /** Ce qu'il reste d'une durée reçue il y a `elapsedMs`, jamais négatif. */

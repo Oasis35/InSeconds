@@ -107,40 +107,48 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
     public int PlayersAt(int stopNumber) => _passengers.Values.Count(p => p.StopNumber == stopNumber);
 
     /// <summary>
-    /// Qui d'autre est à bord : les pseudos des joueurs qui donnent signe de vie, faux adversaires du morceau compris, par ordre alphabétique. Donné aussi
+    /// Qui d'autre est à bord : les joueurs qui donnent signe de vie, faux adversaires du morceau compris, par ordre alphabétique. Donné aussi
     /// à qui n'est pas encore monté, sauf train à l'arrêt : ceux qui restent ont fini leur trajet, personne ne joue. Un pseudo seul ne dit rien du
     /// morceau (piège 31).
     /// </summary>
-    public IReadOnlyList<string> RidersFor(Guid playerId, DateTimeOffset now, LiveTimings timings)
+    public IReadOnlyList<LiveRider> RidersFor(Guid playerId, DateTimeOffset now, LiveTimings timings)
     {
         ArgumentNullException.ThrowIfNull(timings);
         if (Phase == LivePhase.Parked && Find(playerId) is null)
             return [];
         return [.. _passengers.Values
             .Where(p => p.PlayerId != playerId && p.IsPresent(now, timings.Absence))
-            .Select(p => p.Pseudo)
-            .Concat(Stop?.Simulated.Select(s => s.Pseudo) ?? [])
-            .Order(StringComparer.OrdinalIgnoreCase)];
+            .Select(p => p.Rider)
+            .Concat(Stop?.Simulated.Select(s => s.Rider) ?? [])
+            .OrderBy(r => r.Pseudo, StringComparer.OrdinalIgnoreCase)];
     }
 
     /// <summary>
     /// Les autres qui ont répondu au morceau en cours, par ordre alphabétique : le fait seul, jamais ce qu'ils ont trouvé. C'est tout ce qu'un joueur
-    /// qui cherche encore apprend des autres.
+    /// qui cherche encore apprend des autres. Qui a déjà relancé une partie y reste, comme dans <see cref="CountAt"/>.
     /// </summary>
-    public IReadOnlyList<string> AnsweredAt(LiveStop stop, Guid playerId, DateTimeOffset now)
+    public IReadOnlyList<LiveRider> AnsweredAt(LiveStop stop, Guid playerId, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(stop);
         return [.. _passengers.Values
-            .Where(p => p.PlayerId != playerId && p.ResultAt(stop.Number) is { Answered: true })
-            .Select(p => p.Pseudo)
-            .Concat(stop.Simulated.Where(s => s.ResultAt(stop, now) is { } result && now - stop.StartsAt >= s.AnswerTime).Select(s => s.Pseudo))
-            .Order(StringComparer.OrdinalIgnoreCase)];
+            .Where(p => p.PlayerId != playerId && p.LastStopNumber == stop.Number && p.LastResult is { Answered: true })
+            .Select(p => p.Rider)
+            .Concat(stop.Simulated.Where(s => s.ResultAt(stop, now) is { } result && now - stop.StartsAt >= s.AnswerTime).Select(s => s.Rider))
+            .OrderBy(r => r.Pseudo, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>Combien jouent ce morceau, tous compris : ceux d'<see cref="OthersAt"/> et ce joueur lui-même. Le « sur 8 » de l'écran.</summary>
+    public int CountAt(LiveStop stop, Guid playerId, DateTimeOffset now, LiveTimings timings)
+    {
+        ArgumentNullException.ThrowIfNull(stop);
+        ArgumentNullException.ThrowIfNull(timings);
+        return 1 + OthersOf(stop, playerId, now, timings).Count() + stop.Simulated.Count;
     }
 
     /// <summary>
     /// Les autres joueurs de l'arrêt en cours, et où ils en sont : **personne tant que ce joueur n'a pas son propre résultat** (savoir qu'un autre a trouvé
     /// en 0,5 s est déjà un indice). Un absent qui n'a pas répondu n'y est pas : on ne l'attend plus. Les faux adversaires y sont comme les autres.
-    /// Par ordre alphabétique : ni classement, ni ordre d'arrivée.
+    /// Par ordre alphabétique : le classement du morceau se fait à l'écran, sur les points.
     /// </summary>
     public IReadOnlyList<OtherPlayer> OthersAt(LiveStop stop, Guid playerId, DateTimeOffset now, LiveTimings timings, bool together = false)
     {
@@ -148,11 +156,10 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
         ArgumentNullException.ThrowIfNull(timings);
         if (Find(playerId)?.ResultAt(stop.Number) is null || WithheldStop(together) == stop.Number)
             return [];
-        return [.. _passengers.Values
-            .Where(p => p.PlayerId != playerId && p.LastStopNumber == stop.Number && (p.LastResult is not null || p.IsPresent(now, timings.Absence)))
-            .Select(p => new OtherPlayer(p.Pseudo, p.LastResult, p.Reaction))
-            .Concat(stop.Simulated.Select(s => new OtherPlayer(s.Pseudo, s.ResultAt(stop, now), null)))
-            .OrderBy(p => p.Pseudo, StringComparer.OrdinalIgnoreCase)];
+        return [.. OthersOf(stop, playerId, now, timings)
+            .Select(p => new OtherPlayer(p.Rider, p.LastResult, p.Reaction))
+            .Concat(stop.Simulated.Select(s => new OtherPlayer(s.Rider, s.ResultAt(stop, now), null)))
+            .OrderBy(p => p.Rider.Pseudo, StringComparer.OrdinalIgnoreCase)];
     }
 
     /// <summary>
@@ -280,6 +287,10 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
         return moments.Where(m => m > now).Min();
     }
 
+    /// <summary>Le prochain moment où un joueur, puis le dernier morceau, est à oublier ; vide sans rien à oublier.</summary>
+    public DateTimeOffset? NextOblivion(DateTimeOffset now) =>
+        _passengers.Values.Select(p => (DateTimeOffset?)p.LastSeenAt).Append(Stop?.ClosedAt).Select(m => m + ForgottenAfter).Where(m => m > now).Min();
+
     /// <summary>
     /// Une empreinte de ce que les joueurs voient du train, hors les durées qui s'écoulent : elle change quand il faut le leur redire.
     /// </summary>
@@ -397,6 +408,10 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
             return result.Answered ? LiveRefusal.AlreadyAnswered : LiveRefusal.TrackOver;
         return stop.IsOpen && now < stop.EndsAt + AnswerGrace ? LiveRefusal.None : LiveRefusal.TrackOver;
     }
+
+    /// <summary>Les autres passagers de cet arrêt : ils ont leur résultat, ou cherchent encore et donnent signe de vie.</summary>
+    private IEnumerable<LivePassenger> OthersOf(LiveStop stop, Guid playerId, DateTimeOffset now, LiveTimings timings) =>
+        _passengers.Values.Where(p => p.PlayerId != playerId && p.LastStopNumber == stop.Number && (p.LastResult is not null || p.IsPresent(now, timings.Absence)));
 
     /// <summary>Ceux qu'on attend : ils jouent le morceau, n'ont pas répondu et donnent signe de vie.</summary>
     private IEnumerable<LivePassenger> Awaited(DateTimeOffset now, LiveTimings timings) =>

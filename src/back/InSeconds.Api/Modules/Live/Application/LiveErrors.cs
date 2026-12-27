@@ -62,4 +62,7 @@ internal static partial class LiveLog
 
     [LoggerMessage(EventId = 1704, Level = LogLevel.Warning, Message = "Live : envoi en direct en échec, les téléphones relisent l'état")]
     public static partial void PushFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1705, Level = LogLevel.Warning, Message = "Live : lecture des amis de groupe en échec, la dernière connue reste")]
+    public static partial void FriendsUnavailable(ILogger logger, Exception exception);
 }
