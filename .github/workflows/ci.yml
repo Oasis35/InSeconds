@@ -554,9 +554,9 @@ jobs:
       matrix:
         group: [1, 2, 3, 4]
     env:
-      GROUP_1: Daily
+      GROUP_1: Daily Social
       GROUP_2: Catalogue
-      GROUP_3: Playlists Social
+      GROUP_3: Playlists
     defaults:
       run:
         working-directory: src/back
