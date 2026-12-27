@@ -60,7 +60,7 @@ public sealed class LiveOptions
 
     public int EffectiveAbsenceSeconds => AbsenceSeconds is >= 6 and <= 60 ? AbsenceSeconds : DefaultAbsenceSeconds;
 
-    public int EffectiveBotCount => BotCount >= 1 && BotCount <= SimulatedPlayers.MaxCount ? BotCount : DefaultBotCount;
+    public int EffectiveBotCount => BotCount >= 1 && BotCount <= SimulatedCrowd.MaxCount ? BotCount : DefaultBotCount;
 
     public int EffectiveBotSuccessPercent => BotSuccessPercent is >= 0 and <= 100 ? BotSuccessPercent : DefaultBotSuccessPercent;
 }
@@ -76,13 +76,16 @@ public sealed class LiveRules(IOptionsMonitor<LiveOptions> options, IRoundRules 
 
     public IReadOnlyList<DurationScore> DurationScores => round.DurationScores;
 
-    /// <summary>Les faux adversaires du morceau qui part ; aucun quand le réglage est fermé.</summary>
-    public IReadOnlyList<SimulatedPlayer> DrawBots(TimeSpan track)
+    /// <summary>Les faux adversaires demandés en ce moment ; vide quand le réglage est fermé.</summary>
+    public CrowdSettings? Crowd
     {
-        var current = options.CurrentValue;
-        return current.BotsEnabled
-            ? SimulatedPlayers.Draw(current.EffectiveBotCount, current.EffectiveBotSuccessPercent, round.AllowedDurations, round.Scoring, track, Random.Shared)
-            : [];
+        get
+        {
+            var current = options.CurrentValue;
+            return current.BotsEnabled
+                ? new CrowdSettings(current.EffectiveBotCount, current.EffectiveBotSuccessPercent, round.AllowedDurations, round.Scoring)
+                : null;
+        }
     }
 
     public LiveTimings Timings

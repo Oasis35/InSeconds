@@ -17,8 +17,19 @@ public class LiveTrainTests
     private readonly Guid _tom = Guid.NewGuid();
     private DateTimeOffset _now = new(2026, 12, 23, 18, 0, 0, TimeSpan.Zero);
     private int _loaded;
+    private int _renewed;
 
-    public LiveTrainTests() => _train = new LiveTrain(_ => _simulated);
+    public LiveTrainTests() => _train = new LiveTrain(new Crowd(this));
+
+    /// <summary>Les faux adversaires du test : ceux de <see cref="_simulated"/>, tels quels.</summary>
+    private sealed class Crowd(LiveTrainTests test) : ISimulatedCrowd
+    {
+        public IReadOnlyList<string> Names => [.. test._simulated.Select(s => s.Pseudo)];
+
+        public IReadOnlyList<SimulatedPlayer> Play(TimeSpan track) => test._simulated;
+
+        public void Renew() => test._renewed++;
+    }
 
     /// <summary>Le temps passe, seconde par seconde ; les joueurs présents relisent l'état, un morceau est préparé dès qu'il en faut un.</summary>
     private void Run(double seconds, params Guid[] present)
@@ -668,6 +679,55 @@ public class LiveTrainTests
     }
 
     [Fact]
+    public void LesFauxAdversaires_SeVoientAvantQuUnMorceauParte_MemeSansEtreMonte()
+    {
+        _simulated = [new("Nina (bot)", true, true, 2m, 500, TimeSpan.FromSeconds(8))];
+
+        Assert.Equal("Nina (bot)", Assert.Single(_train.RidersFor(_tom, _now, Timings)).Pseudo);
+    }
+
+    [Fact]
+    public void LesFauxAdversaires_ChangentDeNomsUneFoisLaPartieOubliee()
+    {
+        Board(_lea);
+        Run(5, _lea);
+        Answer(_lea);
+        Assert.Equal(0, _renewed);
+
+        Run((int)LiveTrain.ForgottenAfter.TotalSeconds + 30);
+
+        Assert.Equal(1, _renewed);
+    }
+
+    [Fact]
+    public void UnFauxAdversaire_QuiLaisseFilerLeTemps_NEstJamaisDitAvoirRepondu()
+    {
+        _simulated = [new("Nina (bot)", false, false, 10m, 0, Timings.Track) { Answered = false }];
+        Board(_lea);
+        Run(5, _lea);
+        Answer(_lea);
+
+        Run((int)Timings.Track.TotalSeconds, _lea);
+
+        Assert.Empty(_train.AnsweredAt(_train.Stop!, _lea, _now));
+        Assert.False(Assert.Single(_train.OthersAt(_train.Stop!, _lea, _now, Timings)).Result!.Answered);
+    }
+
+    [Fact]
+    public void LaReactionDUnFauxAdversaire_VientAvecSaReponse()
+    {
+        _simulated = [new("Nina (bot)", true, true, 0.5m, 1000, TimeSpan.FromSeconds(8)) { Reaction = LiveReactions.Love }];
+        Board(_lea);
+        Run(5, _lea);
+        Answer(_lea);
+        Assert.Null(Assert.Single(_train.OthersAt(_train.Stop!, _lea, _now, Timings)).Reaction);
+
+        Run(8, _lea);
+
+        Assert.Equal(LiveReactions.Love, Assert.Single(_train.OthersAt(_train.Stop!, _lea, _now, Timings)).Reaction);
+    }
+
+    [Fact]
     public void LaProchaineEcheance_SuitCeQueLeTempsVaChanger()
     {
         Assert.Null(_train.NextDeadline(_now, Timings));
@@ -709,7 +769,7 @@ public class LiveTrainTests
     }
 
     [Fact]
-    public void TrajetFini_TrainALArret_PersonneNeJouePourQuiArrive()
+    public void TrajetFini_TrainALArret_SeulsLesFauxAdversairesRestentVisibles()
     {
         _simulated = [new("Nina (bot)", true, true, 0.5m, 500, TimeSpan.FromSeconds(1))];
         Board(_lea);
@@ -721,9 +781,9 @@ public class LiveTrainTests
             Run(2, _lea);
         }
 
-        // Léa regarde encore son résultat : elle est là, mais plus rien ne se joue.
+        // Léa regarde encore son résultat : elle est là, mais plus rien ne se joue pour elle.
         Assert.Equal(LivePhase.Parked, _train.Phase);
-        Assert.Empty(_train.RidersFor(_tom, _now, Timings));
+        Assert.Equal("Nina (bot)", Assert.Single(_train.RidersFor(_tom, _now, Timings)).Pseudo);
     }
 
     [Fact]

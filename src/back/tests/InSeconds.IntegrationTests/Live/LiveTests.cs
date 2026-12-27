@@ -925,6 +925,8 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         await _game.SetSettingAsync("Live:PushEnabled", "true");
         await _game.SetSettingAsync("Live:BotsEnabled", "true");
         await _game.SetSettingAsync("Live:BotCount", "1");
+        // Il trouve tout : il répond bien avant la fin du temps.
+        await _game.SetSettingAsync("Live:BotSuccessPercent", "100");
         await _game.SetSettingAsync("Live:AbsenceSeconds", "60");
         var (leaHub, lea) = await ConnectAsync(_lea);
         await using var disposeLea = leaHub;
