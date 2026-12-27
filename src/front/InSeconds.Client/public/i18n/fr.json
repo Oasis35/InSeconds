@@ -851,7 +851,7 @@
       "previousDay": "Jour précédent",
       "nextDay": "Jour suivant",
       "pickDay": "Choisir un jour",
-      "activityChartLabel": "Joueurs par jour sur les 30 derniers jours",
+      "activityChartLabel": "Joueurs qui ont fini le Défi, par jour, sur 30 jours",
       "kpiNew": "Nouveaux",
       "kpiNewHint": "Joueurs dont c'est la toute première partie du jour",
       "accountCreated": "Compte créé",

@@ -851,7 +851,7 @@
       "previousDay": "Previous day",
       "nextDay": "Next day",
       "pickDay": "Pick a day",
-      "activityChartLabel": "Players per day over the last 30 days",
+      "activityChartLabel": "Players who finished the daily challenge, per day, last 30 days",
       "kpiNew": "New",
       "kpiNewHint": "Players whose very first game was today's",
       "accountCreated": "Account created",

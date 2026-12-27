@@ -141,8 +141,6 @@ describe('DashboardPage', () => {
     expect(byTestId(element, 'kpi-completed')?.textContent).toContain('4');
     expect(byTestId(element, 'kpi-new')?.textContent).toContain('2');
     expect(byTestId(element, 'kpi-median')?.textContent).toContain('4,200');
-    const details = byTestId(element, 'kpi-details')?.textContent ?? '';
-    expect(details).toContain('admin.dashboard.accountCreated');
     expect(byTestId(element, 'day-funnel')).not.toBeNull();
     byTestId(element, 'kpi-toggle')!.click();
     await detect();
@@ -166,10 +164,10 @@ describe('DashboardPage', () => {
     expect(byTestId(element, 'kpi-details')).not.toBeNull();
   });
 
-  it('le détail du jour : les arrivés par source, les habitués et les nouveaux parmi ceux qui ont fini', async () => {
+  it('les arrivés du jour par source ; au détail du Défi, les habitués et les nouveaux parmi ceux qui ont fini', async () => {
     const { element } = await render({ wide: true });
 
-    const arrivals = byTestId(element, 'kpi-arrivals')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    const arrivals = byTestId(element, 'day-arrivals')?.textContent?.replace(/\s+/g, ' ') ?? '';
     expect(arrivals).toContain('admin.dashboard.arrived');
     expect(arrivals).toContain('2 admin.sources.instagram · 1 admin.sources.direct');
     // 4 ont fini, dont 1 pour la première fois.

@@ -39,8 +39,8 @@ public static class GetAudienceEndpoint
 
     /// <summary>
     /// <c>GET /api/admin/players/audience?date=aaaa-mm-jj</c> : l'audience, qui ne dépend d'aucun mode : invités, inscrits, actifs sur 7 et 30
-    /// jours, sources d'arrivée des 30 derniers jours et du jour demandé (aujourd'hui par défaut), comptes créés et joueurs de ce jour-là, tous modes et par mode. Tout est lu en
-    /// direct, des comptes par source, jamais un joueur ; les joueurs effacés n'y figurent pas. Le tableau de bord de l'admin l'assemble avec
+    /// jours, sources d'arrivée des 30 derniers jours et du jour demandé (aujourd'hui par défaut), comptes créés et joueurs de ce jour-là, tous modes et par mode. Des
+    /// comptes, jamais un joueur. Tout est lu en direct, sans les joueurs effacés, sauf <see cref="AdminAudienceResponse.DayPlayers"/> : un jour que la nuit a compté garde son chiffre. Le tableau de bord de l'admin l'assemble avec
     /// l'activité de chaque mode (<c>/api/admin/daily/dashboard</c>).
     /// </summary>
     [WolverineGet("/api/admin/players/audience", OperationId = "getAudience")]

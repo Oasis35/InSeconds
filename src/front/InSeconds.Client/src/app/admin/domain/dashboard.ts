@@ -31,18 +31,18 @@ export interface DayKpis {
   medianScore: number | null;
   /** Les joueurs dont c'est la toute première partie du jeu du jour. */
   newPlayersCount: number;
-  /** Les comptes ouverts ce jour-là (jour UTC). */
-  accountsCreatedCount: number;
   /** Parmi ceux qui ont fini, ceux dont c'est la toute première partie ; les autres sont des habitués. */
   firstTimeFinishersCount: number;
-  /** Les joueurs arrivés ce jour-là, par source, la plus fréquente d'abord. */
-  arrivals: readonly ArrivalCount[];
 }
 
-/** Les joueurs différents d'un jour ; ceux de chaque mode ne s'additionnent pas. */
+/** L'audience d'un jour, tous modes : les joueurs différents (ceux de chaque mode ne s'additionnent pas), les comptes ouverts et les arrivées. */
 export interface DayPlayers {
   players: number;
   modes: readonly { mode: string; players: number }[];
+  /** Les comptes ouverts ce jour-là (jour UTC). */
+  accountsCreated: number;
+  /** Les joueurs arrivés ce jour-là, par source, la plus fréquente d'abord. */
+  arrivals: readonly ArrivalCount[];
 }
 
 export interface Dashboard {

@@ -116,7 +116,7 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
                 }
               </p>
             }
-            <app-day-players [day]="dashboard.dayPlayers" [lang]="locale()" data-testid="day-all-modes" />
+            <app-day-players [day]="dashboard.dayPlayers" [date]="store.selectedDay()" [lang]="locale()" data-testid="day-all-modes" />
             <h2 class="pt-3 text-sm font-semibold text-(--text-hi)" style="border-top:1px solid var(--border-medium)">{{ 'admin.dashboard.daily' | translate }}</h2>
             @if (photoPending()) {
               <p class="text-sm text-center text-(--text-muted)" data-testid="day-photo-loading">{{ 'admin.dashboard.loading' | translate }}</p>

@@ -37,7 +37,7 @@ test.describe('Admin - défis de Jour', () => {
     await expect(page.getByTestId('day-players-total')).toContainText(/\d/);
     await expect(page.getByTestId('day-mode-playlists')).toHaveAttribute('href', '/admin/playlists');
     await page.getByTestId('day-mode-daily').click();
-    await expect(page).toHaveURL(/\/admin\/historique$/);
+    await expect(page).toHaveURL(/\/admin\/historique\?mois=\d{4}-\d{2}$/);
 
     // Page Défi : une ligne par défi du mois ; un clic sur une ligne ouvre Jour sur ce jour.
     await page.goto('/admin/historique');

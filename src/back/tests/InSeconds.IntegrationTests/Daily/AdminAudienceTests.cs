@@ -82,6 +82,21 @@ public class AdminAudienceTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task JoueursDuDefi_UnJourFige_GardeSaPhoto_MemeUnJoueurEfface()
+    {
+        var day = Today.AddDays(-2);
+        await _game.App.AddChallengeAsync(day, 1, 2, 3, 4, 5);
+        var reste = await _game.NewPlayerAsync();
+        var efface = await _game.NewPlayerAsync();
+        await _game.AddSessionAsync(reste.Id, day, 1);
+        await _game.AddSessionAsync(efface.Id, day, 2);
+        (await _game.App.Admin().PostAsync($"/api/admin/daily/challenges/{day:yyyy-MM-dd}/stats/recompute", null, Ct)).EnsureSuccessStatusCode();
+        await _game.Api.ExecuteAsync($"DELETE FROM daily.sessions WHERE player_id = '{efface.Id}'");
+
+        Assert.Equal(2, (await ReadAsync(Day(day))).DayPlayers.Modes.Single(m => m.Mode == "daily").Players);
+    }
+
+    [Fact]
     public async Task ComptesCrees_LesComptesOuvertsCeJourLa_EnUtc()
     {
         var day = Today.AddDays(-1);

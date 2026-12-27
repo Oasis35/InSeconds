@@ -4,7 +4,7 @@ import { DashboardApi } from '../dashboard.api';
 
 export function dashboard(overrides: Partial<Dashboard> = {}): Dashboard {
   return {
-    dayPlayers: { players: 9, modes: [{ mode: 'daily', players: 6 }, { mode: 'playlists', players: 3 }, { mode: 'live', players: 2 }] },
+    dayPlayers: { players: 9, modes: [{ mode: 'daily', players: 6 }, { mode: 'playlists', players: 3 }, { mode: 'live', players: 2 }], accountsCreated: 1, arrivals: [{ source: 'instagram', count: 2 }, { source: 'direct', count: 1 }] },
     activity: [
       { day: '2026-10-04', playerCount: 2 },
       { day: '2026-10-05', playerCount: 4 },
@@ -13,8 +13,8 @@ export function dashboard(overrides: Partial<Dashboard> = {}): Dashboard {
     availableDays: ['2026-10-05', '2026-10-04', '2026-10-02'],
     kpis: {
       day: '2026-10-05', completedCount: 4, abandonedCount: 1, expiredCount: 1, pendingCount: 0,
-      totalSessions: 6, completionRate: 66.7, medianScore: 4200, newPlayersCount: 2, accountsCreatedCount: 1,
-      firstTimeFinishersCount: 1, arrivals: [{ source: 'instagram', count: 2 }, { source: 'direct', count: 1 }],
+      totalSessions: 6, completionRate: 66.7, medianScore: 4200, newPlayersCount: 2,
+      firstTimeFinishersCount: 1,
     },
     ...overrides,
   };
