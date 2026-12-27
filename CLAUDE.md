@@ -65,7 +65,7 @@ Couches d'un module : `Domain/` (entités, politiques, store), `Application/` (e
 
 ### Règles dures (vérifiées en CI)
 
-- **Frontières** (`ArchitectureTests`, NetArchTest) : un module n'utilise des autres que leurs `Contracts/`. Un noyau ne connaît aucun mode : un mode **implémente** un contrat du noyau (`IPlayerDataContributor`, `ITrackUsage`, `IMemberScoreSource`, `IAccountCreationHook`, `IPlaylistSearchListener`, `ISubstitutionUsage`, `ITrackFeedback`, `ITrackDifficulty`, `INotificationSource`, `IPlayerFeatures`), sans exception. Deux modes ne se voient pas. Le dossier `InSeconds.Api/Infrastructure` ne connaît aucun module, sauf les points d'entrée nommés (`ApiComposition`, `WolverineSetup`, `PlayerDataCommand`). Pas de navigation EF entre modules : des identifiants, et des clés étrangères déclarées par le nom du type.
+- **Frontières** (`ArchitectureTests`, NetArchTest) : un module n'utilise des autres que leurs `Contracts/`. Un noyau ne connaît aucun mode : un mode **implémente** un contrat du noyau (`IPlayerDataContributor`, `ITrackUsage`, `IMemberScoreSource`, `IAccountCreationHook`, `IPlaylistSearchListener`, `ISubstitutionUsage`, `ITrackFeedback`, `ITrackDifficulty`, `INotificationSource`, `IPlayerFeatures`, `IPlayerActivitySource`), sans exception. Deux modes ne se voient pas. Le dossier `InSeconds.Api/Infrastructure` ne connaît aucun module, sauf les points d'entrée nommés (`ApiComposition`, `WolverineSetup`, `PlayerDataCommand`). Pas de navigation EF entre modules : des identifiants, et des clés étrangères déclarées par le nom du type.
 - **Schémas** : rien dans `public` (vide), chaque entité déclare son schéma, noms en snake_case.
 - **Horloge** : jamais `DateTime.UtcNow`/`Now`/`Today` (ni `DateTimeOffset`) dans `InSeconds.Api` : `TimeProvider` ou `IGameCalendar` (`ClockUsageTests`).
 - **Ports nommés** par l'intention (`IPlayerStore`, `ICatalogueQueries`…), jamais de repository générique.
@@ -85,7 +85,7 @@ Une ligne par réglage : `key` = chemin de configuration complet, `value` en `js
 | `daily-generate-challenge` | `0 0 * * *` | le défi du jour |
 | `daily-close-day` | `5 0 * * *` | expire les parties en cours, fige les stats de la veille |
 | `catalogue-purge-suggestion-index` | `30 3 * * *` | purge de l'index des suggestions et des remplacements dormants |
-| `players-purge-expired-tokens` | `35 3 * * *` | durées de conservation RGPD |
+| `players-purge-expired-tokens` | `35 3 * * *` | joueurs différents par jour, puis durées de conservation RGPD |
 | `playlists-purge-challenges` | `40 3 * * *` | compteurs par jour, puis purge des défis sur playlist et de leurs sources |
 | `live-purge-answers` | `45 3 * * *` | compteurs par jour, puis purge des réponses du Live de plus de 90 jours |
 | `catalogue-youtube-clips` | `15 8 * * *`, en pause au staging | clips YouTube du sas |
@@ -110,7 +110,7 @@ Base `inseconds` en prod, `inseconds_staging` au staging, un schéma par module,
 
 | Schéma | Tables |
 |---|---|
-| `players` | `players`, `accounts`, `account_permissions`, `device_sessions`, `legacy_tokens`, `auth_tokens` |
+| `players` | `players`, `accounts`, `account_permissions`, `device_sessions`, `legacy_tokens`, `auth_tokens`, `day_activity` |
 | `catalogue` | `tracks`, `candidates`, `candidate_proposals`, `candidate_votes`, `candidate_vote_history`, `followed_playlists`, `track_release_years`, `answer_suggestions`, `deezer_substitutions`, `genres`, `track_genres`, `themes`, `track_themes` |
 | `daily` | `challenges`, `challenge_tracks`, `forced_tracks`, `sessions`, `answers`, `streaks`, `challenge_day_stats` |
 | `social` | `groups`, `group_members` |

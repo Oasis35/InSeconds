@@ -1,0 +1,51 @@
+using InSeconds.Api.Infrastructure.Time;
+using InSeconds.Api.Modules.Players.Contracts;
+using InSeconds.Api.Modules.Players.Domain;
+
+namespace InSeconds.Api.Modules.Players.Application;
+
+/// <summary>Réunit les jours joués de tous les modes (<see cref="IPlayerActivitySource"/>) : un joueur compte une fois par jour, même s'il a joué dans plusieurs modes.</summary>
+public sealed class PlayerActivity(IEnumerable<IPlayerActivitySource> sources)
+{
+    /// <summary>Le premier jour où quelqu'un a joué, dans n'importe quel mode ; vide si personne.</summary>
+    public async Task<DateOnly?> FindFirstDayAsync(CancellationToken ct)
+    {
+        DateOnly? first = null;
+        foreach (var source in sources)
+            if (await source.FindFirstDayAsync(ct) is { } day && (first is null || day < first))
+                first = day;
+        return first;
+    }
+
+    /// <summary>Les jours joués, tous modes, entre <paramref name="first"/> et <paramref name="last"/> compris.</summary>
+    public async Task<IReadOnlySet<PlayerActiveDay>> ListActiveDaysAsync(DateOnly first, DateOnly last, CancellationToken ct)
+    {
+        var days = new HashSet<PlayerActiveDay>();
+        foreach (var source in sources)
+            days.UnionWith(await source.ListActiveDaysAsync(first, last, ct));
+        return days;
+    }
+}
+
+/// <summary>Compte les joueurs différents de chaque jour passé qui ne l'est pas encore (<see cref="DayActivity"/>) ; rend le nombre de jours.</summary>
+public sealed record CountActivePlayers;
+
+public static class CountActivePlayersHandler
+{
+    public static async Task<int> Handle(CountActivePlayers command, IDayActivityStore store, PlayerActivity activity, IGameCalendar calendar, CancellationToken ct)
+    {
+        var yesterday = calendar.Today.AddDays(-1);
+        var first = await store.FindLastDayAsync(ct) is { } last ? last.AddDays(1) : await activity.FindFirstDayAsync(ct);
+        if (first is null || first > yesterday)
+            return 0;
+
+        var players = (await activity.ListActiveDaysAsync(first.Value, yesterday, ct)).CountBy(d => d.Day).ToDictionary();
+        // Un jour sans personne s'écrit à zéro : la courbe n'a pas de trou.
+        var days = Enumerable.Range(0, yesterday.DayNumber - first.Value.DayNumber + 1)
+            .Select(i => first.Value.AddDays(i))
+            .Select(day => new DayActivity(day, players.GetValueOrDefault(day)))
+            .ToList();
+        store.Add(days);
+        return days.Count;
+    }
+}

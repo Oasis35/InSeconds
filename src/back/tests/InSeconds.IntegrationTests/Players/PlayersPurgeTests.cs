@@ -128,7 +128,44 @@ public class PlayersPurgeTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(0, report["tokens"]);
         Assert.Equal(0, report["devices"]);
         Assert.Equal(0, report["accounts"]);
+        Assert.Equal(0, report["daysCounted"]);
     }
+
+    [Fact]
+    public async Task JoueursDuJour_ChacunCompteUneFoisQuelQueSoitLeMode_AvantLEffacement_EtUneSeuleFois()
+    {
+        // Alice joue dans les trois modes, Bob au live seulement, Carl est à bord du live sans rien écouter ; Alice revient aujourd'hui, un jour pas encore fini.
+        var alice = await AddPlayerAsync("now()", "alice");
+        var bob = await AddPlayerAsync("now()", "bob");
+        var carl = await AddPlayerAsync("now()", "carl");
+        var gone = await AddPlayerAsync("now() - interval '1100 days'", "parti");
+        await _api.ExecuteAsync($"""
+            INSERT INTO daily.challenges (id, date, seed, origin) VALUES
+              (900001, (now() AT TIME ZONE 'UTC')::date - 3, 1, 1), (900002, (now() AT TIME ZONE 'UTC')::date, 1, 1);
+            INSERT INTO daily.sessions (id, player_id, challenge_id, status, started_at, total_score, total_listened_seconds) VALUES
+              (900001, '{alice}', 900001, 3, now(), 0, 0), (900002, '{alice}', 900002, 0, now(), 0, 0), (900003, '{gone}', 900001, 3, now(), 0, 0);
+            INSERT INTO playlists.playlist_challenges (id, code, creator_id, playlist_id, playlist_title, seed, created_at) VALUES
+              (900001, 'ABCD2345', '{alice}', 1, 'Titre', 1, now() - interval '3 days');
+            INSERT INTO playlists.play_sessions (id, player_id, challenge_id, status, started_at, total_score, total_listened_seconds) VALUES
+              (900001, '{alice}', 900001, 0, now() - interval '3 days', 0, 0);
+            INSERT INTO live.answers (player_id, trip_id, artist_correct, title_correct, score, listened_seconds, answered, played_at) VALUES
+              ('{alice}', gen_random_uuid(), false, false, 0, 1, true, now() - interval '3 days'),
+              ('{bob}', gen_random_uuid(), false, false, 0, 1, false, now() - interval '3 days'),
+              ('{bob}', gen_random_uuid(), false, false, 0, 1, true, now() - interval '1 day'),
+              ('{carl}', gen_random_uuid(), false, false, 0, 0, false, now() - interval '1 day');
+            """);
+
+        var report = await RunAsync();
+
+        Assert.Equal((1, 3), (report["accounts"], report["daysCounted"]));
+        Assert.Equal("3 0 1", await DaysAsync());
+        // La nuit suivante ne recompte rien : le compte effacé reste dans le total.
+        await _api.ExecuteAsync($"DELETE FROM live.answers WHERE player_id = '{bob}'");
+        Assert.Equal(0, (await RunAsync())["daysCounted"]);
+        Assert.Equal("3 0 1", await DaysAsync());
+    }
+
+    private Task<string?> DaysAsync() => _api.ScalarAsync<string>("SELECT string_agg(players::text, ' ' ORDER BY date) FROM players.day_activity");
 
     [Fact]
     public async Task UneEtapeEnEchec_LesAutresPassent_PuisLaTacheEchoue()
