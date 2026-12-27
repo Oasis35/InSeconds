@@ -81,7 +81,9 @@ export class PlaylistPage {
   protected readonly heading = computed(() => {
     const [detail, list] = [this.detail(), this.list()];
     this.language.current();
-    return detail && list ? `${this.translate.instant(`admin.playlists.detail.menu.${list}`)} · ${detail.playlist.shownTitle}` : null;
+    if (!detail || !list) return null;
+    const name = this.translate.instant(`admin.playlists.detail.menu.${list}`);
+    return `${name} · ${detail.playlist.shownTitle}`;
   });
 
   constructor() {
