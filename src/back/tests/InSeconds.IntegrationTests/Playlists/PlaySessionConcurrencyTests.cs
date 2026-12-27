@@ -69,19 +69,19 @@ public class PlaySessionConcurrencyTests(PostgresFixture postgres) : IAsyncLifet
     }
 
     [Fact]
-    public async Task UneReponseEtUnAbandon_NeSeMelangentPas()
+    public async Task UneReponsePendantUnAbandon_EstRefusee()
     {
         var sessionId = (await ReadStartAsync(await StartRawAsync(_player))).SessionId;
 
+        // L'abandon prend la file d'abord : la réponse doit l'attendre et trouver la partie close. Sans le verrou de ligne, elle lirait la partie encore en cours.
         var responses = await BothBlockedOnAsync(
             RowLock(sessionId),
+            () => _player.Client.PostAsync($"/api/playlists/sessions/{sessionId}/abandon", null, Ct),
             () => AnswerAsync(_player, sessionId, 1),
-            () => _player.Client.PostAsync($"/api/playlists/sessions/{sessionId}/abandon", null, Ct));
+            ordered: true);
 
-        // L'abandon passe toujours (la partie n'est pas finie après une réponse sur deux) ; la réponse n'est comptée que si elle est passée avant lui.
-        Assert.Equal(HttpStatusCode.NoContent, responses[1].StatusCode);
-        Assert.Contains(responses[0].StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Conflict });
-        Assert.Equal(responses[0].StatusCode == HttpStatusCode.OK ? 1L : 0L, await AnswersAsync(sessionId));
+        Assert.Equal([HttpStatusCode.NoContent, HttpStatusCode.Conflict], responses.Select(r => r.StatusCode));
+        Assert.Equal(0L, await AnswersAsync(sessionId));
         Assert.Equal((short)PlayStatus.Abandoned, await _game.Api.ScalarAsync<short>($"SELECT status FROM playlists.play_sessions WHERE id = {sessionId}"));
     }
 
@@ -103,8 +103,12 @@ public class PlaySessionConcurrencyTests(PostgresFixture postgres) : IAsyncLifet
 
     private static string RowLock(int sessionId) => $"SELECT 1 FROM playlists.play_sessions WHERE id = {sessionId} FOR UPDATE";
 
-    /// <summary>Prend le verrou, lance les deux demandes, attend de les voir toutes deux bloquées, libère, et rend leurs réponses.</summary>
-    private async Task<HttpResponseMessage[]> BothBlockedOnAsync(string lockSql, Func<Task<HttpResponseMessage>> first, Func<Task<HttpResponseMessage>> second)
+    /// <summary>
+    /// Prend le verrou, lance les deux demandes, attend de les voir toutes deux bloquées, libère, et rend leurs réponses. <paramref name="ordered"/> : la seconde
+    /// n'est lancée qu'une fois la première en file, elle passera donc après.
+    /// </summary>
+    private async Task<HttpResponseMessage[]> BothBlockedOnAsync(
+        string lockSql, Func<Task<HttpResponseMessage>> first, Func<Task<HttpResponseMessage>> second, bool ordered = false)
     {
         await using var connection = new NpgsqlConnection(_game.Api.ConnectionString);
         await connection.OpenAsync(Ct);
@@ -113,9 +117,12 @@ public class PlaySessionConcurrencyTests(PostgresFixture postgres) : IAsyncLifet
             await command.ExecuteNonQueryAsync(Ct);
 
         var one = first();
-        var two = second();
+        Task<HttpResponseMessage> two;
         try
         {
+            if (ordered)
+                await Waiting.LockWaitersAsync(_game.Api, 1, Ct);
+            two = second();
             await Waiting.LockWaitersAsync(_game.Api, 2, Ct);
         }
         finally
