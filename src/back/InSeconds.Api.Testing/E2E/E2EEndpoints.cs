@@ -2,6 +2,7 @@ using InSeconds.Api.Infrastructure.Persistence;
 using InSeconds.Api.Infrastructure.Settings;
 using InSeconds.Api.Infrastructure.Time;
 using InSeconds.Api.Modules.Catalogue.Application;
+using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Api.Modules.Daily.Application;
 using InSeconds.Api.Modules.Daily.Domain;
@@ -158,6 +159,20 @@ public static class E2EEndpoints
             return Results.NoContent();
         });
 
+        // Des remplacements automatiques à relire (écran « Remplacements ») : des originaux sans extrait chez le faux Deezer, remplacés par des morceaux de sa fausse
+        // playlist. Aucun écran ne les crée : le moteur le fait en arrière-plan, à partir des playlists.
+        e2e.MapPost("/seed-substitutions", async (SeedSubstitutionsRequest request, InSecondsDbContext db, TimeProvider time, CancellationToken ct) =>
+        {
+            var now = time.GetUtcNow();
+            var rows = Enumerable.Range(0, request.Count).Select(i => DeezerSubstitution.Create(
+                FakeDeezerHandler.NoPreviewFrom + i, "Artiste d'origine", $"Titre muet {i + 1}", 200,
+                FakeDeezerHandler.PlaylistFirstTrackId + i, "E2E Artist", $"E2E Track {FakeDeezerHandler.PlaylistFirstTrackId + i}", null, 200,
+                null, InSeconds.Api.Modules.Catalogue.Contracts.SubstitutionKind.CloseVersion, SubstitutionOrigin.DeezerPlaylist, now.AddMinutes(-i))).ToList();
+            db.AddRange(rows);
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(new SeedResponse(rows.Count));
+        });
+
         // Dernier email envoyé à une adresse (lien de connexion, confirmation de changement d'email).
         e2e.MapGet("/last-email", (string to, string? containing, CapturingEmailSender emails) =>
             emails.LastTo(to, containing) is { } email ? Results.Ok(email) : Results.NotFound());
@@ -206,6 +221,8 @@ public sealed record LiveTrackAnswer(string Artist, string Title);
 public sealed record LiveSettingsRequest(bool Enabled, int PauseSeconds, bool PushEnabled = false);
 
 public sealed record SeedPlaylistJournalRequest(long PlaylistId);
+
+public sealed record SeedSubstitutionsRequest(int Count);
 
 public sealed record SetStreakRequest(Guid PlayerId, int Streak, int? LastPlayedDaysAgo, int Freezes);
 
