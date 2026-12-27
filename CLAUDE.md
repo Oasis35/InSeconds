@@ -247,7 +247,7 @@ Les numéros sont stables : le code et les tests y renvoient (`PiegeNN_…`, « 
 
 Une ligne par surface ; le détail fonctionnel est dans la doc citée, les libellés dans `public/i18n/{fr,en}.json`.
 
-- **Défi du jour** (`/` pour l'accueil, qui porte aussi le résultat du jour, `/daily` pour la manche) : paliers, seconde tentative, indices (piège 55), autocomplétion, révélation, partage, série et gels (comptes seulement). [`docs/regles-du-jeu.md`](docs/regles-du-jeu.md).
+- **Défi du jour** (`/` pour l'accueil, qui porte aussi le résultat du jour, `/daily` pour la manche) : paliers, seconde tentative, indices (piège 55), autocomplétion, révélation, partage (texte, ou image en story), série et gels (comptes seulement). [`docs/regles-du-jeu.md`](docs/regles-du-jeu.md).
 - **Historique du défi** (`/history/daily`, un jour passé, `a-reecouter`, `profil`) : calendrier du mois, réponses publiées dès le lendemain (**rien sous 5 joueurs**), morceaux ratés, profil d'oreille. Pas de mode entraînement. [`docs/regles-du-jeu.md`](docs/regles-du-jeu.md).
 - **Accueil et barre du bas** (pour tout le monde, invité compris) : la carte du défi, puis la carte amis et les autres modes, branchés par `HOME_MODE_ENTRIES` ; barre Jouer, Groupes, Historique, Profil ou Connexion. `.claude/rules/front/home.md`, `.claude/rules/front/social.md`.
 - **Blind test maison** (tuile de l'accueil, `/playlists/new`, `/p/<code>`, `/history/groups`) : défis sur playlist, créés par les comptes qui y ont accès (testeurs, ou tous si `Playlists:OpenToAll`), joués par le lien. [`docs/regles-du-jeu.md`](docs/regles-du-jeu.md).

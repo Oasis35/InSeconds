@@ -31,6 +31,19 @@ describe('HomeDoneCardComponent', () => {
     expect(element.querySelectorAll('[data-testid="track-bar"]')).toHaveLength(3);
   });
 
+  it('« Partager en story » sous le partage du texte, inactif tant que les stats du jour manquent', () => {
+    const waiting = render();
+    expect((waiting.q('share-story') as HTMLButtonElement).disabled).toBe(true);
+
+    const { fixture, element, q } = render({ stats: STATS() });
+    const asked = vi.fn();
+    fixture.componentInstance.shareStory.subscribe(asked);
+    const button = q('share-story') as HTMLButtonElement;
+    expect(element.querySelector('app-share-button ~ [data-testid="share-story"]')).not.toBeNull();
+    button.click();
+    expect(asked).toHaveBeenCalled();
+  });
+
   it('le score est sur son maximum, avec le mot du résultat', () => {
     const { q } = render({ maxScore: 5000, verdict: 'veryGood' });
     expect(q('home-score-max')?.textContent).toContain('gameplay.result.outOf');

@@ -65,7 +65,7 @@ paths:
 
 ## Partage, presse-papier, stockage
 
-- `ShareService` (`core/share`) : sur écran tactile (`(pointer: coarse)`), le menu du téléphone `navigator.share({ text })`, **appelé dans le clic sans `await` avant** (sinon refusé) ; sur ordinateur, ou sans `navigator.share`, la copie. Menu fermé (`AbortError`) : rien de copié ni remonté ; autre échec : type d'erreur remonté, puis copie. `SHARE_LINK` = `appUrl` + `/?utm_source=share`. Tests : `share.service.spec.ts`, E2E `share-button.spec.ts`.
+- `ShareService` (`core/share`) : sur écran tactile (`(pointer: coarse)`), le menu du téléphone `navigator.share({ text })`, **appelé dans le clic sans `await` avant** (sinon refusé) ; sur ordinateur, ou sans `navigator.share`, la copie. Menu fermé (`AbortError`) : rien de copié ni remonté ; autre échec : type d'erreur remonté, puis copie. `SHARE_LINK` = `appUrl` + `/?utm_source=share`. Tests : `share.service.spec.ts`, E2E `share-button.spec.ts`. `shareFile` (les images de story) : le menu du téléphone s'il prend les fichiers (`navigator.canShare`), sinon, ou s'il refuse, le fichier est enregistré (`<a download>`). E2E `share-story.spec.ts`.
 
 **Piège 45 : copie presse-papier intermittente** - `navigator.clipboard.writeText` peut rejeter même dans un vrai clic (« Document is not focused ») : `ClipboardService` (`core/clipboard`) se replie sur un textarea et `execCommand('copy')`, et remonte le rejet sans jamais le texte copié. E2E `share-button.spec.ts`.
 

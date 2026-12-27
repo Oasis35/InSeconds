@@ -1937,6 +1937,19 @@
       "yourScore": "Ton score"
     },
     "story": {
+      "button": "Partager en story",
+      "sheetTitle": "Ton image",
+      "preparing": "Préparation…",
+      "linkHint": "Le lien se copie au partage : colle-le avec l'autocollant « Lien ».",
+      "downloaded": "Image enregistrée et lien copié : ajoute-les à ta story.",
+      "downloadedNoLink": "Image enregistrée. Le lien n'a pas été copié : l'image porte l'adresse inseconds.cc.",
+      "linkFailed": "Le lien n'a pas été copié. L'image porte l'adresse inseconds.cc.",
+      "failed": "Impossible de partager l'image.",
+      "variants": {
+        "score": "Le score",
+        "challenge": "Le défi",
+        "seconds": "Les secondes"
+      },
       "date": "Défi du {{ date }}",
       "myScore": "Mon score",
       "better": "Mieux que {{ percent }}",
