@@ -3,8 +3,11 @@
 //
 //   node scripts/prod-smoke.mjs https://inseconds.cc
 //
-// Échoue si une page ne répond pas ou reste vide, sur une erreur JavaScript, sur un appel à l'API en échec (réseau ou 5xx, l'accueil devant en faire au
-// moins un) ou sur une ressource bloquée par la CSP. Une violation d'une CSP en observation (report-only) n'est qu'un avertissement : rien n'est bloqué.
+// Échoue si une page ne répond pas ou reste vide, sur une erreur JavaScript, sur un fichier du site en échec (404 compris), sur un appel à l'API en échec
+// (réseau ou 5xx, l'accueil devant en faire au moins un) ou sur une ressource bloquée par la CSP. Une violation d'une CSP en observation (report-only)
+// n'est qu'un avertissement : rien n'est bloqué.
+// Les erreurs que l'application attrape elle-même ne remontent pas à Playwright : elles sont lues dans ses envois à `/api/client-errors`, auxquels le
+// script répond à la place de l'API (rien du runner n'entre dans les journaux de prod).
 // SMOKE_BROWSERS=chromium limite les navigateurs ; SMOKE_CHROMIUM_PATH désigne un Chromium déjà installé.
 import { chromium, webkit, devices } from '@playwright/test';
 
@@ -42,13 +45,30 @@ async function visit(browser, device, path, needsApi) {
     const match = /^CSP (enforce|report) (.*)$/.exec(message.text());
     if (match) (match[1] === 'enforce' ? problems : warnings).push(`CSP ${match[1]} : ${match[2]}`);
   });
+  const origin = new URL(base).origin;
+
+  await context.route('**/api/client-errors', async (route) => {
+    const report = route.request().postDataJSON();
+    if (report) {
+      const text = `${report.source} : ${report.message}`;
+      // Les diagnostics de largeur ou de zoom (ViewportReporter) passent par la même route : ils n'arrêtent rien.
+      (report.level === 'warning' || report.message.startsWith('Viewport') ? warnings : problems).push(`erreur remontée par l'application, ${text}`);
+    }
+    await route.fulfill({ status: 204, headers: { 'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true', 'access-control-allow-headers': 'content-type' } });
+  });
+  // Avant le démarrage de l'application seulement : ensuite elle retient ses erreurs.
   page.on('pageerror', (error) => problems.push(`erreur JavaScript : ${error.message}`));
   page.on('requestfailed', (request) => {
     const reason = request.failure()?.errorText ?? '';
     if (isApi(request.url()) && !/abort|cancel/i.test(reason)) problems.push(`appel API en échec : ${new URL(request.url()).pathname} (${reason})`);
   });
   page.on('response', (response) => {
-    if (!isApi(response.url())) return;
+    const url = new URL(response.url());
+    if (!isApi(response.url())) {
+      // /cdn-cgi/ : les scripts que Cloudflare ajoute de lui-même.
+      if (url.origin === origin && response.status() >= 400 && !url.pathname.startsWith('/cdn-cgi/')) problems.push(`fichier du site en ${response.status()} : ${url.pathname}`);
+      return;
+    }
     if (response.status() >= 500) problems.push(`appel API en ${response.status()} : ${new URL(response.url()).pathname}`);
     else if (response.status() < 300) apiAnswers++;
   });
@@ -58,7 +78,8 @@ async function visit(browser, device, path, needsApi) {
     if (!response?.ok()) problems.push(`la page répond ${response?.status()}`);
     // Le temps des lectures qui suivent le premier rendu (défi du jour, identité).
     await page.waitForTimeout(SETTLE_MS);
-    // Un titre visible : la coquille seule (en-tête, barre) ne suffit pas à dire que la page s'est affichée.
+    // Un titre ou du texte dans la page : ces pages sont prérendues, ce contrôle ne prouve donc que le HTML servi ; l'application est couverte par les contrôles
+    // ci-dessus.
     if (!(await page.locator('h1').first().isVisible().catch(() => false)) && !(await page.locator('main').innerText().catch(() => '')).trim()) {
       problems.push('page vide');
     }
