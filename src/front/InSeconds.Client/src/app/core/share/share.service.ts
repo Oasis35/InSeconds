@@ -1,6 +1,7 @@
 import { Injectable, Injector, inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { ClipboardService } from '../clipboard/clipboard.service';
+import { FileDownload } from '../download/file-download';
 import { ErrorReportingService } from '../errors/error-reporting.service';
 import { environment } from '../../../environments/environment';
 
@@ -17,6 +18,7 @@ export const SHARE_LINK = `${environment.appUrl}/?utm_source=share`;
 export class ShareService {
   private readonly document = inject(DOCUMENT);
   private readonly clipboard = inject(ClipboardService);
+  private readonly files = inject(FileDownload);
   // Résolu à la demande (échec seulement), comme dans ClipboardService.
   private readonly injector = inject(Injector);
 
@@ -65,15 +67,7 @@ export class ShareService {
 
   private download(file: File): FileShareOutcome {
     try {
-      const url = URL.createObjectURL(file);
-      const link = this.document.createElement('a');
-      link.href = url;
-      link.download = file.name;
-      this.document.body.appendChild(link);
-      link.click();
-      link.remove();
-      // Pas tout de suite : Safari lit l'adresse après le clic.
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      this.files.saveBlob(file.name, file);
       return 'downloaded';
     } catch {
       return 'failed';

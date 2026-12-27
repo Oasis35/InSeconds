@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ErrorReportingService } from '../../../core/errors/error-reporting.service';
@@ -43,7 +43,7 @@ type Notice = 'downloaded' | 'downloadedNoLink' | 'linkFailed' | 'failed' | null
                 (click)="selected.set(preview.variant)" [attr.data-testid]="'story-' + preview.variant">
                 <img class="w-full aspect-9/16 rounded-lg" alt="" [src]="preview.url"
                   [style.border]="'2px solid ' + (selected() === preview.variant ? 'var(--color-accent-3)' : 'var(--border-neutral)')" />
-                <span class="text-[13px]" [style.color]="selected() === preview.variant ? 'var(--color-accent-3)' : 'var(--text-muted)'">
+                <span class="text-[13px] text-center leading-tight" [style.color]="selected() === preview.variant ? 'var(--color-accent-3)' : 'var(--text-muted)'">
                   {{ 'daily.story.variants.' + preview.variant | translate }}
                 </span>
               </button>
@@ -62,7 +62,7 @@ type Notice = 'downloaded' | 'downloadedNoLink' | 'linkFailed' | 'failed' | null
     </app-modal-frame>
   `,
 })
-export class StorySheetComponent {
+export class StorySheetComponent implements OnInit {
   private readonly data = inject<StorySheetData>(DIALOG_DATA);
   private readonly ref = inject(DialogRef);
   private readonly sharing = inject(DailyStoryShare);
@@ -82,6 +82,9 @@ export class StorySheetComponent {
       this.destroyed = true;
       this.previews()?.forEach(p => URL.revokeObjectURL(p.url));
     });
+  }
+
+  ngOnInit(): void {
     void this.render();
   }
 
