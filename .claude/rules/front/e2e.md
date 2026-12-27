@@ -1,6 +1,8 @@
 ---
 paths:
   - "src/front/InSeconds.Client/e2e/**"
+  - "src/front/InSeconds.Client/e2e-pwa/**"
+  - "src/front/InSeconds.Client/playwright.pwa.config.ts"
   - "src/front/InSeconds.Client/playwright.config.ts"
   - "src/front/InSeconds.Client/scripts/e2e-*"
 ---
@@ -23,6 +25,14 @@ Specs dans `e2e/specs/`, page objects dans `e2e/pages/`, fixtures dans `e2e/fixt
 - L'admin se connecte par `POST /api/e2e/login-as-admin` ; les données de l'admin viennent de `POST /api/e2e/reseed` (défis à J-5, J-15, J-30… : compter par `AdminPage.apiGetChallengeDates`, pas par une valeur fixe).
 - Les liens des emails se lisent dans le dernier email capturé (`/api/e2e/last-email`) ; l'email part de l'outbox après la réponse 204 : attendre un lien différent du précédent.
 - `error-reporting.spec.ts` provoque une erreur par `GET /api/e2e/throw`.
+
+## Service worker (`e2e-pwa/`)
+
+`playwright.config.ts` bloque le service worker. Ce qui en a besoin vit dans `e2e-pwa/`, joué par `npm run e2e:pwa` (job `e2e-pwa`) : build `e2e-pwa` (celui des E2E, avec `ngsw-config.json`) copié (`e2e-pwa/copy-site.mjs`, la copie que `app-update.spec.ts` modifie pour « déployer ») puis servi par `vite preview` (`e2e-pwa/vite.preview.mjs`), API de l'hôte de test relayée.
+
+- Recharger après la prise de contrôle avant de « déployer » : à la toute première visite, la page ne vient d'aucune version connue du service worker et n'est pas rechargée.
+- `channel: 'chromium'` : le « headless shell » refuse les notifications.
+- L'abonnement push est simulé (`PushManager` remplacé) : un navigateur de test ne joint pas le service de Google. Le contenu réel écrit par l'API (`GET /api/e2e/last-push`) est remis au service worker par `ServiceWorker.deliverPushMessage` (DevTools).
 
 ## Écrire une spec
 

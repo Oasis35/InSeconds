@@ -433,6 +433,106 @@ jobs:
         if: failure() && github.ref != 'refs/heads/main' && github.ref != 'refs/heads/env/staging'
         uses: ./.github/actions/stop-run
 
+  # Les parcours qui ont besoin du service worker (mise à jour de l'application, notifications), sur un build qui le contient
+  # (playwright.pwa.config.ts) : les six jobs e2e le bloquent. Mêmes ports et même hôte de test.
+  e2e-pwa:
+    name: "E2E : service worker"
+    runs-on: ubuntu-latest
+    needs: [changes, playwright-image]
+    if: needs.changes.outputs.e2e == 'true'
+    permissions:
+      contents: read
+      actions: write
+      packages: read
+    timeout-minutes: 15
+    container:
+      image: ${{ needs.playwright-image.outputs.image }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: inseconds
+          POSTGRES_PASSWORD: inseconds_e2e
+          POSTGRES_DB: inseconds_e2e
+        options: >-
+          --health-cmd "pg_isready -U inseconds -d inseconds_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: src/back/global.json
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          check-latest: true
+          cache: 'npm'
+          cache-dependency-path: src/front/InSeconds.Client/package-lock.json
+
+      - name: Build test host (Debug) and install npm dependencies
+        timeout-minutes: 10
+        run: |
+          (cd src/back && dotnet build InSeconds.Api.Testing/InSeconds.Api.Testing.csproj --configuration Debug) > /tmp/build.log 2>&1 &
+          build=$!
+          (cd src/front/InSeconds.Client && npm ci --ignore-scripts)
+          if ! wait "$build"; then
+            cat /tmp/build.log
+            echo "::error::Build de l'hôte de test en échec."
+            exit 1
+          fi
+
+      - name: Start test host
+        working-directory: src/back/InSeconds.Api.Testing
+        run: dotnet run --no-build --no-launch-profile --configuration Debug --urls http://localhost:5175 > /tmp/backend.log 2>&1 &
+        env:
+          ASPNETCORE_ENVIRONMENT: Testing
+          ConnectionStrings__DefaultConnection: >-
+            Host=postgres;Port=5432;Database=inseconds_e2e;Username=inseconds;Password=inseconds_e2e
+
+      - name: Wait for backend
+        run: curl -sf --retry 60 --retry-delay 3 --retry-connrefused --retry-all-errors http://localhost:5175/health
+
+      - name: Build the app with its service worker and run the tests
+        working-directory: src/front/InSeconds.Client
+        run: npm run e2e:pwa
+        env:
+          CI: 'true'
+
+      - name: Tests E2E instables
+        if: always()
+        working-directory: src/front/InSeconds.Client
+        run: node scripts/e2e-flaky.mjs playwright-results/results.json
+
+      - name: Diagnostics (on failure)
+        if: failure() || cancelled()
+        run: |
+          cat /tmp/build.log || true
+          cat /tmp/backend.log || true
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-pwa
+          path: src/front/InSeconds.Client/playwright-report/
+          retention-days: 7
+
+      - name: Stop the run on failure
+        if: failure() && github.ref != 'refs/heads/main' && github.ref != 'refs/heads/env/staging'
+        uses: ./.github/actions/stop-run
+
   # Les tests d'intégration (Testcontainers : Docker est fourni par ubuntu-latest), en 4 jobs répartis par dossier de
   # tests/InSeconds.IntegrationTests. Les groupes 1 à 3 prennent les dossiers de GROUP_1, GROUP_2 et GROUP_3, le groupe 4 tout le
   # reste : un nouveau dossier y tombe seul, aucun test n'est oublié ni joué deux fois. Un dossier compte avec ses
@@ -697,6 +797,7 @@ jobs:
       - back
       - migrations-destructives
       - back-checks
+      - e2e-pwa
       - e2e
       - forme
     steps:

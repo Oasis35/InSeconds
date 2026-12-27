@@ -8,5 +8,5 @@
     "module": "commonjs",
     "target": "ES2022"
   },
-  "include": ["e2e/**/*.ts", "playwright.config.ts"]
+  "include": ["e2e/**/*.ts", "e2e-pwa/**/*.ts", "playwright.config.ts", "playwright.pwa.config.ts"]
 }

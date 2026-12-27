@@ -34,3 +34,5 @@ Un mode de jeu en test (droit testeur, `Live:Enabled` fermé par défaut, ouvert
 - Limite d'appels `live-play` (400 en 5 min par joueur) ; journaux 1700 à 1706, aucun joueur dans le message. Avant une ouverture au public : échantillonner les traces de `GET /api/live` (une toutes les 2 s par joueur).
 
 Tests : `LiveTrainTests`, `LiveOddsTests`, `SimulatedPlayersTests`, `LiveOptionsTests`, `LiveTests` (`Piege31_…`, `Piege35_…`), `LiveOpenApiTests`.
+
+Charge : `charge-live.yml` (à la main) et `scripts/live-load.mjs` du front, qui joue l'API et le hub comme le téléphone : un changement de route, de l'état ou du message `state` s'y reporte.
