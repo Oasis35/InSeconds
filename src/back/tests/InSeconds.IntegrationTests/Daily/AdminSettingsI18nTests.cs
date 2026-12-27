@@ -7,6 +7,7 @@ namespace InSeconds.IntegrationTests.Daily;
 /// Le pont entre les réglages annoncés par l'API et les textes du front : le libellé et l'aide d'un réglage sont des **clés** (<c>settings.Daily.X.label</c>),
 /// le titre de sa rubrique est <c>admin.settings.group.&lt;rubrique&gt;</c>. Un réglage annoncé sans texte en français ou en anglais s'afficherait sous sa clé brute.
 /// </summary>
+[Trait("Lit", "front")]
 public class AdminSettingsI18nTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private static readonly string[] RelativeDirectory = ["front", "InSeconds.Client", "public", "i18n"];
