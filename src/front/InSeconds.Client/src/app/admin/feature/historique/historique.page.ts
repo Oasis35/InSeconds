@@ -20,7 +20,7 @@ import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.co
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex w-full min-w-0 justify-center' },
   template: `
-    <h1 class="sr-only">{{ 'admin.nav.history' | translate }}</h1>
+    <h1 class="sr-only">{{ 'admin.nav.daily' | translate }}</h1>
     <section class="w-full max-w-2xl lg:max-w-4xl flex flex-col gap-4 min-w-0" data-testid="admin-history-page">
       @if (challenges.error(); as error) {
         <app-admin-load-error [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" (retry)="challenges.load()" />

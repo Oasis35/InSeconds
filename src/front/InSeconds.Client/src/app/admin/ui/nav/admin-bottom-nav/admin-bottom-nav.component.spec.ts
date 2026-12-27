@@ -5,7 +5,7 @@ import { ADMIN_DOMAINS } from '../../../domain/admin-navigation';
 import { AdminBottomNavComponent } from './admin-bottom-nav.component';
 
 describe('AdminBottomNavComponent', () => {
-  function render(active: 'pilotage' | 'contenu' | 'communaute' | null): HTMLElement {
+  function render(active: 'pilotage' | 'jeux' | 'contenu' | 'communaute' | null): HTMLElement {
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideTranslateService({ fallbackLang: 'fr' })] });
     const fixture = TestBed.createComponent(AdminBottomNavComponent);
     fixture.componentRef.setInput('active', active);
@@ -13,13 +13,13 @@ describe('AdminBottomNavComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it("montre les trois domaines, chacun menant à sa page d'arrivée", () => {
+  it("montre les quatre domaines, chacun menant à sa page d'arrivée", () => {
     const element = render(null);
 
     for (const domain of ADMIN_DOMAINS) {
       expect(element.querySelector(`[data-testid="domain-${domain.id}"]`)!.getAttribute('href')).toBe(`/admin/${domain.landing}`);
     }
-    expect(element.querySelectorAll('a')).toHaveLength(3);
+    expect(element.querySelectorAll('a')).toHaveLength(4);
   });
 
   it('allume le domaine ouvert, et lui seul', () => {

@@ -69,7 +69,7 @@ test.describe('Admin - chargement paresseux par onglet', () => {
     await expect(admin.tab('Morceaux')).toHaveAttribute('aria-current', 'page');
   });
 
-  test('téléphone : trois domaines en bas, le contrôle segmenté du domaine, la pastille d\'état ouvre Système, Retour ne sort pas de l\'admin', async ({ page }) => {
+  test('téléphone : quatre domaines en bas, le contrôle segmenté du domaine, la pastille d\'état ouvre Système, Retour ne sort pas de l\'admin', async ({ page }) => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
@@ -78,9 +78,9 @@ test.describe('Admin - chargement paresseux par onglet', () => {
     await expect(page).toHaveURL(/\/admin\/dashboard$/);
 
     const bottom = page.getByTestId('admin-bottom-nav');
-    await expect(bottom.getByRole('link')).toHaveText(['Pilotage', 'Contenu', 'Communauté']);
+    await expect(bottom.getByRole('link')).toHaveText(['Pilotage', 'Jeux', 'Contenu', 'Communauté']);
     await expect(page.getByTestId('admin-rail')).toHaveCount(0);
-    await expect(page.getByTestId('admin-segments').getByRole('link')).toHaveText(['Jour', 'Historique', 'Système', 'Réglages']);
+    await expect(page.getByTestId('admin-segments').getByRole('link')).toHaveText(['Jour', 'Système', 'Réglages']);
 
     // Un segment du même domaine remplace l'adresse ; un autre domaine l'empile.
     await bottom.getByRole('link', { name: 'Communauté' }).click();
@@ -91,7 +91,12 @@ test.describe('Admin - chargement paresseux par onglet', () => {
     await expect(page.getByTestId('admin-session-footer')).toBeVisible();
     await bottom.getByRole('link', { name: 'Contenu' }).click();
     await expect(page).toHaveURL(/\/admin\/catalogue$/);
-    await expect(page.getByTestId('admin-segments').getByRole('link')).toHaveText(['À valider', 'Morceaux', 'Thèmes', 'Sources', 'Playlists', 'Remplacés']);
+    await expect(page.getByTestId('admin-segments').getByRole('link')).toHaveText(['À valider', 'Morceaux', 'Thèmes', 'Sources', 'Remplacés']);
+    await bottom.getByRole('link', { name: 'Jeux' }).click();
+    await expect(page).toHaveURL(/\/admin\/historique$/);
+    await expect(page.getByTestId('admin-segments').getByRole('link')).toHaveText(['Défi', 'Playlists']);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/admin\/catalogue$/);
     await page.goBack();
     await expect(page).toHaveURL(/\/admin\/audience$/);
 

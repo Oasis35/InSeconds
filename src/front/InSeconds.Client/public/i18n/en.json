@@ -663,7 +663,8 @@
       "players": "Players",
       "groups": "Groups",
       "audience": "Audience",
-      "history": "History"
+      "jeux": "Games",
+      "daily": "Challenge"
     },
     "pool": {
       "forced": {
