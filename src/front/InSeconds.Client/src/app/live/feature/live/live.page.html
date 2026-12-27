@@ -134,7 +134,7 @@
             <app-live-clock [seconds]="nextDeparture()!" [total]="nextTotal()" [size]="150" class="[@media(max-height:600px)]:[zoom:.75]" />
             <p class="text-(--text-light)">{{ 'live.beforeNext' | translate }}</p>
           }
-          <app-live-riders class="w-full" idle="playing" [riders]="store.riders()" />
+          <app-live-riders class="w-full" [idle]="nextDeparture() === null ? 'ready' : 'playing'" [riders]="store.riders()" />
           @if (store.record(); as record) {
             <p class="flex items-baseline justify-center gap-2 text-(--text-muted)" data-testid="live-record">
               {{ 'live.record' | translate }} <b class="text-[26px] font-extrabold tabular-nums text-(--color-accent-3)" style="font-family:var(--font-score)">{{ record | appPoints }}</b>

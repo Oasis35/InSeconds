@@ -52,8 +52,8 @@ export class LiveRidersComponent {
   readonly answered = input<readonly LivePlayer[]>([]);
   /** Combien de réponses sont parties, sur combien de joueurs. */
   readonly answers = input<{ readonly count: number; readonly players: number } | null>(null);
-  /** La phrase au repos : « Avec toi : … », « … jouent » (pas encore rejoint) ou « Jouée avec … » (partie finie). */
-  readonly idle = input<'aboard' | 'playing' | 'playedWith'>('aboard');
+  /** La phrase au repos : « Avec toi : … », « … jouent » ou « … t'attendent » (pas encore rejoint ; rien ne se joue) ou « Jouée avec … » (partie finie). */
+  readonly idle = input<'aboard' | 'playing' | 'ready' | 'playedWith'>('aboard');
 
   protected readonly shown = computed(() => {
     const answered = new Set(this.answered().map(p => p.pseudo));
@@ -72,9 +72,10 @@ export class LiveRidersComponent {
     if (friends.length) return event('answered', friends);
     if (this.answers()) return null;
     const who = crowd(this.riders());
-    if (this.idle() === 'playing') return who.names.length ? sentence('playing', who) : null;
-    if (who.names.length) return { key: `live.riders.${this.idle()}`, who };
-    return this.idle() === 'aboard' ? { key: 'live.riders.alone', who } : null;
+    const idle = this.idle();
+    if (idle === 'playing' || idle === 'ready') return who.names.length ? sentence(idle, who) : null;
+    if (who.names.length) return { key: `live.riders.${idle}`, who };
+    return idle === 'aboard' ? { key: 'live.riders.alone', who } : null;
   });
 
   protected names(names: readonly string[]): string {

@@ -25,7 +25,7 @@ public sealed class LiveStation : IDisposable
     public LiveStation(LiveRules rules, LiveResultQueue results, TimeProvider time, ILogger<LiveStation> logger)
     {
         (_rules, _results, _time, _logger) = (rules, results, time, logger);
-        _train = new LiveTrain(rules.DrawBots);
+        _train = new LiveTrain(new SimulatedCrowd(() => rules.Crowd, Random.Shared));
         _sequence = time.GetUtcNow().ToUnixTimeMilliseconds();
         _wake = time.CreateTimer(_ => Wake(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
