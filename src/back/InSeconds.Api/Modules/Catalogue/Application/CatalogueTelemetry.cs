@@ -39,9 +39,12 @@ public sealed class CatalogueTelemetry
     private readonly Histogram<double> _runDuration;
     private readonly Counter<long> _spotifyFailures;
     private long _missing;
+    private readonly TimeProvider _time;
+    private volatile SpotifyFailureResponse? _lastSpotifyFailure;
 
-    public CatalogueTelemetry(IMeterFactory meterFactory)
+    public CatalogueTelemetry(IMeterFactory meterFactory, TimeProvider time)
     {
+        _time = time;
         var meter = meterFactory.Create(MeterName);
         _waveforms = meter.CreateCounter<long>(WaveformsName, description: "Formes d'onde traitées, par résultat (outcome : computed, unavailable, failed).");
         _runs = meter.CreateCounter<long>(RunsName, description: "Passages de calcul des formes, par résultat (result : completed, deferred, skipped_busy).");
@@ -56,7 +59,14 @@ public sealed class CatalogueTelemetry
     public void Waveform(WaveformOutcome outcome) =>
         _waveforms.Add(1, new KeyValuePair<string, object?>("outcome", outcome.ToString().ToLowerInvariant()));
 
-    public void SpotifyReadFailed(string reason) => _spotifyFailures.Add(1, new KeyValuePair<string, object?>("reason", reason));
+    /// <summary>La dernière lecture de Spotify ratée depuis le démarrage de l'API, pour la page Système de l'admin ; vide s'il n'y en a pas eu.</summary>
+    public SpotifyFailureResponse? LastSpotifyFailure => _lastSpotifyFailure;
+
+    public void SpotifyReadFailed(string reason)
+    {
+        _lastSpotifyFailure = new SpotifyFailureResponse(_time.GetUtcNow(), reason);
+        _spotifyFailures.Add(1, new KeyValuePair<string, object?>("reason", reason));
+    }
 
     public void Run(string result) => _runs.Add(1, new KeyValuePair<string, object?>("result", result));
 

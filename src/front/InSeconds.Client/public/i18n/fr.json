@@ -1305,6 +1305,17 @@
       "lastSuggestion": "Dernière suggestion",
       "lastSuggestionValue": "{{ at }} : {{ added }} déposé(s) sur {{ seen }} vu(s)",
       "lastSuggestionFull": "sas plein",
+      "services": "Services externes",
+      "watch": "Veille",
+      "noWatch": "pas encore de passage",
+      "spotify": "Spotify",
+      "noSpotifyFailure": "aucun échec",
+      "spotifyReason": {
+        "http": "refus",
+        "network": "réseau",
+        "timeout": "délai dépassé",
+        "unreadable": "page illisible"
+      },
       "nextChallenge": "Demain",
       "nextChallengeReady": "prêt · {{ count }} tirables",
       "nextChallengeGenerated": "déjà tiré",
@@ -1328,6 +1339,8 @@
         "diversityRelaxed": "Défi du jour tiré sans toutes les règles de diversité (artiste, genre, décennie)",
         "jobLate": "Tâche pas relancée depuis plus de 26 h : {{ subject }}",
         "ciFailure": "CI en échec : {{ subject }}",
+        "watchFailure": "Veille des services externes en échec",
+        "watchStale": "Veille des services externes pas passée depuis plus de 8 jours",
         "nextChallengeInsufficient": "Pas assez de morceaux pour le défi de demain"
       }
     },

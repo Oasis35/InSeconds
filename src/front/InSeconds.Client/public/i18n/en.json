@@ -1305,6 +1305,17 @@
       "lastSuggestion": "Last suggestion",
       "lastSuggestionValue": "{{ at }}: {{ added }} added out of {{ seen }} seen",
       "lastSuggestionFull": "sas full",
+      "services": "External services",
+      "watch": "Watch",
+      "noWatch": "no run yet",
+      "spotify": "Spotify",
+      "noSpotifyFailure": "no failure",
+      "spotifyReason": {
+        "http": "refused",
+        "network": "network",
+        "timeout": "timed out",
+        "unreadable": "unreadable page"
+      },
       "nextChallenge": "Tomorrow",
       "nextChallengeReady": "ready · {{ count }} eligible",
       "nextChallengeGenerated": "already drawn",
@@ -1328,6 +1339,8 @@
         "diversityRelaxed": "Daily challenge drawn without all diversity rules (artist, genre, decade)",
         "jobLate": "Task not run for more than 26 h: {{ subject }}",
         "ciFailure": "CI failing: {{ subject }}",
+        "watchFailure": "External services watch failed",
+        "watchStale": "External services watch has not run for more than 8 days",
         "nextChallengeInsufficient": "Not enough tracks for tomorrow's challenge"
       }
     },

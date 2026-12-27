@@ -3143,6 +3143,16 @@
                 "$ref": "#/components/schemas/LastSuggestionResponse"
               }
             ]
+          },
+          "lastSpotifyFailure": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SpotifyFailureResponse"
+              }
+            ]
           }
         }
       },
@@ -3918,6 +3928,22 @@
           },
           "youtube": {
             "$ref": "#/components/schemas/YoutubeSourceStatus"
+          }
+        }
+      },
+      "SpotifyFailureResponse": {
+        "required": [
+          "at",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
           }
         }
       },

@@ -40,6 +40,13 @@ export interface CiRun {
 
 export type CiState = 'success' | 'failure' | 'running' | 'unknown';
 
+/** Le dernier passage fini de la veille des services externes (`veille.yml`, lu chez GitHub). */
+export interface WatchRun {
+  readonly at: string;
+  readonly state: CiState;
+  readonly url: string;
+}
+
 /** Les deux branches déployées, dans l'ordre d'affichage : la prod (`main`) puis le staging. */
 export const CI_BRANCHES = ['main', 'env/staging'] as const;
 export type DeployedBranch = (typeof CI_BRANCHES)[number];
@@ -217,7 +224,25 @@ export interface CatalogueHealth {
   readonly youtubePendingCount?: number | null;
   /** Le dernier passage de suggestion depuis le démarrage de l'API ; absent s'il n'y en a pas eu. */
   readonly lastSuggestion?: LastSuggestion | null;
+  /** La dernière lecture de Spotify ratée depuis le démarrage de l'API ; absent s'il n'y en a pas eu. */
+  readonly lastSpotifyFailure?: SpotifyFailure | null;
 }
+
+/** Une lecture d'une page Spotify ratée : quand, et pourquoi. */
+export interface SpotifyFailure {
+  readonly at: string;
+  readonly reason: SpotifyFailureReason;
+}
+
+/** La veille passe chaque semaine : sans passage depuis plus de 8 jours, son planning s'est arrêté (GitHub le coupe après 60 jours sans activité). */
+export const WATCH_MAX_AGE_DAYS = 8;
+
+export function watchStale(watch: WatchRun | null, now: Date): boolean {
+  return watch !== null && now.getTime() - new Date(watch.at).getTime() > WATCH_MAX_AGE_DAYS * 86_400_000;
+}
+
+export const SPOTIFY_FAILURE_REASONS = ['http', 'network', 'timeout', 'unreadable'] as const;
+export type SpotifyFailureReason = (typeof SPOTIFY_FAILURE_REASONS)[number];
 
 /** Le dernier passage de suggestion (« Lancer maintenant » de Sources) : quand, candidats déposés sur morceaux vus, sas plein ou non. */
 export interface LastSuggestion {
@@ -269,6 +294,9 @@ export interface AlertInputs {
   readonly backupExpected?: boolean;
   readonly jobs: readonly NightlyJob[];
   readonly ci: readonly (CiRun | null)[];
+  /** La veille des services externes ; absente tant qu'elle n'est pas lue (ou sans passage). */
+  readonly watch?: WatchRun | null;
+  readonly watchStale?: boolean;
   /** Le défi de demain, s'il est lu ; un échec de la génération compte déjà par sa tâche. */
   readonly nextChallenge?: NextChallengeState | null;
 }
@@ -291,7 +319,7 @@ function backupAlertOf(prefix: 'backup' | 'restore', tone: BackupTone, expected:
  * Les alertes : déploiement désaligné ou en retard, API injoignable, sauvegarde ou contrôle de restauration en échec, manqué ou jamais
  * réussi (en prod), tâche en échec, à surveiller ou en retard, CI rouge, pas assez de morceaux pour le défi de demain.
  */
-export function alertList({ verdict, apiDown, backup, restoreTest, backupExpected: expected = false, jobs, ci, nextChallenge }: AlertInputs): SystemAlert[] {
+export function alertList({ verdict, apiDown, backup, restoreTest, backupExpected: expected = false, jobs, ci, watch, watchStale: stale, nextChallenge }: AlertInputs): SystemAlert[] {
   return [
     ...(verdict === 'mismatch' ? [{ key: 'deployMismatch' }] : []),
     ...(verdict === 'pending' ? [{ key: 'deployPending' }] : []),
@@ -304,6 +332,8 @@ export function alertList({ verdict, apiDown, backup, restoreTest, backupExpecte
       return key ? [{ key, subject: job.id }] : [];
     }),
     ...ci.flatMap(run => (run?.state === 'failure' ? [{ key: 'ciFailure', subject: run.branch }] : [])),
+    ...(watch?.state === 'failure' ? [{ key: 'watchFailure' }] : []),
+    ...(stale ? [{ key: 'watchStale' }] : []),
     ...(nextChallenge?.kind === 'insufficient' ? [{ key: 'nextChallengeInsufficient' }] : []),
   ];
 }

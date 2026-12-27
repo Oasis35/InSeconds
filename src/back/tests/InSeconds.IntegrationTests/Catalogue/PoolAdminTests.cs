@@ -41,6 +41,16 @@ public class PoolAdminTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Etat_DitLaDerniereLectureDeSpotifyRatee()
+    {
+        _app.Api.Services.GetRequiredService<CatalogueTelemetry>().SpotifyReadFailed(CatalogueTelemetry.SpotifyUnreadable);
+
+        var health = await _app.Admin().GetFromJsonAsync<CatalogueHealthResponse>("/api/admin/catalogue/health", Ct);
+
+        Assert.Equal(CatalogueTelemetry.SpotifyUnreadable, health!.LastSpotifyFailure?.Reason);
+    }
+
+    [Fact]
     public async Task Etat_ReserveAUnAdmin()
     {
         Assert.Equal(HttpStatusCode.Unauthorized, (await _app.Api.CreateClient().GetAsync("/api/admin/catalogue/health", Ct)).StatusCode);

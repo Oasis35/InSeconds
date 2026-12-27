@@ -118,6 +118,17 @@ describe('SystemStore', () => {
     expect(store.alerts()).toBeGreaterThanOrEqual(1);
   });
 
+  it('une veille en échec, ou pas passée depuis plus de 8 jours, alerte', async () => {
+    const run = (at: string, state: 'success' | 'failure') => vi.fn(() => Promise.resolve({ at, state, url: '' }));
+    const failed = await create({ github: { latestWatch: run('2026-11-02T06:01:00Z', 'failure') } });
+    expect(failed.watch()?.state).toBe('failure');
+    expect(failed.alertList()).toEqual([{ key: 'watchFailure' }]);
+    TestBed.resetTestingModule();
+
+    const old = await create({ github: { latestWatch: run('2026-10-20T06:01:00Z', 'success') } });
+    expect(old.alertList()).toEqual([{ key: 'watchStale' }]);
+  });
+
   it('une tâche en échec et une CI rouge comptent chacune une alerte', async () => {
     const failed: JobLastRun = { id: 'daily-close-day', state: 'failed', at: '2026-11-04T00:05:00Z', result: null, errorCode: null, retryAt: null, nextRunAt: null };
     const store = await create({
