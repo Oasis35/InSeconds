@@ -87,6 +87,8 @@ public static class CatalogueModule
         services.AddScoped<EfTrackWaveforms>();
         services.AddScoped<ITrackWaveforms, LoggedTrackWaveforms>();
         services.AddSingleton<CatalogueTelemetry>();
+        // Les compteurs de Spotify partent de zéro au démarrage, pas à la première lecture ratée.
+        services.AddHostedService<Infrastructure.Observability.EagerSingleton<CatalogueTelemetry>>();
         services.AddScoped<WaveformCalculator>();
         services.AddScoped<IWaveformLock, PostgresWaveformLock>();
         // L'usage des morceaux est fourni par chaque mode (ITrackUsage, ajouté, jamais remplacé) ; Catalogue les réunit.

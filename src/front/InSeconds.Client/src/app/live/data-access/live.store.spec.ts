@@ -1,17 +1,16 @@
+import { LiveStandings, NO_STANDINGS } from '../domain/live-standings';
 import { TestBed } from '@angular/core/testing';
 import { provideSoundsAvailable } from '../../core/sound/sound-feature';
 import { FakeSoundPort, SoundPort } from '../../core/sound/sound.port';
 import { FakeAudioPort, provideFakeAudio } from '../../gameplay/data-access/testing/fake-audio.port';
 import { FakeWaveformPort, provideFakeWaveform } from '../../gameplay/data-access/testing/fake-waveform.port';
 import { TrackRoundStore } from '../../gameplay/data-access/track-round.store';
-import { MemoryStoragePort, StoragePort } from '../../core/storage/storage.port';
-import { LIVE_RECORD_KEY } from './live-record';
 import { LiveOutcome } from './live.api';
 import { LiveState, LiveStop } from '../domain/live-state';
 import { LIVE_POLL_MS, LIVE_SAFETY_POLL_MS, LiveStore, RIDER_NEWS_MS } from './live.store';
-import { FakeLiveApi, LIVE_ABOARD, LIVE_ANSWERED, LIVE_PARKED, LIVE_PLAYING, LIVE_STOP, FakeLiveFeed, ok, provideFakeLiveApi } from './testing/fake-live-api';
+import { FakeLiveApi, FakeLiveFeed, LIVE_ABOARD, LIVE_ANSWERED, LIVE_PARKED, LIVE_PLAYING, LIVE_STOP, ok, players, provideFakeLiveApi } from './testing/fake-live-api';
 
-const LIVE_DONE: LiveState = { ...LIVE_ANSWERED, trip: { ...LIVE_ANSWERED.trip!, completed: true } };
+const LIVE_DONE: LiveState = { ...LIVE_ANSWERED, trip: { ...LIVE_ANSWERED.trip!, completed: true, recordBefore: 600 } };
 /** Le train est reparti sans ce joueur. */
 const WITHOUT_ME: LiveStop = { ...LIVE_STOP, number: 8, playing: false, previewUrl: null };
 const SUBMISSION = { trackId: 7, listenedSeconds: 1, wasExtended: false, artist: 'Daft Punk', title: null };
@@ -20,7 +19,6 @@ describe('LiveStore', () => {
   let api: FakeLiveApi;
   let feed: FakeLiveFeed;
   let audio: FakeAudioPort;
-  let storage: MemoryStoragePort;
   let store: InstanceType<typeof LiveStore>;
   let round: InstanceType<typeof TrackRoundStore>;
 
@@ -29,12 +27,10 @@ describe('LiveStore', () => {
     api = new FakeLiveApi();
     feed = new FakeLiveFeed();
     audio = new FakeAudioPort();
-    storage = new MemoryStoragePort();
-    storage.set(LIVE_RECORD_KEY, '600');
+    api.best = 600;
     TestBed.configureTestingModule({
       providers: [
         provideFakeLiveApi(api, feed), provideFakeAudio(audio), provideFakeWaveform(new FakeWaveformPort()),
-        { provide: StoragePort, useValue: storage },
         { provide: SoundPort, useValue: new FakeSoundPort() }, provideSoundsAvailable(), TrackRoundStore, LiveStore,
       ],
     });
@@ -75,13 +71,13 @@ describe('LiveStore', () => {
   });
 
   it('une arrivée à bord s\'annonce un instant, jamais à la montée', async () => {
-    api.boarded = ok({ ...LIVE_ABOARD, riders: ['Tom'], sequence: 1 });
+    api.boarded = ok({ ...LIVE_ABOARD, riders: players('Tom'), sequence: 1 });
     await store.board();
-    expect(store.riders()).toEqual(['Tom']);
+    expect(store.riders()).toEqual(players('Tom'));
     expect(store.riderNews()).toBeNull();
 
-    await reads({ ...LIVE_ABOARD, riders: ['Léa', 'Tom'], sequence: 2 });
-    expect(store.riderNews()).toEqual(expect.objectContaining({ joined: ['Léa'], left: [] }));
+    await reads({ ...LIVE_ABOARD, riders: players('Léa*', 'Tom'), sequence: 2 });
+    expect(store.riderNews()).toEqual(expect.objectContaining({ joined: players('Léa*'), left: [] }));
 
     await pass(RIDER_NEWS_MS);
     expect(store.riderNews()).toBeNull();
@@ -89,17 +85,44 @@ describe('LiveStore', () => {
 
   it('retient avec qui la partie se joue, et repart de personne à la suivante', async () => {
     await store.board();
-    expect(store.you()).toBeNull();
+    expect(store.ranking()).toEqual([]);
     await reads(LIVE_PLAYING);
     await reads(LIVE_ANSWERED);
-    expect(store.you()?.listenedSeconds).toBe(1);
-    expect(store.companions()).toEqual(['Léa', 'Tom']);
+    expect(store.ranking().map(r => r.rank)).toEqual([1, 2, null]);
+    expect(store.companions()).toEqual(players('Léa*', 'Tom'));
     // Tom est parti depuis : il a quand même joué.
     await reads({ ...LIVE_ANSWERED, stop: { ...LIVE_ANSWERED.stop!, others: LIVE_ANSWERED.stop!.others.slice(0, 1) } });
-    expect(store.companions()).toEqual(['Léa', 'Tom']);
+    expect(store.companions()).toEqual(players('Léa*', 'Tom'));
 
     await store.board();
     expect(store.companions()).toEqual([]);
+  });
+
+  it('sa place ne bouge pas quand un autre, qui avait fini, quitte', async () => {
+    const finished = LIVE_ANSWERED.stop!.others.map(o => ({ ...o, done: true }));
+    await store.board();
+    await reads(LIVE_PLAYING);
+    await reads({ ...LIVE_ANSWERED, stop: { ...LIVE_ANSWERED.stop!, others: finished } });
+    const standing = store.standing();
+    expect(standing?.total).toBe(3);
+
+    await reads({ ...LIVE_ANSWERED, stop: { ...LIVE_ANSWERED.stop!, others: finished.slice(1) } });
+    expect(store.standing()).toEqual(standing);
+  });
+
+  it('compte les réponses parties, la sienne comprise quand le résultat est retenu, et se tait après', async () => {
+    const stop = { ...LIVE_PLAYING.stop!, players: 3 };
+    await store.board();
+    await reads({ ...LIVE_PLAYING, stop });
+    expect(store.answers()).toBeNull();
+    await reads({ ...LIVE_PLAYING, stop: { ...stop, answered: players('Tom') } });
+    expect(store.answers()).toEqual({ count: 1, players: 3 });
+    await reads({ ...LIVE_PLAYING, stop: { ...stop, answered: players('Tom'), sent: true } });
+    expect(store.answers()).toEqual({ count: 2, players: 3 });
+    await reads({ ...LIVE_PLAYING, stop: { ...stop, players: 1, sent: true } });
+    expect(store.answers()).toBeNull();
+    await reads(LIVE_ANSWERED);
+    expect(store.answers()).toBeNull();
   });
 
   it('réagit au morceau dont il voit le résultat, et garde la réaction que le serveur rend', async () => {
@@ -289,6 +312,8 @@ describe('LiveStore', () => {
     expect(store.reveal()?.score).toBe(850);
     // Celui qui cherchait encore n'est plus annoncé : ce morceau est fini.
     expect(store.others().map(o => o.pseudo)).toEqual(['Tom']);
+    // Son résultat n'est pas connu : la place non plus.
+    expect(store.standing()).toBeNull();
     expect(store.trip()?.completed).toBe(true);
     expect(round.phase()).toBe('revealed');
   });
@@ -370,7 +395,7 @@ describe('LiveStore', () => {
     expect(api.reads).toBe(2);
   });
 
-  it('un trajet terminé se compare une seule fois au record d\'avant, et le meilleur est gardé sur l\'appareil', async () => {
+  it('un trajet terminé se compare au record d\'avant lui, et devient le record s\'il fait mieux', async () => {
     expect(store.record()).toBe(600);
     await store.board();
     await reads(LIVE_PLAYING);
@@ -380,7 +405,6 @@ describe('LiveStore', () => {
 
     expect(store.outcome()).toEqual({ kind: 'beaten', gap: 250 });
     expect(store.record()).toBe(850);
-    expect(storage.get(LIVE_RECORD_KEY)).toBe('850');
   });
 
   it('la fin affichée se met à jour : l\'attente du dernier morceau arrive après coup', async () => {
@@ -393,18 +417,48 @@ describe('LiveStore', () => {
     expect(store.ended()?.averageWaitSeconds).toBe(12);
   });
 
-  it('un trajet terminé page fermée compte pour le record', async () => {
-    storage.set(LIVE_RECORD_KEY, '700');
+  it('la fin lit les classements, puis à chaque morceau qui finit ; la partie suivante repart sans eux', async () => {
+    const ranked = { group: null, everyone: { today: true, players: 6, rows: [], own: null } };
+    api.ranked = ranked;
+    await store.board();
+    await reads(LIVE_PLAYING);
     await reads(LIVE_DONE);
-    expect(store.screen()).toBe('board');
-    expect(storage.get(LIVE_RECORD_KEY)).toBe('850');
+    expect(api.calls).not.toContain('standings');
+    store.showEnd();
+    expect(store.standings()).toBeNull();
+    await reads(LIVE_DONE);
+    await reads(LIVE_DONE);
+    expect(store.standings()).toEqual(ranked);
+    expect(api.calls.filter(c => c === 'standings')).toHaveLength(1);
+
+    // Le morceau se ferme pour tous : on relit. Une lecture perdue garde ce qui est à l'écran.
+    await reads({ ...LIVE_DONE, phase: 'playing' });
+    api.ranked = null;
+    await reads({ ...LIVE_DONE, phase: 'countdown' });
+    expect(api.calls.filter(c => c === 'standings').length).toBeGreaterThan(1);
+    expect(store.standings()).toEqual(ranked);
+
+    await store.board();
+    expect(store.standings()).toBeNull();
   });
 
-  it('un meilleur record posé par un autre onglet reste', async () => {
-    storage.set(LIVE_RECORD_KEY, '900');
+  it('des classements arrivés après le départ ne reviennent pas à l\'écran', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
     await reads(LIVE_DONE);
+    let arrive!: (standings: LiveStandings) => void;
+    vi.spyOn(api, 'standings').mockReturnValue(new Promise(resolve => (arrive = resolve)));
+    store.showEnd();
+    await store.leave();
+    arrive(NO_STANDINGS);
+    await Promise.resolve();
+    expect(store.standings()).toBeNull();
+  });
+
+  it('un trajet manqué garde le record, même posé sur un autre appareil', async () => {
+    await reads({ ...LIVE_DONE, trip: { ...LIVE_DONE.trip!, recordBefore: 900 } });
     expect(store.record()).toBe(900);
-    expect(storage.get(LIVE_RECORD_KEY)).toBe('900');
+    expect(store.outcome()).toEqual({ kind: 'below', gap: 50 });
   });
 
   it('la réponse tardive d\'un trajet quitté ne touche pas le nouveau', async () => {

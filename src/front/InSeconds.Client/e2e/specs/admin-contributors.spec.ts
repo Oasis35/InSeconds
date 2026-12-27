@@ -106,7 +106,12 @@ test.describe('Admin - contributeurs', () => {
     await expect(page.getByText('E2E Artist - E2E Track')).toBeVisible({ timeout: 10_000 });
 
     await admin.addPanelAddButton().click();
+    // Attendre la réponse avant de changer de page : un rechargement coupe la requête en vol.
+    const sent = page.waitForResponse(
+      response => response.url().includes('/candidates/send-to-vote') && response.request().method() === 'POST',
+    );
     await page.getByTestId('result-action-vote').click();
+    expect((await sent).ok()).toBeTruthy();
 
     await page.goto('/admin/a-valider');
     await expect(page.getByTestId('candidates-view-vote')).toContainText('1', { timeout: 30_000 });

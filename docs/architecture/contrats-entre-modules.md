@@ -42,12 +42,13 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `IPlayerDevices` | Players | `EfPlayerDevices` | Notifications (les appareils encore connectés) |
 | `INotificationSource` | Notifications | `DailyNotifications` ; chaque mode déclare ses notifications | Notifications |
 | `PseudoRules` | Players | règle pure (caractères permis) | Players (pseudos), Social (noms de groupe) |
-| `IPlayerDataContributor` | Players | `DailyPlayerData`, `SocialPlayerData`, `CataloguePlayerData` (les propositions et votes des contributeurs), enregistrés en un seul endroit (`ApiComposition.AddPlayerDataContributors`, partagé par l'API et les commandes de secours) | Players (`PlayerDataExporter`, `AccountErasure` : export et effacement d'un compte), commandes `--export-player` / `--delete-player` |
+| `IPlayerDataContributor` | Players | `DailyPlayerData`, `SocialPlayerData`, `CataloguePlayerData` (les propositions et votes des contributeurs), `PlaylistsPlayerData`, `NotificationsPlayerData`, `LivePlayerData`, enregistrés en un seul endroit (`ApiComposition.AddPlayerDataContributors`, partagé par l'API et les commandes de secours) | Players (`PlayerDataExporter`, `AccountErasure` : export et effacement d'un compte), commandes `--export-player` / `--delete-player` |
 | `ITrackDirectory` | Catalogue | `EfTrackDirectory` | Daily, commande `--export-player`, Live (tirer et corriger un morceau) |
 | `ITrackPreviews` | Catalogue | `DeezerTrackPreviews` | Daily (adresse de l'extrait), Live (au départ d'un morceau) |
 | `ITrackSubstitutions` | Catalogue | `TrackSubstitutions` | Playlists (le pool stocké, l'écran de l'admin, les titres indisponibles, le réalignement des défis déjà tirés sur les couples refusés) |
 | `ISubstitutionUsage` | Catalogue | `PlaylistSubstitutionUsage` **dans Playlists** (les titres d'origine qu'une playlist utilise, les playlists qui utilisent un titre ; lecture seule, rien d'appelé chez Deezer ni Spotify, ni pseudo ni code de lien) | Catalogue, la revue des remplacements de l'admin (`?playlist=`, « Utilisé dans »), par `SubstitutionPlaylistLinks`, qui réunit les modes |
 | `ITrackFeedback` | Catalogue | `EfLiveVoteStore` **dans Live** (les votes « Encore » et « Moins souvent » par morceau : des totaux, jamais un joueur) | Catalogue, la liste des morceaux de l'admin, par `TrackFeedbackTotals`, qui additionne les modes |
+| `ITrackDifficulty` | Catalogue | `EfLiveResultStore` **dans Live** (par morceau : réponses, réussites, secondes écoutées ; des totaux, jamais un joueur) | Catalogue, la liste des morceaux de l'admin, par `TrackFeedbackTotals` |
 | `IPlaylistSearchListener` | Catalogue | `PlaylistCountsAfterSearch` **dans Playlists** (recompte les jouables et les muets) | Catalogue, à la fin de la recherche en arrière-plan des versions jouables d'une playlist Deezer (`ResolveSubstitutionsHandler`) |
 | `IPlaylistSource` | Catalogue | `PlaylistSourceRouter` (Deezer, Spotify) | Playlists (lire et vérifier une playlist collée, chercher un morceau ; `PeekAsync` : ce que le cache garde, sans appel ni écriture, pour l'admin et les titres indisponibles) |
 | `ITrackWaveforms` | Catalogue | `EfTrackWaveforms`, enveloppé par `LoggedTrackWaveforms` | Daily (forme d'onde envoyée avec le morceau), Live |
@@ -56,7 +57,7 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `TrackRound`, `RoundOutcome`, port de correction | Gameplay | Gameplay | Daily, Playlists, Live |
 | `IRoundRules` | Gameplay | `DailyRules` **dans Daily** (les réglages du défi du jour) | Playlists, Live (mêmes paliers et même barème) |
 | `IAccountCreationHook` | Players | `DailyStreakGrants` **dans Daily** (le gel offert) | Players, à la création d'un compte (`AccountSignIn`), dans sa transaction |
-| `IGroupMemberships` | Social | `GroupMemberships` **dans Social** | Playlists (un défi proposé à un groupe : seul un membre voit le groupe) |
+| `IGroupMemberships` | Social | `GroupMemberships` **dans Social** | Playlists (un défi proposé à un groupe : seul un membre voit le groupe), Live (reconnaître les amis de groupe d'un joueur, classer son groupe en fin de partie) |
 | `IMemberScoreSource` | Social | `DailyMemberScores` **dans Daily** | Social (le classement d'un groupe par score, jour, semaine et jour passé, un par mode) |
 | `ISitemapContributor` | `Infrastructure/Seo` | `DailySitemapContributor` **dans Daily** (les jours passés publiés) | `/sitemap.xml` (pages fixes, puis celles de chaque module) |
 
@@ -95,7 +96,7 @@ Partager un noyau ne veut pas dire lire ses tables. Un mode utilise Players et C
 
 - **Le joueur** : `ICurrentPlayer` pour savoir qui joue, `IPlayerDirectory` pour afficher un pseudo, sans jamais voir les appareils ni le rôle admin. Pour un joueur, l'email n'en sort que par `FindContactAsync`, et seulement pour un mail qu'il envoie lui-même (le « Répondre à » d'un signalement) : jamais dans une réponse ni un journal. `ListAccountsAsync`, réservée à l'admin, le porte aussi.
 - **Les morceaux** : `ITrackDirectory` (rang Deezer, année, état de l'extrait, genres de l'album, thèmes), `ITrackPreviews`, `ITrackWaveforms`, `ITrackReleaseYears` (l'année de première sortie d'un morceau Deezer, au pool ou non, cherchée en arrière-plan), `IPlaylistSource` (une playlist Deezer collée par un joueur : morceaux jouables seuls, rien n'est gardé), `ITrackSubstitutions` (la version jouable d'un titre Deezer sans extrait : appliquer en lot en lecture seule, mettre en file la recherche, refuser un couple, lire les couples refusés d'originaux (`PeekRejectedAsync`, que Playlists relit pour réaligner un défi déjà tiré) ; aucun interrupteur).
-- **L'effacement d'un compte** : Players expose `IPlayerDataContributor`, Daily, Social et Catalogue l'implémentent, `AccountErasure` et `PlayerDataExporter` les appellent tous dans la même transaction.
+- **L'effacement d'un compte** : Players expose `IPlayerDataContributor`, chaque module qui garde des données d'un joueur l'implémente, `AccountErasure` et `PlayerDataExporter` les appellent tous dans la même transaction.
 - **Le classement** : Social ne connaît aucun mode ; les scores du jour, de la semaine et d'un jour passé de chaque membre arrivent par `IMemberScoreSource`, que Daily implémente (un classement par mode, jamais une moyenne des modes). Un mode ne voit de Social que ses contrats.
 
 Si un mode lisait directement les entités de Players ou de Catalogue, une évolution faite pour lui dans ces noyaux pourrait casser un autre mode.

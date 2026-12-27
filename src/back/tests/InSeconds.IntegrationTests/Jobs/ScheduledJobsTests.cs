@@ -19,6 +19,7 @@ public class ScheduledJobsTests(PostgresFixture postgres)
         ["catalogue-youtube-clips"] = "15 8 * * *",
         ["daily-close-day"] = "5 0 * * *",
         ["daily-generate-challenge"] = "0 0 * * *",
+        ["live-purge-answers"] = "45 3 * * *",
         ["notifications-send"] = "0 9,20 * * *",
         ["players-purge-expired-tokens"] = "35 3 * * *",
         ["playlists-purge-challenges"] = "40 3 * * *",
@@ -93,6 +94,7 @@ public class ScheduledJobsTests(PostgresFixture postgres)
         Assert.Equal("0 4 * * *", jobs["catalogue-purge-suggestion-index"].Cron);
         Assert.Equal("5 4 * * *", jobs["players-purge-expired-tokens"].Cron);
         Assert.Equal("10 4 * * *", jobs["playlists-purge-challenges"].Cron);
+        Assert.Equal("15 4 * * *", jobs["live-purge-answers"].Cron);
         // La génération du défi n'appelle pas Deezer : elle tourne aussi sur le staging. Entre minuit et 0 h 30, le premier
         // « Commencer » génère le défi à la volée.
         Assert.Equal("30 0 * * *", jobs["daily-generate-challenge"].Cron);

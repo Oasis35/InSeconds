@@ -1,6 +1,6 @@
 import { JobLastRun, JobState } from './job';
 import {
-  NIGHTLY_JOBS, NIGHTLY_JOB_MAX_AGE_HOURS, NextChallenge, NightlyJob, alertCount, alertList, backupAlert, backupExpected, backupTone, deployedBranch, expectedNightlyJobs, deploymentVerdict, jobTone, nextChallengeState, nightlyJobs, sameCommit, shortCommit, toCiState,
+  NIGHTLY_JOBS, NIGHTLY_JOB_MAX_AGE_HOURS, NextChallenge, NightlyJob, alertCount, alertList, watchStale, backupAlert, backupExpected, backupTone, deployedBranch, expectedNightlyJobs, deploymentVerdict, jobTone, nextChallengeState, nightlyJobs, sameCommit, shortCommit, toCiState,
 } from './system';
 
 const AT = '2026-11-04T00:00:03Z';
@@ -62,7 +62,7 @@ describe('système (domaine)', () => {
 
     expect(jobs.map(j => [j.id, j.tone])).toEqual([
       ['catalogue-refresh', 'ok'], ['daily-generate-challenge', 'none'], ['daily-close-day', 'error'], ['catalogue-purge-suggestion-index', 'none'],
-      ['players-purge-expired-tokens', 'none'], ['playlists-purge-challenges', 'none'], ['catalogue-youtube-clips', 'none'],
+      ['players-purge-expired-tokens', 'none'], ['playlists-purge-challenges', 'none'], ['live-purge-answers', 'none'], ['catalogue-youtube-clips', 'none'],
     ]);
   });
 
@@ -126,11 +126,11 @@ describe('système (domaine)', () => {
     expect(tone([{ ...run('catalogue-refresh', 'processing'), at: at(40).at }])).toBe('running');
   });
 
-  it('les tâches attendues : toutes en prod, cinq au staging (ni catalogue-refresh ni les clips YouTube), aucune en local', () => {
+  it('les tâches attendues : toutes en prod, six au staging (ni catalogue-refresh ni les clips YouTube), aucune en local', () => {
     expect(expectedNightlyJobs('main')).toEqual(NIGHTLY_JOBS);
     expect(expectedNightlyJobs('env/staging')).not.toContain('catalogue-refresh');
     expect(expectedNightlyJobs('env/staging')).not.toContain('catalogue-youtube-clips');
-    expect(expectedNightlyJobs('env/staging')).toHaveLength(5);
+    expect(expectedNightlyJobs('env/staging')).toHaveLength(6);
     expect(expectedNightlyJobs(null)).toEqual([]);
   });
 
@@ -194,5 +194,21 @@ describe('défi de demain', () => {
     const state = nextChallengeState(next(), [failed]);
     expect(state).toEqual({ kind: 'retrying', retryAt: '2026-11-04T00:10:00Z' });
     expect(alertCount({ verdict: 'aligned', apiDown: false, backup: 'ok', restoreTest: 'ok', jobs: [], ci: [], nextChallenge: state })).toBe(0);
+  });
+});
+
+describe('alertList : la veille des services externes', () => {
+  const calm = { verdict: 'aligned', apiDown: false, backup: 'ok', restoreTest: 'ok', jobs: [], ci: [] } as const;
+
+  it('alerte sur un passage en échec seulement', () => {
+    const run = { at: '2026-11-02T06:01:12Z', url: 'https://github.test/veille' };
+    expect(alertList({ ...calm, watch: { ...run, state: 'failure' } })).toEqual([{ key: 'watchFailure' }]);
+    expect(alertList({ ...calm, watch: { ...run, state: 'success' } })).toEqual([]);
+    expect(alertList({ ...calm, watch: null })).toEqual([]);
+    expect(alertList({ ...calm, watchStale: true })).toEqual([{ key: 'watchStale' }]);
+    const at = new Date('2026-11-10T00:00:00Z');
+    expect(watchStale({ ...run, state: 'success' }, at)).toBe(false);
+    expect(watchStale({ ...run, state: 'success' }, new Date('2026-11-11T00:00:00Z'))).toBe(true);
+    expect(watchStale(null, at)).toBe(false);
   });
 });

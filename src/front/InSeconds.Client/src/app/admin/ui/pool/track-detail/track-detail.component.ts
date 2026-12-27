@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { SecondsPipe } from '../../../../ui/format/seconds.pipe';
 import { rateColor } from '../../../domain/challenge';
-import { PoolTrack, answerCount, anyFoundRate, isSmallSample, missingDays } from '../../../domain/pool-track';
+import { PoolTrack, answerCount, anyFoundRate, heardRate, heardSeconds, isSmallSample, missingDays } from '../../../domain/pool-track';
 import { ButtonComponent } from '../../../../ui/button/button.component';
 import { PoolStatusComponent } from '../pool-status/pool-status.component';
 
@@ -13,7 +14,7 @@ import { PoolStatusComponent } from '../pool-status/pool-status.component';
  */
 @Component({
   selector: 'app-track-detail',
-  imports: [TranslatePipe, ButtonComponent, PoolStatusComponent],
+  imports: [SecondsPipe, TranslatePipe, ButtonComponent, PoolStatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col gap-1">
@@ -56,6 +57,25 @@ import { PoolStatusComponent } from '../pool-status/pool-status.component';
             [title]="'admin.pool.foundHint' | translate: { count: answers() }">{{ rate }} %
             <span class="text-xs text-(--text-faint)" data-testid="detail-found-count">({{ 'admin.pool.answersCount' | translate: { count: answers() } }})</span></dd>
         </div>
+      }
+      @if (track().heard; as heard) {
+        <div>
+          <dt class="text-xs text-(--text-muted)">{{ 'admin.pool.colLiveFound' | translate }}</dt>
+          <dd class="tabular-nums text-(--text-hi)" data-testid="detail-live">
+            @if (liveRate() !== null) {
+              <span [style.color]="rateColorOf(liveRate()!)">{{ liveRate() }} %</span>
+              <span class="text-xs text-(--text-faint)">({{ 'admin.pool.answersCount' | translate: { count: heard.answers } }})</span>
+            } @else {
+              <span class="text-(--text-muted)">{{ 'admin.pool.liveTooFew' | translate: { count: heard.answers } }}</span>
+            }
+          </dd>
+        </div>
+        @if (liveSeconds() !== null) {
+          <div>
+            <dt class="text-xs text-(--text-muted)">{{ 'admin.pool.colLiveListened' | translate }}</dt>
+            <dd class="tabular-nums text-(--text-hi)" data-testid="detail-live-listened">{{ liveSeconds()! | appSeconds }}</dd>
+          </div>
+        }
       }
       @if (track().feedback; as votes) {
         <div>
@@ -122,6 +142,8 @@ export class TrackDetailComponent {
   protected readonly found = computed(() => anyFoundRate(this.track()));
   protected readonly answers = computed(() => answerCount(this.track()));
   protected readonly small = computed(() => isSmallSample(this.answers()));
+  protected readonly liveRate = computed(() => heardRate(this.track()));
+  protected readonly liveSeconds = computed(() => heardSeconds(this.track()));
   protected readonly missingFor = computed(() => {
     const days = missingDays(this.track(), this.now());
     return days !== null && days >= 1 ? days : null;

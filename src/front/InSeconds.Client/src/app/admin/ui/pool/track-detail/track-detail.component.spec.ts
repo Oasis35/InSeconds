@@ -20,6 +20,18 @@ describe('TrackDetailComponent', () => {
     expect(render(track({ feedback: { more: 3, less: 1 } })).element.querySelector('[data-testid="detail-votes"]')?.textContent).toBe('admin.pool.votes');
   });
 
+  it('dit ce que donne le morceau au Live : trouvé et écoute moyenne', () => {
+    const { element } = render(track({ heard: { answers: 8, found: 6, listenedSeconds: 20 } }));
+    expect(element.querySelector('[data-testid="detail-live"]')?.textContent).toContain('75 %');
+    expect(element.querySelector('[data-testid="detail-live-listened"]')?.textContent).toMatch(/2.5/);
+  });
+
+  it('trop peu de réponses au Live : ni taux ni écoute moyenne', () => {
+    const { element } = render(track({ heard: { answers: 3, found: 3, listenedSeconds: 3 } }));
+    expect(element.querySelector('[data-testid="detail-live"]')?.textContent).toContain('admin.pool.liveTooFew');
+    expect(element.querySelector('[data-testid="detail-live-listened"]')).toBeNull();
+  });
+
   it('sans vote du Live, la ligne est absente', () => {
     expect(render(track()).element.querySelector('[data-testid="detail-votes"]')).toBeNull();
   });

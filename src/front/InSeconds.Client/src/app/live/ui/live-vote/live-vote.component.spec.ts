@@ -11,6 +11,11 @@ describe('LiveVoteComponent', () => {
     fixture.componentInstance.cast.subscribe(vote => cast.push(vote));
     fixture.componentRef.setInput('chosen', 'more');
     fixture.detectChanges();
+    const title = () => (fixture.nativeElement as HTMLElement).querySelector('[data-testid="live-vote-title"]');
+    expect(title()).toBeNull();
+    fixture.componentRef.setInput('titled', true);
+    fixture.detectChanges();
+    expect(title()).not.toBeNull();
     const button = (vote: LiveVote) => (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(`[data-testid="live-vote-${vote}"]`)!;
 
     button('less').click();

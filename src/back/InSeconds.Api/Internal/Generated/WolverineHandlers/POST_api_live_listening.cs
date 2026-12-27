@@ -19,6 +19,7 @@ namespace Internal.Generated.WolverineHandlers
     {
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
         private readonly InSeconds.Api.Modules.Gameplay.Contracts.IRoundRules _roundRules;
+        private readonly InSeconds.Api.Modules.Live.Application.LiveFriends _liveFriends;
         private readonly InSeconds.Api.Modules.Live.Application.LiveRules _liveRules;
         private readonly InSeconds.Api.Modules.Live.Application.LiveStation _liveStation;
         private readonly Microsoft.AspNetCore.Http.IHttpContextAccessor _httpContextAccessor;
@@ -26,10 +27,11 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Live.Application.ListenLive> _problemDetailSourceOfListenLive;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public POST_api_live_listening(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Modules.Gameplay.Contracts.IRoundRules roundRules, InSeconds.Api.Modules.Live.Application.LiveRules liveRules, InSeconds.Api.Modules.Live.Application.LiveStation liveStation, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Live.Application.ListenLive> problemDetailSourceOfListenLive, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public POST_api_live_listening(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Modules.Gameplay.Contracts.IRoundRules roundRules, InSeconds.Api.Modules.Live.Application.LiveFriends liveFriends, InSeconds.Api.Modules.Live.Application.LiveRules liveRules, InSeconds.Api.Modules.Live.Application.LiveStation liveStation, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Live.Application.ListenLive> problemDetailSourceOfListenLive, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _roundRules = roundRules;
+            _liveFriends = liveFriends;
             _liveRules = liveRules;
             _liveStation = liveStation;
             _httpContextAccessor = httpContextAccessor;
@@ -46,10 +48,13 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efSocialQueries = new InSeconds.Api.Modules.Social.Persistence.EfSocialQueries(inSecondsDbContext);
+            var efLiveResultStore = new InSeconds.Api.Modules.Live.Persistence.EfLiveResultStore(inSecondsDbContext);
+            var groupMemberships = new InSeconds.Api.Modules.Social.Application.GroupMemberships(efSocialQueries);
             var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
             var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
-            var liveGate = new InSeconds.Api.Modules.Live.Application.LiveGate(_liveRules, claimsCurrentPlayer, efPlayerPermissions, efPlayerDirectory, _liveStation);
+            var liveGate = new InSeconds.Api.Modules.Live.Application.LiveGate(_liveRules, claimsCurrentPlayer, efPlayerPermissions, efPlayerDirectory, _liveFriends, groupMemberships, efLiveResultStore, _liveStation);
             var listenLiveValidator = new InSeconds.Api.Modules.Live.Application.ListenLiveValidator(_roundRules);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Live.Application.ListenLiveEndpoint").SetTag("http.route", "/api/live/listening").SetTag("http.request.method", "POST");
             // Reading the request body via JSON deserialization
