@@ -14,7 +14,7 @@ import { ModalFrameComponent } from '../../../ui/modal/modal-frame.component';
     <app-modal-frame [title]="title()">
       <p>{{ 'contribution.welcome.intro' | translate }}</p>
       <p class="mt-3 text-(--text-light)">{{ 'contribution.welcome.vote' | translate }}</p>
-      <div modalActions class="mt-5">
+      <div modalActions class="flex flex-col pt-5">
         <button appButton type="button" [block]="true" data-testid="welcome-propose" (click)="ref.close(true)">{{ 'contribution.welcome.propose' | translate }}</button>
       </div>
     </app-modal-frame>
