@@ -64,6 +64,8 @@ public class LiveResultWriterTests
 
         public Task<int?> FindRecordAsync(Guid playerId, CancellationToken ct) => Task.FromResult<int?>(null);
 
+        public Task<double?> FindFoundRateAsync(int trackId, int atLeast, CancellationToken ct) => Task.FromResult<double?>(null);
+
         public Task<int> DeleteAnswersBeforeAsync(DateTimeOffset before, CancellationToken ct) => Task.FromResult(0);
     }
 }

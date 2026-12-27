@@ -9,13 +9,13 @@ public class SimulatedPlayersTests
         new(() => new CrowdSettings(count, percent, DurationScale.AllowedSeconds, new DurationScoringPolicy(DurationScale.Scores, 0)), new Random(seed));
 
     private static IReadOnlyList<SimulatedPlayer> Draw(int count, int percent, int seed = 1, int trackSeconds = 60) =>
-        Crowd(count, percent, seed).Play(TimeSpan.FromSeconds(trackSeconds));
+        Crowd(count, percent, seed).Play(TimeSpan.FromSeconds(trackSeconds), 1, null);
 
     /// <summary>Beaucoup de morceaux joués par les mêmes : de quoi mesurer ce qu'ils font en moyenne.</summary>
     private static List<SimulatedPlayer[]> ManyTracks(int count, int percent)
     {
         var crowd = Crowd(count, percent);
-        return [.. Enumerable.Range(0, 3000).Select(_ => crowd.Play(TimeSpan.FromSeconds(60)).ToArray())];
+        return [.. Enumerable.Range(0, 3000).Select(_ => crowd.Play(TimeSpan.FromSeconds(60), 1, null).ToArray())];
     }
 
     [Theory]
@@ -33,13 +33,13 @@ public class SimulatedPlayersTests
     public void LesNoms_SontLesMemesDUnMorceauALAutre_PuisChangentAvecLaPartie()
     {
         var crowd = Crowd(3, 50);
-        var first = crowd.Names;
-        Assert.Equal(first, crowd.Play(TimeSpan.FromSeconds(60)).Select(p => p.Pseudo));
-        Assert.Equal(first, crowd.Names);
+        var first = crowd.Names(1);
+        Assert.Equal(first, crowd.Play(TimeSpan.FromSeconds(60), 1, null).Select(p => p.Pseudo));
+        Assert.Equal(first, crowd.Names(1));
 
         crowd.Renew();
 
-        Assert.NotEqual(first, crowd.Names);
+        Assert.NotEqual(first, crowd.Names(1));
     }
 
     [Fact]
@@ -47,8 +47,37 @@ public class SimulatedPlayersTests
     {
         var crowd = new SimulatedCrowd(() => null, new Random(1));
 
-        Assert.Empty(crowd.Names);
-        Assert.Empty(crowd.Play(TimeSpan.FromSeconds(60)));
+        Assert.Empty(crowd.Names(1));
+        Assert.Empty(crowd.Play(TimeSpan.FromSeconds(60), 1, null));
+    }
+
+    [Theory]
+    [InlineData(1, 3)]
+    [InlineData(3, 1)]
+    [InlineData(4, 0)]
+    [InlineData(9, 0)]
+    public void EnComplement_ChaqueVraiJoueurPrendLaPlaceDUnFaux(int players, int expected)
+    {
+        var crowd = new SimulatedCrowd(
+            () => new CrowdSettings(4, 50, DurationScale.AllowedSeconds, new DurationScoringPolicy(DurationScale.Scores, 0), Fill: true), new Random(1));
+
+        Assert.Equal(expected, crowd.Names(players).Count);
+        Assert.Equal(expected, crowd.Play(TimeSpan.FromSeconds(60), players, null).Count);
+    }
+
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(1.0)]
+    public void LaDifficulteDuMorceau_RemplaceLeNiveauRegle(double foundRate) =>
+        Assert.All(Crowd(6, 50).Play(TimeSpan.FromSeconds(60), 1, foundRate), p => Assert.Equal((foundRate == 1, foundRate == 1), (p.ArtistCorrect, p.TitleCorrect)));
+
+    [Fact]
+    public void ILsTrouventLArtisteOuLeTitre_AussiSouventQueLesVraisJoueurs()
+    {
+        var crowd = Crowd(1, 0);
+        var found = Enumerable.Range(0, 5000).Average(_ => crowd.Play(TimeSpan.FromSeconds(60), 1, 0.36)[0] is { ArtistCorrect: false, TitleCorrect: false } ? 0d : 1);
+
+        Assert.InRange(found, 0.33, 0.39);
     }
 
     [Theory]

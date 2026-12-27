@@ -46,7 +46,11 @@ public sealed class LiveOptions
     [HotSetting(Group = "live")]
     public bool BotsEnabled { get; set; }
 
-    /// <summary>Le nombre de faux adversaires (de 1 à 6), au prochain morceau.</summary>
+    /// <summary>Les faux adversaires ne font que compléter : <see cref="BotCount"/> devient le nombre de joueurs visé, les vrais prenant leur place.</summary>
+    [HotSetting(Group = "live")]
+    public bool BotsFill { get; set; }
+
+    /// <summary>Le nombre de faux adversaires (de 1 à 6), au prochain morceau ; avec <see cref="BotsFill"/>, le nombre de joueurs visé.</summary>
     [HotSetting(Group = "live", Min = 1, Max = 6, Effective = nameof(EffectiveBotCount))]
     public int BotCount { get; set; } = DefaultBotCount;
 
@@ -83,7 +87,7 @@ public sealed class LiveRules(IOptionsMonitor<LiveOptions> options, IRoundRules 
         {
             var current = options.CurrentValue;
             return current.BotsEnabled
-                ? new CrowdSettings(current.EffectiveBotCount, current.EffectiveBotSuccessPercent, round.AllowedDurations, round.Scoring)
+                ? new CrowdSettings(current.EffectiveBotCount, current.EffectiveBotSuccessPercent, round.AllowedDurations, round.Scoring, current.BotsFill)
                 : null;
         }
     }

@@ -109,6 +109,9 @@ public sealed class EfLiveResultStore(InSecondsDbContext db) : ILiveResultStore,
              """).ToListAsync(ct);
     }
 
+    public async Task<double?> FindFoundRateAsync(int trackId, int atLeast, CancellationToken ct) =>
+        await db.Set<TrackTally>().Where(t => t.TrackId == trackId && t.Answers >= atLeast).Select(t => (double?)t.Found / t.Answers).FirstOrDefaultAsync(ct);
+
     public Task<int> DeleteAnswersBeforeAsync(DateTimeOffset before, CancellationToken ct) =>
         db.Set<LiveAnswer>().Where(a => a.PlayedAt < before).ExecuteDeleteAsync(ct);
 }
