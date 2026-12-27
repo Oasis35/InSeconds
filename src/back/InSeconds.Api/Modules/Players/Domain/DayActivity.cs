@@ -3,6 +3,7 @@ namespace InSeconds.Api.Modules.Players.Domain;
 /// <summary>
 /// Les joueurs différents d'un jour (UTC), tous modes réunis : chacun compte une fois, même s'il a joué partout. Un nombre, aucun identifiant. Écrit une fois, la nuit suivante, avant
 /// les purges ; un jour compté ne se recompte jamais.
+/// Les jours d'avant la première nuit de ce compteur ne réunissent que ce qui restait en base : le Défi, qui garde ses parties, et le Live et les playlists des 90 derniers jours.
 /// </summary>
 public sealed class DayActivity
 {

@@ -15,8 +15,8 @@ public sealed class LiveActivitySource(InSecondsDbContext db) : IPlayerActivityS
     public async Task<IReadOnlyList<PlayerActiveDay>> ListActiveDaysAsync(DateOnly first, DateOnly last, CancellationToken ct) =>
         await db.Database.SqlQuery<PlayerActiveDay>(
             $"""
-             SELECT DISTINCT player_id, day FROM (
-                SELECT player_id, (played_at AT TIME ZONE 'UTC')::date AS day FROM live.answers WHERE answered OR listened_seconds > 0) played
-             WHERE day BETWEEN {first} AND {last}
+             SELECT DISTINCT player_id, (played_at AT TIME ZONE 'UTC')::date AS day FROM live.answers
+             WHERE (answered OR listened_seconds > 0)
+                AND played_at >= {first}::timestamp AT TIME ZONE 'UTC' AND played_at < {last.AddDays(1)}::timestamp AT TIME ZONE 'UTC'
              """).ToListAsync(ct);
 }

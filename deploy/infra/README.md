@@ -192,7 +192,7 @@ d'échec (alerte immédiate). Le contrôle est créé au premier signal (`?creat
 | `catalogue-refresh` | API, tâche Hangfire | 23 h 00 |
 | `catalogue-youtube-clips` | API, tâche Hangfire (recherche et vérification des clips) | 8 h 15 |
 | `catalogue-purge-suggestion-index` | API, tâche Hangfire (index local des suggestions) | 3 h 30 |
-| `players-purge-expired-tokens` | API, tâche Hangfire (jetons, appareils, comptes inactifs) | 3 h 35 |
+| `players-purge-expired-tokens` | API, tâche Hangfire (joueurs différents par jour, jetons, appareils, comptes inactifs) | 3 h 35 |
 | `playlists-purge-challenges` | API, tâche Hangfire (compteurs par jour, défis sur playlist sans partie depuis 90 jours) | 3 h 40 |
 | `live-purge-answers` | API, tâche Hangfire (compteurs par jour, réponses du Live de plus de 90 jours) | 3 h 45 |
 | `notifications-send` | API, tâche Hangfire (rappels aux abonnés) | 9 h et 20 h, **heure de Paris** |

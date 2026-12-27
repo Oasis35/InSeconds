@@ -1,6 +1,7 @@
 using System.Diagnostics.Metrics;
 using InSeconds.Api.Infrastructure.Jobs;
 using InSeconds.Api.Modules.Players.Application;
+using InSeconds.Api.Modules.Playlists.Application;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 
@@ -163,6 +164,52 @@ public class PlayersPurgeTests(PostgresFixture postgres) : IAsyncLifetime
         await _api.ExecuteAsync($"DELETE FROM live.answers WHERE player_id = '{bob}'");
         Assert.Equal(0, (await RunAsync())["daysCounted"]);
         Assert.Equal("3 0 1", await DaysAsync());
+    }
+
+    [Fact]
+    public async Task JoueursDuJour_SurPlaylist_UnePartieOuUneReponse_MinuitEstUtc_CommeLesChiffresDuMode_EtUneNuitManqueeSeRattrape()
+    {
+        var creator = await AddPlayerAsync("now()", "auteur");
+        var player = await AddPlayerAsync("now()", "joueur");
+        var today = await _api.ScalarAsync<string>("SELECT ((now() AT TIME ZONE 'UTC')::date)::text");
+        await _api.ExecuteAsync($"""
+            INSERT INTO playlists.playlist_challenges (id, code, creator_id, playlist_id, playlist_title, seed, created_at) VALUES (900001, 'ABCD2345', '{creator}', 1, 'Titre', 1, now());
+            INSERT INTO playlists.play_sessions (id, player_id, challenge_id, status, started_at, total_score, total_listened_seconds) VALUES
+              (900001, '{player}', 900001, 0, (date '{today}' - 4)::timestamp AT TIME ZONE 'UTC' + interval '23 hours 59 minutes', 0, 0);
+            INSERT INTO playlists.play_answers (session_id, position, listened_seconds, artist_correct, title_correct, score, hint_level, answered_at) VALUES
+              (900001, 1, 1, true, true, 1, 0, (date '{today}' - 3)::timestamp AT TIME ZONE 'UTC'),
+              (900001, 2, 1, true, true, 1, 0, (date '{today}' - 1)::timestamp AT TIME ZONE 'UTC' - interval '1 second');
+            """);
+
+        Assert.Equal(4, (await RunAsync())["daysCounted"]);
+        Assert.Equal("1 1 1 0", await DaysAsync());
+
+        // Deux nuits perdues : la suivante les reprend, sans toucher aux jours déjà comptés.
+        await _api.ExecuteAsync($"DELETE FROM players.day_activity WHERE date >= date '{today}' - 2");
+        Assert.Equal(2, (await RunAsync())["daysCounted"]);
+        Assert.Equal("1 1 1 0", await DaysAsync());
+
+        await using var scope = _api.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<PlaylistsPurgeJob>().RunAsync(TestContext.Current.CancellationToken);
+        Assert.Equal("1 1 1 0", await _api.ScalarAsync<string>("SELECT string_agg(players::text, ' ' ORDER BY date) FROM playlists.day_stats"));
+    }
+
+    [Fact]
+    public async Task JoueursDuJour_EnEchec_LesComptesInactifsAttendent_LeResteEstPurge_PuisLaTacheEchoue()
+    {
+        await AddPlayerAsync("now() - interval '1100 days'", "inactif");
+        await _api.ExecuteAsync("""
+            INSERT INTO players.auth_tokens (purpose, email, token_hash, created_at, expires_at) VALUES
+              (1, 'expire@example.com', '\x01', now() - interval '1 hour', now() - interval '45 minutes');
+            ALTER TABLE players.day_activity RENAME TO hors_service;
+            """);
+
+        Assert.Equal(PlayersPurgeJob.FailedCode, (await Assert.ThrowsAsync<JobFailedException>(RunAsync)).Code);
+
+        Assert.Equal(0L, await _api.ScalarAsync<long>("SELECT count(*) FROM players.auth_tokens"));
+        Assert.Equal(1L, await _api.ScalarAsync<long>("SELECT count(*) FROM players.accounts"));
+        await _api.ExecuteAsync("ALTER TABLE players.hors_service RENAME TO day_activity");
+        Assert.Equal(1, (await RunAsync())["accounts"]);
     }
 
     private Task<string?> DaysAsync() => _api.ScalarAsync<string>("SELECT string_agg(players::text, ' ' ORDER BY date) FROM players.day_activity");

@@ -1,4 +1,5 @@
 using System.Reflection;
+using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Social.Contracts;
 using NetArchTest.Rules;
 
@@ -37,6 +38,14 @@ public class ModuleDependencyTests
                 Assert.True(result.IsSuccessful, $"{core} voit {mode} : {string.Join(", ", result.FailingTypeNames ?? [])}");
             }
         }
+    }
+
+    /// <summary>Un mode qui n'implémente pas <see cref="IPlayerActivitySource"/> manquerait en silence dans les joueurs « tous modes » de l'admin.</summary>
+    [Fact]
+    public void ChaqueMode_DitQuiAJoueQuelJour()
+    {
+        foreach (var mode in ModuleRules.Modes)
+            Assert.Single(Api.GetTypes(), t => typeof(IPlayerActivitySource).IsAssignableFrom(t) && t.Namespace?.StartsWith(ModuleRules.Namespace(mode), StringComparison.Ordinal) == true);
     }
 
     [Fact]
