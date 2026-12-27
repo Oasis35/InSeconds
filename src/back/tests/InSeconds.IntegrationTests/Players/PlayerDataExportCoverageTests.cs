@@ -24,6 +24,8 @@ public class PlayerDataExportCoverageTests(PostgresFixture postgres) : IAsyncLif
         ["catalogue.candidate_votes"] = "catalogue", // CatalogueDataExport.Votes : ses voix sur les morceaux du sas, doublon vivant de l'historique
         ["daily.sessions"] = "daily",              // GameExport : les parties et leurs réponses
         ["daily.streaks"] = "daily",               // StreakExport : série, gels, meilleure série
+        ["live.answers"] = "live",                 // LiveDataExport.Answers : ses réponses des 90 derniers jours
+        ["live.records"] = "live",                 // LiveDataExport.Record : son meilleur total
         ["playlists.play_sessions"] = "playlists",  // PlaylistsDataExport.Sessions : ses parties sur les défis playlist (lien, score, verdict de chaque morceau)
         ["notifications.subscriptions"] = "notifications", // NotificationsDataExport : date, langue et choix (ni adresse ni clés, des secrets)
         ["players.accounts"] = "account",          // AccountExport : adresse, pseudo, date de liaison, rôle

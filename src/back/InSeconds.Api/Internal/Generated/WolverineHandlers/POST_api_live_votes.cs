@@ -20,6 +20,8 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
         private readonly FluentValidation.IValidator<InSeconds.Api.Modules.Live.Application.VoteLive> _validatorOfVoteLive;
         private readonly InSeconds.Api.Modules.Live.Application.LiveDispatcher _liveDispatcher;
+        private readonly InSeconds.Api.Modules.Live.Application.LiveFriends _liveFriends1;
+        private readonly InSeconds.Api.Modules.Live.Application.LiveFriends _liveFriends2;
         private readonly InSeconds.Api.Modules.Live.Application.LiveRules _liveRules1;
         private readonly InSeconds.Api.Modules.Live.Application.LiveRules _liveRules2;
         private readonly InSeconds.Api.Modules.Live.Application.LiveRules _liveRules3;
@@ -31,11 +33,13 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Live.Application.VoteLive> _problemDetailSourceOfVoteLive;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public POST_api_live_votes(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, FluentValidation.IValidator<InSeconds.Api.Modules.Live.Application.VoteLive> validatorOfVoteLive, InSeconds.Api.Modules.Live.Application.LiveDispatcher liveDispatcher, InSeconds.Api.Modules.Live.Application.LiveRules __liveRules1, InSeconds.Api.Modules.Live.Application.LiveRules __liveRules2, InSeconds.Api.Modules.Live.Application.LiveRules __liveRules3, InSeconds.Api.Modules.Live.Application.LiveStation __liveStation1, InSeconds.Api.Modules.Live.Application.LiveStation __liveStation2, InSeconds.Api.Modules.Live.Application.LiveStation __liveStation3, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Live.Application.VoteLive> problemDetailSourceOfVoteLive, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public POST_api_live_votes(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, FluentValidation.IValidator<InSeconds.Api.Modules.Live.Application.VoteLive> validatorOfVoteLive, InSeconds.Api.Modules.Live.Application.LiveDispatcher liveDispatcher, InSeconds.Api.Modules.Live.Application.LiveFriends __liveFriends1, InSeconds.Api.Modules.Live.Application.LiveFriends __liveFriends2, InSeconds.Api.Modules.Live.Application.LiveRules __liveRules1, InSeconds.Api.Modules.Live.Application.LiveRules __liveRules2, InSeconds.Api.Modules.Live.Application.LiveRules __liveRules3, InSeconds.Api.Modules.Live.Application.LiveStation __liveStation1, InSeconds.Api.Modules.Live.Application.LiveStation __liveStation2, InSeconds.Api.Modules.Live.Application.LiveStation __liveStation3, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Live.Application.VoteLive> problemDetailSourceOfVoteLive, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _validatorOfVoteLive = validatorOfVoteLive;
             _liveDispatcher = liveDispatcher;
+            _liveFriends1 = __liveFriends1;
+            _liveFriends2 = __liveFriends2;
             _liveRules1 = __liveRules1;
             _liveRules2 = __liveRules2;
             _liveRules3 = __liveRules3;
@@ -51,17 +55,20 @@ namespace Internal.Generated.WolverineHandlers
         public override async System.Threading.Tasks.Task Handle(Microsoft.AspNetCore.Http.HttpContext httpContext)
         {
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
-            var liveStateReader = new InSeconds.Api.Modules.Live.Application.LiveStateReader(_liveStation3, _liveDispatcher, _liveRules3, claimsCurrentPlayer);
+            var liveStateReader = new InSeconds.Api.Modules.Live.Application.LiveStateReader(_liveStation3, _liveDispatcher, _liveRules3, _liveFriends2, claimsCurrentPlayer);
             var messageContext = new Wolverine.Runtime.MessageContext(_wolverineRuntime);
             Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             await using var serviceScope = _serviceScopeFactory.CreateAsyncScope();
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efSocialQueries = new InSeconds.Api.Modules.Social.Persistence.EfSocialQueries(inSecondsDbContext);
+            var efLiveResultStore = new InSeconds.Api.Modules.Live.Persistence.EfLiveResultStore(inSecondsDbContext);
+            var groupMemberships = new InSeconds.Api.Modules.Social.Application.GroupMemberships(efSocialQueries);
             var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
             var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
             var efLiveVoteStore = new InSeconds.Api.Modules.Live.Persistence.EfLiveVoteStore(inSecondsDbContext);
-            var liveGate = new InSeconds.Api.Modules.Live.Application.LiveGate(_liveRules1, claimsCurrentPlayer, efPlayerPermissions, efPlayerDirectory, _liveStation1);
+            var liveGate = new InSeconds.Api.Modules.Live.Application.LiveGate(_liveRules1, claimsCurrentPlayer, efPlayerPermissions, efPlayerDirectory, _liveFriends1, groupMemberships, efLiveResultStore, _liveStation1);
             var liveBallot = new InSeconds.Api.Modules.Live.Application.LiveBallot(liveGate, _liveStation2, _liveRules2, efLiveVoteStore, claimsCurrentPlayer);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Live.Application.VoteLiveEndpoint").SetTag("http.route", "/api/live/votes").SetTag("http.request.method", "POST");
             // Reading the request body via JSON deserialization

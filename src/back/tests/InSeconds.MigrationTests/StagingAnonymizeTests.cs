@@ -68,6 +68,23 @@ public class StagingAnonymizeTests(ScriptDatabase database)
     }
 
     [Fact]
+    public async Task ReponsesEtRecordDuLive_Vides()
+    {
+        var cs = await database.CreateDatabaseAsync();
+        var player = await ScriptDatabase.InsertPlayerAsync(cs, "joueur@example.com", "Joueur");
+        await ScriptDatabase.ExecuteAsync(cs, $"""
+            INSERT INTO live.records (player_id, score, set_at) VALUES ('{player}', 1000, now());
+            INSERT INTO live.answers (player_id, trip_id, artist_correct, title_correct, score, listened_seconds, answered, played_at)
+            VALUES ('{player}', '{player}', true, true, 1000, 0.5, true, now());
+            """);
+
+        var result = await database.RunSqlFileAsync(cs, "staging-anonymize.sql", "keep=garde@example.com");
+
+        Assert.True(result.ExitCode == 0, result.Output);
+        Assert.Equal((0L, 0L), (await Count(cs, "live.answers"), await Count(cs, "live.records")));
+    }
+
+    [Fact]
     public async Task ApiJamaisDemarree_SansTablesDeWolverine_Passe()
     {
         var cs = await database.CreateDatabaseAsync();

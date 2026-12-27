@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
-  BackupFailure, BackupTone, CatalogueHealth, CiRun, DeploymentVerdict, JobTone, NextChallengeState, NightlyJob, SystemAlert, shortCommit,
+  BackupFailure, BackupTone, CatalogueHealth, CiRun, DeploymentVerdict, JobTone, NextChallengeState, NightlyJob, SystemAlert, WatchRun, shortCommit,
 } from '../../../domain/system';
 
 const JOB_ICON: Record<JobTone, { icon: string; color: string }> = {
@@ -55,7 +55,7 @@ export interface CiLine {
  * Le panneau technique de l'admin, en blocs titrés et compacts (une information par ligne, l'indicateur à gauche comme pour les
  * tâches) : Alertes (en tête : chacune dit ce qui cloche, ou « rien à signaler »), Déploiement (la date, le verdict en couleur ; les commits du front, de l'API et le dernier de la branche se déplient au
  * clic, d'office quand le déploiement est en retard ou désaligné), API, Sauvegardes (dernière sauvegarde, contrôle de restauration),
- * Catalogue (morceaux actifs sans extrait, avec le lien vers les morceaux filtrés, et formes d'onde manquantes), Tâches de la nuit (avec le
+ * Catalogue (morceaux actifs sans extrait, avec le lien vers les morceaux filtrés, et formes d'onde manquantes), Services externes (la veille hebdomadaire et la dernière lecture de Spotify ratée), Tâches de la nuit (avec le
  * lien vers Hangfire, puis le défi de demain), Intégration continue (prod et staging côte à côte, avec le lien vers Grafana). Ce que
  * la page projette (l'identifiant du navigateur, la déconnexion) vient à la fin. Colonne de gauche sur PC, menu déplié sous
  * l'en-tête sur téléphone : le même contenu.
@@ -189,6 +189,35 @@ export interface CiLine {
         </section>
       }
 
+      <section class="tech-card" data-testid="tech-services">
+        <h2 class="tech-title">{{ 'admin.system.services' | translate }}</h2>
+        <p class="tech-row">
+          <span class="tech-icon" data-testid="tech-icon" aria-hidden="true" [style.color]="watchColor()">{{ watchIcon() }}</span>
+          <span class="tech-label">{{ 'admin.system.watch' | translate }}</span>
+          <a [href]="watch()?.url ?? watchUrl()" target="_blank" rel="noopener" class="tech-value tap-link underline hover:text-(--text-hi)"
+            [style.color]="watch()?.state === 'failure' ? 'var(--text-error)' : null" data-testid="watch-line">
+            @if (watch(); as run) {
+              {{ run.at | date: 'dd/MM HH:mm' }}<span class="sr-only"> {{ 'admin.system.ciState.' + run.state | translate }}</span>
+            } @else {
+              {{ 'admin.system.noWatch' | translate }}
+            }
+          </a>
+        </p>
+        @if (catalogue(); as pool) {
+          <p class="tech-row">
+            <span class="tech-icon" aria-hidden="true" [style.color]="pool.lastSpotifyFailure ? 'var(--color-warn)' : 'var(--color-success)'">{{ pool.lastSpotifyFailure ? '!' : '✓' }}</span>
+            <span class="tech-label">{{ 'admin.system.spotify' | translate }}</span>
+            <span class="tech-value" data-testid="spotify-line" [style.color]="pool.lastSpotifyFailure ? 'var(--color-warn)' : null">
+              @if (pool.lastSpotifyFailure; as failure) {
+                {{ failure.at | date: 'dd/MM HH:mm' }} · {{ 'admin.system.spotifyReason.' + failure.reason | translate }}
+              } @else {
+                {{ 'admin.system.noSpotifyFailure' | translate }}
+              }
+            </span>
+          </p>
+        }
+      </section>
+
       <section class="tech-card">
         <h2 class="tech-title flex items-center justify-between">{{ 'admin.system.nightlyJobs' | translate }}
           <a [href]="jobsUrl()" class="tap-link normal-case font-normal underline hover:text-(--text-hi) text-(--text-muted)">{{ 'admin.system.hangfire' | translate }}</a>
@@ -301,9 +330,14 @@ export class TechPanelComponent {
   /** La ligne « Défi de demain », sous les tâches ; rien d'affiché tant que ce n'est pas lu. */
   readonly nextChallenge = input<NextChallengeState | null>(null);
   readonly ci = input<readonly CiLine[]>([]);
+  /** La veille des services externes ; `null` sans passage connu. */
+  readonly watch = input<WatchRun | null>(null);
+  readonly watchUrl = input.required<string>();
   readonly jobsUrl = input.required<string>();
   readonly grafanaUrl = input.required<string>();
 
+  protected readonly watchIcon = computed(() => CI_ICON[this.watch()?.state ?? 'none']);
+  protected readonly watchColor = computed(() => CI_COLOR[this.watch()?.state ?? 'none']);
   protected readonly verdictColor = computed(() => VERDICT_COLOR[this.verdict()]);
   /** Le choix de l'admin (clic sur le verdict) ; `null` tant qu'il n'a pas cliqué : le verdict décide. */
   protected readonly commitsToggled = signal<boolean | null>(null);

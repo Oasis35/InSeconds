@@ -1,4 +1,4 @@
-/** Un trajet terminé face au record de l'appareil : le premier posé, battu, égalé ou manqué, et de combien de points. */
+/** Un trajet terminé face à son record : le premier posé, battu, égalé ou manqué, et de combien de points. */
 export interface RecordOutcome {
   readonly kind: 'first' | 'beaten' | 'equal' | 'below';
   readonly gap: number;

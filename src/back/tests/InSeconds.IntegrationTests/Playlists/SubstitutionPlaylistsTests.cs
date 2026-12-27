@@ -532,7 +532,7 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
         _source.UnavailablePreview.Add(3);
 
         await alice.Client.GetAsync($"/api/playlists/{created.Code}/previews", Ct);
-        await Task.Delay(500, Ct);
+        await Waiting.MessagesHandledAsync(_game.Api, Ct);
 
         Assert.Equal(0, _finder.Calls);
         Assert.Equal(0, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.deezer_substitutions"));

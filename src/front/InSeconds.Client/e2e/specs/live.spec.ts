@@ -52,18 +52,15 @@ test.describe('Live', () => {
     await expect(page.getByTestId('live-entry')).toBeVisible();
   });
 
-  test('un trajet entier : le record battu, puis un second trajet à zéro', async ({ page, api }) => {
+  test('un trajet entier : le premier record, gardé avec le compte, puis un second trajet à zéro', async ({ page, api }) => {
     test.slow();
     await page.clock.install({ time: Date.now() });
-    // Un record posé un autre jour sur cet appareil.
-    await page.addInitScript(() => localStorage.getItem('inseconds.live.record') ?? localStorage.setItem('inseconds.live.record', '500'));
     const playerId = await loginAsPlayer(page, 'testeur-trajet@e2e.test', 'TesteurTrajet');
     await api.grantPermission(playerId, 'players.tester');
     const round = new BlindRoundPage(page);
     const progress = page.getByTestId('live-progress');
 
     await page.goto('/live');
-    await expect(page.getByTestId('live-record')).toContainText('500');
     await page.getByTestId('live-board-button').click();
 
     // Le premier morceau trouvé au premier palier, les quatre autres sans réponse.
@@ -80,7 +77,7 @@ test.describe('Live', () => {
     await page.getByRole('button', { name: 'Voir le résultat' }).click();
     const end = page.getByTestId('live-ended');
     await expect(end.getByTestId('live-total')).toHaveText(/1.?000/);
-    await expect(end.getByTestId('live-record-outcome')).toHaveAttribute('data-kind', 'beaten');
+    await expect(end.getByTestId('live-record-outcome')).toHaveAttribute('data-kind', 'first');
     await expect(end.getByTestId('live-bar')).toHaveCount(5);
 
     await page.getByTestId('live-stay').click();

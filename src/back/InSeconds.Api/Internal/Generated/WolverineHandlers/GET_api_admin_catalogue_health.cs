@@ -16,6 +16,7 @@ namespace Internal.Generated.WolverineHandlers
     public sealed class GET_api_admin_catalogue_health : Wolverine.Http.HttpHandler
     {
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
+        private readonly InSeconds.Api.Modules.Catalogue.Application.CatalogueTelemetry _catalogueTelemetry;
         private readonly InSeconds.Api.Modules.Catalogue.Application.LastSuggestionRun _lastSuggestionRun;
         private readonly InSeconds.Api.Modules.Catalogue.Application.SearchQuotaGate _searchQuotaGate;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
@@ -24,9 +25,10 @@ namespace Internal.Generated.WolverineHandlers
         private readonly System.TimeProvider _timeProvider2;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public GET_api_admin_catalogue_health(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Modules.Catalogue.Application.LastSuggestionRun lastSuggestionRun, InSeconds.Api.Modules.Catalogue.Application.SearchQuotaGate searchQuotaGate, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ClipSearchOptions> optionsMonitorOfClipSearchOptions, System.TimeProvider __timeProvider1, System.TimeProvider __timeProvider2, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public GET_api_admin_catalogue_health(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Modules.Catalogue.Application.CatalogueTelemetry catalogueTelemetry, InSeconds.Api.Modules.Catalogue.Application.LastSuggestionRun lastSuggestionRun, InSeconds.Api.Modules.Catalogue.Application.SearchQuotaGate searchQuotaGate, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ClipSearchOptions> optionsMonitorOfClipSearchOptions, System.TimeProvider __timeProvider1, System.TimeProvider __timeProvider2, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
+            _catalogueTelemetry = catalogueTelemetry;
             _lastSuggestionRun = lastSuggestionRun;
             _searchQuotaGate = searchQuotaGate;
             _serviceScopeFactory = serviceScopeFactory;
@@ -49,7 +51,7 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.GetCatalogueHealthEndpoint").SetTag("http.route", "/api/admin/catalogue/health").SetTag("http.request.method", "GET");
             
             // The actual HTTP request handler execution
-            var catalogueHealthResponse_response = await InSeconds.Api.Modules.Catalogue.Application.GetCatalogueHealthEndpoint.Get(efCatalogueQueries, efCandidateStore, _searchQuotaGate, _lastSuggestionRun, _optionsMonitorOfClipSearchOptions, httpContext.RequestAborted).ConfigureAwait(false);
+            var catalogueHealthResponse_response = await InSeconds.Api.Modules.Catalogue.Application.GetCatalogueHealthEndpoint.Get(efCatalogueQueries, efCandidateStore, _searchQuotaGate, _lastSuggestionRun, _catalogueTelemetry, _optionsMonitorOfClipSearchOptions, httpContext.RequestAborted).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, catalogueHealthResponse_response, 404);

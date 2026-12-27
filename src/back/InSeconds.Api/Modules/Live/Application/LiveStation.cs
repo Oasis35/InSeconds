@@ -12,6 +12,7 @@ public sealed class LiveStation : IDisposable
 
     private readonly LiveRules _rules;
     private readonly TimeProvider _time;
+    private readonly LiveResultQueue _results;
     private readonly ILogger<LiveStation> _logger;
     private readonly Lock _gate = new();
     private readonly LiveTrain _train;
@@ -21,9 +22,9 @@ public sealed class LiveStation : IDisposable
     /// ce que voient les joueurs sans rien changer dans le train.</summary>
     private int _signalled;
 
-    public LiveStation(LiveRules rules, TimeProvider time, ILogger<LiveStation> logger)
+    public LiveStation(LiveRules rules, LiveResultQueue results, TimeProvider time, ILogger<LiveStation> logger)
     {
-        (_rules, _time, _logger) = (rules, time, logger);
+        (_rules, _results, _time, _logger) = (rules, results, time, logger);
         _train = new LiveTrain(rules.DrawBots);
         _sequence = time.GetUtcNow().ToUnixTimeMilliseconds();
         _wake = time.CreateTimer(_ => Wake(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
@@ -134,14 +135,13 @@ public sealed class LiveStation : IDisposable
     }
 
     /// <summary>
-    /// Sans direct, le train n'avance que quand on le regarde : sans plus aucune demande (tous partis, mode fermé), c'est ce réveil qui oublie les joueurs.
+    /// Sans direct, le train n'avance que quand on le regarde : sans plus aucune demande (tous partis, mode fermé), c'est ce réveil qui oublie les joueurs, chacun à son heure.
     /// En direct, il sonne à la prochaine échéance.
     /// </summary>
     private void Arm(DateTimeOffset now)
     {
-        var delay = LiveTrain.ForgottenAfter;
-        if (_rules.PushEnabled)
-            delay = _train.NextDeadline(now, _rules.Timings) is { } next ? next - now : Timeout.InfiniteTimeSpan;
+        var next = _rules.PushEnabled ? _train.NextDeadline(now, _rules.Timings) : _train.NextOblivion(now);
+        var delay = next - now ?? Timeout.InfiniteTimeSpan;
         _wake.Change(delay > TimeSpan.Zero && delay < MinDelay ? MinDelay : delay, Timeout.InfiniteTimeSpan);
     }
 
@@ -149,6 +149,8 @@ public sealed class LiveStation : IDisposable
     {
         var before = _train.Stop?.Number;
         _train.Advance(now, _rules.Timings);
+        // Tout changement finit par ici : une réponse, comme un morceau que le temps seul a fermé.
+        _results.Add(_train.TakeFinished());
         if (_train.Stop is not { } stop || stop.Number == before)
             return;
         LiveLog.StopStarted(_logger, stop.Track.TrackId, _train.PlayersAt(stop.Number), stop.Number);

@@ -11,11 +11,15 @@ describe('LiveAvatarComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('un autre joueur : son initiale en violet, le rond plein une fois qu\'il a répondu', () => {
-    const el = render({ name: 'élo', filled: true });
+  it('un ami : son initiale en violet, le rond plein une fois qu\'il a répondu', () => {
+    const el = render({ name: 'élo', friend: true, filled: true });
     expect(el.textContent?.trim()).toBe('É');
     expect(el.dataset['filled']).toBe('true');
     expect(el.className).toContain('bg-(--color-violet)');
+  });
+
+  it('un inconnu : la même chose en gris', () => {
+    expect(render({ name: 'Max', filled: true }).className).toContain('bg-(--text-faint)');
   });
 
   it('le joueur : « Toi » en ambre, contour tant qu\'il cherche', () => {

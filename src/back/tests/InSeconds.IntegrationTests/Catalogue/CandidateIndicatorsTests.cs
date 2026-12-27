@@ -160,7 +160,7 @@ public class CandidateIndicatorsTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(0, await RereadFansAsync());
 
-        await Task.Delay(300, Ct);
+        await Waiting.MessagesHandledAsync(_app.Api, Ct);
         Assert.Equal(requests, _app.Deezer.Requests.Count);
     }
 
@@ -173,7 +173,7 @@ public class CandidateIndicatorsTests(PostgresFixture postgres) : IAsyncLifetime
         await InsertReadAsync(1001, "E2E Artist");
         Assert.Equal(1, await RereadFansAsync());
         await Waiting.UntilAsync(() => Task.FromResult(ArtistRequests), count => count > 0, "L'artiste n'a pas été demandé à temps.", Ct);
-        await Task.Delay(200, Ct);
+        await Waiting.MessagesHandledAsync(_app.Api, Ct);
         Assert.Null((await ListAsync()).Single().ArtistFans);
 
         quota = false;

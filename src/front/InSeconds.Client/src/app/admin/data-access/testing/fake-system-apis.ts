@@ -1,5 +1,5 @@
 import { Provider } from '@angular/core';
-import { CatalogueHealth, CiRun, NextChallenge, SystemInfo } from '../../domain/system';
+import { CatalogueHealth, CiRun, NextChallenge, SystemInfo, WatchRun } from '../../domain/system';
 import { GithubCiApi } from '../github-ci.api';
 import { SystemApi } from '../system.api';
 
@@ -25,6 +25,7 @@ function githubDefaults() {
   return {
     latestRun: vi.fn<(branch: string) => Promise<CiRun | null>>(branch =>
       Promise.resolve({ branch, headSha: FAKE_SYSTEM_INFO.commit ?? '', state: 'success', url: `https://github.test/${branch}` })),
+    latestWatch: vi.fn<() => Promise<WatchRun | null>>(() => Promise.resolve({ at: '2026-11-02T06:01:12Z', state: 'success', url: 'https://github.test/veille' })),
   } satisfies Partial<Record<keyof GithubCiApi, unknown>>;
 }
 

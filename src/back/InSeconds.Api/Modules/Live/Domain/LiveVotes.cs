@@ -32,7 +32,7 @@ public sealed class TrackVotes
     public int Less { get; private init; }
 }
 
-/// <summary>Les votes du live en base, la seule chose qu'il y garde.</summary>
+/// <summary>Les votes du live en base.</summary>
 public interface ILiveVoteStore
 {
     /// <summary>Les votes par morceau ; un morceau sans vote n'y est pas.</summary>
