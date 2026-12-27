@@ -32,6 +32,8 @@ public static class PlaylistsModule
         services.AddScoped<IPlaylistSearchListener, PlaylistCountsAfterSearch>();
         services.AddScoped<IPlaylistTitleMasks, EfPlaylistTitleMasks>();
         services.AddScoped<IPlaylistDayStatsStore, EfPlaylistDayStatsStore>();
+        // Les jours joués, pour compter les joueurs tous modes. **Ajouté, jamais remplacé** : Players réunit les sources de chaque mode.
+        services.AddScoped<IPlayerActivitySource, PlaylistActivitySource>();
         services.AddScoped<ISubstitutionUsage, PlaylistSubstitutionUsage>();
         services.AddScoped<IRefreshJournal, EfRefreshJournal>();
         // Les vérifications de playlists en attente, comptées dans toute l'API (plafonnées par Playlists:RefreshQueueMax).

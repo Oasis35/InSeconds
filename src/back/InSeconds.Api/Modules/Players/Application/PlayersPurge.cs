@@ -64,9 +64,10 @@ public static class PlayersPurgeHandler
 
 /// <summary>
 /// Tâche <c>players-purge-expired-tokens</c>, chaque nuit à 3 h 35 UTC : les durées de conservation des données des
-/// joueurs. Trois étapes, chacune dans sa propre transaction (un compte effacé = une transaction) : jetons expirés, appareils qui ne
-/// peuvent plus servir, comptes inactifs depuis 3 ans. Une étape en échec n'empêche pas les suivantes ; la tâche échoue à la fin. Son
-/// identifiant n'a pas changé quand elle a reçu les deux dernières (contrôle healthchecks.io et historique de <c>/jobs</c> gardés).
+/// joueurs. Quatre étapes, chacune dans sa propre transaction (un compte effacé = une transaction) : les joueurs différents des jours passés
+/// (comptés avant tout effacement, et avant les purges des modes), jetons expirés, appareils qui ne peuvent plus servir, comptes inactifs depuis 3 ans. Une étape en échec n'empêche pas les suivantes (sauf le compteur, qui fait
+/// attendre l'effacement des comptes inactifs) ; la tâche échoue à la fin. Son
+/// identifiant n'a pas changé quand elle a reçu les autres (contrôle healthchecks.io et historique de <c>/jobs</c> gardés).
 /// </summary>
 public sealed class PlayersPurgeJob(IMessageBus bus, ILogger<PlayersPurgeJob> logger) : IScheduledJob
 {
@@ -94,9 +95,12 @@ public sealed class PlayersPurgeJob(IMessageBus bus, ILogger<PlayersPurgeJob> lo
             }
         }
 
+        var days = await StepAsync("activity", () => bus.InvokeAsync<int>(new CountActivePlayers(), cancellationToken), 0);
+        var counted = !failed;
         var tokens = await StepAsync("tokens", () => bus.InvokeAsync<int>(new PurgeExpiredAuthTokens(), cancellationToken), 0);
         var devices = await StepAsync("devices", () => bus.InvokeAsync<int>(new PurgeStaleDevices(), cancellationToken), 0);
-        var inactive = await StepAsync(
+        // Un compte effacé emporte ses défis sur playlist, et les parties des autres avec : pas avant que les jours passés soient comptés. Il attendra la nuit suivante.
+        var inactive = !counted ? new InactiveAccounts([]) : await StepAsync(
             "accounts", () => bus.InvokeAsync<InactiveAccounts>(new ListInactiveAccounts(), cancellationToken), new InactiveAccounts([]));
         var accounts = 0;
         foreach (var playerId in inactive.PlayerIds)
@@ -106,6 +110,6 @@ public sealed class PlayersPurgeJob(IMessageBus bus, ILogger<PlayersPurgeJob> lo
         return failed
             ? throw new JobFailedException(FailedCode)
             // Un dictionnaire : Hangfire n'écrit pas les propriétés à zéro d'un objet.
-            : new Dictionary<string, object?> { ["tokens"] = tokens, ["devices"] = devices, ["accounts"] = accounts };
+            : new Dictionary<string, object?> { ["tokens"] = tokens, ["devices"] = devices, ["accounts"] = accounts, ["daysCounted"] = days };
     }
 }

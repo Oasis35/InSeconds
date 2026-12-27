@@ -16,7 +16,7 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227180155_ModeDayStats";
+    public override string LastMigrationId => "20261227180959_PlayerDayActivity";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1637,6 +1637,22 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("ck_auth_tokens_purpose", "(purpose = 1 AND email IS NOT NULL AND new_email IS NULL) OR (purpose = 2 AND player_id IS NOT NULL AND new_email IS NOT NULL)");
                     });
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Players.Domain.DayActivity", b =>
+            {
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("date")
+                    .HasColumnName("date");
+
+                b.Property<int>("Players")
+                    .HasColumnType("integer")
+                    .HasColumnName("players");
+
+                b.HasKey("Date")
+                    .HasName("pk_day_activity");
+
+                b.ToTable("day_activity", "players");
             });
 
         modelBuilder.Entity("InSeconds.Api.Modules.Players.Domain.DeviceSession", b =>
