@@ -13,6 +13,7 @@ import {
 import { FakeCatalogueApi, contributor, fakeCatalogueApi, problem, provideCatalogueApiFake } from '../../data-access/testing/fake-catalogue-api';
 import { AdminPlayersStore } from '../../data-access/players.store';
 import { RegisteredPlayer } from '../../domain/registered-player';
+import { isTranslated } from '../../domain/testing/translations';
 import { fakeDetailRouting } from '../testing/fake-detail-routing';
 import { PlayerPage } from './player.page';
 
@@ -285,6 +286,10 @@ describe('PlayerPage', () => {
       const { find, element, openDetail } = await render('l', { players: [alice, lucas] });
       expect(catalogue.getContributor).toHaveBeenCalledWith('l');
       expect(find('figure-proposed')?.querySelector('dd')?.textContent).toBe(String(contributor().proposed));
+      // Les clés, au pluriel et au singulier, sont construites : rien d'autre ne dirait qu'il en manque une.
+      for (const label of Array.from(element.querySelectorAll('dt')).map(dt => dt.textContent!.replace(/One$/, ''))) {
+        for (const key of [label, `${label}One`]) expect(isTranslated(key), key).toEqual({ fr: true, en: true });
+      }
       await openDetail('card-contributions');
       expect(element.querySelectorAll('[data-testid="player-contributions"] [data-testid="contribution"]')).toHaveLength(3);
     });

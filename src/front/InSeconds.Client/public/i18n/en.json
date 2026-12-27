@@ -1243,7 +1243,17 @@
         "streak": "streak",
         "streakOne": "streak",
         "streakProtected": "protected streak",
-        "streakProtectedOne": "protected streak"
+        "streakProtectedOne": "protected streak",
+        "games": "games",
+        "gamesOne": "game",
+        "freezes": "freezes",
+        "freezesOne": "freeze",
+        "proposed": "proposed",
+        "proposedOne": "proposed",
+        "added": "added",
+        "addedOne": "added",
+        "voted": "votes",
+        "votedOne": "vote"
       },
       "seenToday": "seen today at {{ time }}"
     },

@@ -1243,7 +1243,17 @@
         "streak": "série",
         "streakOne": "série",
         "streakProtected": "série protégée",
-        "streakProtectedOne": "série protégée"
+        "streakProtectedOne": "série protégée",
+        "games": "parties",
+        "gamesOne": "partie",
+        "freezes": "gels",
+        "freezesOne": "gel",
+        "proposed": "proposés",
+        "proposedOne": "proposé",
+        "added": "ajoutés",
+        "addedOne": "ajouté",
+        "voted": "votes",
+        "votedOne": "vote"
       },
       "seenToday": "vu aujourd'hui à {{ time }}"
     },
