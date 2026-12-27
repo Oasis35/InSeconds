@@ -25,8 +25,8 @@ public sealed class LiveActivitySource(InSecondsDbContext db) : IPlayerActivityS
                 AND played_at >= {first}::timestamp AT TIME ZONE 'UTC' AND played_at < {last.AddDays(1)}::timestamp AT TIME ZONE 'UTC'
              """).ToListAsync(ct);
 
-    public async Task<IReadOnlyCollection<Guid>> ListPlayersBeforeAsync(DateOnly day, CancellationToken ct) =>
-        await db.Database.SqlQuery<Guid>($"SELECT DISTINCT player_id AS value FROM live.answers WHERE (answered OR listened_seconds > 0) AND played_at < {day}::timestamp AT TIME ZONE 'UTC'").ToListAsync(ct);
+    public async Task<IReadOnlyCollection<Guid>> ListPlayersBeforeAsync(IReadOnlyCollection<Guid> players, DateOnly day, CancellationToken ct) =>
+        await db.Database.SqlQuery<Guid>($"SELECT DISTINCT player_id AS value FROM live.answers WHERE player_id = ANY({players.ToArray()}) AND (answered OR listened_seconds > 0) AND played_at < {day}::timestamp AT TIME ZONE 'UTC'").ToListAsync(ct);
 
     public async Task<int> CountPlayersAsync(DateOnly day, CancellationToken ct) =>
         await db.Set<LiveDayStats>().Where(s => s.Date == day).Select(s => (int?)s.Players).FirstOrDefaultAsync(ct) ?? (await ListActiveDaysAsync(day, day, ct)).Count;

@@ -17,6 +17,7 @@ export class StatsApi {
       previous: r.previous ? toFigures(r.previous) : null,
       weeks: r.weeks.map(toWeek),
       sources: r.sources.map(toSource),
+      everyArrival: r.everyArrival,
     };
   }
 }

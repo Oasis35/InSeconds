@@ -1858,7 +1858,9 @@
       "sourcesHint": "Les nouveaux arrivés pendant la période, en personnes : le total peut différer des « nouveaux restés » du haut, comptés à la date de leur retour. Un tiret : personne n'a encore eu le temps de revenir.",
       "noArrival": "Aucun nouveau sur la période.",
       "mode": "Mode de jeu",
-      "allModes": "Tous"
+      "allModes": "Tous",
+      "sourcesHintMode": "Seulement les nouveaux qui ont joué à ce mode le jour de leur arrivée, en personnes. Un tiret : personne n'a encore eu le temps de revenir.",
+      "noArrivalMode": "Aucun nouveau n'a joué à ce mode le jour de son arrivée."
     },
     "history": {
       "monthChallenges": "Défis · {{ month }}",

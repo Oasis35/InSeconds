@@ -11,7 +11,7 @@ describe('StatsApi', () => {
       getAudienceStats: vi.fn(() => of({
         days: 30, current: figures, previous,
         weeks: [{ start: '2026-12-15', regulars: 5, others: 3, newcomers: 2 }],
-        sources: [{ key: 'search', new: 13, day1Eligible: 12, day1Returned: 2, day7Eligible: 9, day7Returned: 0 }],
+        sources: [{ key: 'search', new: 13, day1Eligible: 12, day1Returned: 2, day7Eligible: 9, day7Returned: 0 }], everyArrival: true,
       })),
     };
     TestBed.configureTestingModule({ providers: [StatsApi, { provide: PlayersClient, useValue: client }] });
@@ -24,7 +24,7 @@ describe('StatsApi', () => {
     expect(await api.getStats(30, null)).toEqual({
       days: 30, current: figures, previous: figures,
       weeks: [{ start: '2026-12-15', regulars: 5, others: 3, newcomers: 2 }],
-      sources: [{ key: 'search', arrived: 13, day1Eligible: 12, day1Returned: 2, day7Eligible: 9, day7Returned: 0 }],
+      sources: [{ key: 'search', arrived: 13, day1Eligible: 12, day1Returned: 2, day7Eligible: 9, day7Returned: 0 }], everyArrival: true,
     });
     expect(client.getAudienceStats).toHaveBeenCalledWith(30, undefined);
 

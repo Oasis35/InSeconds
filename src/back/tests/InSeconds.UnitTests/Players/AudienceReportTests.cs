@@ -14,8 +14,8 @@ public class AudienceReportTests
     private static IEnumerable<PlayedDay> Plays(Guid id, bool playedBefore, params int[] daysAgo) =>
         daysAgo.Select(d => new PlayedDay(id, Ago(d), !playedBefore && d == daysAgo.Max()));
 
-    private static AudienceReport Build(int days, IEnumerable<PlayedDay> plays, IEnumerable<PlayerArrival>? arrivals = null, DateOnly? launch = null, int? keptDays = null) =>
-        AudienceReport.Build(days, Today, launch ?? Launch, keptDays, plays.ToList(), (arrivals ?? []).ToList());
+    private static AudienceReport Build(int days, IEnumerable<PlayedDay> plays, IEnumerable<PlayerArrival>? arrivals = null, DateOnly? launch = null, int? keptDays = null, bool everyArrival = true) =>
+        AudienceReport.Build(days, Today, new AudiencePlays(launch ?? Launch, keptDays, everyArrival, plays.ToList()), (arrivals ?? []).ToList());
 
     [Fact]
     public void Habitue_AuMoinsQuatreJoursSurSept_AujourdhuiExclu()
@@ -37,6 +37,20 @@ public class AudienceReportTests
     }
 
     [Fact]
+    public void ArriveesDUnMode_SeulementCellesDeQuiYAJoueLeJourMeme()
+    {
+        var (played, later, never) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var plays = Plays(played, false, 10, 3).Concat(Plays(later, false, 9)).ToList();
+        PlayerArrival[] arrivals = [.. new[] { played, later, never }.Select(id => new PlayerArrival(id, Ago(10), "share"))];
+
+        var mode = Build(30, plays, arrivals, everyArrival: false);
+
+        Assert.Equal(new StayedCount(1, 1), mode.Current.Stayed);
+        Assert.Equal(1, Assert.Single(mode.Sources).New);
+        Assert.Equal(3, Assert.Single(Build(30, plays, arrivals).Sources).New);
+    }
+
+    [Fact]
     public void PeriodeDAvant_SeulementSiLeJeuExistaitDejaASonDebut()
     {
         Assert.NotNull(Build(30, []).Previous);
@@ -44,9 +58,9 @@ public class AudienceReportTests
         Assert.Null(Build(90, []).Previous);
         Assert.NotNull(Build(7, [], launch: Ago(14)).Previous);
         Assert.Null(Build(7, [], launch: Ago(13)).Previous);
-        // Une période d'avant déjà purgée, même en partie, ne se compare pas.
-        Assert.NotNull(Build(30, [], keptDays: 90).Previous);
-        Assert.Null(Build(30, [], keptDays: 59).Previous);
+        // Déjà purgée, même en partie, elle ne se compare pas : il faut aussi les sept jours d'avant, ceux des nouveaux restés.
+        Assert.NotNull(Build(30, [], keptDays: 67).Previous);
+        Assert.Null(Build(30, [], keptDays: 66).Previous);
     }
 
     [Fact]

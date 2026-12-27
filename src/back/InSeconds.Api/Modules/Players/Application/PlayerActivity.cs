@@ -4,33 +4,14 @@ using InSeconds.Api.Modules.Players.Domain;
 
 namespace InSeconds.Api.Modules.Players.Application;
 
-/// <param name="Launch">Le premier jour joué ; vide si personne.</param>
-/// <param name="KeptDays">Depuis combien de jours toutes les parties lues sont encore en base ; vide si elles le sont toutes.</param>
-/// <param name="EveryArrival">Toutes les arrivées comptent, sinon seulement celles de qui a joué le jour même.</param>
-/// <param name="Days">Chaque joueur, une fois par jour joué.</param>
-public sealed record AudiencePlays(DateOnly? Launch, int? KeptDays, bool EveryArrival, IReadOnlyList<PlayedDay> Days);
-
 /// <summary>Réunit les jours joués de tous les modes (<see cref="IPlayerActivitySource"/>) : un joueur compte une fois par jour, même s'il a joué dans plusieurs modes.</summary>
 public sealed class PlayerActivity(IEnumerable<IPlayerActivitySource> sources)
 {
-    /// <summary>Le premier jour où quelqu'un a joué, dans n'importe quel mode ; vide si personne.</summary>
-    public async Task<DateOnly?> FindFirstDayAsync(CancellationToken ct)
-    {
-        DateOnly? first = null;
-        foreach (var source in sources)
-            if (await source.FindFirstDayAsync(ct) is { } day && (first is null || day < first))
-                first = day;
-        return first;
-    }
+    /// <summary>Le premier jour de n'importe quel mode ; vide si personne n'a pu jouer.</summary>
+    public Task<DateOnly?> FindFirstDayAsync(CancellationToken ct) => FirstDayAsync(sources, ct);
 
     /// <summary>Les jours joués, tous modes, entre <paramref name="first"/> et <paramref name="last"/> compris.</summary>
-    public async Task<IReadOnlySet<PlayerActiveDay>> ListActiveDaysAsync(DateOnly first, DateOnly last, CancellationToken ct)
-    {
-        var days = new HashSet<PlayerActiveDay>();
-        foreach (var source in sources)
-            days.UnionWith(await source.ListActiveDaysAsync(first, last, ct));
-        return days;
-    }
+    public Task<IReadOnlySet<PlayerActiveDay>> ListActiveDaysAsync(DateOnly first, DateOnly last, CancellationToken ct) => ActiveDaysAsync(sources, first, last, ct);
 
     /// <summary>Le nom de chaque mode.</summary>
     public IReadOnlyCollection<string> Modes => [.. sources.Select(s => s.Mode)];
@@ -39,21 +20,33 @@ public sealed class PlayerActivity(IEnumerable<IPlayerActivitySource> sources)
     public async Task<AudiencePlays> ReadPlaysAsync(string? mode, DateOnly first, DateOnly last, CancellationToken ct)
     {
         var read = sources.Where(s => mode is null || s.Mode == mode).ToList();
+        var days = await ActiveDaysAsync(read, first, last, ct);
+        var firstDays = days.GroupBy(d => d.PlayerId).ToDictionary(g => g.Key, g => g.Min(d => d.Day));
         var known = new HashSet<Guid>();
-        var days = new HashSet<PlayerActiveDay>();
-        DateOnly? launch = null;
         foreach (var source in read)
-        {
-            known.UnionWith(await source.ListPlayersBeforeAsync(first, ct));
-            days.UnionWith(await source.ListActiveDaysAsync(first, last, ct));
-            if (await source.FindFirstDayAsync(ct) is { } day && (launch is null || day < launch))
-                launch = day;
-        }
+            known.UnionWith(await source.ListPlayersBeforeAsync(firstDays.Keys, first, ct));
 
-        var firstDays = days.GroupBy(d => d.PlayerId).Where(g => !known.Contains(g.Key)).ToDictionary(g => g.Key, g => g.Min(d => d.Day));
         return new AudiencePlays(
-            launch, read.Min(s => s.KeptDays), read.Exists(s => s.CountsEveryArrival),
-            days.Select(d => new PlayedDay(d.PlayerId, d.Day, firstDays.TryGetValue(d.PlayerId, out var day) && day == d.Day)).ToList());
+            await FirstDayAsync(read, ct), read.Min(s => s.KeptDays), read.Exists(s => s.CountsEveryArrival),
+            days.Select(d => new PlayedDay(d.PlayerId, d.Day, !known.Contains(d.PlayerId) && firstDays[d.PlayerId] == d.Day)).ToList());
+    }
+
+    private static async Task<DateOnly?> FirstDayAsync(IEnumerable<IPlayerActivitySource> sources, CancellationToken ct)
+    {
+        DateOnly? first = null;
+        foreach (var source in sources)
+            if (await source.FindFirstDayAsync(ct) is { } day && (first is null || day < first))
+                first = day;
+        return first;
+    }
+
+    private static async Task<IReadOnlySet<PlayerActiveDay>> ActiveDaysAsync(
+        IEnumerable<IPlayerActivitySource> sources, DateOnly first, DateOnly last, CancellationToken ct)
+    {
+        var days = new HashSet<PlayerActiveDay>();
+        foreach (var source in sources)
+            days.UnionWith(await source.ListActiveDaysAsync(first, last, ct));
+        return days;
     }
 
     /// <summary>

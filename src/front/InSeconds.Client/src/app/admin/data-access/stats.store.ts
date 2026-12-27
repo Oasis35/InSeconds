@@ -15,7 +15,7 @@ interface StatsState {
 
 /**
  * La page Audience (qui fournit son instance) : une période (7, 30 ou 90 jours), un mode ou tous, et les chiffres qui vont avec ; l'ancien
- * affichage reste pendant la relecture.
+ * affichage reste pendant la relecture, et part avec un échec : ce serait celui d'un autre choix.
  */
 export const StatsStore = signalStore(
   withRequestStatus(),
@@ -32,7 +32,7 @@ export const StatsStore = signalStore(
         if (mine === latest) patchState(store, { stats }, setFulfilled());
       } catch (error) {
         const appError = await toAppError(error);
-        if (mine === latest) patchState(store, setError(appError));
+        if (mine === latest) patchState(store, { stats: null }, setError(appError));
       }
     }
 

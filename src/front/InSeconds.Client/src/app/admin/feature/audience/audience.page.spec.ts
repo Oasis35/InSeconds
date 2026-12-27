@@ -38,6 +38,12 @@ describe('AudiencePage', () => {
     expect(byId(element, 'sources-hint')).toBeNull();
   });
 
+  it("un mode qui ne compte pas toutes les arrivées le dit sous le tableau", async () => {
+    const { element } = await setup(fakeStatsApi({ getStats: vi.fn(async () => stats({ everyArrival: false })) }));
+
+    expect(byId(element, 'sources-hint')!.textContent).toBe('admin.audience.sourcesHintMode');
+  });
+
   it('un clic sur 7 jours relit la période', async () => {
     const { api, fixture, element } = await setup();
 

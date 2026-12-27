@@ -1858,7 +1858,9 @@
       "sourcesHint": "Newcomers who arrived in the period, in people: the total can differ from the \"stayed\" figure above, counted on the day they came back. A dash: nobody has had time to come back yet.",
       "noArrival": "No newcomer in this period.",
       "mode": "Game mode",
-      "allModes": "All"
+      "allModes": "All",
+      "sourcesHintMode": "Only newcomers who played this mode on the day they arrived, in people. A dash: nobody has had time to come back yet.",
+      "noArrivalMode": "No newcomer played this mode on the day they arrived."
     },
     "history": {
       "monthChallenges": "{{ month }} challenges",

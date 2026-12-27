@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { StatsStore } from './stats.store';
-import { FakeStatsApi, fakeStatsApi, provideStatsApiFake } from './testing/fake-stats-api';
+import { Stats } from '../domain/stats';
+import { FakeStatsApi, fakeStatsApi, provideStatsApiFake, stats } from './testing/fake-stats-api';
 
 describe('StatsStore', () => {
   function setup(api: FakeStatsApi = fakeStatsApi()) {
@@ -33,6 +34,26 @@ describe('StatsStore', () => {
     expect(api.getStats).toHaveBeenLastCalledWith(30, 'live');
     await store.selectPeriod(7);
     expect(api.getStats).toHaveBeenLastCalledWith(7, 'live');
+  });
+
+  it('une réponse plus ancienne, arrivée après, n\'écrit rien', async () => {
+    let answerAll!: (s: Stats) => void;
+    const { store } = setup(fakeStatsApi({
+      getStats: vi.fn((days: number, mode: string | null) => (mode === null ? new Promise<Stats>(done => (answerAll = done)) : Promise.resolve(stats({ days: 7 })))),
+    }));
+    const all = store.reload();
+    await store.selectMode('live');
+    answerAll(stats({ days: 90 }));
+    await all;
+    expect(store.stats()?.days).toBe(7);
+  });
+
+  it('un échec retire les chiffres du choix d\'avant', async () => {
+    const { store } = setup(fakeStatsApi({ getStats: vi.fn((_: number, mode: string | null) => (mode === null ? Promise.resolve(stats()) : Promise.reject(new Error('x')))) }));
+    await store.reload();
+    await store.selectMode('live');
+    expect(store.stats()).toBeNull();
+    expect(store.error()).not.toBeNull();
   });
 
   it('un échec garde l\'erreur', async () => {

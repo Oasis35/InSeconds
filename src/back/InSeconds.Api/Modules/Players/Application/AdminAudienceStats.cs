@@ -25,8 +25,10 @@ public sealed record StatsWeekResponse(DateOnly Start, int Regulars, int Others,
 /// <param name="Previous">Ceux de la période d'avant, de même durée ; vide si le jeu n'existait pas encore à son début, ou si ses parties sont déjà purgées.</param>
 /// <param name="Weeks">Les joueurs par semaine, de la plus ancienne à la plus récente (4 semaines au moins, 12 sur 90 jours).</param>
 /// <param name="Sources">Les arrivés de la période par groupe de sources, le plus nombreux d'abord, puis <c>other</c> et <c>unknown</c> (sans source notée).</param>
+/// <param name="EveryArrival"><c>Sources</c> et les nouveaux restés comptent toutes les arrivées ; sinon, seulement celles de qui a joué à ce mode le jour même.</param>
 public sealed record StatsResponse(
-    int Days, StatsFiguresResponse Current, StatsFiguresResponse? Previous, IReadOnlyList<StatsWeekResponse> Weeks, IReadOnlyList<StatsCohortResponse> Sources);
+    int Days, StatsFiguresResponse Current, StatsFiguresResponse? Previous, IReadOnlyList<StatsWeekResponse> Weeks, IReadOnlyList<StatsCohortResponse> Sources,
+    bool EveryArrival);
 
 /// <summary>Codes d'erreur de la page Audience. Ne jamais renommer un code publié.</summary>
 public static class AudienceErrorCodes
@@ -68,18 +70,13 @@ public static class GetAudienceStatsEndpoint
 
         var plays = await activity.ReadPlaysAsync(string.IsNullOrEmpty(mode) ? null : mode, from, yesterday, ct);
         var arrivals = await players.ListArrivalsAsync(from, yesterday, ct);
-        if (!plays.EveryArrival)
-        {
-            var played = plays.Days.Select(p => (p.PlayerId, p.Date)).ToHashSet();
-            arrivals = arrivals.Where(a => played.Contains((a.PlayerId, a.Day))).ToList();
-        }
-
-        var report = AudienceReport.Build(period, today, plays.Launch, plays.KeptDays, plays.Days, arrivals);
+        var report = AudienceReport.Build(period, today, plays, arrivals);
 
         return new StatsResponse(
             period, ToResponse(report.Current), report.Previous is { } previous ? ToResponse(previous) : null,
             report.Weeks.Select(w => new StatsWeekResponse(w.Start, w.Regulars, w.Others, w.Newcomers)).ToList(),
-            report.Sources.Select(r => new StatsCohortResponse(r.Key, r.New, r.Day1Eligible, r.Day1Returned, r.Day7Eligible, r.Day7Returned)).ToList());
+            report.Sources.Select(r => new StatsCohortResponse(r.Key, r.New, r.Day1Eligible, r.Day1Returned, r.Day7Eligible, r.Day7Returned)).ToList(),
+            plays.EveryArrival);
     }
 
     private static StatsFiguresResponse ToResponse(AudienceFigures f) => new(f.PlayersPerDay, f.Regulars, f.Stayed.Returned, f.Stayed.Eligible);

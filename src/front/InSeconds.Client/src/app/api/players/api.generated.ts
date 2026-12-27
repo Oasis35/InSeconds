@@ -1560,6 +1560,7 @@ export interface StatsResponse {
     previous: StatsFiguresResponse | undefined;
     weeks: StatsWeekResponse[];
     sources: StatsCohortResponse[];
+    everyArrival: boolean;
 
     [key: string]: any;
 }

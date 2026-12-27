@@ -38,6 +38,8 @@ export interface Stats {
   /** De la plus ancienne à la plus récente. */
   weeks: readonly AudienceWeek[];
   sources: readonly AudienceSource[];
+  /** Toutes les arrivées comptent ; sinon, seulement celles de qui a joué à ce mode le jour même. */
+  everyArrival: boolean;
 }
 
 /** Les périodes proposées, comme côté serveur. */

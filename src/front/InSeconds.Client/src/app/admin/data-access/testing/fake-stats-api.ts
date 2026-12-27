@@ -16,6 +16,7 @@ export function stats(overrides: Partial<Stats> = {}): Stats {
       { key: 'search', arrived: 13, day1Eligible: 12, day1Returned: 2, day7Eligible: 9, day7Returned: 0 },
       { key: 'instagram', arrived: 2, day1Eligible: 1, day1Returned: 0, day7Eligible: 0, day7Returned: 0 },
     ],
+    everyArrival: true,
     ...overrides,
   };
 }

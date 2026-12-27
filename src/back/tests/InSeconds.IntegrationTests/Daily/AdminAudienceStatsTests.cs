@@ -87,18 +87,72 @@ public class AdminAudienceStatsTests(PostgresFixture postgres) : IAsyncLifetime
         await PlayLiveAsync(live, day.AddDays(1));
 
         Assert.Equal([new StatsCohortResponse("instagram", 1, 1, 1, 0, 0)], (await ReadAsync("?mode=live")).Sources);
+        Assert.False((await ReadAsync("?mode=live")).EveryArrival);
+        Assert.True((await ReadAsync()).EveryArrival);
         Assert.Equal(2, (await ReadAsync("?mode=daily")).Sources.Sum(s => s.New));
         Assert.Equal(2, (await ReadAsync()).Sources.Sum(s => s.New));
+    }
+
+    private int _playlistPlays = 910000;
+
+    private Task PlayPlaylistAsync(Gamer player, DateOnly day)
+    {
+        var id = ++_playlistPlays;
+        return _game.Api.ExecuteAsync(
+            $"""
+             INSERT INTO playlists.playlist_challenges (id, code, creator_id, playlist_id, playlist_title, seed, created_at) VALUES
+               ({id}, 'AB{id}', '{player.Id}', 1, 'Titre', 1, now());
+             INSERT INTO playlists.play_sessions (id, player_id, challenge_id, status, started_at, total_score, total_listened_seconds) VALUES
+               ({id}, '{player.Id}', {id}, 0, '{day:yyyy-MM-dd} 12:00:00+00', 0, 0);
+             """);
+    }
+
+    [Fact]
+    public async Task NouveauDansUnMode_QuiYJouePourLaPremiereFois_PasQuiYAJoueAvantLaPeriode()
+    {
+        await _game.App.AddChallengeAsync(Today.AddDays(-60), 1, 2, 3, 4, 5);
+        var (live, playlists, daily) = (await _game.NewPlayerAsync(), await _game.NewPlayerAsync(), await _game.NewPlayerAsync());
+        await PlayLiveAsync(live, Today.AddDays(-40));
+        await PlayLiveAsync(live, Today.AddDays(-1));
+        await PlayPlaylistAsync(playlists, Today.AddDays(-40));
+        await PlayPlaylistAsync(playlists, Today.AddDays(-1));
+        // Connu du Défi, nouveau au Live.
+        await _game.AddSessionAsync(daily.Id, Today.AddDays(-60), 1, (1m, true, true, false, 850));
+        await PlayLiveAsync(daily, Today.AddDays(-1));
+
+        async Task<(int Others, int Newcomers)> LastWeekAsync(string query)
+        {
+            var week = (await ReadAsync("?days=7" + query)).Weeks[^1];
+            return (week.Others, week.Newcomers);
+        }
+
+        Assert.Equal((1, 1), await LastWeekAsync("&mode=live"));
+        Assert.Equal((1, 0), await LastWeekAsync("&mode=playlists"));
+        Assert.Equal((3, 0), await LastWeekAsync(""));
     }
 
     [Fact]
     public async Task QuatreVingtDixJours_SeulLeDefiSeCompare_LesAutresModesPurgentLeursParties()
     {
         await _game.App.AddChallengeAsync(Today.AddDays(-200), 1, 2, 3, 4, 5);
+        var alice = await _game.NewPlayerAsync("Alice");
+        await PlayLiveAsync(alice, Today.AddDays(-200));
+        await PlayPlaylistAsync(alice, Today.AddDays(-200));
 
-        Assert.NotNull((await ReadAsync("?days=90&mode=daily")).Previous);
-        Assert.Null((await ReadAsync("?days=90")).Previous);
-        Assert.NotNull((await ReadAsync("?days=30")).Previous);
+        async Task<bool> ComparesAsync(string query) => (await ReadAsync(query)).Previous is not null;
+
+        Assert.True(await ComparesAsync("?days=90&mode=daily"));
+        Assert.False(await ComparesAsync("?days=90"));
+        Assert.False(await ComparesAsync("?days=90&mode=live"));
+        Assert.False(await ComparesAsync("?days=90&mode=playlists"));
+        foreach (var query in new[] { "", "&mode=live", "&mode=playlists" })
+            Assert.True(await ComparesAsync("?days=30" + query));
+
+        // Hors bornes, la purge retombe sur 90 jours : la comparaison aussi.
+        await _game.SetSettingAsync("Playlists:PurgeAfterDays", "9999");
+        Assert.False(await ComparesAsync("?days=90&mode=playlists"));
+        await _game.SetSettingAsync("Playlists:PurgeAfterDays", "200");
+        Assert.True(await ComparesAsync("?days=90&mode=playlists"));
     }
 
     [Fact]
