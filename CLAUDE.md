@@ -151,7 +151,7 @@ Le reste (migrations, options de l'API, E2E) : `src/back/CLAUDE.md` et `src/fron
 Référence complète : [`docs/exploitation/deploiement.md`](docs/exploitation/deploiement.md). Savoir de déploiement (pièges compris) : `.claude/rules/deploy.md`.
 
 - **L'IP publique du VPS n'est jamais écrite dans le dépôt** (ni doc, ni code, ni workflow) : elle permettrait de contourner Cloudflare. Elle vit dans `~/.ssh/config` (alias `vpsovh`), le secret `VPS_HOST` et le DNS.
-- **Prod** : push sur `main` → « CI OK » → job `deploy` → `deploy/vps/deploy.sh` (migrations par `--migrate-only` avant de remplacer les conteneurs, test de fumée). **Staging** : push sur `env/staging` → `deploy-staging`, `ASPNETCORE_ENVIRONMENT=Staging` (jamais `Development` ni `Testing` : l'API est publique), base copiée de la prod et anonymisée, tous les emails redirigés.
+- **Prod** : push sur `main` → « CI OK » → job `deploy` → `deploy/vps/deploy.sh` (migrations par `--migrate-only` avant de remplacer les conteneurs, test de fumée), puis `prod-smoke` ouvre le site dans Chromium et WebKit. **Staging** : push sur `env/staging` → `deploy-staging`, `ASPNETCORE_ENVIRONMENT=Staging` (jamais `Development` ni `Testing` : l'API est publique), base copiée de la prod et anonymisée, tous les emails redirigés.
 - La CI ne touche **jamais** `deploy/infra` ni `deploy/caddy` (déploiement manuel).
 - **Promouvoir un admin** : SQL manuel uniquement (piège 5).
 
@@ -172,7 +172,7 @@ Sous-agents (`.claude/agents/`, lecture seule) : `relecteur-pr` **avant de sorti
 
 `.github/workflows/ci.yml` (push sur toutes les branches). Détail des jobs, des durées et de Dependabot : [`docs/exploitation/ci.md`](docs/exploitation/ci.md).
 
-- **« CI OK »** est le seul check exigé ; **tout nouveau job doit entrer dans ses `needs`**. `deploy` et `deploy-staging` l'attendent.
+- **« CI OK »** est le seul check exigé ; **tout nouveau job doit entrer dans ses `needs`**. `deploy` et `deploy-staging` l'attendent (et `prod-smoke`, après `deploy`, reste hors de ces `needs`).
 - Seuls tournent les jobs des zones touchées par rapport à `env/staging` (back, front, E2E et clients pour l'un ou l'autre, rien pour la doc et `.claude/`, hors les jobs `forme` et `doc-coherence` qui tournent toujours), tout sur `main` et `env/staging`. Sur une branche de travail, le premier job en échec annule le run, et chaque push annule le run précédent : regrouper les corrections et laisser un run aller au bout avant de dire « CI verte ».
 - Les tests d'intégration sont répartis en quatre jobs par dossier (`GROUP_1` à `GROUP_3` dans `ci.yml`, le reste au quatrième) : renommer un de ces dossiers casse le job.
 - Avant de pousser : migration EF générée après un changement d'entité, code Wolverine régénéré, clients NSwag régénérés, `npm run build` et `npm run lint:arch` verts. Une erreur de format ou de lint se corrige en local, jamais en désactivant un check. Les avertissements SonarCloud se traitent dans la même PR (un fichier généré s'exclut dans l'UI SonarCloud).
