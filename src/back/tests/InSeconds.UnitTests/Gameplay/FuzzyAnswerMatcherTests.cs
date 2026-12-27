@@ -182,4 +182,33 @@ public class FuzzyAnswerMatcherTests
     [Fact]
     public void IsMatch_LettresNonLatines_SontGardees() =>
         Assert.True(_matcher.IsMatch("Сплин", "сплин"));
+
+    // --- trous trouvés par les tests par mutation ---
+
+    [Theory]
+    [InlineData("the")]
+    [InlineData("le")]
+    [InlineData("la")]
+    [InlineData("les")]
+    [InlineData("un")]
+    [InlineData("une")]
+    [InlineData("de")]
+    [InlineData("du")]
+    [InlineData("des")]
+    [InlineData("and")]
+    [InlineData("et")]
+    [InlineData("feat")]
+    [InlineData("ft")]
+    [InlineData("vs")]
+    public void IsMatch_ChaqueMotVide_EstIgnore(string word) =>
+        Assert.True(_exact.IsMatch($"Muse {word} Radio", "Muse Radio"));
+
+    [Fact]
+    public void IsMatch_UneParentheseColleeAuxMots_LesSepare() =>
+        Assert.True(_exact.IsMatch("Muse(live)Radio", "Muse Radio"));
+
+    [Fact]
+    public void IsMatch_UneFinDeReponseSeule_Refuse() =>
+        // Le début manque : la distance le compte, même quand la fin concorde.
+        Assert.False(_matcher.IsMatch("oheadww", "Radiohead"));
 }

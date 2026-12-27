@@ -1,0 +1,39 @@
+# Tests par mutation (Stryker.NET) : le code de la correction, du barème, des scores et de la série est abîmé exprès, et chaque altération
+# doit faire échouer au moins un test unitaire. Lancé à la main seulement (quelques minutes), sans seuil : le rapport se lit.
+# GitHub ne propose « Run workflow » qu'une fois le fichier sur la branche par défaut.
+name: Tests par mutation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mutation:
+    name: "Tests par mutation"
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: src/back/global.json
+
+      # Depuis le projet de tests : lancé depuis src/back, Stryker sort en erreur sans message.
+      - name: Lancer Stryker
+        working-directory: src/back/tests/InSeconds.UnitTests
+        run: |
+          dotnet tool restore
+          dotnet tool run dotnet-stryker
+
+      - name: Garder le rapport
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapport-mutation
+          path: src/back/tests/InSeconds.UnitTests/StrykerOutput/*/reports/
+          if-no-files-found: ignore

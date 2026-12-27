@@ -38,7 +38,7 @@ Tous les ports en `51xx` (4200 est pris par d'autres projets). Avant d'en change
 
 ```
 .claude/        hooks, sous-agents, skills, règles par chemin (rules/)
-.github/        workflows (ci.yml, staging-db-copy.yml), actions (stop-run, vps-ssh), modèle de brief, dependabot
+.github/        workflows (ci.yml, staging-db-copy.yml, mutation.yml), actions (stop-run, vps-ssh), modèle de brief, dependabot
 deploy/         infra (Postgres partagé, sauvegardes), caddy, grafana (tableaux JSON), vps (deploy.sh, smoke-test.sh, copie prod → staging)
 docs/           sommaire dans docs/README.md
 src/back/       InSeconds.slnx : Api (modules), Infrastructure, Deezer, MusicBrainz, Waveform, YouTube, Api.Testing, tests/
