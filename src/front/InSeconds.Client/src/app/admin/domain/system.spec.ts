@@ -62,7 +62,7 @@ describe('système (domaine)', () => {
 
     expect(jobs.map(j => [j.id, j.tone])).toEqual([
       ['catalogue-refresh', 'ok'], ['daily-generate-challenge', 'none'], ['daily-close-day', 'error'], ['catalogue-purge-suggestion-index', 'none'],
-      ['players-purge-expired-tokens', 'none'], ['playlists-purge-challenges', 'none'], ['catalogue-youtube-clips', 'none'],
+      ['players-purge-expired-tokens', 'none'], ['playlists-purge-challenges', 'none'], ['live-purge-answers', 'none'], ['catalogue-youtube-clips', 'none'],
     ]);
   });
 
@@ -126,11 +126,11 @@ describe('système (domaine)', () => {
     expect(tone([{ ...run('catalogue-refresh', 'processing'), at: at(40).at }])).toBe('running');
   });
 
-  it('les tâches attendues : toutes en prod, cinq au staging (ni catalogue-refresh ni les clips YouTube), aucune en local', () => {
+  it('les tâches attendues : toutes en prod, six au staging (ni catalogue-refresh ni les clips YouTube), aucune en local', () => {
     expect(expectedNightlyJobs('main')).toEqual(NIGHTLY_JOBS);
     expect(expectedNightlyJobs('env/staging')).not.toContain('catalogue-refresh');
     expect(expectedNightlyJobs('env/staging')).not.toContain('catalogue-youtube-clips');
-    expect(expectedNightlyJobs('env/staging')).toHaveLength(5);
+    expect(expectedNightlyJobs('env/staging')).toHaveLength(6);
     expect(expectedNightlyJobs(null)).toEqual([]);
   });
 

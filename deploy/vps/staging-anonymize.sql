@@ -56,6 +56,13 @@ BEGIN
     IF to_regclass('catalogue.candidate_vote_history') IS NOT NULL THEN
         TRUNCATE catalogue.candidate_vote_history;
     END IF;
+    -- Les réponses et le record du Live relient un joueur à ce qu'il a joué : retirés de la copie (les totaux par morceau, sans joueur, restent).
+    IF to_regclass('live.answers') IS NOT NULL THEN
+        TRUNCATE live.answers;
+    END IF;
+    IF to_regclass('live.records') IS NOT NULL THEN
+        TRUNCATE live.records;
+    END IF;
     -- Les abonnements aux notifications de la prod (et la clé qui les signe) : le staging ne doit jamais notifier un téléphone de la prod.
     IF to_regclass('notifications.subscriptions') IS NOT NULL THEN
         TRUNCATE notifications.subscriptions CASCADE;

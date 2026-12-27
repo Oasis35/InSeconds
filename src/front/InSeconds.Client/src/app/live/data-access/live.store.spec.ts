@@ -4,14 +4,12 @@ import { FakeSoundPort, SoundPort } from '../../core/sound/sound.port';
 import { FakeAudioPort, provideFakeAudio } from '../../gameplay/data-access/testing/fake-audio.port';
 import { FakeWaveformPort, provideFakeWaveform } from '../../gameplay/data-access/testing/fake-waveform.port';
 import { TrackRoundStore } from '../../gameplay/data-access/track-round.store';
-import { MemoryStoragePort, StoragePort } from '../../core/storage/storage.port';
-import { LIVE_RECORD_KEY } from './live-record';
 import { LiveOutcome } from './live.api';
 import { LiveState, LiveStop } from '../domain/live-state';
 import { LIVE_POLL_MS, LIVE_SAFETY_POLL_MS, LiveStore, RIDER_NEWS_MS } from './live.store';
 import { FakeLiveApi, FakeLiveFeed, LIVE_ABOARD, LIVE_ANSWERED, LIVE_PARKED, LIVE_PLAYING, LIVE_STOP, ok, players, provideFakeLiveApi } from './testing/fake-live-api';
 
-const LIVE_DONE: LiveState = { ...LIVE_ANSWERED, trip: { ...LIVE_ANSWERED.trip!, completed: true } };
+const LIVE_DONE: LiveState = { ...LIVE_ANSWERED, trip: { ...LIVE_ANSWERED.trip!, completed: true, recordBefore: 600 } };
 /** Le train est reparti sans ce joueur. */
 const WITHOUT_ME: LiveStop = { ...LIVE_STOP, number: 8, playing: false, previewUrl: null };
 const SUBMISSION = { trackId: 7, listenedSeconds: 1, wasExtended: false, artist: 'Daft Punk', title: null };
@@ -20,7 +18,6 @@ describe('LiveStore', () => {
   let api: FakeLiveApi;
   let feed: FakeLiveFeed;
   let audio: FakeAudioPort;
-  let storage: MemoryStoragePort;
   let store: InstanceType<typeof LiveStore>;
   let round: InstanceType<typeof TrackRoundStore>;
 
@@ -29,12 +26,10 @@ describe('LiveStore', () => {
     api = new FakeLiveApi();
     feed = new FakeLiveFeed();
     audio = new FakeAudioPort();
-    storage = new MemoryStoragePort();
-    storage.set(LIVE_RECORD_KEY, '600');
+    api.best = 600;
     TestBed.configureTestingModule({
       providers: [
         provideFakeLiveApi(api, feed), provideFakeAudio(audio), provideFakeWaveform(new FakeWaveformPort()),
-        { provide: StoragePort, useValue: storage },
         { provide: SoundPort, useValue: new FakeSoundPort() }, provideSoundsAvailable(), TrackRoundStore, LiveStore,
       ],
     });
@@ -399,7 +394,7 @@ describe('LiveStore', () => {
     expect(api.reads).toBe(2);
   });
 
-  it('un trajet terminé se compare une seule fois au record d\'avant, et le meilleur est gardé sur l\'appareil', async () => {
+  it('un trajet terminé se compare au record d\'avant lui, et devient le record s\'il fait mieux', async () => {
     expect(store.record()).toBe(600);
     await store.board();
     await reads(LIVE_PLAYING);
@@ -409,7 +404,6 @@ describe('LiveStore', () => {
 
     expect(store.outcome()).toEqual({ kind: 'beaten', gap: 250 });
     expect(store.record()).toBe(850);
-    expect(storage.get(LIVE_RECORD_KEY)).toBe('850');
   });
 
   it('la fin affichée se met à jour : l\'attente du dernier morceau arrive après coup', async () => {
@@ -422,18 +416,10 @@ describe('LiveStore', () => {
     expect(store.ended()?.averageWaitSeconds).toBe(12);
   });
 
-  it('un trajet terminé page fermée compte pour le record', async () => {
-    storage.set(LIVE_RECORD_KEY, '700');
-    await reads(LIVE_DONE);
-    expect(store.screen()).toBe('board');
-    expect(storage.get(LIVE_RECORD_KEY)).toBe('850');
-  });
-
-  it('un meilleur record posé par un autre onglet reste', async () => {
-    storage.set(LIVE_RECORD_KEY, '900');
-    await reads(LIVE_DONE);
+  it('un trajet manqué garde le record, même posé sur un autre appareil', async () => {
+    await reads({ ...LIVE_DONE, trip: { ...LIVE_DONE.trip!, recordBefore: 900 } });
     expect(store.record()).toBe(900);
-    expect(storage.get(LIVE_RECORD_KEY)).toBe('900');
+    expect(store.outcome()).toEqual({ kind: 'below', gap: 50 });
   });
 
   it('la réponse tardive d\'un trajet quitté ne touche pas le nouveau', async () => {

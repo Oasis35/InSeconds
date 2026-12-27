@@ -6,7 +6,7 @@ import { LivePlayer, LiveTrip } from '../../domain/live-state';
 import { LiveRidersComponent } from '../live-riders/live-riders.component';
 import { RecordOutcome } from '../../domain/record-outcome';
 
-/** La fin d'un trajet : le total, l'écart au record de l'appareil, une barre par morceau, avec qui il l'a joué et les temps moyens (de quoi régler le mode pendant le test). */
+/** La fin d'un trajet : le total, l'écart à son record, une barre par morceau, avec qui il l'a joué et les temps moyens (de quoi régler le mode pendant le test). */
 @Component({
   selector: 'app-live-trip-end',
   imports: [TranslatePipe, PointsPipe, SecondsPipe, LiveRidersComponent],

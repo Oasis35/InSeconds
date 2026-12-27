@@ -159,17 +159,24 @@ describe('PoolTableComponent', () => {
   });
 
   describe('colonnes', () => {
-    it('sélection, actions, artiste, titre, genre, extrait, statut, trouvé, votes du Live (ni « Joué par » ni date)', () => {
+    it('sélection, actions, artiste, titre, genre, extrait, statut, trouvé, puis le Live : trouvé, écoute, votes (ni « Joué par » ni date)', () => {
       const { row, element } = render([track({ unlockDate: '2026-11-04', usageCount: 3 })]);
 
       const cells = Array.from(row().querySelectorAll('td')).map(td => td.textContent?.trim());
       expect(cells[2]).toBe('Artiste');
       expect(cells[3]).toBe('Titre');
-      expect(cells).toHaveLength(9);
-      expect(cells[8]).toBe('-');
+      expect(cells).toHaveLength(11);
+      expect(cells.slice(8)).toEqual(['-', '-', '-']);
       expect(cells[6]).toContain('admin.pool.used');
       expect(element.textContent).not.toContain('2026-10-05');
       expect(element.textContent).not.toContain('admin.pool.colUsage');
+    });
+
+    it('ce que donne le Live, avec son effectif ; trop peu de réponses se dit au lieu d\'un taux', () => {
+      const { row } = render([track({ heard: { answers: 8, found: 6, listenedSeconds: 20 } }), track({ id: 2, heard: { answers: 3, found: 3, listenedSeconds: 3 } })]);
+      const text = (i: number, id: string) => row(i).querySelector(`[data-testid="${id}"]`)?.textContent?.replace(/\s+/g, ' ').trim();
+      expect([text(0, 'live-found'), text(1, 'live-found'), text(1, 'live-listened')]).toEqual(['75 % (8)', 'admin.pool.liveTooFew', '-']);
+      expect(text(0, 'live-listened')).toMatch(/2.5/);
     });
 
     it('les votes du Live, sans rien dire de qui a voté', () => {

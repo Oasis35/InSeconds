@@ -20,7 +20,7 @@ test.describe('Admin - panneau technique', () => {
     await panel.getByTestId('deployment-verdict').click();
     await expect(panel.getByTestId('deployment-commits')).toContainText('Front');
     // Les tâches sont en pause dans l'hôte de test : aucune n'a tourné.
-    await expect(panel.getByTestId('nightly-job')).toHaveCount(7);
+    await expect(panel.getByTestId('nightly-job')).toHaveCount(8);
     await expect(panel.getByTestId('nightly-job').first()).toContainText('Extraits');
     await expect(panel.getByRole('link', { name: 'Hangfire' })).toHaveAttribute('href', /\/jobs$/);
     await expect(panel.getByTestId('ci-line')).toHaveCount(2);
@@ -45,7 +45,7 @@ test.describe('Admin - panneau technique', () => {
     await admin.clickTab('Morceaux');
     await page.getByTestId('sort-hardest').click();
     await expect(page.getByTestId('sort-hardest')).toHaveAttribute('aria-pressed', 'true');
-    await expect(admin.poolColumnHeader('Trouvé')).toHaveAttribute('aria-sort', 'ascending');
+    await expect(admin.poolColumnHeader('Trouvé au Défi')).toHaveAttribute('aria-sort', 'ascending');
   });
 
   test('PC : « Demain » n\'est ni dans le rail ni dans la page Système', async ({ page }) => {

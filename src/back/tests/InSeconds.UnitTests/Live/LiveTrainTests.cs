@@ -58,6 +58,65 @@ public class LiveTrainTests
     private static LiveTrack Track(int id) => new(id, 1000 + id, new TrackNames($"Groupe numéro {id}", $"Chanson numéro {id}"), $"Chanson numéro {id}", null, $"https://cdn.example/{id}.mp3", null);
 
     [Fact]
+    public void ChaqueMorceauJoue_EstAGarder_UneFois_EtLeCinquiemePorteLeTotal()
+    {
+        _simulated = [new("Zoé (bot)", true, true, 0.5m, 1000, TimeSpan.FromSeconds(1))];
+        Board(_lea);
+        List<PlayedTrack> played = [];
+        for (var stop = 1; stop <= LiveTrain.StopsPerTrip; stop++)
+        {
+            Run(6, _lea);
+            Answer(_lea, right: stop != 2);
+            played.AddRange(_train.TakeFinished());
+        }
+
+        Assert.Equal(LiveTrain.StopsPerTrip, played.Count);
+        Assert.All(played, p => Assert.Equal((_lea, played[0].TripId, true), (p.PlayerId, p.TripId, p.Result.Answered)));
+        Assert.Equal([true, false, true, true, true], played.Select(p => p.Result.ArtistCorrect));
+        Assert.Equal([null, null, null, null, played.Sum(p => p.Result.Score)], played.Select(p => p.TripScore));
+        Assert.Empty(_train.TakeFinished());
+    }
+
+    [Fact]
+    public void LeTempsEcouleSansReponse_EstGardeAussi_CommeManque()
+    {
+        Board(_lea);
+        Run(6, _lea);
+        Run(61, _lea);
+
+        var missed = Assert.Single(_train.TakeFinished());
+        Assert.Equal((_lea, false, 0, null), (missed.PlayerId, missed.Result.Answered, missed.Result.Score, missed.TripScore));
+    }
+
+    [Fact]
+    public void LeRecordABattre_VientDeLaBase_PuisDuTrajetPrecedent_EtNeBaisseJamais()
+    {
+        _train.Board(_lea, "Léa", _now, best: 1200);
+        Step();
+        Assert.Equal(1200, _train.Find(_lea)!.BestBefore);
+
+        var total = Trip();
+        Assert.True(total > 1200);
+        Board(_lea);
+        Assert.Equal(total, _train.Find(_lea)!.BestBefore);
+
+        Trip(right: false);
+        Board(_lea);
+        Assert.Equal(total, _train.Find(_lea)!.BestBefore);
+    }
+
+    private int Trip(bool right = true)
+    {
+        for (var stop = 1; stop <= LiveTrain.StopsPerTrip; stop++)
+        {
+            Run(6, _lea);
+            Answer(_lea, right);
+        }
+
+        return _train.Find(_lea)!.TotalScore;
+    }
+
+    [Fact]
     public void QuiRelanceUnePartie_ResteParmiCeuxQuiOntRepondu_TantQueLesAutresCherchent()
     {
         Board(_tom);

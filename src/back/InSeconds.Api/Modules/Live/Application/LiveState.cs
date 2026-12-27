@@ -60,7 +60,8 @@ public sealed record LiveRevealResponse(
 /// <param name="Length">Le nombre de morceaux d'un trajet.</param>
 /// <param name="AverageAnswerSeconds">Le temps moyen mis à répondre, en secondes entières ; vide avant le premier résultat.</param>
 /// <param name="AverageWaitSeconds">Le temps moyen passé à attendre les autres après sa réponse, en secondes entières.</param>
-public sealed record LiveTripResponse(int Length, int TotalScore, bool Completed, double? AverageAnswerSeconds, double? AverageWaitSeconds, IReadOnlyList<LiveTripStopResponse> Stops);
+/// <param name="RecordBefore">Son meilleur total avant cette partie, à comparer à la fin ; vide sans record.</param>
+public sealed record LiveTripResponse(int Length, int TotalScore, bool Completed, double? AverageAnswerSeconds, double? AverageWaitSeconds, int? RecordBefore, IReadOnlyList<LiveTripStopResponse> Stops);
 
 public sealed record LiveTripStopResponse(int StopNumber, bool ArtistCorrect, bool TitleCorrect, int Score, decimal ListenedSeconds, bool Answered);
 
@@ -133,6 +134,7 @@ public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatch
     {
         var (shown, score, completed) = passenger.TripShown(withheld);
         return new LiveTripResponse(LiveTrain.StopsPerTrip, score, completed, Whole(passenger.AverageAnswer), Whole(passenger.AverageWait),
+            passenger.BestBefore > 0 ? passenger.BestBefore : null,
             [.. shown.Select(r => new LiveTripStopResponse(r.StopNumber, r.ArtistCorrect, r.TitleCorrect, r.Score, r.ListenedSeconds, r.Answered))]);
     }
 

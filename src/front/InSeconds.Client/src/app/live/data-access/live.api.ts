@@ -42,6 +42,15 @@ export class LiveApi {
     return this.outcome(this.client.getLive().pipe(timeout(STATE_TIMEOUT_MS)));
   }
 
+  /** Son meilleur total, gardé avec le compte ; `null` sans record, ou si la lecture échoue (l'écran s'en passe). */
+  async record(): Promise<number | null> {
+    try {
+      return (await firstValueFrom(this.client.getLiveRecord().pipe(retrySubmission()))).score ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   board(): Promise<LiveOutcome> {
     return this.outcome(this.client.boardLive().pipe(timeout(STATE_TIMEOUT_MS)));
   }
@@ -102,7 +111,7 @@ export function toState(response: LiveStateResponse): LiveState {
     trip: trip
       ? {
           length: trip.length, totalScore: trip.totalScore, completed: trip.completed,
-          averageAnswerSeconds: trip.averageAnswerSeconds ?? null, averageWaitSeconds: trip.averageWaitSeconds ?? null,
+          averageAnswerSeconds: trip.averageAnswerSeconds ?? null, averageWaitSeconds: trip.averageWaitSeconds ?? null, recordBefore: trip.recordBefore ?? null,
           stops: trip.stops.map(s => ({ stopNumber: s.stopNumber, artistCorrect: s.artistCorrect, titleCorrect: s.titleCorrect, score: s.score })),
         }
       : null,

@@ -59,13 +59,13 @@ Une API (`InSeconds.Api`) découpée en modules (`Modules/<Module>/`), chacun av
 | `Gameplay` | la mécanique d'un morceau (manche, correction, tirage) : logique pure, ni table ni route | partagé |
 | `Daily` | le défi du jour, parties, score, série et gels, statistiques, admin du jeu | mode |
 | `Playlists` | les défis sur playlist Deezer (le « Blind test maison » ; création réservée à l'accès au mode : testeurs, ou tous les comptes si `Playlists:OpenToAll`) : tables, tirage, réglages, effacement et export du créateur, préparation en file des playlists Spotify (`POST`, `GET` et `DELETE /api/playlists/imports`), création d'un défi et nouveau tirage (`POST /api/playlists`, `POST /api/playlists/{code}/redraw`), suppression par son créateur (`DELETE /api/playlists/{code}`, avec `GET …/deletion` pour ce qui s'arrêterait), titres indisponibles d'une playlist pour son seul créateur (`GET /api/playlists/{code}/unavailable`), jeu par le lien (lire et extraits publics ; parties serveur d'un joueur, invité compris, avec les mêmes règles que le Daily) et signalement d'un problème par mail à l'éditeur (`POST /api/playlists/{code}/report`, compte créateur, rien en base) | mode |
-| `Live` | le live en test (droit testeur, `Live:Enabled` fermé hors staging) : un « train » où tous entendent le même morceau en même temps, chacun pour son record ; les joueurs en mémoire seulement, une table de votes **sans joueur** ; routes `/api/live*` (monter, lire l'état toutes les 2 s, écouter, répondre, descendre) ; avec `Live:PushEnabled`, hub SignalR `/api/live/hub` qui pousse l'état ; après sa réponse, des réactions (`POST /api/live/reactions`) et un vote sur le morceau (`POST /api/live/votes`) | mode |
+| `Live` | le live en test (droit testeur, `Live:Enabled` fermé hors staging) : un « train » où tous entendent le même morceau en même temps, chacun pour son record ; le train et ses joueurs en mémoire, les réponses (90 jours) et le record de chacun en base, votes et totaux par morceau **sans joueur** ; routes `/api/live*` (monter, lire l'état toutes les 2 s, écouter, répondre, descendre) ; avec `Live:PushEnabled`, hub SignalR `/api/live/hub` qui pousse l'état ; après sa réponse, des réactions (`POST /api/live/reactions`) et un vote sur le morceau (`POST /api/live/votes`) | mode |
 
 Couches d'un module : `Domain/` (entités, politiques, store), `Application/` (endpoints, handlers, ports de lecture), `Persistence/` (EF), `Contracts/` (ce que les autres modules ont le droit d'utiliser). Projets autour, qui ne connaissent ni l'API ni les modules : `InSeconds.Infrastructure` (email, observabilité, proxies, rate limiting, CORS, en-têtes), `InSeconds.Deezer`, `InSeconds.Waveform`, `InSeconds.MusicBrainz`, `InSeconds.YouTube` ; et `InSeconds.Api.Testing`, l'hôte de test (faux services, routes `/api/e2e`, documents OpenAPI), jamais dans l'image de prod. Contrats entre modules : [`docs/architecture/contrats-entre-modules.md`](docs/architecture/contrats-entre-modules.md).
 
 ### Règles dures (vérifiées en CI)
 
-- **Frontières** (`ArchitectureTests`, NetArchTest) : un module n'utilise des autres que leurs `Contracts/`. Un noyau ne connaît aucun mode : un mode **implémente** un contrat du noyau (`IPlayerDataContributor`, `ITrackUsage`, `IMemberScoreSource`, `IAccountCreationHook`, `IPlaylistSearchListener`, `ISubstitutionUsage`, `ITrackFeedback`, `INotificationSource`, `IPlayerFeatures`), sans exception. Deux modes ne se voient pas. Le dossier `InSeconds.Api/Infrastructure` ne connaît aucun module, sauf les points d'entrée nommés (`ApiComposition`, `WolverineSetup`, `PlayerDataCommand`). Pas de navigation EF entre modules : des identifiants, et des clés étrangères déclarées par le nom du type.
+- **Frontières** (`ArchitectureTests`, NetArchTest) : un module n'utilise des autres que leurs `Contracts/`. Un noyau ne connaît aucun mode : un mode **implémente** un contrat du noyau (`IPlayerDataContributor`, `ITrackUsage`, `IMemberScoreSource`, `IAccountCreationHook`, `IPlaylistSearchListener`, `ISubstitutionUsage`, `ITrackFeedback`, `ITrackDifficulty`, `INotificationSource`, `IPlayerFeatures`), sans exception. Deux modes ne se voient pas. Le dossier `InSeconds.Api/Infrastructure` ne connaît aucun module, sauf les points d'entrée nommés (`ApiComposition`, `WolverineSetup`, `PlayerDataCommand`). Pas de navigation EF entre modules : des identifiants, et des clés étrangères déclarées par le nom du type.
 - **Schémas** : rien dans `public` (vide), chaque entité déclare son schéma, noms en snake_case.
 - **Horloge** : jamais `DateTime.UtcNow`/`Now`/`Today` (ni `DateTimeOffset`) dans `InSeconds.Api` : `TimeProvider` ou `IGameCalendar` (`ClockUsageTests`).
 - **Ports nommés** par l'intention (`IPlayerStore`, `ICatalogueQueries`…), jamais de repository générique.
@@ -87,6 +87,7 @@ Une ligne par réglage : `key` = chemin de configuration complet, `value` en `js
 | `catalogue-purge-suggestion-index` | `30 3 * * *` | purge de l'index des suggestions et des remplacements dormants |
 | `players-purge-expired-tokens` | `35 3 * * *` | durées de conservation RGPD |
 | `playlists-purge-challenges` | `40 3 * * *` | purge des défis sur playlist et de leurs sources |
+| `live-purge-answers` | `45 3 * * *` | purge des réponses du Live de plus de 90 jours |
 | `catalogue-youtube-clips` | `15 8 * * *`, en pause au staging | clips YouTube du sas |
 | `notifications-send` | `0 9,20 * * *`, **heure de Paris** | rappels aux abonnés |
 | `catalogue-refresh` | `0 23 * * *`, jamais au staging (piège 16) | recontrôle du pool |
@@ -115,7 +116,7 @@ Base `inseconds` en prod, `inseconds_staging` au staging, un schéma par module,
 | `social` | `groups`, `group_members` |
 | `notifications` | `subscriptions`, `deliveries`, `vapid_keys` |
 | `playlists` | `playlist_challenges`, `playlist_challenge_tracks`, `group_challenges`, `playlist_sources`, `playlist_imports`, `playlist_pool_additions`, `refresh_runs`, `refresh_run_changes`, `play_sessions`, `play_answers` |
-| `live` | `track_votes` |
+| `live` | `track_votes`, `answers`, `records`, `track_tallies` |
 | `infra` | `settings`, `data_protection_keys`, `backup_runs`, `deezer_cache`, `__ef_migrations_history` |
 | `messaging` / `jobs` / `extensions` | Wolverine / Hangfire / `citext` |
 

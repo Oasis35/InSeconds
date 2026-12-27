@@ -4114,6 +4114,7 @@ export interface TrackListItem {
     themeIds?: number[] | undefined;
     altTitles?: string[] | undefined;
     feedback?: TrackFeedback | undefined;
+    heard?: TrackTotals | undefined;
 
     [key: string]: any;
 }
@@ -4148,6 +4149,14 @@ export interface TrackSummary {
     previewStatus: string;
     isDisabled: boolean;
     altTitles?: string[] | undefined;
+
+    [key: string]: any;
+}
+
+export interface TrackTotals {
+    answers: number;
+    found: number;
+    listenedSeconds: number;
 
     [key: string]: any;
 }

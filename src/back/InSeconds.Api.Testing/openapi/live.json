@@ -115,6 +115,76 @@
         }
       }
     },
+    "/api/live/record": {
+      "get": {
+        "tags": [
+          "Live"
+        ],
+        "operationId": "getLiveRecord",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveRecordResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/live/board": {
       "post": {
         "tags": [
@@ -734,6 +804,21 @@
           }
         }
       },
+      "LiveRecordResponse": {
+        "required": [
+          "score"
+        ],
+        "type": "object",
+        "properties": {
+          "score": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "LiveRevealResponse": {
         "required": [
           "artistCorrect",
@@ -976,6 +1061,7 @@
           "completed",
           "averageAnswerSeconds",
           "averageWaitSeconds",
+          "recordBefore",
           "stops"
         ],
         "type": "object",
@@ -1004,6 +1090,13 @@
               "number"
             ],
             "format": "double"
+          },
+          "recordBefore": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           },
           "stops": {
             "type": "array",
@@ -1126,6 +1219,9 @@
     },
     {
       "name": "GetLiveEndpoint"
+    },
+    {
+      "name": "GetLiveRecordEndpoint"
     },
     {
       "name": "LeaveLiveEndpoint"

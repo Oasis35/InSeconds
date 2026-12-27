@@ -34,7 +34,7 @@ describe('LiveApi', () => {
         phase: 'playing', aboard: true, nextInSeconds: null, pauseSeconds: 5, waitingForOthers: 1,
         stop: { number: 3, remainingSeconds: 12.5, totalSeconds: 60, playing: true, previewUrl: null, waveform: null, listenedSeconds: 1, reveal: null, reaction: null, sent: false, vote: 'less', players: 2,
           others: [{ pseudo: 'Tom', friend: true, done: true, artistCorrect: true, titleCorrect: false, score: 275, listenedSeconds: 3, reaction: 'bravo' }], answered: [{ pseudo: 'Tom', friend: true }] },
-        trip: { length: 5, totalScore: 0, completed: false, averageAnswerSeconds: null, averageWaitSeconds: null, stops: [] }, durationScores: [{ seconds: 0.5, score: 1000 }], riders: [{ pseudo: 'Tom', friend: true }],
+        trip: { length: 5, totalScore: 0, completed: false, averageAnswerSeconds: null, averageWaitSeconds: null, recordBefore: null, stops: [] }, durationScores: [{ seconds: 0.5, score: 1000 }], riders: [{ pseudo: 'Tom', friend: true }],
       },
     });
   });

@@ -6,7 +6,6 @@ import { flushMicrotasks } from '../../../core/testing/settle';
 import { AnswerSearchPort } from '../../../gameplay/data-access/answer-search.port';
 import { FakeAudioPort, provideFakeAudio } from '../../../gameplay/data-access/testing/fake-audio.port';
 import { FakeWaveformPort, provideFakeWaveform } from '../../../gameplay/data-access/testing/fake-waveform.port';
-import { LIVE_RECORD_KEY } from '../../data-access/live-record';
 import { FakeLiveApi, LIVE_ABOARD, LIVE_ANSWERED, LIVE_PLAYING, ok, players, provideFakeLiveApi } from '../../data-access/testing/fake-live-api';
 import { LiveState } from '../../domain/live-state';
 import { LivePage } from './live.page';
@@ -14,10 +13,9 @@ import { LivePage } from './live.page';
 describe('LivePage', () => {
   let api: FakeLiveApi;
 
-  afterEach(() => localStorage.removeItem(LIVE_RECORD_KEY));
-
-  async function render(boarded?: LiveState) {
+  async function render(boarded?: LiveState, best: number | null = null) {
     api = new FakeLiveApi();
+    api.best = best;
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(), provideRouter([]), provideFakeLiveApi(api), provideFakeAudio(new FakeAudioPort()), provideFakeWaveform(new FakeWaveformPort()),
@@ -132,8 +130,7 @@ describe('LivePage', () => {
   });
 
   it('à quai avec un record : l\'accroche et le record à battre', async () => {
-    localStorage.setItem(LIVE_RECORD_KEY, '3350');
-    const { q } = await render();
+    const { q } = await render(undefined, 3350);
     expect(q('live-record')?.textContent).toMatch(/3.350/);
     expect(q('live-board')?.textContent).toContain('live.pitchRecord');
   });

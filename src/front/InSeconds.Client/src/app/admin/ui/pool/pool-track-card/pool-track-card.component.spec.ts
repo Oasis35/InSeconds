@@ -72,6 +72,12 @@ describe('PoolTrackCardComponent', () => {
     expect(find('found-rate')).toBeNull();
   });
 
+  it('donne ce que donne le Live, ou dit qu\'il y a trop peu de réponses', () => {
+    expect(render(poolTrack({ heard: { answers: 8, found: 6, listenedSeconds: 20 } })).find('card-live')?.textContent).toContain('75 %');
+    expect(render(poolTrack({ heard: { answers: 3, found: 3, listenedSeconds: 3 } })).find('card-live')?.textContent).toContain('admin.pool.liveTooFew');
+    expect(render(poolTrack()).find('card-live')).toBeNull();
+  });
+
   it('donne les votes du Live, rien sans vote', () => {
     expect(render(poolTrack({ feedback: { more: 3, less: 1 } })).find('card-votes')?.textContent).toContain('admin.pool.cardVotes');
     expect(render(poolTrack()).find('card-votes')).toBeNull();
