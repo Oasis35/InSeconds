@@ -1,5 +1,4 @@
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { resolve } from 'node:path';
 
-/** La copie du build que `site.mjs` sert, et qu'une spec modifie pour « déployer » une nouvelle version. */
-export const SITE_DIR = join(tmpdir(), 'inseconds-e2e-pwa');
+/** La copie du build servie (`copy-site.mjs`), qu'une spec modifie pour « déployer » une nouvelle version. */
+export const SITE_DIR = resolve(__dirname, '../dist/e2e-pwa-site');

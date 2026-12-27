@@ -1,5 +1,4 @@
 import { defineConfig, devices } from '@playwright/test';
-import { SITE_DIR } from './e2e-pwa/site-dir';
 
 // Les parcours qui ont besoin du service worker (mise à jour de l'application, notifications) : joués sur un build qui le contient,
 // là où playwright.config.ts le bloque. `npm run e2e:pwa` construit puis joue ; les ports sont ceux des E2E.
@@ -33,6 +32,10 @@ export default defineConfig({
             ...(e2eDbConnection ? { ConnectionStrings__DefaultConnection: e2eDbConnection } : {}),
           },
         }]),
-    { command: `node e2e-pwa/site.mjs ${SITE_DIR} ${sitePort} ${apiPort}`, url: `http://localhost:${sitePort}` },
+    {
+      command: `node e2e-pwa/copy-site.mjs && npx --no-install vite preview --config e2e-pwa/vite.preview.mjs --port ${sitePort}`,
+      url: `http://localhost:${sitePort}`,
+      env: { E2E_API_PORT: String(apiPort) },
+    },
   ],
 });

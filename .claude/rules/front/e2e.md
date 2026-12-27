@@ -28,7 +28,7 @@ Specs dans `e2e/specs/`, page objects dans `e2e/pages/`, fixtures dans `e2e/fixt
 
 ## Service worker (`e2e-pwa/`)
 
-`playwright.config.ts` bloque le service worker. Ce qui en a besoin vit dans `e2e-pwa/`, joué par `npm run e2e:pwa` (job `e2e-pwa`) : build `e2e-pwa` (celui des E2E, avec `ngsw-config.json`) servi par `e2e-pwa/site.mjs` (copie du build, que `app-update.spec.ts` modifie pour « déployer »), API de l'hôte de test relayée.
+`playwright.config.ts` bloque le service worker. Ce qui en a besoin vit dans `e2e-pwa/`, joué par `npm run e2e:pwa` (job `e2e-pwa`) : build `e2e-pwa` (celui des E2E, avec `ngsw-config.json`) copié (`e2e-pwa/copy-site.mjs`, la copie que `app-update.spec.ts` modifie pour « déployer ») puis servi par `vite preview` (`e2e-pwa/vite.preview.mjs`), API de l'hôte de test relayée.
 
 - Recharger après la prise de contrôle avant de « déployer » : à la toute première visite, la page ne vient d'aucune version connue du service worker et n'est pas rechargée.
 - `channel: 'chromium'` : le « headless shell » refuse les notifications.
