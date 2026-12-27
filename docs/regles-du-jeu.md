@@ -173,8 +173,8 @@ Un groupe réunit des amis autour d'un classement du Défi du jour. Il exige un 
 - **Qui joue** : les testeurs, quand le mode est ouvert (`Live:Enabled`). **[Back]**
 - Un « train » où tous ceux qui sont à bord entendent **le même morceau au même moment**. Chacun joue pour son propre record sur **5 morceaux**, sans seconde tentative ni indice. Qui monte en cours de morceau attend le suivant. **[Back]**
 - Un morceau dure 60 secondes au plus (`Live:TrackSeconds`) et se ferme dès que plus personne n'est attendu ; le suivant part après un compte à rebours de 5 secondes (`Live:PauseSeconds`). Les paliers et le barème sont ceux du défi du jour. **[Back]**
-- Après sa propre réponse, on voit les résultats des autres sur ce morceau, on peut réagir et voter « Encore » ou « Moins souvent ». **[Back + Front]**
-- En fin de partie : la meilleure partie de la semaine dans son groupe et, si aucun ami n'a joué, les meilleures parties du jour. Rien ne s'ajoute au défi du jour, à la série ni à ses classements. **[Back]**
+- Après sa propre réponse, on voit les résultats des autres sur ce morceau, on peut réagir et voter « Encore » ou « Moins souvent ». Avec `Live:RevealTogether`, la réponse et les résultats attendent la fin du morceau. **[Back + Front]**
+- En fin de partie : la meilleure partie de la semaine dans son groupe et, si aucun ami n'a joué, les trois meilleures parties du jour (sinon des 7 derniers jours), à partir de 5 joueurs. Rien ne s'ajoute au défi du jour, à la série ni à ses classements. **[Back]**
 
 ## Les notifications (en test)
 
@@ -184,7 +184,7 @@ Un groupe réunit des amis autour d'un classement du Défi du jour. Il exige un 
 ## Contribuer (proposer des morceaux et voter)
 
 - Réservé aux comptes à qui l'admin donne le droit « contributeur ». **[Back]**
-- **Proposer** : on cherche un morceau chez Deezer et on l'envoie. La réponse est toujours « reçu », que le morceau soit retenu ou non ; « Tes envois » les liste et permet d'en annuler un, sans jamais montrer la décision. **[Back + Front]**
+- **Proposer** : on cherche un morceau chez Deezer et on l'envoie. La réponse est « reçu », que le morceau soit retenu ou non (seule une panne de Deezer se dit) ; « Tes envois » les liste et permet d'en annuler un, sans jamais montrer la décision. **[Back + Front]**
 - **Voter** : sur les morceaux que l'admin soumet, « Oui, je le reconnais », « Non » ou « Je ne connais pas ». On ne voit jamais les voix des autres, et l'admin décide seul. **[Back]**
 
 ## Réglages modifiables (`infra.settings`)

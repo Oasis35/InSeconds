@@ -5,7 +5,7 @@ paths:
 ---
 # Domaine gameplay : la manche, le lecteur, la forme d'onde
 
-La manche d'un morceau (écouter, répondre, voir la réponse), partagée par les modes (défi du jour, Blind test maison, Live). **`gameplay` n'importe aucun mode** (Sheriff). Les composants `ui/` sont présentationnels ; `TrackResultsListComponent`, `DeezerBadgeComponent`, `ShareButtonComponent` et `ResumeScreenComponent` y vivent parce que les deux modes s'en servent sans s'importer.
+La manche d'un morceau (écouter, répondre, voir la réponse), partagée par les modes (défi du jour, Blind test maison, Live). **`gameplay` n'importe aucun mode** (Sheriff). Les composants `ui/` sont présentationnels ; `TrackResultsListComponent`, `DeezerBadgeComponent` et `ShareButtonComponent` y vivent parce que plusieurs modes (ou leurs écrans) s'en servent sans s'importer.
 
 ## Le mode pilote, la manche ne connaît ni le réseau ni les points
 

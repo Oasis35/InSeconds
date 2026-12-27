@@ -124,7 +124,7 @@ Une plage par module, jamais un identifiant réutilisé (les tableaux Grafana et
 | 14xx | `NotificationsLog` | envois des notifications |
 | 1120 | `OriginLog` | requête qui écrit depuis une origine inconnue (méthode, route masquée, origine tronquée ; `InSeconds.Api/Infrastructure/Security`) |
 | 1110 | `RateLimitLog` | requête refusée par une limite (la route seulement, `InSeconds.Infrastructure`) |
-| 1200 à 1209, 1230 à 1239, 1243 à 1252, 1254 à 1256 | `CatalogueLog` | pool, candidats, formes d'onde, revérification des extraits, suggestions, propositions et voix des contributeurs, clips YouTube (recherche, revérification), remplacements d'extraits (1246 à 1249), index des suggestions (1250, 1251), MusicBrainz (1254 à 1256) |
+| 1200 à 1210, 1230 à 1239, 1243 à 1252, 1254 à 1256 | `CatalogueLog` | pool, candidats, formes d'onde, revérification des extraits, suggestions, propositions et voix des contributeurs, clips YouTube (recherche, revérification), remplacements d'extraits (1246 à 1249), index des suggestions (1250, 1251), MusicBrainz (1254 à 1256) ; 1210 et 1252 sont aussi pris par `DeezerLog`, doublons à ne pas reproduire |
 | 1210 à 1229, 1252, 1253 | `DeezerLog` | client Deezer (1228 : budget d'appels épuisé, 1229 : adresse d'extrait sans date d'expiration, 1252 et 1253 : lecture par ISRC) |
 | 1240 à 1242 | `YouTubeLog` | client YouTube |
 | 1320 | `CachingLog` | cache Deezer en base indisponible |

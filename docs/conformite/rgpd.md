@@ -37,7 +37,7 @@ Panneau technique de l'admin : lecture anonyme de l'API publique de GitHub (`api
 
 ## Mémos du navigateur
 
-Des préférences et des « déjà vu » restent dans le navigateur, jamais envoyés au serveur (`localStorage` sauf mention) : sons coupés (`inseconds.sounds`), rappel du son déjà montré (`inseconds.soundHintSeen`), ligne d'installation fermée (`inseconds.install-line-dismissed`), série perdue déjà annoncée (`inseconds.lostStreakNudgeSeen`), bilan de la semaine fermé (`inseconds.weekReviewDismissed`), compte qui a activé les notifications sur ce navigateur (`inseconds.notifications-on`, l'identifiant du joueur), et les heures des derniers rechargements de mise à jour (`inseconds.version.*ReloadAt`, `sessionStorage`). Les autres clés sont décrites avec leur fonction, plus bas.
+Des préférences et des « déjà vu » restent dans le navigateur, jamais envoyés au serveur (`localStorage` sauf mention) : sons coupés (`inseconds.sounds`), rappel du son déjà montré (`inseconds.soundHintSeen`), ligne d'installation fermée (`inseconds.install-line-dismissed`), série perdue déjà annoncée (`inseconds.lostStreakNudgeSeen`), bilan de la semaine fermé (`inseconds.weekReviewDismissed`), compte qui a activé les notifications sur ce navigateur (`inseconds.notifications-on`, l'identifiant du joueur), et les heures des derniers rechargements de mise à jour (`inseconds.version.*ReloadAt`, `sessionStorage`), la langue choisie (`lang`) et le nombre de thèmes par page de l'admin (`inseconds.admin.themePageSize`). Les autres clés sont décrites avec leur fonction, ailleurs sur cette page.
 
 ## Droits du joueur
 
