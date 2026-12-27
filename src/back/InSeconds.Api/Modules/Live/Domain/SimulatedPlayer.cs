@@ -23,20 +23,23 @@ public sealed record SimulatedPlayer(string Pseudo, bool ArtistCorrect, bool Tit
 }
 
 /// <summary>Les faux adversaires demandés par les réglages en vigueur.</summary>
-/// <param name="Count">Combien, de 0 à <see cref="SimulatedCrowd.MaxCount"/>.</param>
+/// <param name="Count">Combien, de 0 à <see cref="SimulatedCrowd.MaxCount"/> ; avec <paramref name="Fill"/>, le nombre de joueurs visé, vrais compris.</param>
 /// <param name="SuccessPercent">La chance moyenne de trouver l'artiste, et celle de trouver le titre, tirées à part.</param>
 /// <param name="Durations">Les paliers d'écoute du jeu.</param>
-public sealed record CrowdSettings(int Count, int SuccessPercent, IReadOnlyList<decimal> Durations, IScoringPolicy Scoring);
+public sealed record CrowdSettings(int Count, int SuccessPercent, IReadOnlyList<decimal> Durations, IScoringPolicy Scoring, bool Fill = false);
 
 /// <summary>Les faux adversaires du train : qui ils sont, et ce qu'ils font de chaque morceau.</summary>
 public interface ISimulatedCrowd
 {
     /// <summary>Ceux qui sont là en ce moment, connus avant même qu'un morceau parte ; vide : aucun.</summary>
-    IReadOnlyList<string> Names { get; }
+    /// <param name="players">Les vrais joueurs du prochain morceau : quand les faux ne font que compléter, ils leur laissent la place.</param>
+    IReadOnlyList<string> Names(int players);
 
     /// <summary>Ce qu'ils feront d'un morceau qui part.</summary>
     /// <param name="track">Le temps donné au morceau.</param>
-    IReadOnlyList<SimulatedPlayer> Play(TimeSpan track);
+    /// <param name="players">Les vrais joueurs de ce morceau.</param>
+    /// <param name="foundRate">La part des vrais joueurs qui ont trouvé ce morceau (artiste ou titre) ; vide : trop peu l'ont entendu.</param>
+    IReadOnlyList<SimulatedPlayer> Play(TimeSpan track, int players, double? foundRate);
 
     /// <summary>La partie précédente est oubliée : d'autres noms la prochaine fois.</summary>
     void Renew();
@@ -56,6 +59,9 @@ public sealed class SimulatedCrowd(Func<CrowdSettings?> settings, Random random)
     /// <summary>Le plus qu'on puisse en demander.</summary>
     public const int MaxCount = 6;
 
+    /// <summary>À partir de tant d'écoutes par de vrais joueurs, un morceau dit sa difficulté : elle remplace le niveau réglé.</summary>
+    public const int EnoughPlays = 10;
+
     /// <summary>Sur dix morceaux où il ne trouve rien, combien il laisse filer sans répondre.</summary>
     private const int TimeOutsInTen = 1;
 
@@ -68,22 +74,26 @@ public sealed class SimulatedCrowd(Func<CrowdSettings?> settings, Random random)
 
     private string[] _cast = [];
 
-    public IReadOnlyList<string> Names => settings() is { } current ? Cast(current.Count) : [];
+    public IReadOnlyList<string> Names(int players) => settings() is { } current ? Cast(Wanted(current, players)) : [];
 
     public void Renew() => _cast = [];
 
-    public IReadOnlyList<SimulatedPlayer> Play(TimeSpan track)
+    public IReadOnlyList<SimulatedPlayer> Play(TimeSpan track, int players, double? foundRate)
     {
         if (settings() is not { } current)
             return [];
         var durations = current.Durations.Order().ToList();
-        var cast = Cast(current.Count);
+        // Artiste et titre sont tirés à part : la chance de chacun est celle qui fait trouver l'un ou l'autre aussi souvent que les vrais joueurs.
+        var level = foundRate is { } rate ? 100 * (1 - Math.Sqrt(1 - Math.Clamp(rate, 0, 1))) : current.SuccessPercent;
+        var cast = Cast(Wanted(current, players));
         if (cast.Count == 0)
             return [];
         // Les écarts sont recentrés sur ceux qui jouent : la moyenne reste le niveau réglé, quel que soit leur nombre.
         var mean = Characters.Take(cast.Count).Average(c => c.Skill);
-        return [.. cast.Select((name, place) => Draw(name, (Characters[place].Skill - mean, Characters[place].Pace), current, durations, track))];
+        return [.. cast.Select((name, place) => Draw(name, (Characters[place].Skill - mean, Characters[place].Pace), level, current.Scoring, durations, track))];
     }
+
+    private static int Wanted(CrowdSettings current, int players) => current.Fill ? current.Count - players : current.Count;
 
     private IReadOnlyList<string> Cast(int count)
     {
@@ -97,14 +107,14 @@ public sealed class SimulatedCrowd(Func<CrowdSettings?> settings, Random random)
         return _cast[..Math.Clamp(count, 0, MaxCount)];
     }
 
-    private SimulatedPlayer Draw(string name, (double Skill, double Pace) character, CrowdSettings current, IReadOnlyList<decimal> durations, TimeSpan track)
+    private SimulatedPlayer Draw(string name, (double Skill, double Pace) character, double level, IScoringPolicy scoring, IReadOnlyList<decimal> durations, TimeSpan track)
     {
         // Aux extrêmes (0 et 100 %), pas de marge : tous font pareil.
-        var percent = current.SuccessPercent + (character.Skill * Math.Min(current.SuccessPercent, 100 - current.SuccessPercent));
+        var percent = level + (character.Skill * Math.Min(level, 100 - level));
         var artist = random.NextDouble() * 100 < percent;
         var title = random.NextDouble() * 100 < percent;
         var listened = Listened(durations, artist, title);
-        var score = current.Scoring.Score(new RoundOutcome(artist, title, listened));
+        var score = scoring.Score(new RoundOutcome(artist, title, listened));
 
         if (!artist && !title && random.Next(10) < TimeOutsInTen)
             return new SimulatedPlayer(name, false, false, listened, 0, track) { Answered = false };

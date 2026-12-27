@@ -18,15 +18,24 @@ public class LiveTrainTests
     private DateTimeOffset _now = new(2026, 12, 23, 18, 0, 0, TimeSpan.Zero);
     private int _loaded;
     private int _renewed;
+    private int _playersSeen;
 
     public LiveTrainTests() => _train = new LiveTrain(new Crowd(this));
 
     /// <summary>Les faux adversaires du test : ceux de <see cref="_simulated"/>, tels quels.</summary>
     private sealed class Crowd(LiveTrainTests test) : ISimulatedCrowd
     {
-        public IReadOnlyList<string> Names => [.. test._simulated.Select(s => s.Pseudo)];
+        public IReadOnlyList<string> Names(int players)
+        {
+            test._playersSeen = players;
+            return [.. test._simulated.Select(s => s.Pseudo)];
+        }
 
-        public IReadOnlyList<SimulatedPlayer> Play(TimeSpan track) => test._simulated;
+        public IReadOnlyList<SimulatedPlayer> Play(TimeSpan track, int players, double? foundRate)
+        {
+            test._playersSeen = players;
+            return test._simulated;
+        }
 
         public void Renew() => test._renewed++;
     }
@@ -684,6 +693,20 @@ public class LiveTrainTests
         _simulated = [new("Nina (bot)", true, true, 2m, 500, TimeSpan.FromSeconds(8))];
 
         Assert.Equal("Nina (bot)", Assert.Single(_train.RidersFor(_tom, _now, Timings)).Pseudo);
+    }
+
+    [Fact]
+    public void LesFauxAdversaires_ComptentLesVraisJoueurs_CeluiQuiRegardeCompris()
+    {
+        _train.RidersFor(_tom, _now, Timings);
+        Assert.Equal(1, _playersSeen);
+
+        Board(_lea);
+        _train.RidersFor(_tom, _now, Timings);
+        Assert.Equal(2, _playersSeen);
+
+        Run(5, _lea);
+        Assert.Equal(1, _playersSeen);
     }
 
     [Fact]

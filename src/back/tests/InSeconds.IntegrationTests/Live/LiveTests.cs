@@ -222,6 +222,34 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task LesFauxAdversaires_EnComplement_LaissentLaPlace_EtSuiventLaDifficulteDuMorceau()
+    {
+        await _game.SetSettingAsync("Live:BotsEnabled", "true");
+        await _game.SetSettingAsync("Live:BotsFill", "true");
+        await _game.SetSettingAsync("Live:BotCount", "3");
+        await _game.SetSettingAsync("Live:BotSuccessPercent", "0");
+        // Tout le pool a déjà été trouvé à chaque écoute : le niveau réglé ne compte plus.
+        await _game.Api.ExecuteAsync("INSERT INTO live.track_tallies (track_id, answers, found, listened_seconds) SELECT id, 10, 10, 10 FROM catalogue.tracks");
+        await BoardAsync(_lea);
+        await BoardAsync(_tom);
+        Assert.Equal(1, (await DepartAsync(_lea, _tom)).Stop!.Others.Count + (await StateAsync(_lea)).WaitingForOthers - 1);
+
+        await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, "Rien", "Rien"));
+        await ReadAsync(AnswerRawAsync(_tom, 1, 0.5m, "Rien", "Rien"));
+        LiveStateResponse state;
+        var steps = 0;
+        do
+        {
+            _game.Time.Advance(TimeSpan.FromSeconds(2));
+            await StateAsync(_tom);
+            state = await StateAsync(_lea);
+        }
+        while (state.Phase == "playing" && ++steps < 30);
+        var bot = Assert.Single(state.Stop!.Others, o => o.Pseudo.EndsWith(SimulatedCrowd.Suffix, StringComparison.Ordinal));
+        Assert.Equal((true, true), (bot.ArtistCorrect, bot.TitleCorrect));
+    }
+
+    [Fact]
     public async Task UneReponseEnRetard_OuEnDouble_EstRefusee()
     {
         await BoardAsync(_lea);

@@ -2842,13 +2842,17 @@
         "label": "Simulated opponents",
         "help": "Fake players, marked \"(bot)\", play each track with the testers. Off: real players only."
       },
+      "BotsFill": {
+        "label": "Fill with fake opponents",
+        "help": "They only fill up: the number below becomes the number of players aimed at, and each real player takes a fake one's place."
+      },
       "BotCount": {
         "label": "Number of simulated opponents",
-        "help": "From 1 to 6, from the next track on."
+        "help": "From 1 to 6, from the next track on. When filling: the number of players aimed at."
       },
       "BotSuccessPercent": {
         "label": "Simulated opponents' level (%)",
-        "help": "Their average chance of finding the artist, and of finding the title (0 to 100): some are stronger than others. From the next track."
+        "help": "Their average chance of finding the artist, and of finding the title (0 to 100): some are stronger than others. From the next track. A track played often enough follows its real difficulty."
       }
     },
     "Playlists": {

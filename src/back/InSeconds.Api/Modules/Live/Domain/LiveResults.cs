@@ -78,6 +78,9 @@ public interface ILiveResultStore
     /// <summary>Le meilleur trajet du joueur ; vide sans aucun point.</summary>
     Task<int?> FindRecordAsync(Guid playerId, CancellationToken ct);
 
+    /// <summary>La part des écoutes de ce morceau où l'artiste ou le titre a été trouvé ; vide sous <paramref name="atLeast"/> écoutes.</summary>
+    Task<double?> FindFoundRateAsync(int trackId, int atLeast, CancellationToken ct);
+
     /// <summary>Supprime les réponses d'avant ce moment ; rend leur nombre.</summary>
     Task<int> DeleteAnswersBeforeAsync(DateTimeOffset before, CancellationToken ct);
 }

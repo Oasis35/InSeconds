@@ -132,7 +132,7 @@ public sealed class LiveTrain(ISimulatedCrowd? crowd = null)
     {
         ArgumentNullException.ThrowIfNull(timings);
         // Pendant un morceau, ceux qui le jouent ; sinon ceux qui joueront le prochain.
-        var simulated = Stop is { IsOpen: true } stop ? stop.Simulated.Select(s => s.Rider) : (crowd?.Names ?? []).Select(n => new LiveRider(null, n));
+        var simulated = Stop is { IsOpen: true } stop ? stop.Simulated.Select(s => s.Rider) : (crowd?.Names(NextPlayers(playerId, now, timings)) ?? []).Select(n => new LiveRider(null, n));
         var players = Phase == LivePhase.Parked && Find(playerId) is null
             ? []
             : _passengers.Values.Where(p => p.PlayerId != playerId && p.IsPresent(now, timings.Absence)).Select(p => p.Rider);
@@ -140,6 +140,9 @@ public sealed class LiveTrain(ISimulatedCrowd? crowd = null)
             .Concat(simulated)
             .OrderBy(r => r.Pseudo, StringComparer.OrdinalIgnoreCase)];
     }
+
+    /// <summary>Les vrais joueurs du prochain morceau, celui qui regarde compris, à bord ou pas encore.</summary>
+    private int NextPlayers(Guid viewer, DateTimeOffset now, LiveTimings timings) => 1 + Riders(now, timings).Count(p => p.PlayerId != viewer);
 
     /// <summary>
     /// Les autres qui ont répondu au morceau en cours, par ordre alphabétique : le fait seul, jamais ce qu'ils ont trouvé. C'est tout ce qu'un joueur
@@ -474,7 +477,7 @@ public sealed class LiveTrain(ISimulatedCrowd? crowd = null)
     private void Start(LiveTrack track, DateTimeOffset now, LiveTimings timings)
     {
         _played.Add(track.TrackId);
-        Stop = new LiveStop(++_stopCount, track, now, timings.Track, crowd?.Play(timings.Track) ?? []);
+        Stop = new LiveStop(++_stopCount, track, now, timings.Track, crowd?.Play(timings.Track, Riders(now, timings).Count(), track.FoundRate) ?? []);
         _nextTrack = null;
         NextStartsAt = null;
         foreach (var rider in Riders(now, timings).ToList())

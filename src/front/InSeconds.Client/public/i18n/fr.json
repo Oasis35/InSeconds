@@ -2842,13 +2842,17 @@
         "label": "Faux adversaires",
         "help": "De faux joueurs, marqués « (bot) », jouent chaque morceau avec les testeurs. Coupé : de vrais joueurs seulement."
       },
+      "BotsFill": {
+        "label": "Faux adversaires en complément",
+        "help": "Ils ne font que compléter : le nombre ci-dessous devient le nombre de joueurs visé, et chaque vrai joueur prend la place d'un faux."
+      },
       "BotCount": {
         "label": "Nombre de faux adversaires",
-        "help": "De 1 à 6, à partir du morceau suivant."
+        "help": "De 1 à 6, à partir du morceau suivant. En complément : le nombre de joueurs visé."
       },
       "BotSuccessPercent": {
         "label": "Niveau des faux adversaires (%)",
-        "help": "Leur chance moyenne de trouver l'artiste, et celle de trouver le titre (0 à 100) : certains sont plus forts que d'autres. À partir du morceau suivant."
+        "help": "Leur chance moyenne de trouver l'artiste, et celle de trouver le titre (0 à 100) : certains sont plus forts que d'autres. À partir du morceau suivant. Un morceau déjà beaucoup joué suit sa vraie difficulté."
       }
     },
     "Playlists": {

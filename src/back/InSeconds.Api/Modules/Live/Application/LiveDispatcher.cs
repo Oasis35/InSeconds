@@ -67,7 +67,7 @@ public sealed class LiveDispatcher
 /// extrait demandé à ce moment-là seulement (piège 14).
 /// </summary>
 public sealed class LiveDraw(
-    LiveStation station, ITrackDirectory directory, ITrackPoolUsage usage, ITrackPreviews previews, ITrackWaveforms waveforms, ILiveVoteStore votes,
+    LiveStation station, ITrackDirectory directory, ITrackPoolUsage usage, ITrackPreviews previews, ITrackWaveforms waveforms, ILiveVoteStore votes, ILiveResultStore results,
     ILogger<LiveDraw> logger)
 {
     /// <summary>Sans extrait chez Deezer, on passe au morceau suivant ; après ce nombre d'essais, le train attend un peu.</summary>
@@ -88,7 +88,8 @@ public sealed class LiveDraw(
             if (preview is { Availability: PreviewAvailability.Available, Url: { } url })
             {
                 var shape = (await waveforms.GetAsync([id], ct)).GetValueOrDefault(id);
-                return new LiveTrack(id, info.DeezerTrackId, new TrackNames(info.Artist, info.Title, info.AltTitles), info.DisplayTitle, info.CoverUrl, url, shape);
+                var rate = await results.FindFoundRateAsync(id, SimulatedCrowd.EnoughPlays, ct);
+                return new LiveTrack(id, info.DeezerTrackId, new TrackNames(info.Artist, info.Title, info.AltTitles), info.DisplayTitle, info.CoverUrl, url, shape, rate);
             }
 
             // Seul « pas d'extrait » dit quelque chose du morceau ; une panne de Deezer, rien (piège 16).
