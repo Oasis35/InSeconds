@@ -26,7 +26,7 @@
 
 - Play as a guest, no sign-up. An account is optional (passwordless magic link) and keeps your history and daily streak across devices, with streak freezes.
 - Friend groups (with an account): a private ranking on the daily challenge, today and this week, joined by invite link.
-- Past days, your answers and your "ear profile" are in the history. Share your score without spoiling the tracks.
+- Past days, your answers and your "ear profile" are in the history. Share your score, as text or as a story picture, without spoiling the tracks.
 - French and English, installable on your phone (PWA). With an account, you can download or delete your data from your profile. What you type as an answer is never stored.
 
 ## Under the hood

@@ -1510,6 +1510,7 @@
       "instagram": "Instagram",
       "tiktok": "TikTok",
       "share": "Partage",
+      "story": "Story",
       "direct": "Direct",
       "other": "Autres sites",
       "search": "Google et autres moteurs",
@@ -2020,6 +2021,36 @@
     "alreadyPlayed": {
       "nextChallengeIn": "Prochain défi dans",
       "yourScore": "Ton score"
+    },
+    "story": {
+      "button": "Partager en story",
+      "sheetTitle": "Ton image",
+      "preparing": "Préparation…",
+      "linkHint": "Le lien se copie au partage : colle-le avec l'autocollant « Lien ».",
+      "downloaded": "Image enregistrée et lien copié : ajoute-les à ta story.",
+      "downloadedNoLink": "Image enregistrée. Le lien n'a pas été copié : l'image porte l'adresse inseconds.cc.",
+      "linkFailed": "Le lien n'a pas été copié. L'image porte l'adresse inseconds.cc.",
+      "failed": "Impossible de partager l'image.",
+      "variants": {
+        "score": "Le score",
+        "challenge": "Le défi",
+        "seconds": "Les secondes"
+      },
+      "date": "Défi du {{ date }}",
+      "myScore": "Mon score",
+      "better": "Mieux que {{ percent }}",
+      "betterPlayers": "des joueurs",
+      "challengeTitle": "Qui fait mieux ?",
+      "challengeSubtitle": "{{ count }} tubes, à reconnaître au plus vite",
+      "me": "Moi",
+      "you": "Vous",
+      "missed": "raté",
+      "trackNumber": "Morceau {{ position }}",
+      "ofMusic": "de musique.",
+      "recognisedNone": "Aucun tube reconnu.",
+      "recognisedOne": "1 tube reconnu sur {{ total }}.",
+      "recognisedMany": "{{ count }} tubes reconnus sur {{ total }}.",
+      "andYou": "Et vous ?"
     },
     "share": {
       "header": "{{ score }} pts · InSeconds {{ date }}",

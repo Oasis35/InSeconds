@@ -29,6 +29,8 @@ interface HomeState {
   /** Invité : la série affichée quand il a fermé le bandeau « crée un compte » (la page la relit du navigateur, `GuestStreakNotice`). */
   guestTileDismissal: GuestTileDismissal | null;
   stats: DayStats | null;
+  /** Le jour de jeu (UTC) au moment de la lecture de `stats` : la carte peut rester ouverte après minuit. */
+  statsDay: string | null;
   /** Les réglages du jeu, lus avec le résultat pour le maximum du défi (« / 5 000 ») ; `null` tant qu'ils manquent ou en cas d'échec (rien n'est alors affiché). */
   settings: DailySettings | null;
   secondsLeft: number;
@@ -46,6 +48,7 @@ const initialState: HomeState = {
   lostStreak: null,
   guestTileDismissal: null,
   stats: null,
+  statsDay: null,
   settings: null,
   secondsLeft: 0,
 };
@@ -149,8 +152,9 @@ export const HomeStore = signalStore(
       void loadSettings();
       const id = ++statsRequest;
       try {
+        const day = todayUtc(new Date());
         const stats = await api.stats();
-        if (id === statsRequest) patchState(store, { stats });
+        if (id === statsRequest) patchState(store, { stats, statsDay: day });
       } catch {
         // Les chiffres du jour sont un plus : sans eux, l'égaliseur et les histogrammes manquent, le reste s'affiche (piège 41).
         if (id === statsRequest) patchState(store, { stats: null });

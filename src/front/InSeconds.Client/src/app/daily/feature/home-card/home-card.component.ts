@@ -10,6 +10,8 @@ import { ModalService } from '../../../ui/modal/modal.service';
 import { NotificationButtonComponent } from '../../../account/feature/notification-button/notification-button.component';
 import { NotificationPromptComponent } from '../../../account/feature/notification-prompt/notification-prompt.component';
 import { HomeStore } from '../../data-access/home.store';
+import { storyData } from '../../domain/story';
+import { StorySheetComponent, StorySheetData } from '../story-sheet/story-sheet.component';
 import { GuestStreakNotice } from '../../data-access/guest-streak-notice';
 import { WeekReviewNotice } from '../../data-access/week-review-notice';
 import { WeekReviewStore } from '../../data-access/week-review.store';
@@ -116,7 +118,8 @@ export const NO_CHALLENGE_REFRESH_MS = 60_000;
               [shareCopied]="result.copied()"
               [shareFailed]="result.failed()"
               [canShare]="store.stats()?.yourScore != null"
-              (share)="result.share()">
+              (share)="result.share()"
+              (shareStory)="openStory()">
               <app-notification-button cardNotify />
             </app-home-done-card>
           }
@@ -150,7 +153,8 @@ export const NO_CHALLENGE_REFRESH_MS = 60_000;
             [shareCopied]="result.copied()"
             [shareFailed]="result.failed()"
             [canShare]="store.canShare()"
-            (share)="result.share()">
+            (share)="result.share()"
+            (shareStory)="openStory()">
             <app-notification-button cardNotify />
           </app-home-done-card>
           @if (weekCard(); as week) {
@@ -251,6 +255,14 @@ export class DailyHomeCardComponent implements OnInit {
     this.launcher.unlock();
     await this.store.init();
     if (this.store.screen() === 'no_challenge') this.launcher.start();
+  }
+
+  /** « Partager en story » : le choix parmi les trois images de la partie du jour. */
+  protected openStory(): void {
+    const stats = this.store.stats();
+    const day = this.store.statsDay();
+    const story = stats && day && storyData(stats, day);
+    if (story) this.modal.openSheet<void, StorySheetData, StorySheetComponent>(StorySheetComponent, { data: { story, lang: this.language.current() } });
   }
 
   /** La croix de la tuile « crée un compte » : fermée pour de bon, gardée dans le navigateur (règles dans `domain/toasts`). */
