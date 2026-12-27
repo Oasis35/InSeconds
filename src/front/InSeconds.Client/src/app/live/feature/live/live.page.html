@@ -54,7 +54,7 @@
                 <app-live-reactions class="pt-4" [chosen]="store.reaction()" (react)="store.react($event)" />
               }
               @if (store.canVote()) {
-                <app-live-vote class="pt-3" [chosen]="store.vote()" (cast)="store.castVote($event)" />
+                <app-live-vote class="pt-3" [titled]="!store.canReact()" [chosen]="store.vote()" (cast)="store.castVote($event)" />
               }
               @if (!store.trip()?.completed) {
                 <p class="pt-3 text-center">
@@ -124,14 +124,14 @@
 
       @default {
         <!-- Avant de rejoindre : ce qui se passe, dans combien de temps et avec qui. -->
-        <section class="screen-enter flex flex-1 flex-col items-center gap-5 pt-6 text-center" data-testid="live-board">
+        <section class="screen-enter flex flex-1 flex-col items-center gap-5 pt-6 text-center [@media(max-height:600px)]:gap-3 [@media(max-height:600px)]:pt-1" data-testid="live-board">
           <h1 class="slash-title text-3xl font-extrabold text-(--text-hi)" style="font-family:var(--font-display)">{{ 'live.title' | translate }}</h1>
           @if (nextDeparture() === null) {
             <p class="text-base font-semibold text-(--text-hi)">{{ (store.record() === null ? 'live.pitch' : 'live.pitchRecord') | translate }}</p>
             <p class="text-(--text-light)" data-testid="live-departure">{{ 'live.parked' | translate }}</p>
           } @else {
             <p class="text-base font-semibold text-(--text-hi)" data-testid="live-departure">{{ (store.isPlaying() ? 'live.inProgress' : 'live.aboutToStart') | translate }}</p>
-            <app-live-clock [seconds]="nextDeparture()!" [total]="nextTotal()" [size]="150" />
+            <app-live-clock [seconds]="nextDeparture()!" [total]="nextTotal()" [size]="150" class="[@media(max-height:600px)]:[zoom:.75]" />
             <p class="text-(--text-light)">{{ 'live.beforeNext' | translate }}</p>
           }
           <app-live-riders class="w-full" idle="playing" [riders]="store.riders()" />

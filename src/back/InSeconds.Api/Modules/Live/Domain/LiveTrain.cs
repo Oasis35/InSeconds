@@ -125,13 +125,13 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
 
     /// <summary>
     /// Les autres qui ont répondu au morceau en cours, par ordre alphabétique : le fait seul, jamais ce qu'ils ont trouvé. C'est tout ce qu'un joueur
-    /// qui cherche encore apprend des autres.
+    /// qui cherche encore apprend des autres. Qui a déjà relancé une partie y reste, comme dans <see cref="CountAt"/>.
     /// </summary>
     public IReadOnlyList<LiveRider> AnsweredAt(LiveStop stop, Guid playerId, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(stop);
         return [.. _passengers.Values
-            .Where(p => p.PlayerId != playerId && p.ResultAt(stop.Number) is { Answered: true })
+            .Where(p => p.PlayerId != playerId && p.LastStopNumber == stop.Number && p.LastResult is { Answered: true })
             .Select(p => p.Rider)
             .Concat(stop.Simulated.Where(s => s.ResultAt(stop, now) is { } result && now - stop.StartsAt >= s.AnswerTime).Select(s => s.Rider))
             .OrderBy(r => r.Pseudo, StringComparer.OrdinalIgnoreCase)];
@@ -286,6 +286,10 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
 
         return moments.Where(m => m > now).Min();
     }
+
+    /// <summary>Le prochain moment où un joueur, puis le dernier morceau, est à oublier ; vide sans rien à oublier.</summary>
+    public DateTimeOffset? NextOblivion(DateTimeOffset now) =>
+        _passengers.Values.Select(p => (DateTimeOffset?)p.LastSeenAt).Append(Stop?.ClosedAt).Select(m => m + ForgottenAfter).Where(m => m > now).Min();
 
     /// <summary>
     /// Une empreinte de ce que les joueurs voient du train, hors les durées qui s'écoulent : elle change quand il faut le leur redire.

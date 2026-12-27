@@ -30,7 +30,7 @@ describe('LiveRidersComponent', () => {
 
   it('un rond par joueur : « Toi », plein pour qui a répondu, et le nombre de ceux qui ne tiennent pas', () => {
     const fixture = TestBed.createComponent(LiveRidersComponent);
-    fixture.componentRef.setInput('riders', players('Ana', 'Bob', 'Cid', 'Dan', 'Eve', 'Fay', 'Gus*'));
+    fixture.componentRef.setInput('riders', players('Gus*', 'Ana', 'Bob', 'Cid', 'Dan', 'Eve', 'Fay'));
     fixture.componentRef.setInput('answered', players('Bob'));
     fixture.componentRef.setInput('you', 'searching');
     fixture.detectChanges();

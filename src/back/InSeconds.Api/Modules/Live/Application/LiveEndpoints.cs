@@ -81,12 +81,12 @@ public static class GetLiveAccessEndpoint
     [EnableRateLimiting(RateLimitPolicies.LivePlay)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-    public static Task<LiveAccessResponse> Get(LiveGate gate, CancellationToken ct) => gate.CountAsync(ct);
+    public static Task<LiveAccessResponse> Get(LiveEntryReader entry, CancellationToken ct) => entry.ReadAsync(ct);
 }
 
 public static class GetLiveEndpoint
 {
-    public static Task<LiveTurn> LoadAsync(LiveGate gate, CancellationToken ct) => gate.EnterAsync((_, _, _) => LiveRefusal.None, ct);
+    public static Task<LiveTurn> LoadAsync(LiveGate gate, CancellationToken ct) => gate.WatchAsync(ct);
 
     public static ProblemDetails Validate(LiveTurn turn) => LiveProblems.For(turn);
 
@@ -210,11 +210,7 @@ public static class VoteLiveEndpoint
 
 public static class LeaveLiveEndpoint
 {
-    public static Task<LiveTurn> LoadAsync(LiveGate gate, CancellationToken ct) => gate.EnterAsync((train, playerId, _) =>
-    {
-        train.Leave(playerId);
-        return LiveRefusal.None;
-    }, ct);
+    public static Task<LiveTurn> LoadAsync(LiveGate gate, CancellationToken ct) => gate.LeaveAsync(ct);
 
     public static ProblemDetails Validate(LiveTurn turn) => LiveProblems.For(turn);
 

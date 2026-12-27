@@ -28,6 +28,7 @@ public static class LiveModule
         services.AddScoped<ITrackFeedback, EfLiveVoteStore>();
         services.AddScoped<LiveDraw>();
         services.AddScoped<LiveGate>();
+        services.AddScoped<LiveEntryReader>();
         services.AddScoped<LiveBallot>();
         services.AddScoped<LiveStateReader>();
         services.AddSignalR();

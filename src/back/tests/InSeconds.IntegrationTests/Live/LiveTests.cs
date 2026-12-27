@@ -186,7 +186,8 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         var lea = await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, null, null));
         Assert.False(lea.Stop!.Sent);
         Assert.NotNull(lea.Stop.Reveal);
-        Assert.Single(lea.Stop.Others);
+        Assert.Equal(2, lea.Stop.Players);
+        Assert.Equal((await StateAsync(_tom)).Stop!.Reveal!.Score, Assert.Single(lea.Stop.Others, o => o.Score > 0).Score);
         Assert.NotNull((await StateAsync(_tom)).Stop!.Reveal);
     }
 
@@ -351,6 +352,21 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
             _game.Time.Advance(TimeSpan.FromMinutes(1));
 
         Assert.Empty(friends.Of(_lea.Id));
+    }
+
+    [Fact]
+    public async Task LesAmis_SOublientAuDepart_EtUneBaseMuetteNeRefuseRien()
+    {
+        await InGroupAsync(_lea, _tom);
+        await BoardAsync(_lea);
+        var friends = _game.Api.Services.GetRequiredService<LiveFriends>();
+        await _lea.Client.PostAsync("/api/live/leave", null, Ct);
+        Assert.Empty(friends.Of(_lea.Id));
+
+        await _game.Api.ExecuteAsync("ALTER TABLE social.group_members RENAME TO indisponible");
+
+        Assert.True((await BoardAsync(_lea)).Aboard);
+        Assert.Contains(_logs.Entries, e => e.Message.StartsWith("Live : lecture des amis", StringComparison.Ordinal));
     }
 
     private static Task<HttpResponseMessage> VoteAsync(Gamer gamer, int stop, string vote) => gamer.Client.PostAsJsonAsync("/api/live/votes", new VoteLive(stop, vote), Ct);
@@ -523,6 +539,20 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ChaqueJoueurEstOublie_ASonHeure_MemeSiUnAutreEstPartiApresLui()
+    {
+        await BoardAsync(_lea);
+        _game.Time.Advance(TimeSpan.FromMinutes(9));
+        await BoardAsync(_tom);
+        var station = _game.Api.Services.GetRequiredService<LiveStation>();
+
+        _game.Time.Advance(TimeSpan.FromMinutes(1));
+
+        // Lu tel quel : c'est le réveil qui l'a oubliée, pas cette lecture.
+        Assert.Equal((false, true), station.Read((train, _, _) => (train.Find(_lea.Id) is not null, train.Find(_tom.Id) is not null)));
+    }
+
+    [Fact]
     public async Task LesJournaux_NePortentNiLaSaisie_NiLAdresseDeLExtrait()
     {
         await BoardAsync(_lea);
@@ -601,6 +631,7 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         var (tomHub, tom) = await ConnectAsync(_tom);
         await using var disposeLea = leaHub;
         await using var disposeTom = tomHub;
+        await InGroupAsync(_lea, _tom);
         Assert.True((await BoardAsync(_lea)).Push);
         await BoardAsync(_tom);
 
@@ -614,7 +645,8 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         var id = CurrentTrack();
         await ReadAsync(AnswerRawAsync(_tom, 1, 0.5m, $"Artiste {id}", null));
         var after = await NextAsync(lea, s => s.WaitingForOthers == 0);
-        Assert.Empty(after.Stop!.Others);
+        Assert.True(Assert.Single(after.Stop!.Answered).Friend);
+        Assert.Empty(after.Stop.Others);
         Assert.Null(after.Stop.Reveal);
         Assert.True(after.Sequence > departure.Sequence);
     }

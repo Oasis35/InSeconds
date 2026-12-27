@@ -58,6 +58,26 @@ public class LiveTrainTests
     private static LiveTrack Track(int id) => new(id, 1000 + id, new TrackNames($"Groupe numéro {id}", $"Chanson numéro {id}"), $"Chanson numéro {id}", null, $"https://cdn.example/{id}.mp3", null);
 
     [Fact]
+    public void QuiRelanceUnePartie_ResteParmiCeuxQuiOntRepondu_TantQueLesAutresCherchent()
+    {
+        Board(_tom);
+        for (var stop = 1; stop < LiveTrain.StopsPerTrip; stop++)
+        {
+            Run(6, _tom);
+            Answer(_tom);
+        }
+        Board(_lea);
+        Run(6, _lea, _tom);
+        Answer(_tom);
+        Board(_tom);
+
+        var current = _train.Stop!;
+        Assert.True(current.IsOpen);
+        Assert.Equal(["Tom"], _train.AnsweredAt(current, _lea, _now).Select(r => r.Pseudo));
+        Assert.Equal(2, _train.CountAt(current, _lea, _now, Timings));
+    }
+
+    [Fact]
     public void SansJoueur_LeTrainNePartPas_EtNeDemandeAucunMorceau()
     {
         Run(30);

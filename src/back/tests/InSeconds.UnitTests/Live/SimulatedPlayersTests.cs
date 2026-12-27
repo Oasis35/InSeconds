@@ -25,7 +25,8 @@ public class SimulatedPlayersTests
     public void LeNiveau_AuxExtremes_NeTrouveRienOuTout(int percent, bool found)
     {
         for (var seed = 0; seed < 50; seed++)
-            Assert.All(Draw(6, percent, seed), p => Assert.Equal((found, found), (p.ArtistCorrect, p.TitleCorrect)));
+            Assert.All(Draw(6, percent, seed), p =>
+                Assert.Equal((found, found, found ? DurationScale.Scores.Single(s => s.Seconds == p.ListenedSeconds).Score : 0), (p.ArtistCorrect, p.TitleCorrect, p.Score)));
     }
 
     [Fact]

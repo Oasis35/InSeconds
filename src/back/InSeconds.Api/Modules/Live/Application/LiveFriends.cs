@@ -17,11 +17,12 @@ public sealed class LiveFriends : IDisposable
 
     private readonly ConcurrentDictionary<Guid, Known> _known = new();
     private readonly TimeProvider _time;
+    private readonly ILogger<LiveFriends> _logger;
     private readonly ITimer _sweep;
 
-    public LiveFriends(TimeProvider time)
+    public LiveFriends(TimeProvider time, ILogger<LiveFriends> logger)
     {
-        _time = time;
+        (_time, _logger) = (time, logger);
         // Même sans plus aucune demande, rien ne reste d'un joueur parti ou d'un compte supprimé.
         _sweep = time.CreateTimer(_ => Forget(), null, Freshness, Freshness);
     }
@@ -29,25 +30,37 @@ public sealed class LiveFriends : IDisposable
     /// <summary>Les joueurs qui partagent un groupe avec lui, tels que lus à sa dernière demande.</summary>
     public IReadOnlySet<Guid> Of(Guid playerId) => _known.TryGetValue(playerId, out var known) ? known.Friends : None;
 
+    /// <summary>Une base qui ne répond pas ne ferme pas le live pour autant : la dernière liste connue reste, sinon personne n'est distingué.</summary>
     public async Task RefreshAsync(Guid playerId, IGroupMemberships groups, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(groups);
         var now = _time.GetUtcNow();
         if (_known.TryGetValue(playerId, out var known) && now - known.ReadAt < Freshness)
             return;
-        var friends = (await groups.ListOfAsync(playerId, ct)).SelectMany(g => g.MemberIds).Where(id => id != playerId).ToHashSet();
-        _known[playerId] = new Known(friends, now);
+        try
+        {
+            var friends = (await groups.ListOfAsync(playerId, ct)).SelectMany(g => g.MemberIds).Where(id => id != playerId).ToHashSet();
+            _known[playerId] = new Known(friends, now);
+        }
+        catch (Exception exception) when (!ct.IsCancellationRequested)
+        {
+            LiveLog.FriendsUnavailable(_logger, exception);
+        }
     }
+
+    /// <summary>Le joueur quitte le live : sa liste ne sert plus.</summary>
+    public void Forget(Guid playerId) => _known.TryRemove(playerId, out _);
 
     public void Dispose() => _sweep.Dispose();
 
     private void Forget()
     {
         var limit = _time.GetUtcNow() - LiveTrain.ForgottenAfter;
-        foreach (var (playerId, known) in _known)
+        foreach (var entry in _known)
         {
-            if (known.ReadAt <= limit)
-                _known.TryRemove(playerId, out _);
+            // La paire entière : une liste relue à l'instant n'est pas emportée avec l'ancienne.
+            if (entry.Value.ReadAt <= limit)
+                _known.TryRemove(entry);
         }
     }
 

@@ -57,7 +57,7 @@ export class LiveRidersComponent {
 
   protected readonly shown = computed(() => {
     const answered = new Set(this.answered().map(p => p.pseudo));
-    const riders = [...this.riders()].sort((a, b) => Number(b.friend) - Number(a.friend)).map(({ pseudo, friend }) => ({ name: pseudo, friend, done: answered.has(pseudo) }));
+    const riders = this.riders().map(({ pseudo, friend }) => ({ name: pseudo, friend, done: answered.has(pseudo) }));
     if (riders.length <= MAX_AVATARS) return riders;
     const hidden = riders.length - MAX_AVATARS + 1;
     return [...riders.slice(0, MAX_AVATARS - 1), { name: `+${hidden}`, friend: false, done: false }];

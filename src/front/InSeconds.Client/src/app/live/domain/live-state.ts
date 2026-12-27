@@ -141,10 +141,16 @@ export function crowd(players: readonly LivePlayer[], max = MAX_NAMES): LiveCrow
   return { friends: friends.length > 0, names, rest: players.length - names.length };
 }
 
-/** Ceux avec qui la partie s'est jouée : les joueurs déjà croisés, plus ceux de ce morceau, sans doublon et par ordre alphabétique. */
+/** Ceux avec qui la partie s'est jouée : les joueurs déjà croisés, plus ceux de ce morceau, sans doublon, amis d'abord puis par ordre alphabétique. */
 export function withCompanions(met: readonly LivePlayer[], others: readonly LiveOther[]): readonly LivePlayer[] {
   const added = riderChanges(met, others).joined.map(({ pseudo, friend }) => ({ pseudo, friend }));
-  return added.length ? [...met, ...added].sort((a, b) => a.pseudo.localeCompare(b.pseudo)) : met;
+  return added.length ? [...met, ...added].sort((a, b) => Number(b.friend) - Number(a.friend) || a.pseudo.localeCompare(b.pseudo)) : met;
+}
+
+/** Les autres du morceau à l'écran, relus : qui avait fini puis a quitté garde sa ligne, sinon les places bougeraient sous les yeux de ceux qui restent. */
+export function keepFinished(before: readonly LiveOther[], after: readonly LiveOther[]): readonly LiveOther[] {
+  const present = new Set(after.map(o => o.pseudo));
+  return [...after, ...before.filter(o => o.done && !present.has(o.pseudo))];
 }
 
 /** Le joueur lui-même, sur la même ligne que les autres ; son nom est « Toi ». */

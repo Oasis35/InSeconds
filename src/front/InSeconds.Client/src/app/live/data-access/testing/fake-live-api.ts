@@ -17,7 +17,10 @@ export const LIVE_STOP: LiveStop = {
 };
 
 /** Des joueurs par leur pseudo ; un `*` au bout : un ami. */
-export const players = (...names: readonly string[]): readonly LivePlayer[] => names.map(name => ({ pseudo: name.replace('*', ''), friend: name.endsWith('*') }));
+export const players = (...names: readonly string[]): readonly LivePlayer[] => names.map(name => {
+  const friend = name.endsWith('*');
+  return { pseudo: friend ? name.slice(0, -1) : name, friend };
+});
 
 /** Un train à l'arrêt, personne à bord. */
 export const LIVE_PARKED: LiveState = {

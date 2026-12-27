@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { SessionStore } from '../../../core/session/session.store';
 import { LiveApi, LiveEntry } from '../../data-access/live.api';
@@ -25,8 +25,14 @@ const HIDDEN: LiveEntry = { open: false, players: 0, friends: [] };
       <a routerLink="/live" class="mt-(--space-block) flex min-h-14 items-center gap-2.5 rounded-(--radius-button) border border-(--color-live) px-4 font-bold touch-manipulation text-(--text-hi)" data-testid="live-entry">
         <span class="size-2 shrink-0 rounded-full bg-(--color-live)" aria-hidden="true"></span>
         {{ 'live.title' | translate }}
-        @if (friends(); as names) {
-          <span class="ml-auto truncate pl-2 text-(--color-violet)" data-testid="live-entry-players">{{ names }}</span>
+        @if (friends(); as who) {
+          <!-- Une ligne trop longue coupe les noms, jamais le nombre. -->
+          <span class="ml-auto flex min-w-0 gap-1 pl-2 text-(--color-violet)" data-testid="live-entry-players">
+            <span class="truncate">{{ who.key ? (who.key | translate: { names: who.names }) : who.names }}</span>
+            @if (who.rest) {
+              <span class="shrink-0">&ngsp;{{ (who.rest > 1 ? 'live.riders.restMany' : 'live.riders.restOne') | translate: { n: who.rest } }}</span>
+            }
+          </span>
         } @else if (entry().players > 1) {
           <span class="ml-auto text-(--color-violet)" data-testid="live-entry-players">{{ 'live.playersMany' | translate: { n: entry().players } }}</span>
         }
@@ -37,7 +43,6 @@ const HIDDEN: LiveEntry = { open: false, players: 0, friends: [] };
 export class LiveHomeEntryComponent {
   private readonly api = inject(LiveApi);
   private readonly session = inject(SessionStore);
-  private readonly translate = inject(TranslateService);
   private readonly language = inject(LanguageService);
   private readonly tester = computed(() => this.session.has(LIVE_TESTER_PERMISSION));
   protected readonly entry = signal<LiveEntry>(HIDDEN);
@@ -48,9 +53,8 @@ export class LiveHomeEntryComponent {
     if (!friends.length) return null;
     const names = friends.slice(0, MAX_FRIENDS);
     const rest = players - names.length;
-    const lang = this.language.current();
-    if (rest > 0) return joinNames([...names, this.translate.instant(rest > 1 ? 'live.othersMany' : 'live.othersOne', { n: rest })], lang);
-    return this.translate.instant(names.length > 1 ? 'live.riders.playingMany' : 'live.riders.playingOne', { names: joinNames(names, lang) }) as string;
+    if (rest > 0) return { key: null, names: names.join(', '), rest };
+    return { key: names.length > 1 ? 'live.riders.playingMany' : 'live.riders.playingOne', names: joinNames(names, this.language.current()), rest: 0 };
   });
 
   constructor() {

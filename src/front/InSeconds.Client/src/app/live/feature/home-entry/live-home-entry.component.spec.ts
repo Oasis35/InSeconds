@@ -32,11 +32,10 @@ describe('LiveHomeEntryComponent', () => {
     ['personne', 0, [], undefined],
     ['un ami, même seul', 1, ['Léa'], 'live.riders.playingOne'],
     ['deux amis et personne d\'autre', 2, ['Léa', 'Tom'], 'live.riders.playingMany'],
-    ['des amis et du monde', 7, ['Léa', 'Tom', 'Zoé'], /^Léa, Tom,? (et|and) live\.othersMany$/],
+    ['des amis et du monde', 7, ['Léa', 'Tom', 'Zoé'], 'Léa, Tom live.riders.restMany'],
   ])('%s : ce que dit l\'entrée', async (_, players, friends, expected) => {
-    const text = (await render(['players.tester'], true, players, friends)).link?.querySelector('[data-testid="live-entry-players"]')?.textContent?.trim();
-    if (expected instanceof RegExp) expect(text).toMatch(expected);
-    else expect(text).toBe(expected);
+    const text = (await render(['players.tester'], true, players, friends)).link?.querySelector('[data-testid="live-entry-players"]')?.textContent?.trim().replace(/\s+/g, ' ');
+    expect(text).toBe(expected);
   });
 
   it('reste caché quand le mode est fermé', async () => {

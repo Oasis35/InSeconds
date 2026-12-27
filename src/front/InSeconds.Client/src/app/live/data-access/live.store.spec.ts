@@ -102,6 +102,33 @@ describe('LiveStore', () => {
     expect(store.companions()).toEqual([]);
   });
 
+  it('sa place ne bouge pas quand un autre, qui avait fini, quitte', async () => {
+    const finished = LIVE_ANSWERED.stop!.others.map(o => ({ ...o, done: true }));
+    await store.board();
+    await reads(LIVE_PLAYING);
+    await reads({ ...LIVE_ANSWERED, stop: { ...LIVE_ANSWERED.stop!, others: finished } });
+    const standing = store.standing();
+    expect(standing?.total).toBe(3);
+
+    await reads({ ...LIVE_ANSWERED, stop: { ...LIVE_ANSWERED.stop!, others: finished.slice(1) } });
+    expect(store.standing()).toEqual(standing);
+  });
+
+  it('compte les réponses parties, la sienne comprise quand le résultat est retenu, et se tait après', async () => {
+    const stop = { ...LIVE_PLAYING.stop!, players: 3 };
+    await store.board();
+    await reads({ ...LIVE_PLAYING, stop });
+    expect(store.answers()).toBeNull();
+    await reads({ ...LIVE_PLAYING, stop: { ...stop, answered: players('Tom') } });
+    expect(store.answers()).toEqual({ count: 1, players: 3 });
+    await reads({ ...LIVE_PLAYING, stop: { ...stop, answered: players('Tom'), sent: true } });
+    expect(store.answers()).toEqual({ count: 2, players: 3 });
+    await reads({ ...LIVE_PLAYING, stop: { ...stop, players: 1, sent: true } });
+    expect(store.answers()).toBeNull();
+    await reads(LIVE_ANSWERED);
+    expect(store.answers()).toBeNull();
+  });
+
   it('réagit au morceau dont il voit le résultat, et garde la réaction que le serveur rend', async () => {
     await store.board();
     await reads(LIVE_PLAYING);
@@ -289,6 +316,8 @@ describe('LiveStore', () => {
     expect(store.reveal()?.score).toBe(850);
     // Celui qui cherchait encore n'est plus annoncé : ce morceau est fini.
     expect(store.others().map(o => o.pseudo)).toEqual(['Tom']);
+    // Son résultat n'est pas connu : la place non plus.
+    expect(store.standing()).toBeNull();
     expect(store.trip()?.completed).toBe(true);
     expect(round.phase()).toBe('revealed');
   });
