@@ -85,4 +85,54 @@ describe('ShareService', () => {
   it("le lien partagé est l'adresse du site marquée utm_source=share", () => {
     expect(SHARE_LINK).toMatch(/^https?:\/\/[^/]+\/\?utm_source=share$/);
   });
+
+  describe('un fichier', () => {
+    const file = new File(['x'], 'image.png', { type: 'image/png' });
+    const realCanShare = Object.getOwnPropertyDescriptor(navigator, 'canShare');
+    let click: Mock;
+
+    beforeEach(() => {
+      click = vi.fn();
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(click);
+    });
+    afterEach(() => {
+      if (realCanShare) Object.defineProperty(navigator, 'canShare', realCanShare);
+      else delete (navigator as { canShare?: unknown }).canShare;
+    });
+    const setCanShare = (value: boolean) => Object.defineProperty(navigator, 'canShare', { value: () => value, configurable: true });
+
+    it('par le menu du téléphone quand il prend les fichiers', async () => {
+      const share = vi.fn().mockResolvedValue(undefined);
+      setShare(share);
+      setCanShare(true);
+      setTouch(true);
+      expect(await service.shareFile(file)).toBe('shared');
+      expect(share).toHaveBeenCalledWith({ files: [file] });
+      expect(click).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['sur ordinateur', false, true],
+      ['sans partage de fichiers', true, false],
+    ])('enregistré %s', async (_, touch, files) => {
+      const share = vi.fn();
+      setShare(share);
+      setCanShare(files);
+      setTouch(touch);
+      expect(await service.shareFile(file)).toBe('downloaded');
+      expect(share).not.toHaveBeenCalled();
+      expect(click).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['AbortError', 'cancelled', 0],
+      ['NotAllowedError', 'downloaded', 1],
+    ])('menu en échec (%s) : %s', async (name, outcome, downloads) => {
+      setShare(() => Promise.reject(new DOMException('x', name)));
+      setCanShare(true);
+      setTouch(true);
+      expect(await service.shareFile(file)).toBe(outcome);
+      expect(click).toHaveBeenCalledTimes(downloads);
+    });
+  });
 });

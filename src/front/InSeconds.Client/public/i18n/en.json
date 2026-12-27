@@ -1918,6 +1918,18 @@
       "yourScore": "Your score"
     },
     "story": {
+      "button": "Share to story",
+      "sheetTitle": "Your picture",
+      "preparing": "Preparing…",
+      "linkHint": "The link is copied when you share: paste it with the Link sticker.",
+      "downloaded": "Picture saved and link copied: add them to your story.",
+      "linkFailed": "The link wasn't copied. The picture shows inseconds.cc.",
+      "failed": "Couldn't share the picture.",
+      "variants": {
+        "score": "The score",
+        "challenge": "The challenge",
+        "seconds": "The seconds"
+      },
       "date": "{{ date }} challenge",
       "myScore": "My score",
       "better": "Better than {{ percent }}",

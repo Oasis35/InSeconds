@@ -7,6 +7,9 @@ import { environment } from '../../../environments/environment';
 /** Issue d'un partage : par le menu du téléphone, copié, menu fermé par le joueur, ou rien n'a marché. */
 export type ShareOutcome = 'shared' | 'copied' | 'cancelled' | 'failed';
 
+/** Issue de l'envoi d'un fichier : par le menu du téléphone, enregistré sur l'appareil, menu fermé par le joueur, ou rien n'a marché. */
+export type FileShareOutcome = 'shared' | 'downloaded' | 'cancelled' | 'failed';
+
 /** Le lien mis dans un texte partagé : l'adresse du site (celle du staging au staging), marquée `utm_source=share`. */
 export const SHARE_LINK = `${environment.appUrl}/?utm_source=share`;
 
@@ -38,5 +41,42 @@ export class ShareService {
       }
     }
     return (await this.clipboard.copy(text)) ? 'copied' : 'failed';
+  }
+
+  /**
+   * Un fichier par le menu de partage du téléphone, sinon enregistré sur l'appareil (ordinateur, navigateur sans partage de fichiers, menu refusé).
+   * À appeler dans le clic, sans `await` avant, comme {@link share}.
+   */
+  async shareFile(file: File): Promise<FileShareOutcome> {
+    const view = this.document.defaultView;
+    const navigator = view?.navigator;
+    if (navigator?.share && navigator.canShare?.({ files: [file] }) && view?.matchMedia?.('(pointer: coarse)').matches) {
+      try {
+        await navigator.share({ files: [file] });
+        return 'shared';
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return 'cancelled';
+        const name = error instanceof Error ? error.name : 'UnknownError';
+        this.injector.get(ErrorReportingService).report({ source: 'js', message: `navigator.share of a file failed (${name}), fallback to download` });
+      }
+    }
+    return this.download(file);
+  }
+
+  private download(file: File): FileShareOutcome {
+    try {
+      const url = URL.createObjectURL(file);
+      const link = this.document.createElement('a');
+      link.href = url;
+      link.download = file.name;
+      this.document.body.appendChild(link);
+      link.click();
+      link.remove();
+      // Pas tout de suite : Safari lit l'adresse après le clic.
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      return 'downloaded';
+    } catch {
+      return 'failed';
+    }
   }
 }
