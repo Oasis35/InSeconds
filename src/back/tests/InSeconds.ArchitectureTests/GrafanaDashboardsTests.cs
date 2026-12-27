@@ -16,6 +16,7 @@ namespace InSeconds.ArchitectureTests;
 /// <c>deploy/grafana</c> les liste).
 /// </para>
 /// </summary>
+[Trait("Lit", "front")]
 public partial class GrafanaDashboardsTests
 {
     /// <summary>Textes que le tableau cherche mais que le code compose à l'exécution, avec la raison.</summary>

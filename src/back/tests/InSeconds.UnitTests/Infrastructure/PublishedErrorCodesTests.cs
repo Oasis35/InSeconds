@@ -10,6 +10,7 @@ namespace InSeconds.UnitTests.Infrastructure;
 /// et ce test vérifie qu'elle est à jour. Un nouveau code oublié dans la liste fait échouer le back ; ajouté à la liste, il fait
 /// échouer le front tant qu'il n'a ni traduction ni raison de ne pas en avoir. Ne jamais renommer un code publié.
 /// </summary>
+[Trait("Lit", "front")]
 public class PublishedErrorCodesTests
 {
     private const string UpdateVariable = "UPDATE_PUBLISHED_ERROR_CODES";
