@@ -243,6 +243,14 @@ export const LiveStore = signalStore(
       else if (round.phase() !== 'submitting') round.timeUp({ artist: null, title: null });
     };
 
+    /** La fin est à l'écran, le jeu continue sans lui. */
+    const refreshEnd = (before: LiveState | null, train: LiveState) => {
+      // L'attente du dernier morceau n'est connue qu'une fois celui-ci fini pour tous.
+      if (train.trip?.completed) patchState(store, { ended: train.trip });
+      // Un morceau vient de finir : un ami a peut-être terminé sa partie avec lui.
+      if (before?.phase === 'playing' && train.phase !== 'playing') void loadStandings();
+    };
+
     const receive = (incoming: LiveState) => {
       const now = performance.now();
       const latest = store.train();
@@ -257,10 +265,7 @@ export const LiveStore = signalStore(
       // Avant tout le reste : un trajet terminé pendant que la page était fermée compte aussi pour le record.
       if (train.trip?.completed) settle(train.trip);
       if (store.ended()) {
-        // L'attente du dernier morceau n'est connue qu'une fois celui-ci fini pour tous.
-        if (train.trip?.completed) patchState(store, { ended: train.trip });
-        // Un morceau vient de finir : un ami a peut-être terminé sa partie avec lui.
-        if (latest?.phase === 'playing' && train.phase !== 'playing') void loadStandings();
+        refreshEnd(latest, train);
         return;
       }
       if (!store.joined()) return;
