@@ -22,7 +22,11 @@ const NAME_TOKEN = /^[A-Za-z_]\w*(\.[A-Za-z_]\w*)*(\(\))?$/;
 /** Seuls les noms composés désignent à coup sûr du code : `loadCount`, `ScoreRanking`, `MAX_LENGTH`, `play_sessions`. Un mot simple passe. */
 const COMPOUND_NAME = /[a-z0-9][A-Z]|^[A-Z][A-Z0-9]*_[A-Z0-9_]+$|[a-z]_[a-z]/;
 /** Fichiers lus pour savoir quels noms existent : le code et la configuration, jamais la doc. */
-const CODE_FILE = /(\.(cs|csproj|props|slnx|ts|js|mjs|json|html|css|sql|sh|yml|yaml|toml|conf|template|service|timer|xml)|(^|\/)(Dockerfile[^/]*|Caddyfile))$/;
+const CODE_EXTENSIONS = new Set('cs csproj props slnx ts js mjs json html css sql sh yml yaml toml conf template service timer xml'.split(' '));
+const isCodeFile = (file) => {
+  const name = path.posix.basename(file);
+  return name === 'Caddyfile' || name.startsWith('Dockerfile') || CODE_EXTENSIONS.has(path.posix.extname(name).slice(1));
+};
 /** Noms cités que le code n'écrit pas : bibliothèques, outils, variables de GitHub, gabarits de nom. Un nom n'entre ici que s'il n'est pas à nous. */
 export const EXTERNAL_NAMES = new Set([
   'AlterColumn',
@@ -106,7 +110,7 @@ function codeNames({ files, read }) {
     for (const part of file.split(/[/.-]/)) names.add(part);
     // Ce script et ses tests citent des noms disparus ou inventés, les réglages locaux ne sont pas en CI, et une migration passée
     // garde les noms retirés depuis (le modèle courant, `*ModelSnapshot.cs`, fait foi) : aucun ne prouve rien.
-    if (!CODE_FILE.test(file) || isNotEvidence(file)) continue;
+    if (!isCodeFile(file) || isNotEvidence(file)) continue;
     for (const [word] of read(file).matchAll(/[A-Za-z_]\w*/g)) names.add(word);
   }
   return names;
@@ -141,12 +145,16 @@ function checkToken(ctx, file, text, match) {
   } else if (SPEC_TOKEN.test(token)) {
     if (!ctx.specNames.has(token)) fail(ctx, file, text, match.index, `spec front introuvable : ${token}`);
   } else if (ROOTS.some((r) => token === r || token.startsWith(`${r}/`)) && !/[\s*<>{}$|…]/.test(token)) {
-    const target = token.replace(/:\d+(-\d+)?$/, '').replace(/\/$/, '');
-    // Les fichiers `.env*` ne sont pas dans le dépôt (secrets du VPS) : cités, jamais vérifiables.
-    if (!path.posix.basename(target).startsWith('.env') && !ctx.exists(target)) fail(ctx, file, text, match.index, `chemin introuvable : ${token}`);
+    checkPath(ctx, file, text, match.index, token);
   } else if (NAME_TOKEN.test(token)) {
     checkNames(ctx, file, text, match.index, token);
   }
+}
+
+function checkPath(ctx, file, text, index, token) {
+  const target = token.replace(/:\d+(-\d+)?$/, '').replace(/\/$/, '');
+  // Les fichiers `.env*` ne sont pas dans le dépôt (secrets du VPS) : cités, jamais vérifiables.
+  if (!path.posix.basename(target).startsWith('.env') && !ctx.exists(target)) fail(ctx, file, text, index, `chemin introuvable : ${token}`);
 }
 
 function checkNames(ctx, file, text, index, token) {
