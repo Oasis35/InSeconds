@@ -108,7 +108,7 @@ describe('AdminShellPage', () => {
   const domains = (element: HTMLElement) => Array.from(element.querySelectorAll<HTMLAnchorElement>('[data-testid="admin-bottom-nav"] a'));
   const current = (links: HTMLAnchorElement[]) => links.filter(a => a.getAttribute('aria-current') === 'page').map(a => a.getAttribute('href'));
 
-  it('PC : le rail montre le logo, les trois domaines et leurs pages dans l\'ordre, la page ouverte allumée', async () => {
+  it('PC : le rail montre le logo, les quatre domaines et leurs pages dans l\'ordre, la page ouverte allumée', async () => {
     const { element } = await open(admin, '/admin/catalogue');
 
     expect(railLinks(element).map(a => a.getAttribute('href'))).toEqual([

@@ -10,7 +10,7 @@ import { ChallengeMonthComponent } from '../../ui/challenges/challenge-month/cha
 import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 
 /**
- * `/admin/historique` (Pilotage) : la liste des défis d'un mois, et rien d'autre. Le mois se change avec ‹ › ou se choisit en touchant son
+ * `/admin/historique` (Jeux, page « Défi ») : la liste des défis d'un mois, et rien d'autre. Le mois se change avec ‹ › ou se choisit en touchant son
  * nom ; il vit dans l'adresse (`?mois=aaaa-mm`), pour que Retour depuis Jour y revienne. Un toucher sur une ligne ouvre Jour sur ce jour.
  */
 @Component({

@@ -33,9 +33,9 @@ import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-bac
  * du joueur (le même cookie, la même connexion par lien magique). Trois états, que l'API revérifie de toute façon à chaque requête :
  * - pas de compte connecté : invitation à se connecter (texte centré, bouton orange de la DA) ;
  * - compte sans le rôle : accès refusé ;
- * - admin : trois domaines (Pilotage, Contenu, Communauté), deux mises en page. Sur téléphone, une ligne en haut (le logo « IN// », lien
+ * - admin : quatre domaines (Pilotage, Jeux, Contenu, Communauté), deux mises en page. Sur téléphone, une ligne en haut (le logo « IN// », lien
  *   vers le jeu, et la pastille d'état, qui ouvre la page Système), sous elle le contrôle segmenté des pages du domaine, et la barre du bas
- *   à trois entrées. Sur PC (`lg`), un rail fixe à gauche (le logo IN//SECONDS, les domaines et leurs pages, son pied : identifiant du navigateur et déconnexion) et le contenu, seul à défiler. Le panneau technique complet est la page Système, sur les deux mises en page.
+ *   à quatre entrées. Sur PC (`lg`), un rail fixe à gauche (le logo IN//SECONDS, les domaines et leurs pages, son pied : identifiant du navigateur et déconnexion) et le contenu, seul à défiler. Le panneau technique complet est la page Système, sur les deux mises en page.
  *   Chaque page garde sa position de défilement pendant la visite (`rememberTabScroll`).
  * Entre pages d'un même domaine l'adresse est remplacée ; changer de domaine l'empile, pour que le bouton Retour d'Android ne sorte pas
  * de l'admin. L'identifiant du navigateur est affiché dans tous les cas (repérer ses propres parties) ; pour un admin, il est avec la déconnexion

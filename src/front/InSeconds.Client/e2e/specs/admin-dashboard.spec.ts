@@ -8,7 +8,7 @@ test.describe('Admin - défis de Jour', () => {
     await api.reseed();
   });
 
-  test('le calendrier liste les défis existants, le tableau du mois est dans Historique ; l\'ancien onglet Défis mène à Jour', async ({ page }) => {
+  test('le calendrier liste les défis existants, le tableau du mois est sur la page Défi ; l\'ancien onglet Défis mène à Jour', async ({ page }) => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
@@ -29,11 +29,11 @@ test.describe('Admin - défis de Jour', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('day-popover')).toHaveCount(0);
 
-    // Le tableau du mois n'est plus sur Jour : il est dans Historique.
+    // Le tableau du mois n'est plus sur Jour : il est sur la page Défi.
     await expect(page.getByTestId('month-challenges')).toHaveCount(0);
     await expect(page.getByTestId('day-detail')).toBeVisible();
 
-    // Historique : une ligne par défi du mois ; un clic sur une ligne ouvre Jour sur ce jour.
+    // Page Défi : une ligne par défi du mois ; un clic sur une ligne ouvre Jour sur ce jour.
     await page.goto('/admin/historique');
     await expect(page.getByTestId('challenge-table-row')).toHaveCount(expectedCount);
     // Le nom du mois ouvre la grille des mois : reprendre le mois courant l'écrit dans l'adresse.
