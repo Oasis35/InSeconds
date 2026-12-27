@@ -5,12 +5,11 @@ import { adminPlaylist } from '../../../data-access/testing/fake-admin-playlists
 import { PlaylistRowComponent } from './playlist-row.component';
 
 describe('PlaylistRowComponent', () => {
-  function mount(playlist: AdminPlaylist, open = false) {
+  function mount(playlist: AdminPlaylist) {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(PlaylistRowComponent);
     const opened = vi.fn();
     fixture.componentRef.setInput('playlist', playlist);
-    fixture.componentRef.setInput('open', open);
     fixture.componentInstance.opened.subscribe(opened);
     fixture.detectChanges();
     const row = fixture.nativeElement as HTMLElement;
@@ -52,18 +51,6 @@ describe('PlaylistRowComponent', () => {
     expect(opened).toHaveBeenCalledTimes(1);
     row.click();
     expect(opened).toHaveBeenCalledTimes(2);
-  });
-
-  it('une fiche fermée : pas de fond, bouton non pressé', () => {
-    const { row } = mount(problem);
-    expect(row.style.background).toBe('');
-    expect(row.querySelector('[data-testid="open-playlist"]')?.getAttribute('aria-pressed')).toBe('false');
-  });
-
-  it('la fiche ouverte donne un fond à la ligne et marque le bouton', () => {
-    const { row } = mount(problem, true);
-    expect(row.style.background).toContain('var(--bg-inactive)');
-    expect(row.querySelector('[data-testid="open-playlist"]')?.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('un titre masqué aux joueurs est barré', () => {

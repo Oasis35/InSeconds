@@ -1,5 +1,5 @@
-import { adminPlaylist } from '../data-access/testing/fake-admin-playlists-api';
-import { NO_PLAYLIST_FILTERS, filterPlaylists, gapReasons, normalizeSearch, ownersOf } from './admin-playlist';
+import { adminPlaylist, adminPlaylistDetail } from '../data-access/testing/fake-admin-playlists-api';
+import { NO_PLAYLIST_FILTERS, filterPlaylists, gapReasons, normalizeSearch, ownersOf, playlistListOf } from './admin-playlist';
 
 describe('admin-playlist', () => {
   it('les raisons de l\'écart : seulement celles qui comptent un titre', () => {
@@ -35,5 +35,12 @@ describe('admin-playlist', () => {
       { pseudo: 'Léa', playlists: 2, problems: 1 },
       { pseudo: 'Bob', playlists: 1, problems: 0 },
     ]);
+  });
+
+  it('la liste que demande l\'adresse : inconnue, ou « ajoutés à la main » sans morceau, aucune ne s\'ouvre', () => {
+    const detail = adminPlaylistDetail();
+    expect(['silent', 'tracks', 'history', 'pool', 'autre', null].map(name => playlistListOf(detail, name))).toEqual(['silent', 'tracks', 'history', null, null, null]);
+    const pool = [{ artist: 'A', title: 'T', state: 'playable' as const, addedAt: '2026-12-01T10:00:00Z', checkedAt: null, replacementArtist: null, replacementTitle: null, replacementKind: null }];
+    expect(playlistListOf(adminPlaylistDetail({ pool }), 'pool')).toBe('pool');
   });
 });

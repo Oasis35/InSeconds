@@ -17,7 +17,7 @@ interface PlaylistsState {
   erasing: number | null;
   eraseError: AppError | null;
   filters: AdminPlaylistFilters;
-  /** La playlist dont la feuille est ouverte (un seul à la fois). */
+  /** La playlist dont la page est ouverte (une seule à la fois). */
   selectedId: number | null;
   /** Les fiches déjà lues, par identifiant : elles restent affichées pendant une relecture. */
   details: Readonly<Record<number, AdminPlaylistDetail>>;
@@ -31,7 +31,7 @@ interface PlaylistsState {
   /** Le titre de la fiche ouverte est en train d'être masqué ou rétabli ; son refus s'affiche dans la fiche. */
   masking: boolean;
   maskError: AppError | null;
-  /** Le journal de la playlist ouverte, lu quand l'onglet Historique s'ouvre ; `null` tant qu'il n'est pas lu. */
+  /** Le journal de la playlist ouverte, lu quand l'historique s'ouvre ; `null` tant qu'il n'est pas lu. */
   history: readonly AdminRefreshRun[] | null;
   historyStatus: DetailStatus;
   historyError: AppError | null;
@@ -42,7 +42,7 @@ interface PlaylistsState {
 }
 
 /**
- * L'écran Playlists de l'admin : les playlists déposées (lues à l'ouverture), les filtres (texte, vue, origine, déposant), et la fiche de la playlist
+ * La liste des playlists de l'admin et la page de l'une d'elles : les playlists déposées (lues à l'ouverture), les filtres (texte, vue, origine, déposant), et la fiche de la playlist
  * ouverte (lue à chaque ouverture). Les écritures : relancer une vérification, masquer ou rétablir un titre, effacer une playlist supprimée.
  */
 export const AdminPlaylistsStore = signalStore(
@@ -70,19 +70,28 @@ export const AdminPlaylistsStore = signalStore(
     let latestDetail = 0;
     let polling = false;
 
+    async function readList(): Promise<void> {
+      const mine = ++latestLoad;
+      try {
+        const [playlists, deleted] = await Promise.all([api.list(), api.deleted().catch(() => null)]);
+        // Une lecture des supprimées qui échoue garde ce qui était affiché : elle n'empêche pas de lire les playlists.
+        if (mine === latestLoad) patchState(store, deleted === null ? { playlists } : { playlists, deleted }, setFulfilled());
+      } catch (error) {
+        const appError = await toAppError(error);
+        if (mine === latestLoad) patchState(store, setError(appError));
+      }
+    }
+
+    async function load(): Promise<void> {
+      patchState(store, setPending());
+      await readList();
+    }
+
     return {
-      async load(): Promise<void> {
-        const mine = ++latestLoad;
-        patchState(store, setPending());
-        try {
-          const [playlists, deleted] = await Promise.all([api.list(), api.deleted().catch(() => null)]);
-          // Une lecture des supprimées qui échoue garde ce qui était affiché : elle n'empêche pas de lire les playlists.
-          if (mine === latestLoad) patchState(store, deleted === null ? { playlists } : { playlists, deleted }, setFulfilled());
-        } catch (error) {
-          const appError = await toAppError(error);
-          if (mine === latestLoad) patchState(store, setError(appError));
-        }
-      },
+      load,
+
+      /** À l'ouverture de la liste : la première lecture passe par l'état de chargement, les suivantes (un retour de la fiche) gardent la liste à l'écran. */
+      open: (): Promise<void> => (store.isFulfilled() ? readList() : load()),
 
       /** « Supprimer définitivement » : efface la playlist supprimée, puis la retire de la liste ; un refus se garde dans `eraseError`. */
       async eraseDeleted(playlistId: number): Promise<void> {
@@ -154,7 +163,7 @@ export const AdminPlaylistsStore = signalStore(
         if (store.detailStatus() === 'loading') patchState(store, { detailStatus: 'idle' });
       },
 
-      /** Lit le journal de la playlist ouverte (à l'ouverture de l'onglet Historique, ou « Réessayer »). */
+      /** Lit le journal de la playlist ouverte (à l'ouverture de l'historique, ou « Réessayer »). */
       async loadHistory(): Promise<void> {
         const id = store.selectedId();
         if (id === null || store.historyStatus() === 'loading') return;

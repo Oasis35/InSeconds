@@ -123,7 +123,7 @@ public static class ReportPlaylistProblemEndpoint
         var row = loaded.Detail!.Row;
         var diagnostic = new PlaylistReportDiagnostic(
             now, traceId, context.PlayerId, contact.Pseudo, GetAdminPlaylistEndpoint.Summarize(loaded, new Dictionary<Guid, string>(), now), row.PlaylistId, context.LatestCode!,
-            GetAdminPlaylistEndpoint.OriginUrl(row, loaded.OriginReference), app.Link($"/admin/playlists?playlist={row.ChallengeId}"), loaded.Silent, request.Client, browser);
+            GetAdminPlaylistEndpoint.OriginUrl(row, loaded.OriginReference), app.Link($"/admin/playlists/{row.ChallengeId}"), loaded.Silent, request.Client, browser);
         // L'indicateur d'encodage en tête : sans lui, certains lecteurs de texte affichent mal les accents.
         byte[] file = [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(diagnostic.Render())];
         return new EmailMessage(

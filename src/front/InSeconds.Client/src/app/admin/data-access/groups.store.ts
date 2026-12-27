@@ -14,7 +14,7 @@ interface GroupsState {
   pendingIds: readonly number[];
   /** La dernière action refusée par l'API (l'état affiché n'a pas changé) : le code à traduire, avec le groupe visé. */
   actionError: { groupId: number; error: AppError } | null;
-  /** Le groupe dont la feuille de détail est ouverte (un seul à la fois) : ses membres et la modération s'y affichent. */
+  /** Le groupe dont la page est ouverte (un seul à la fois) : ses membres et la modération s'y affichent. */
   selectedId: number | null;
   /** Les membres déjà lus, par groupe : ils restent affichés pendant une relecture. */
   members: Readonly<Record<number, readonly AdminGroupMember[]>>;
@@ -22,7 +22,7 @@ interface GroupsState {
 }
 
 /**
- * La page Groupes de l'admin : tous les groupes (lus à l'ouverture), filtre texte, le groupe ouvert avec ses membres (lus à chaque ouverture),
+ * La liste des groupes de l'admin et la page de l'un d'eux : tous les groupes (lus à l'ouverture), filtre texte, le groupe ouvert avec ses membres (lus à chaque ouverture),
  * et la modération : renommer, remettre le nom à zéro, supprimer. Aucune mutation locale : après chaque action acceptée par l'API, la liste et
  * les membres sont relus ; un refus se lit dans `actionError` (rien n'a changé à l'écran).
  */
@@ -62,7 +62,7 @@ export const AdminGroupsStore = signalStore(
 
     /**
      * Relit les groupes (noms, effectifs, créateurs) et les membres du groupe ouvert, sans repasser par l'état de chargement : la liste reste à
-     * l'écran. Si le groupe ouvert a disparu, la feuille se vide (la page referme son adresse).
+     * l'écran. Si le groupe ouvert a disparu, sa page se vide (et revient à la liste).
      */
     async function refresh(): Promise<void> {
       latestLoad++;
@@ -88,18 +88,27 @@ export const AdminGroupsStore = signalStore(
       }
     }
 
+    async function read(): Promise<void> {
+      const mine = ++latestLoad;
+      try {
+        const groups = await api.list();
+        if (mine === latestLoad) patchState(store, { groups }, setFulfilled());
+      } catch (error) {
+        const appError = await toAppError(error);
+        if (mine === latestLoad) patchState(store, setError(appError));
+      }
+    }
+
+    async function load(): Promise<void> {
+      patchState(store, { actionError: null }, setPending());
+      await read();
+    }
+
     return {
-      async load(): Promise<void> {
-        const mine = ++latestLoad;
-        patchState(store, setPending());
-        try {
-          const groups = await api.list();
-          if (mine === latestLoad) patchState(store, { groups, actionError: null }, setFulfilled());
-        } catch (error) {
-          const appError = await toAppError(error);
-          if (mine === latestLoad) patchState(store, setError(appError));
-        }
-      },
+      load,
+
+      /** À l'ouverture de la liste ou de la page d'un groupe : la première lecture passe par l'état de chargement, les suivantes gardent la liste à l'écran. */
+      open: (): Promise<void> => (store.isFulfilled() ? read() : load()),
 
       setFilter: (filter: string) => patchState(store, { filter }),
 
@@ -111,13 +120,13 @@ export const AdminGroupsStore = signalStore(
       resetGroupName: (groupId: number): Promise<boolean> =>
         act(groupId, () => api.resetName(groupId).then(() => undefined)),
 
-      /** Supprime le groupe, puis relit : il disparaît de la liste et la feuille se vide. */
+      /** Supprime le groupe, puis relit : il disparaît de la liste et sa page se vide. */
       removeGroup: (groupId: number): Promise<boolean> =>
         act(groupId, async () => {
           await api.remove(groupId);
         }),
 
-      /** Ouvre la feuille d'un groupe (et relit ses membres), ou la ferme avec `null`. */
+      /** Ouvre la page d'un groupe (et relit ses membres), ou la quitte avec `null`. */
       async show(groupId: number | null): Promise<void> {
         if (groupId === store.selectedId()) return;
         const mine = ++latestMembers;
@@ -144,7 +153,7 @@ export const AdminGroupsStore = signalStore(
 
       /**
        * Retire le membre, avec le successeur désigné quand c'est le créateur, puis relit la liste et les membres. Le dernier membre retiré supprime le
-       * groupe : il disparaît de la liste et la feuille se vide.
+       * groupe : il disparaît de la liste et sa page se vide.
        */
       removeMember: (groupId: number, pseudo: string, successor: string | null): Promise<boolean> =>
         act(groupId, async () => {

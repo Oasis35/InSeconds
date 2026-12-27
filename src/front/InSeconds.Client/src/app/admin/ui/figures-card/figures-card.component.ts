@@ -13,8 +13,8 @@ export interface CardFigure {
 }
 
 /**
- * Une carte de chiffres d'une page de l'admin (un joueur, un groupe) : un titre, trois chiffres, et « Détail » qui ouvre la feuille de détail. La
- * carte dont la feuille est ouverte porte un liseré. Le composant n'appelle rien : il émet, la page ouvre.
+ * Une carte d'une page de l'admin (un joueur, une playlist) : un titre, trois chiffres au plus, et « Détail » qui ouvre la feuille de détail. Ce qui est projeté se
+ * lit sous les chiffres (ou à leur place, sans aucun). La carte dont la feuille est ouverte porte un liseré. Le composant n'appelle rien : il émet, la page ouvre.
  */
 @Component({
   selector: 'app-figures-card',
@@ -31,7 +31,7 @@ export interface CardFigure {
     </div>
     @if (errorKey(); as key) {
       <p class="text-sm text-(--text-error)" role="alert" data-testid="figures-error">{{ key | translate }}</p>
-    } @else {
+    } @else if (shown().length > 0) {
       <dl class="m-0 grid grid-cols-3 gap-3">
         @for (figure of shown(); track figure.id) {
           <div class="flex min-w-0 flex-col-reverse justify-end" [attr.data-testid]="'figure-' + figure.id">
@@ -41,12 +41,13 @@ export interface CardFigure {
         }
       </dl>
     }
+    <ng-content />
   `,
 })
 export class FiguresCardComponent {
   /** Clé i18n du titre. */
   readonly titleKey = input.required<string>();
-  readonly figures = input.required<readonly CardFigure[]>();
+  readonly figures = input<readonly CardFigure[]>([]);
   readonly lang = input('fr');
   /** Il y a plus à voir : le bouton « Détail » est montré. */
   readonly detail = input(true);

@@ -4,7 +4,7 @@ import { CardFigure, FiguresCardComponent } from './figures-card.component';
 
 @Component({
   imports: [FiguresCardComponent],
-  template: `<app-figures-card titleKey="t" [figures]="figures()" [detail]="detail()" [open]="open()" [errorKey]="error()" (opened)="opens = opens + 1" />`,
+  template: `<app-figures-card titleKey="t" [figures]="figures()" [detail]="detail()" [open]="open()" [errorKey]="error()" (opened)="opens = opens + 1"><p data-testid="projected">x</p></app-figures-card>`,
 })
 class HostComponent {
   readonly figures = signal<readonly CardFigure[]>([{ id: 'games', value: 1420, labelKey: 'games' }, { id: 'streak', value: null, labelKey: 'streak' }]);
@@ -46,5 +46,13 @@ describe('FiguresCardComponent', () => {
     fixture.detectChanges();
     expect(element.querySelector('[data-testid="figures-error"]')?.textContent).toBe('ko');
     expect(element.querySelector('dl')).toBeNull();
+  });
+
+  it('sans chiffre, ce qui est projeté prend leur place', () => {
+    const { host, fixture, element } = renderHost(HostComponent);
+    host.figures.set([]);
+    fixture.detectChanges();
+    expect(element.querySelector('dl')).toBeNull();
+    expect(element.querySelector('[data-testid="projected"]')).not.toBeNull();
   });
 });

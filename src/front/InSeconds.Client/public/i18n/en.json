@@ -1009,21 +1009,15 @@
       "neverChecked": "Never checked",
       "detailLoading": "Loading the playlist…",
       "detail": {
-        "owner": "Submitter",
         "checked": "Last check",
         "next": "Next",
         "lastGame": "Last game",
         "games": "Games",
-        "gamesValue": "{{ sessions }} · {{ finished }} finished · {{ abandoned }} abandoned",
         "origin": "Source playlist",
-        "originLink": "Open on the service",
         "silentOnly": "Silent without a fix only",
         "challenges": "Draws",
         "alert": "Creator alert",
-        "tab": { "silent": "Silent", "tracks": "Latest draw", "pool": "Added by hand", "history": "History" },
         "menu": { "silent": "Silent tracks", "tracks": "Latest draw", "pool": "Added by hand", "history": "Check history" },
-        "lists": "Lists of this playlist",
-        "back": "Back to the playlist",
         "muted": {
           "search": "Artist or title",
           "export": "Export silent tracks (CSV)",
@@ -1045,10 +1039,6 @@
         "refreshing": "Checking…",
         "refreshQueued": "Check started: the page updates in a few seconds.",
         "alertValue": { "one": "{{ count }} track skipped for their friends", "other": "{{ count }} tracks skipped for their friends" },
-        "announced": "announced",
-        "playable": "playable",
-        "silent": "silent",
-        "missing": "missing",
         "replacedNote": { "one": "including {{ count }} replaced", "other": "including {{ count }} replaced" },
         "viewReplacements": { "one": "See its replacement", "other": "See its {{ count }} replacements" },
         "gap": {
@@ -1057,7 +1047,13 @@
         },
         "maskedTitle": "Hidden title",
         "maskTitle": "Hide title",
-        "unmaskTitle": "Restore title"
+        "unmaskTitle": "Restore title",
+        "tracks": "Tracks",
+        "checks": "Checks",
+        "announced": {
+          "one": "{{ count }} track listed",
+          "other": "{{ count }} tracks listed"
+        }
       },
       "sync": {
         "title": "Silent tracks sync",
@@ -1090,7 +1086,21 @@
       },
       "trackState": { "playable": "Playable", "silent": "Silent", "replaced": "Replaced" },
       "poolState": { "unknown": "Not checked", "playable": "Playable", "silent": "Silent, no fix", "replaced": "Silent, replaceable" },
-      "substitution": { "same_isrc": "same recording", "close_version": "close version" }
+      "substitution": { "same_isrc": "same recording", "close_version": "close version" },
+      "figures": {
+        "playable": "playable",
+        "playableOne": "playable",
+        "silent": "silent",
+        "silentOne": "silent",
+        "missing": "missing",
+        "missingOne": "missing",
+        "games": "games",
+        "gamesOne": "game",
+        "finished": "finished",
+        "finishedOne": "finished",
+        "abandoned": "abandoned",
+        "abandonedOne": "abandoned"
+      }
     },
     "groups": {
       "title": "Groups",
@@ -1101,7 +1111,6 @@
       "colName": "Name",
       "colMembers": "Members",
       "colOwner": "Creator",
-      "membersTitle": "Members ({{ count }})",
       "membersEmpty": "No members.",
       "membersLoading": "Loading members...",
       "membersError": "Could not load the members.",
@@ -1130,7 +1139,9 @@
       "resetYes": "Reset",
       "delete": "Delete",
       "deleteConfirm": "Delete this group and its memberships?",
-      "deleteYes": "Delete for good"
+      "deleteYes": "Delete for good",
+      "unknown": "This group no longer exists.",
+      "loadingOne": "Loading group..."
     },
     "permissions": {
       "catalogue": {

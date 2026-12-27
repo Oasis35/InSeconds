@@ -17,8 +17,8 @@ export interface MemberRemoval {
 }
 
 /**
- * Les membres d'un groupe, dans sa feuille de détail. À l'étroit, le pseudo et la date tiennent la première ligne, les boutons la seconde ; au large (selon
- * la feuille, pas l'écran), tout tient sur une ligne. Pour chaque membre : pseudo, créateur ou non, date d'adhésion,
+ * La carte « Membres » de la page d'un groupe. À l'étroit, le pseudo et la date tiennent la première ligne, les boutons la seconde ; au large (selon
+ * la carte, pas l'écran), tout tient sur une ligne. Pour chaque membre : pseudo, créateur ou non, date d'adhésion,
  * « Désigner créateur » et « Retirer », chacun avec sa confirmation sur place. Retirer le créateur oblige à désigner qui le devient (le changement
  * et le retrait partent ensemble) ; retirer le seul membre supprime le groupe, et la confirmation le dit. Le composant n'appelle rien : il émet, et
  * ferme la confirmation quand l'attente de la page se termine sans refus. Les membres déjà lus restent affichés pendant une relecture ou si
@@ -28,10 +28,10 @@ export interface MemberRemoval {
   selector: 'app-group-members',
   imports: [ButtonComponent, DatePipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: '@container block min-w-0', 'data-testid': 'group-members' },
+  host: { class: '@container flex min-w-0 flex-col gap-2 rounded-(--radius-card) border border-(--border-medium) bg-(--bg-surface) p-4', 'data-testid': 'group-members' },
   template: `
+    <h2 class="text-sm font-semibold text-(--text-hi)">{{ 'admin.groups.colMembers' | translate }}@if (members(); as list) {<span class="font-normal tabular-nums text-(--text-muted)" data-testid="members-count"> · {{ list.length }}</span>}</h2>
     @if (members(); as list) {
-      <p class="text-xs font-medium mb-1.5 text-(--text-muted)">{{ 'admin.groups.membersTitle' | translate: { count: list.length } }}</p>
       @if (list.length === 0) {
         <p class="text-xs text-(--text-muted)">{{ 'admin.groups.membersEmpty' | translate }}</p>
       } @else {
@@ -56,7 +56,7 @@ export interface MemberRemoval {
                     @if (!member.isOwner) {
                       <button type="button" appButton variant="neutral" size="sm" class="max-lg:min-h-11!" data-testid="member-make-owner" (click)="ask('owner', pseudo)">{{ 'admin.groups.makeOwner' | translate }}</button>
                     }
-                    <button type="button" appButton variant="danger" size="sm" class="max-lg:min-h-11!" data-testid="member-remove" (click)="ask('remove', pseudo)">{{ 'admin.groups.removeMember' | translate }}</button>
+                    <button type="button" appButton variant="neutral" size="sm" class="max-lg:min-h-11!" data-testid="member-remove" (click)="ask('remove', pseudo)">{{ 'admin.groups.removeMember' | translate }}</button>
                   </span>
                 }
                 @if (action(); as current) {
@@ -114,6 +114,8 @@ export interface MemberRemoval {
 export class GroupMembersComponent {
   /** Les membres déjà lus, ou `null` si aucune lecture n'a encore abouti. */
   readonly members = input<readonly AdminGroupMember[] | null>(null);
+  /** Le groupe affiché : en changer annule une confirmation en cours. */
+  readonly groupId = input<number | null>(null);
   readonly status = input<'idle' | 'loading' | 'error'>('loading');
   /** L'API n'a pas encore répondu à une action sur un membre de ce groupe. */
   readonly pending = input(false);
@@ -146,6 +148,10 @@ export class GroupMembersComponent {
         if (wasPending && !pending && !failed) this.cancel();
         wasPending = pending;
       });
+    });
+    effect(() => {
+      this.groupId();
+      untracked(() => this.cancel());
     });
   }
 

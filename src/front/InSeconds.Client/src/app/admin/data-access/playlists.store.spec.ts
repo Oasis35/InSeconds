@@ -23,6 +23,17 @@ describe('AdminPlaylistsStore', () => {
     expect(store.owners().map(o => o.pseudo)).toEqual(['Alice', 'Bob']);
   });
 
+  it('revenir à la liste la relit sans la vider', async () => {
+    const list = vi.fn().mockResolvedValueOnce([adminPlaylist({ id: 1 })]).mockResolvedValueOnce([adminPlaylist({ id: 1 }), adminPlaylist({ id: 2 })]);
+    const store = create({ list });
+    await store.open();
+    const again = store.open();
+    expect(store.isPending()).toBe(false);
+    expect(store.playlists()).toHaveLength(1);
+    await again;
+    expect(store.playlists()).toHaveLength(2);
+  });
+
   it('un échec de lecture se garde, et se réessaie', async () => {
     const list = vi.fn().mockRejectedValueOnce(problem(500, 'internal')).mockResolvedValue([adminPlaylist()]);
     const store = create({ list });
