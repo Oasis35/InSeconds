@@ -454,6 +454,69 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal([(1, false, true, 4000), (2, true, false, total)], standings.Group.Rows.Select(r => (r.Rank, r.You, r.Friend, r.Score)));
         // Nina n'a qu'une partie inachevée ; Max, sans le droit testeur, ne peut pas jouer : rien ne le lui reproche.
         Assert.StartsWith("Testeur", Assert.Single(standings.Group.Waiting), StringComparison.Ordinal);
+
+        // Une meilleure partie plus tôt dans la semaine : c'est elle qui le classe, pas celle qu'il vient de finir.
+        await PastTripAsync(_lea, 4500, hoursAgo: 72);
+        Assert.Equal([(1, true, 4500), (2, false, 4000)], (await StandingsAsync(_lea))!.Group!.Rows.Select(r => (r.Rank, r.You, r.Score)));
+    }
+
+    [Fact]
+    public async Task FinDePartie_UnAmiABord_JoueEncore_PuisCompteDesQuIlAFini()
+    {
+        await InGroupAsync(_lea, _tom);
+        await BoardAsync(_lea);
+        await BoardAsync(_tom);
+        LiveStateResponse state = null!;
+        for (var i = 0; i < LiveTrain.StopsPerTrip; i++)
+        {
+            state = await DepartAsync(_lea, _tom);
+            await ReadAsync(AnswerRawAsync(_lea, state.Stop!.Number, 0.5m, null, null));
+            if (i < LiveTrain.StopsPerTrip - 1)
+                await ReadAsync(AnswerRawAsync(_tom, state.Stop.Number, 0.5m, null, null));
+        }
+
+        // Tom cherche encore : ni « pas encore joué », ni classement de tous à la place.
+        var before = (await StandingsAsync(_lea))!;
+        Assert.Equal((1, 0, null), (before.Group!.Rows.Count, before.Group.Waiting.Count, before.Everyone));
+
+        await _game.SetSettingAsync("Live:RevealTogether", "true");
+        Assert.Equal(new LiveStandingsResponse(null, null), await StandingsAsync(_lea));
+        await _game.SetSettingAsync("Live:RevealTogether", "false");
+
+        await ReadAsync(AnswerRawAsync(_tom, state.Stop!.Number, 0.5m, null, null));
+        Assert.Equal(2, (await StandingsAsync(_lea))!.Group!.Rows.Count);
+    }
+
+    [Fact]
+    public async Task FinDePartie_DansPlusieursGroupes_CeluiQuiJoueLePlus_SansPersonneQuiPuisseJouerAucun()
+    {
+        var max = await _game.NewPlayerAsync("MaxSansDroit");
+        await InGroupAsync(_lea, max);
+        await TripAsync(found: true);
+        Assert.Equal(new LiveStandingsResponse(null, null), await StandingsAsync(_lea));
+
+        await _game.Api.ExecuteAsync(
+            $"INSERT INTO social.groups (id, name, invite_code, owner_id, created_at) VALUES (901, 'Les Verts', 'livegrov', '{_tom.Id}', now());"
+            + $"INSERT INTO social.group_members (group_id, player_id, joined_at) VALUES (901, '{_lea.Id}', now()), (901, '{_tom.Id}', now())");
+        await PastTripAsync(_tom, 1000, hoursAgo: 24);
+        Assert.Equal("Les Verts", (await StandingsAsync(_lea))!.Group!.Name);
+    }
+
+    [Fact]
+    public async Task UnePartieACheval_CompteParSaFin()
+    {
+        var midnight = new DateTimeOffset(_game.Time.GetUtcNow().UtcDateTime.Date, TimeSpan.Zero);
+        using var scope = _game.Api.Services.CreateScope();
+        var queries = scope.ServiceProvider.GetRequiredService<ILiveStandingsQueries>();
+        await _game.Api.ExecuteAsync(
+            $"""
+             INSERT INTO live.answers (player_id, trip_id, artist_correct, title_correct, score, listened_seconds, answered, played_at)
+             SELECT id, id, true, true, 100, 0.5, true, '{midnight:O}'::timestamptz + make_interval(mins => stop - last)
+             FROM (VALUES ('{_lea.Id}'::uuid, 3), ('{_tom.Id}'::uuid, 6)) p(id, last), generate_series(1, 5) stop
+             """);
+
+        var only = Assert.Single(await queries.ListBestTripsAsync(midnight, players: null, Ct));
+        Assert.Equal((_lea.Id, 500), (only.PlayerId, only.Score));
     }
 
     [Fact]

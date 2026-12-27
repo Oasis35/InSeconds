@@ -27,6 +27,7 @@ public static class LiveModule
         services.AddSingleton<LiveFriends>();
         services.AddSingleton<LiveDispatcher>();
         services.AddScoped<ILiveResultStore, EfLiveResultStore>();
+        services.AddScoped<ILiveStandingsQueries, EfLiveResultStore>();
         services.AddScoped<ILiveVoteStore, EfLiveVoteStore>();
         // L'avis des joueurs pour l'admin de Catalogue, qui ne connaît aucun mode : ajouté, jamais remplacé.
         services.AddScoped<ITrackFeedback, EfLiveVoteStore>();

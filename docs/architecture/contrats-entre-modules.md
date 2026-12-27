@@ -57,7 +57,7 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `TrackRound`, `RoundOutcome`, port de correction | Gameplay | Gameplay | Daily, Playlists, Live |
 | `IRoundRules` | Gameplay | `DailyRules` **dans Daily** (les réglages du défi du jour) | Playlists, Live (mêmes paliers et même barème) |
 | `IAccountCreationHook` | Players | `DailyStreakGrants` **dans Daily** (le gel offert) | Players, à la création d'un compte (`AccountSignIn`), dans sa transaction |
-| `IGroupMemberships` | Social | `GroupMemberships` **dans Social** | Playlists (un défi proposé à un groupe : seul un membre voit le groupe), Live (reconnaître les amis de groupe d'un joueur) |
+| `IGroupMemberships` | Social | `GroupMemberships` **dans Social** | Playlists (un défi proposé à un groupe : seul un membre voit le groupe), Live (reconnaître les amis de groupe d'un joueur, classer son groupe en fin de partie) |
 | `IMemberScoreSource` | Social | `DailyMemberScores` **dans Daily** | Social (le classement d'un groupe par score, jour, semaine et jour passé, un par mode) |
 | `ISitemapContributor` | `Infrastructure/Seo` | `DailySitemapContributor` **dans Daily** (les jours passés publiés) | `/sitemap.xml` (pages fixes, puis celles de chaque module) |
 

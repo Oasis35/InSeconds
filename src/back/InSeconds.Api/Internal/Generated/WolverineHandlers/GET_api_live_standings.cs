@@ -43,20 +43,21 @@ namespace Internal.Generated.WolverineHandlers
 
         public override async System.Threading.Tasks.Task Handle(Microsoft.AspNetCore.Http.HttpContext httpContext)
         {
-            var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
             var messageContext = new Wolverine.Runtime.MessageContext(_wolverineRuntime);
             Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             await using var serviceScope = _serviceScopeFactory.CreateAsyncScope();
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efLiveResultStore2 = new InSeconds.Api.Modules.Live.Persistence.EfLiveResultStore(inSecondsDbContext);
+            var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
             var efSocialQueries = new InSeconds.Api.Modules.Social.Persistence.EfSocialQueries(inSecondsDbContext);
             var groupMemberships = new InSeconds.Api.Modules.Social.Application.GroupMemberships(efSocialQueries);
             var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
             var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
-            var efLiveResultStore = new InSeconds.Api.Modules.Live.Persistence.EfLiveResultStore(inSecondsDbContext);
-            var liveStandingsReader = new InSeconds.Api.Modules.Live.Application.LiveStandingsReader(_liveRules2, claimsCurrentPlayer, groupMemberships, efPlayerDirectory, efPlayerPermissions, efLiveResultStore, _gameCalendar, _liveStation2);
-            var liveGate = new InSeconds.Api.Modules.Live.Application.LiveGate(_liveRules1, claimsCurrentPlayer, efPlayerPermissions, efPlayerDirectory, _liveFriends, groupMemberships, efLiveResultStore, _liveStation1);
+            var liveStandingsReader = new InSeconds.Api.Modules.Live.Application.LiveStandingsReader(_liveRules2, claimsCurrentPlayer, groupMemberships, efPlayerDirectory, efPlayerPermissions, efLiveResultStore2, _gameCalendar, _liveStation2);
+            var efLiveResultStore1 = new InSeconds.Api.Modules.Live.Persistence.EfLiveResultStore(inSecondsDbContext);
+            var liveGate = new InSeconds.Api.Modules.Live.Application.LiveGate(_liveRules1, claimsCurrentPlayer, efPlayerPermissions, efPlayerDirectory, _liveFriends, groupMemberships, efLiveResultStore1, _liveStation1);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Live.Application.GetLiveStandingsEndpoint").SetTag("http.route", "/api/live/standings").SetTag("http.request.method", "GET");
             var liveTurn = await InSeconds.Api.Modules.Live.Application.GetLiveStandingsEndpoint.LoadAsync(liveGate, httpContext.RequestAborted).ConfigureAwait(false);
             var problemDetails1 = InSeconds.Api.Modules.Live.Application.GetLiveStandingsEndpoint.Validate(liveTurn);

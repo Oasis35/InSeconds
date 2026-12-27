@@ -1,5 +1,6 @@
 using InSeconds.Api.Infrastructure.Persistence;
 using InSeconds.Api.Modules.Catalogue.Contracts;
+using InSeconds.Api.Modules.Live.Application;
 using InSeconds.Api.Modules.Live.Domain;
 using InSeconds.Api.Modules.Players.Contracts;
 using Microsoft.EntityFrameworkCore;
@@ -50,7 +51,7 @@ internal sealed class TrackTallyConfiguration : IEntityTypeConfiguration<TrackTa
     }
 }
 
-public sealed class EfLiveResultStore(InSecondsDbContext db) : ILiveResultStore, ITrackDifficulty
+public sealed class EfLiveResultStore(InSecondsDbContext db) : ILiveResultStore, ILiveStandingsQueries, ITrackDifficulty
 {
     /// <summary>Bien plus que la durée d'un trajet, absences comprises.</summary>
     private static readonly TimeSpan TripMargin = TimeSpan.FromHours(3);

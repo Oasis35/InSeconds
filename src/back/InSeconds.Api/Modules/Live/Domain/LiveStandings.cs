@@ -20,11 +20,8 @@ public sealed record LiveStandings(IReadOnlyList<Standing> Top, Standing? Own, i
 
     public const int TopOfGroup = 5;
 
-    /// <summary>« La semaine » : aujourd'hui et les six jours d'avant, comme les classements du Défi du jour.</summary>
-    public const int WeekDays = 7;
-
-    /// <param name="trips">Un trajet par joueur au plus.</param>
-    /// <param name="mine">Le trajet qu'il vient de finir : il compte tout de suite, écrit en base ou pas encore.</param>
+    /// <param name="trips">Les trajets de la période ; seul le meilleur de chacun compte.</param>
+    /// <param name="mine">Le trajet qu'il vient de finir : il compte toujours, écrit en base ou pas encore.</param>
     public static LiveStandings Of(IEnumerable<BestTrip> trips, BestTrip mine, int top)
     {
         ArgumentNullException.ThrowIfNull(mine);

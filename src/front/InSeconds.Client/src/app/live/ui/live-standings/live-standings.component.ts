@@ -11,11 +11,11 @@ import { LiveAvatarComponent } from '../live-avatar/live-avatar.component';
   selector: 'app-live-standings',
   imports: [NgTemplateOutlet, TranslatePipe, PointsPipe, LiveAvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-6 text-left' },
+  host: { class: 'flex flex-col gap-(--space-block) text-left' },
   template: `
     @if (standings().group; as group) {
       <section data-testid="live-group">
-        <h2 class="slash-title truncate text-xl font-bold text-(--text-hi)" style="font-family:var(--font-display)">{{ group.name }}</h2>
+        <h2 class="slash-title -ml-1 truncate pl-1 text-xl font-bold text-(--text-hi)" style="font-family:var(--font-display)">{{ group.name }}</h2>
         <p class="pb-3 text-[15px] text-(--text-muted)">{{ 'live.standings.week' | translate }}</p>
         <ng-container [ngTemplateOutlet]="ranking" [ngTemplateOutletContext]="{ $implicit: group }" />
         @if (group.waiting.length) {
@@ -46,7 +46,7 @@ import { LiveAvatarComponent } from '../live-avatar/live-avatar.component';
 
     <ng-template #line let-row let-apart="apart">
       <li class="flex items-center gap-2.5" [class]="apart ? 'border-t border-dashed border-(--border-neutral) pt-2.5' : ''" [attr.data-testid]="row.you ? 'live-standing-you' : 'live-standing-row'">
-        <span class="w-5.5 shrink-0 text-right font-semibold tabular-nums text-(--text-muted)">{{ row.rank }}</span>
+        <span class="min-w-5.5 shrink-0 text-right font-semibold tabular-nums text-(--text-muted)">{{ row.rank }}</span>
         <app-live-avatar [name]="row.pseudo" [you]="row.you" [friend]="row.friend" [filled]="true" [size]="36" />
         <b class="min-w-0 flex-1 truncate text-(--text-hi)">{{ row.you ? ('live.you' | translate) : row.pseudo }}</b>
         <b class="shrink-0 tabular-nums text-(--text-hi)">{{ row.score | appPoints }}</b>

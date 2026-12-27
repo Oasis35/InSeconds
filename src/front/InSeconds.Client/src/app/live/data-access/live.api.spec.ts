@@ -39,7 +39,7 @@ describe('LiveApi', () => {
     });
   });
 
-  it('lit les classements de fin de partie, vides en cas de refus', async () => {
+  it('lit les classements de fin de partie, `null` en cas de refus', async () => {
     const own = { rank: 12, pseudo: 'Moi', you: true, friend: false, score: 1850 };
     const first = { rank: 1, pseudo: 'Nico', you: false, friend: false, score: 4250 };
     const everyone = { today: true, players: 34, rows: [first], own };
@@ -49,7 +49,7 @@ describe('LiveApi', () => {
 
     const refused = api.standings();
     http.expectOne(r => r.url.endsWith('/api/live/standings')).flush(new Blob(['{}']), { status: 403, statusText: 'Refus' });
-    expect(await refused).toEqual({ group: null, everyone: null });
+    expect(await refused).toBeNull();
   });
 
   it('distingue le mode fermé, le droit manquant, le refus et la panne', async () => {

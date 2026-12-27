@@ -417,7 +417,7 @@ describe('LiveStore', () => {
     expect(store.ended()?.averageWaitSeconds).toBe(12);
   });
 
-  it('la fin lit les classements une fois ; la partie suivante repart sans eux', async () => {
+  it('la fin lit les classements, puis à chaque morceau qui finit ; la partie suivante repart sans eux', async () => {
     const ranked = { group: null, everyone: { today: true, players: 6, rows: [], own: null } };
     api.ranked = ranked;
     await store.board();
@@ -430,6 +430,16 @@ describe('LiveStore', () => {
     await reads(LIVE_DONE);
     expect(store.standings()).toEqual(ranked);
     expect(api.calls.filter(c => c === 'standings')).toHaveLength(1);
+
+    // Le morceau se ferme pour tous : on relit. Une lecture perdue garde ce qui est à l'écran.
+    await reads({ ...LIVE_DONE, phase: 'playing' });
+    api.ranked = null;
+    await reads({ ...LIVE_DONE, phase: 'countdown' });
+    expect(api.calls.filter(c => c === 'standings').length).toBeGreaterThan(1);
+    expect(store.standings()).toEqual(ranked);
+
+    await store.board();
+    expect(store.standings()).toBeNull();
   });
 
   it('des classements arrivés après le départ ne reviennent pas à l\'écran', async () => {

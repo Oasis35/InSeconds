@@ -64,8 +64,6 @@ public class LiveResultWriterTests
 
         public Task<int?> FindRecordAsync(Guid playerId, CancellationToken ct) => Task.FromResult<int?>(null);
 
-        public Task<IReadOnlyList<BestTrip>> ListBestTripsAsync(DateTimeOffset since, IReadOnlyCollection<Guid>? players, CancellationToken ct) => Task.FromResult<IReadOnlyList<BestTrip>>([]);
-
         public Task<int> DeleteAnswersBeforeAsync(DateTimeOffset before, CancellationToken ct) => Task.FromResult(0);
     }
 }

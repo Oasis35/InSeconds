@@ -22,44 +22,54 @@ public sealed record LiveEveryoneStandingsResponse(bool Today, int Players, IRea
 public sealed record LiveStandingsResponse(LiveGroupStandingsResponse? Group, LiveEveryoneStandingsResponse? Everyone);
 
 /// <summary>
-/// Les classements de fin de partie : le groupe du joueur sur la semaine et, sans groupe qui joue, tous les joueurs du jour. Seulement pour qui a une partie
-/// finie à l'écran : il n'y a pas de classement public à consulter en dehors du jeu.
+/// Les classements de fin de partie : le groupe du joueur sur la semaine et, si aucun ami n'y a joué, tous les joueurs du jour. Seulement pour qui a une
+/// partie finie à l'écran : il n'y a pas de classement public à consulter en dehors du jeu.
 /// </summary>
 public sealed class LiveStandingsReader(
-    LiveRules rules, ICurrentPlayer current, IGroupMemberships groups, IPlayerDirectory players, IPlayerPermissions permissions, ILiveResultStore results, IGameCalendar calendar, LiveStation station)
+    LiveRules rules, ICurrentPlayer current, IGroupMemberships groups, IPlayerDirectory players, IPlayerPermissions permissions, ILiveStandingsQueries queries, IGameCalendar calendar, LiveStation station)
 {
     public async Task<LiveStandingsResponse> ReadAsync(CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
-        if (Finished(playerId) is not { } mine)
-            return new LiveStandingsResponse(null, null);
-
         var memberships = (await groups.ListOfAsync(playerId, ct)).Where(g => g.MemberIds.Count > 1).ToList();
         var friends = memberships.SelectMany(g => g.MemberIds).Where(id => id != playerId).ToHashSet();
-        var played = friends.Count == 0 ? [] : await results.ListBestTripsAsync(calendar.StartOf(FirstDayOfWeek), friends, ct);
-        var group = memberships.Count == 0 ? null : await GroupAsync(memberships, played, mine, ct);
-        var everyone = played.Count > 0 ? null : await EveryoneAsync(mine, friends, ct);
-        return new LiveStandingsResponse(group, everyone);
+        var (mine, finished, playing) = Aboard(playerId, friends);
+        if (mine is null)
+            return new LiveStandingsResponse(null, null);
+
+        // Les siennes aussi : sa meilleure partie de la semaine n'est pas forcément celle qu'il vient de finir. Celles des amis à bord s'ajoutent, pas toujours écrites encore.
+        IReadOnlyList<BestTrip> week = friends.Count == 0 ? [] : [.. await queries.ListBestTripsAsync(calendar.StartOf(FirstDayOfWeek), [.. friends, playerId], ct), .. finished];
+        var active = week.Select(t => t.PlayerId).Concat(playing).Where(friends.Contains).ToHashSet();
+        return new LiveStandingsResponse(
+            memberships.Count == 0 ? null : await GroupAsync(memberships, week, active, mine, ct),
+            active.Count > 0 ? null : await EveryoneAsync(mine, friends, ct));
     }
 
-    private DateOnly FirstDayOfWeek => calendar.Today.AddDays(1 - LiveStandings.WeekDays);
+    private DateOnly FirstDayOfWeek => calendar.Today.AddDays(1 - ScorePeriods.WeekDays);
 
-    /// <summary>La partie qu'il vient de finir, telle qu'il la voit : un résultat encore retenu pour tout le monde n'en fait pas partie.</summary>
-    private BestTrip? Finished(Guid playerId) => station.Look((train, now, _) =>
-        train.Find(playerId)?.TripShown(train.WithheldStop(rules.RevealTogether)) is { Completed: true } trip ? new BestTrip(playerId, trip.TotalScore, now) : null);
-
-    /// <summary>Dans plusieurs groupes : celui où le plus de membres ont joué cette semaine, le plus ancien à égalité.</summary>
-    private async Task<LiveGroupStandingsResponse> GroupAsync(IReadOnlyList<MemberGroup> memberships, IReadOnlyList<BestTrip> played, BestTrip mine, CancellationToken ct)
+    /// <summary>La partie qu'il vient de finir, telle qu'il la voit, celles que ses amis à bord ont finies, et ceux qui sont en train d'en jouer une.</summary>
+    private (BestTrip? Mine, IReadOnlyList<BestTrip> Finished, IReadOnlyList<Guid> Playing) Aboard(Guid playerId, IReadOnlySet<Guid> friends) => station.Look((train, _, _) =>
     {
-        var active = played.Select(t => t.PlayerId).ToHashSet();
-        var group = memberships.MaxBy(g => g.MemberIds.Count(active.Contains))!;
-        var standings = LiveStandings.Of(played.Where(t => group.MemberIds.Contains(t.PlayerId)), mine, LiveStandings.TopOfGroup);
-        var waiting = new List<Guid>();
-        foreach (var id in group.MemberIds.Where(id => id != mine.PlayerId && !active.Contains(id)))
-            // Le live est en test : dire qu'un ami « n'a pas encore joué » n'a de sens que s'il le peut.
-            if (await permissions.HasAsync(id, PlayerPermissionKeys.Tester, ct))
-                waiting.Add(id);
+        var together = rules.RevealTogether;
+        var finished = friends.Select(id => train.FinishedTrip(id, together)).OfType<BestTrip>().ToList();
+        var playing = friends.Where(id => train.Find(id) is { HasStartedTrip: true }).ToList();
+        return (train.FinishedTrip(playerId, together), (IReadOnlyList<BestTrip>)finished, (IReadOnlyList<Guid>)playing);
+    });
 
+    /// <summary>
+    /// Dans plusieurs groupes : celui où le plus de membres ont joué cette semaine, le plus ancien à égalité. Vide si personne n'y a joué et que personne ne
+    /// le pourrait : un classement où l'on est seul ne dit rien.
+    /// </summary>
+    private async Task<LiveGroupStandingsResponse?> GroupAsync(IReadOnlyList<MemberGroup> memberships, IReadOnlyList<BestTrip> week, IReadOnlySet<Guid> active, BestTrip mine, CancellationToken ct)
+    {
+        var group = memberships.MaxBy(g => g.MemberIds.Count(active.Contains))!;
+        // Le live est en test : dire qu'un ami « n'a pas encore joué » n'a de sens que s'il le peut.
+        var testers = await permissions.ListPlayersWithAsync(PlayerPermissionKeys.Tester, ct);
+        var waiting = group.MemberIds.Where(id => id != mine.PlayerId && !active.Contains(id) && testers.Contains(id)).ToList();
+        if (waiting.Count == 0 && !group.MemberIds.Any(active.Contains))
+            return null;
+
+        var standings = LiveStandings.Of(week.Where(t => group.MemberIds.Contains(t.PlayerId)), mine, LiveStandings.TopOfGroup);
         var pseudos = await players.GetPseudosAsync(group.MemberIds, ct);
         var (rows, own) = Show(standings, mine.PlayerId, group.MemberIds.ToHashSet(), pseudos);
         return new LiveGroupStandingsResponse(group.Name, rows, own, [.. waiting.Select(pseudos.GetValueOrDefault).OfType<string>().Order(StringComparer.CurrentCultureIgnoreCase)]);
@@ -69,7 +79,7 @@ public sealed class LiveStandingsReader(
     {
         foreach (var from in new[] { calendar.Today, FirstDayOfWeek })
         {
-            var standings = LiveStandings.Of(await results.ListBestTripsAsync(calendar.StartOf(from), players: null, ct), mine, LiveStandings.TopOfEveryone);
+            var standings = LiveStandings.Of(await queries.ListBestTripsAsync(calendar.StartOf(from), players: null, ct), mine, LiveStandings.TopOfEveryone);
             if (standings.Players < LiveStandings.EnoughPlayers)
                 continue;
             var pseudos = await players.GetPseudosAsync([.. standings.Top.Select(s => s.PlayerId), mine.PlayerId], ct);

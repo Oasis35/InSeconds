@@ -4,7 +4,7 @@ import { LiveClient, LiveRiderResponse, LiveStandingResponse, LiveStateResponse,
 import { toAppError } from '../../core/errors/app-error';
 import { retrySubmission } from '../../core/errors/retry-submission';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
-import { LiveStanding, LiveStandings, NO_STANDINGS } from '../domain/live-standings';
+import { LiveStanding, LiveStandings } from '../domain/live-standings';
 import { LivePhase, LivePlayer, LiveState, LiveReaction, LiveStop, LiveVote, asReaction, asVote } from '../domain/live-state';
 
 /** Une relecture restée sans réponse (veille, changement de réseau) est abandonnée : la suivante doit partir, c'est elle qui dit la présence. */
@@ -52,16 +52,16 @@ export class LiveApi {
     }
   }
 
-  /** Les classements de fin de partie ; vides si la lecture échoue : l'écran dit alors avec qui la partie s'est jouée. */
-  async standings(): Promise<LiveStandings> {
+  /** Les classements de fin de partie ; `null` si la lecture échoue. */
+  async standings(): Promise<LiveStandings | null> {
     try {
-      const { group, everyone } = await firstValueFrom(this.client.getLiveStandings().pipe(retrySubmission()));
+      const { group, everyone } = await firstValueFrom(this.client.getLiveStandings().pipe(timeout(STATE_TIMEOUT_MS), retrySubmission()));
       return {
         group: group ? { name: group.name, waiting: group.waiting, rows: group.rows.map(toStanding), own: group.own ? toStanding(group.own) : null } : null,
         everyone: everyone ? { today: everyone.today, players: everyone.players, rows: everyone.rows.map(toStanding), own: everyone.own ? toStanding(everyone.own) : null } : null,
       };
     } catch {
-      return NO_STANDINGS;
+      return null;
     }
   }
 

@@ -32,7 +32,7 @@ import { RecordOutcome } from '../../domain/record-outcome';
     </ul>
     @if (standings(); as s) {
       @if (s.group || s.everyone) {
-        <app-live-standings class="w-full pt-1" [standings]="s" />
+        <app-live-standings class="w-full pt-5" [standings]="s" />
       } @else if (companions().length) {
         <app-live-riders class="w-full" idle="playedWith" [riders]="companions()" />
       }

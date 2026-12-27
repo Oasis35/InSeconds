@@ -50,7 +50,7 @@ export class FakeLiveApi {
   players = 0;
   friends: readonly string[] = [];
   best: number | null = null;
-  ranked: LiveStandings = NO_STANDINGS;
+  ranked: LiveStandings | null = NO_STANDINGS;
   current: LiveOutcome = ok(LIVE_PARKED);
   boarded: LiveOutcome = ok(LIVE_ABOARD);
   answered: LiveOutcome = ok(LIVE_ANSWERED);
@@ -77,7 +77,7 @@ export class FakeLiveApi {
     return Promise.resolve(this.best);
   }
 
-  standings(): Promise<LiveStandings> {
+  standings(): Promise<LiveStandings | null> {
     this.calls.push('standings');
     return Promise.resolve(this.ranked);
   }
