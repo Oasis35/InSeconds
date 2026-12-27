@@ -82,11 +82,21 @@ jobs:
         env:
           PLAYERS: ${{ inputs.players }}
           DURATION_SECONDS: ${{ inputs.duration }}
-        run: node scripts/live-load.mjs http://localhost:5175
+        # Processeur et mémoire de l'API relevés toutes les 5 s pendant la charge (après, elle est au repos).
+        run: |
+          (while true; do docker stats --no-stream --format '{{.CPUPerc}} {{.MemUsage}}' api >> "$RUNNER_TEMP/stats.txt" 2>/dev/null; sleep 5; done) &
+          sampler=$!
+          status=0
+          node scripts/live-load.mjs http://localhost:5175 || status=$?
+          kill "$sampler"
+          exit "$status"
 
       - name: Ressources et journal de l'API
         if: always()
         run: |
-          docker stats --no-stream api || true
+          {
+            echo "Processeur le plus haut : $(cut -d' ' -f1 "$RUNNER_TEMP/stats.txt" | sort -n | tail -1)"
+            echo "Mémoire la plus haute : $(cut -d' ' -f2 "$RUNNER_TEMP/stats.txt" | sort -h | tail -1)"
+          } | tee -a "$GITHUB_STEP_SUMMARY" || true
           docker inspect -f 'Arrêt pour manque de mémoire : {{.State.OOMKilled}}' api || true
           docker logs api 2>&1 | grep -E -A5 '^(fail|crit)' | head -100 || true
