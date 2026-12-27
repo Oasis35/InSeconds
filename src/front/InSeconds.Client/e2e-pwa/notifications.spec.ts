@@ -37,8 +37,10 @@ test('un testeur active les notifications, et le message du serveur s\'affiche p
 
   // L'envoi d'essai de l'admin : le serveur écrit le contenu, le faux service d'envoi le garde.
   const sent = await page.request.post(`/api/admin/notifications/${me.playerId}/test`, { headers: { Origin: new URL(page.url()).origin } });
-  expect(sent.ok()).toBe(true);
-  const payload = await (await fetch(`${BASE}/api/e2e/last-push`)).text();
+  expect(await sent.json()).toMatchObject({ results: [{ outcome: 'sent' }] });
+  const lastPush = await fetch(`${BASE}/api/e2e/last-push`);
+  expect(lastPush.ok).toBe(true);
+  const payload = await lastPush.text();
 
   const devtools = await context.newCDPSession(page);
   const registration = new Promise<string>(resolve => devtools.on('ServiceWorker.workerRegistrationUpdated', event => {

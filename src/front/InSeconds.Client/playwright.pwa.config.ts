@@ -16,7 +16,7 @@ export default defineConfig({
   forbidOnly: ci,
   retries: ci ? 1 : 0,
   workers: 1,
-  reporter: ci ? [['github'], ['html', { open: 'never', outputFolder: 'playwright-report' }]] : 'list',
+  reporter: ci ? [['github'], ['html', { open: 'never', outputFolder: 'playwright-report' }], ['json', { outputFile: 'playwright-results/results.json' }]] : 'list',
   use: { baseURL: `http://localhost:${sitePort}`, serviceWorkers: 'allow', trace: 'on-first-retry' },
   // `channel: 'chromium'` : le navigateur complet, sans fenêtre. Le « headless shell » par défaut refuse les notifications.
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], channel: 'chromium' } }],

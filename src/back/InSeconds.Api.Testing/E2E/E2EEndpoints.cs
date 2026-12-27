@@ -162,12 +162,12 @@ public static class E2EEndpoints
         e2e.MapGet("/last-email", (string to, string? containing, CapturingEmailSender emails) =>
             emails.LastTo(to, containing) is { } email ? Results.Ok(email) : Results.NotFound());
 
-        // Lève une exception non gérée : le gestionnaire d'erreurs de l'API doit répondre 500 avec un code d'erreur (traceId) lisible
-        // (E2E `error-reporting`).
         // Le contenu de la dernière notification « envoyée » (404 sans envoi).
         e2e.MapGet("/last-push", (FakePushSender push) =>
             push.LastPayload is { } payload ? Results.Text(payload, "application/json") : Results.NotFound());
 
+        // Lève une exception non gérée : le gestionnaire d'erreurs de l'API doit répondre 500 avec un code d'erreur (traceId) lisible
+        // (E2E `error-reporting`).
         e2e.MapGet("/throw", () =>
         {
             throw new InvalidOperationException("Exception de test (e2e/throw)");

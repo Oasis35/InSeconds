@@ -510,6 +510,11 @@ jobs:
         env:
           CI: 'true'
 
+      - name: Tests E2E instables
+        if: always()
+        working-directory: src/front/InSeconds.Client
+        run: node scripts/e2e-flaky.mjs playwright-results/results.json
+
       - name: Diagnostics (on failure)
         if: failure() || cancelled()
         run: |
