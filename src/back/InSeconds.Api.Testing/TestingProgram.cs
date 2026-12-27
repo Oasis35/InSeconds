@@ -36,7 +36,8 @@ public sealed class TestingProgram
         builder.Services.AddFakeYouTube();
         builder.Services.AddFakeMusicBrainz();
         builder.Services.AddE2E();
-        builder.Services.AddSingleton<IPushSender, FakePushSender>();
+        builder.Services.AddSingleton<FakePushSender>();
+        builder.Services.AddSingleton<IPushSender>(provider => provider.GetRequiredService<FakePushSender>());
         builder.Services.AddOpenApiDocuments();
 
         var app = builder.Build();
