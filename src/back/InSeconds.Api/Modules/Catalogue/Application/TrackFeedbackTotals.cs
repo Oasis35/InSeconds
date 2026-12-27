@@ -14,4 +14,13 @@ public sealed class TrackFeedbackTotals(IEnumerable<ITrackFeedback> modes)
                 totals[trackId] = totals.GetValueOrDefault(trackId, TrackFeedback.None).Plus(feedback);
         return totals;
     }
+
+    public async Task<IReadOnlyDictionary<int, TrackTotals>> ListTotalsAsync(CancellationToken ct)
+    {
+        var totals = new Dictionary<int, TrackTotals>();
+        foreach (var mode in modes)
+            foreach (var (trackId, heard) in await mode.ListTotalsAsync(ct))
+                totals[trackId] = totals.GetValueOrDefault(trackId, TrackTotals.None).Plus(heard);
+        return totals;
+    }
 }

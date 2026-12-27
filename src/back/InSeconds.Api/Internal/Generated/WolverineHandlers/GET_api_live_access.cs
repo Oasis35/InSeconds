@@ -47,11 +47,12 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efSocialQueries = new InSeconds.Api.Modules.Social.Persistence.EfSocialQueries(inSecondsDbContext);
+            var efLiveResultStore = new InSeconds.Api.Modules.Live.Persistence.EfLiveResultStore(inSecondsDbContext);
             var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
             var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
             var groupMemberships = new InSeconds.Api.Modules.Social.Application.GroupMemberships(efSocialQueries);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
-            var liveGate = new InSeconds.Api.Modules.Live.Application.LiveGate(_liveRules, claimsCurrentPlayer, efPlayerPermissions, efPlayerDirectory, _liveFriends1, groupMemberships, _liveStation1);
+            var liveGate = new InSeconds.Api.Modules.Live.Application.LiveGate(_liveRules, claimsCurrentPlayer, efPlayerPermissions, efPlayerDirectory, _liveFriends1, groupMemberships, efLiveResultStore, _liveStation1);
             var liveEntryReader = new InSeconds.Api.Modules.Live.Application.LiveEntryReader(liveGate, claimsCurrentPlayer, _liveFriends2, groupMemberships, _liveStation2);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Live.Application.GetLiveAccessEndpoint").SetTag("http.route", "/api/live/access").SetTag("http.request.method", "GET");
             

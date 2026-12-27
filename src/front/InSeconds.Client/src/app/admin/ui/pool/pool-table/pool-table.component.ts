@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { SecondsPipe } from '../../../../ui/format/seconds.pipe';
 import { PoolSort, SortColumn } from '../../../domain/pool-filters';
 import { rateColor } from '../../../domain/challenge';
 import { ForceBlock } from '../../../domain/forced-tracks';
-import { PoolTrack, answerCount, anyFoundRate, isSmallSample, missingDays, trackLabel } from '../../../domain/pool-track';
+import { PoolTrack, answerCount, anyFoundRate, heardRate, heardSeconds, isSmallSample, missingDays, trackLabel } from '../../../domain/pool-track';
 import { PoolStatusComponent } from '../pool-status/pool-status.component';
 import { PoolRowActionsComponent } from '../pool-row-actions/pool-row-actions.component';
 import { PoolTrackCardComponent } from '../pool-track-card/pool-track-card.component';
@@ -15,7 +16,7 @@ interface Column {
   readonly widthClass?: string;
 }
 
-/** Le morceau, son genre, son extrait, son statut, le taux de ceux qui l'ont trouvé et les votes du Live. */
+/** Le morceau, son genre, son extrait, son statut, le taux de ceux qui l'ont trouvé au Défi, puis ce qu'il donne au Live (trouvé, écoute moyenne, votes). */
 const COLUMNS: readonly Column[] = [
   { column: 'artist', labelKey: 'admin.pool.colArtist' },
   { column: 'title', labelKey: 'admin.pool.colTitle' },
@@ -23,24 +24,26 @@ const COLUMNS: readonly Column[] = [
   { column: 'preview', labelKey: 'admin.pool.colPreview', widthClass: 'w-28' },
   { column: 'status', labelKey: 'admin.pool.colStatus', widthClass: 'w-24' },
   { column: 'found', labelKey: 'admin.pool.colFound', widthClass: 'w-32' },
+  { column: 'liveFound', labelKey: 'admin.pool.colLiveFound', widthClass: 'w-32' },
+  { column: 'liveListened', labelKey: 'admin.pool.colLiveListened', widthClass: 'w-32' },
   { column: 'votes', labelKey: 'admin.pool.colVotes', widthClass: 'w-32' },
 ];
 
 /** Les tris du sélecteur du téléphone (les en-têtes de colonnes n'y sont pas), dans l'ordre des colonnes. */
-const CARD_SORTS: readonly SortColumn[] = ['artist', 'title', 'preview', 'status', 'found', 'votes'];
+const CARD_SORTS: readonly SortColumn[] = ['artist', 'title', 'preview', 'status', 'found', 'liveFound', 'liveListened', 'votes'];
 
 /**
  * Le pool et sa pagination, en deux mises en page (`wide`, que la page lit sur `WIDE_SCREEN`) : le tableau sur PC (colonnes triables, case
  * « tout cocher » dans l'en-tête, en-têtes en casse normale ; les actions sont à gauche, contre la case) et une liste de cartes sur téléphone (`PoolTrackCardComponent`, avec un
- * sélecteur de tri et « Tout cocher »). « Tout cocher » coche la page affichée (la page filtrée et triée, pas tout le pool). L'avant-dernière
- * colonne dit la part des réponses qui ont trouvé **l'artiste ou le titre**, avec son effectif, grisée sous `SMALL_SAMPLE_ANSWERS` réponses ; la dernière, les votes du Live. Une
+ * sélecteur de tri et « Tout cocher »). « Tout cocher » coche la page affichée (la page filtrée et triée, pas tout le pool). La colonne
+ * « Trouvé au Défi » dit la part des réponses qui ont trouvé **l'artiste ou le titre**, avec son effectif, grisée sous `SMALL_SAMPLE_ANSWERS` réponses ; les trois dernières, le Live (trouvé, écoute moyenne, votes). Une
  * ligne porte ses actions (`PoolRowActionsComponent` : écouter dans la ligne, modifier, supprimer, désactiver, menu « ⋯ ») et la case à cocher de la sélection
  * groupée. Sur PC il n'y a pas de feuille de détail : cliquer la ligne ne fait rien. La carte du téléphone ouvre
  * la feuille de détail (`TrackDetailComponent`), qui a la fiche complète.
  */
 @Component({
   selector: 'app-pool-table',
-  imports: [AdminEmptyStateComponent, TranslatePipe, PoolStatusComponent, PoolTrackCardComponent, PoolRowActionsComponent],
+  imports: [SecondsPipe, AdminEmptyStateComponent, TranslatePipe, PoolStatusComponent, PoolTrackCardComponent, PoolRowActionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
   template: `
@@ -115,6 +118,15 @@ const CARD_SORTS: readonly SortColumn[] = ['artist', 'title', 'preview', 'status
                       <span class="text-xs ml-1 text-(--text-faint)" data-testid="found-count">({{ answers(t) }})</span>
                     }
                   </td>
+                  @let live = heard(t);
+                  <td class="px-3 py-2.5 tabular-nums whitespace-nowrap" data-testid="live-found">
+                    @if (live !== null) {
+                      <span [style.color]="rateColorOf(live)">{{ live }} %</span>&ngsp;<span class="text-xs text-(--text-faint)">({{ t.heard!.answers }})</span>
+                    } @else {
+                      <span class="text-xs text-(--text-muted)">{{ t.heard ? ('admin.pool.liveTooFew' | translate: { count: t.heard.answers }) : '-' }}</span>
+                    }
+                  </td>
+                  <td class="px-3 py-2.5 tabular-nums whitespace-nowrap text-(--text-muted)" data-testid="live-listened">{{ heardFor(t) === null ? '-' : (heardFor(t)! | appSeconds) }}</td>
                   <td class="px-3 py-2.5 text-xs whitespace-nowrap tabular-nums text-(--text-muted)" data-testid="votes">{{ t.feedback ? ('admin.pool.votes' | translate: { more: t.feedback.more, less: t.feedback.less }) : '-' }}</td>
                 </tr>
               }
@@ -244,6 +256,9 @@ export class PoolTableComponent {
   protected readonly answers = answerCount;
 
   /** Le taux repose sur trop peu de réponses : il est grisé. */
+  protected readonly heard = heardRate;
+  protected readonly heardFor = heardSeconds;
+
   protected small(track: PoolTrack): boolean {
     return isSmallSample(this.answers(track));
   }

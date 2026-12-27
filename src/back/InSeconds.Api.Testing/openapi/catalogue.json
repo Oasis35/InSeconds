@@ -4396,6 +4396,16 @@
                 "$ref": "#/components/schemas/TrackFeedback"
               }
             ]
+          },
+          "heard": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TrackTotals"
+              }
+            ]
           }
         }
       },
@@ -4522,6 +4532,28 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "TrackTotals": {
+        "required": [
+          "answers",
+          "found",
+          "listenedSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "found": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "listenedSeconds": {
+            "type": "number",
+            "format": "double"
           }
         }
       },

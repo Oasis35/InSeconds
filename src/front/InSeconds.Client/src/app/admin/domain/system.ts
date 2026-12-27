@@ -92,12 +92,12 @@ export function deploymentVerdict(
 }
 
 /**
- * Les tâches de la nuit, dans l'ordre de la nuit (UTC) : contrôle des extraits (23 h), défi du jour, clôture, les trois purges (index des
- * suggestions, joueurs, playlists), puis les clips YouTube (8 h 15).
+ * Les tâches de la nuit, dans l'ordre de la nuit (UTC) : contrôle des extraits (23 h), défi du jour, clôture, les purges (index des
+ * suggestions, joueurs, playlists, Live), puis les clips YouTube (8 h 15).
  */
 export const NIGHTLY_JOBS = [
   'catalogue-refresh', 'daily-generate-challenge', 'daily-close-day', 'catalogue-purge-suggestion-index', 'players-purge-expired-tokens',
-  'playlists-purge-challenges', 'catalogue-youtube-clips',
+  'playlists-purge-challenges', 'live-purge-answers', 'catalogue-youtube-clips',
 ] as const;
 
 /** Code d'erreur de la génération quand le pool n'a pas assez de morceaux avec extrait (elle réessaie toutes les 10 minutes). */

@@ -65,4 +65,7 @@ internal static partial class LiveLog
 
     [LoggerMessage(EventId = 1705, Level = LogLevel.Warning, Message = "Live : lecture des amis de groupe en échec, la dernière connue reste")]
     public static partial void FriendsUnavailable(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1706, Level = LogLevel.Error, Message = "Live : résultat d'un morceau pas gardé")]
+    public static partial void ResultNotSaved(ILogger logger, Exception exception);
 }

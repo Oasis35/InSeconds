@@ -29,10 +29,11 @@ public sealed class LivePassenger
 {
     private readonly List<StopResult> _results = [];
 
-    internal LivePassenger(Guid playerId, string pseudo, DateTimeOffset now)
+    internal LivePassenger(Guid playerId, string pseudo, int best, DateTimeOffset now)
     {
         PlayerId = playerId;
         Pseudo = pseudo;
+        BestBefore = best;
         LastSeenAt = now;
     }
 
@@ -43,6 +44,12 @@ public sealed class LivePassenger
 
     /// <summary>Le dernier signe de vie (le téléphone relit l'état toutes les deux secondes).</summary>
     public DateTimeOffset LastSeenAt { get; internal set; }
+
+    /// <summary>Son trajet en cours, sous lequel ses réponses sont gardées.</summary>
+    public Guid TripId { get; private set; } = Guid.NewGuid();
+
+    /// <summary>Son meilleur total **avant** ce trajet ; 0 sans record.</summary>
+    public int BestBefore { get; private set; }
 
     /// <summary>Les arrêts de son trajet, dans l'ordre ; ceux partis pendant son absence n'y figurent pas.</summary>
     public IReadOnlyList<StopResult> Results => _results;
@@ -97,6 +104,8 @@ public sealed class LivePassenger
 
     internal void NewTrip()
     {
+        BestBefore = Math.Max(BestBefore, TotalScore);
+        TripId = Guid.NewGuid();
         _results.Clear();
         StopNumber = null;
     }

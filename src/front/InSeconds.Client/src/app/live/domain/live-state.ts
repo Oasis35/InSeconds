@@ -89,6 +89,8 @@ export interface LiveTrip {
   /** Le temps moyen mis à répondre, puis passé à attendre les autres, en secondes entières ; `null` tant qu'on ne sait pas. */
   readonly averageAnswerSeconds: number | null;
   readonly averageWaitSeconds: number | null;
+  /** Son meilleur total avant cette partie ; `null` sans record. */
+  readonly recordBefore: number | null;
   readonly stops: readonly LiveTripStop[];
 }
 

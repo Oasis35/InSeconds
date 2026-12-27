@@ -1,6 +1,7 @@
 using FluentValidation;
 using InSeconds.Api.Modules.Gameplay.Contracts;
 using InSeconds.Api.Modules.Live.Domain;
+using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Infrastructure.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,7 +12,7 @@ using Wolverine.Http;
 namespace InSeconds.Api.Modules.Live.Application;
 
 // Les routes du live. Le train est en mémoire : l'action se fait dans LoadAsync, vérification et changement sous le même verrou, Validate traduit le refus et Post
-// rend l'état. Rien n'est écrit en base, sauf le compteur d'un vote (une seule instruction, hors du verrou), d'où NonTransactional.
+// rend l'état. Seul un vote s'écrit en base pendant la demande (une seule instruction, hors du verrou), d'où NonTransactional ; les morceaux joués s'écrivent à part (LiveResultWriter).
 
 /// <summary>Le joueur a écouté ce palier sur ce morceau.</summary>
 public sealed record ListenLive(int StopNumber, decimal ListenedSeconds);
@@ -100,6 +101,29 @@ public static class GetLiveEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public static LiveStateResponse Get(LiveStateReader reader) => reader.Read();
+}
+
+/// <summary>Le meilleur total d'une partie, gardé avec le compte.</summary>
+/// <param name="Score">Vide sans aucun point.</param>
+public sealed record LiveRecordResponse(int? Score);
+
+public static class GetLiveRecordEndpoint
+{
+    public static async Task<LiveTurn> LoadAsync(LiveGate gate, CancellationToken ct) => new(await gate.CheckAsync(ct));
+
+    public static ProblemDetails Validate(LiveTurn turn) => LiveProblems.For(turn);
+
+    /// <summary><c>GET /api/live/record</c> : son record, lu à l'ouverture de l'écran.</summary>
+    [NonTransactional]
+    [Authorize]
+    [WolverineGet("/api/live/record", OperationId = "getLiveRecord")]
+    [EnableRateLimiting(RateLimitPolicies.LivePlay)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public static async Task<LiveRecordResponse> Get(ILiveResultStore results, ICurrentPlayer current, CancellationToken ct) =>
+        new(await results.FindRecordAsync(current.PlayerId!.Value, ct));
 }
 
 public static class BoardLiveEndpoint

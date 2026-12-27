@@ -11,7 +11,6 @@ import { RoundSubmission } from '../../gameplay/domain/track-round';
 import { LiveOther, LivePlayer, LiveReaction, LiveReveal, LiveState, LiveStop, LiveTrip, LiveVote, RiderChanges, secondsLeft, refreshDelay, riderChanges, keepFinished, ownLine, toRoundResult, tripPosition, withCompanions } from '../domain/live-state';
 import { finalStanding, rankTrack } from '../domain/track-ranking';
 import { RecordOutcome, recordOutcome } from '../domain/record-outcome';
-import { LiveRecord } from './live-record';
 import { LiveApi, LiveOutcome } from './live.api';
 import { LiveFeed } from './live.feed';
 
@@ -58,7 +57,7 @@ interface LiveStoreState {
   news: (RiderChanges & { readonly until: number }) | null;
   /** « Voir le résultat » : le trajet terminé à l'écran, gardé même si le serveur l'oublie. */
   ended: LiveTrip | null;
-  /** Le meilleur trajet sur cet appareil ; `null` avant le premier. */
+  /** Son meilleur trajet, gardé avec le compte ; `null` avant le premier. */
   record: number | null;
   /** Le trajet terminé face au record d'avant lui. */
   outcome: RecordOutcome | null;
@@ -139,12 +138,12 @@ export const LiveStore = signalStore(
       breakdown: computed(() => { const r = store.reveal(); return r ? scoreBreakdown({ durationScores: store.train()?.durationScores ?? [] }, r) : null; }),
     };
   }),
-  withMethods((store, api = inject(LiveApi), round = inject(TrackRoundStore), sounds = inject(SoundService), records = inject(LiveRecord), feed = inject(LiveFeed)) => {
+  withMethods((store, api = inject(LiveApi), round = inject(TrackRoundStore), sounds = inject(SoundService), feed = inject(LiveFeed)) => {
     let disposed = false;
     /** Monte à chaque demande : seule la réponse à la dernière compte, une plus ancienne arrivée en retard rendrait un état dépassé. */
     let epoch = 0;
-    /** Le trajet en cours a déjà été comparé au record. */
-    let settled = false;
+    /** Le record se demande une fois, dès que le serveur a dit le mode ouvert à ce joueur. */
+    let recordAsked = false;
     /** Le numéro du trajet sur cette page : la réponse d'un envoi parti d'un trajet quitté ne compte plus. */
     let ride = 0;
     const listening = new ListeningReporter((stopNumber, seconds) => api.listened(stopNumber, seconds));
@@ -177,15 +176,22 @@ export const LiveStore = signalStore(
       sounds.play(answerSound(stop.reveal.artistCorrect, stop.reveal.titleCorrect));
     };
 
-    /** Le trajet est fini : on le compare au record d'avant, une seule fois, et on garde le meilleur. */
+    const keepBest = (score: number | null) => {
+      if (score !== null && score > (store.record() ?? 0)) patchState(store, { record: score });
+    };
+
+    const loadRecord = async (): Promise<void> => {
+      if (recordAsked) return;
+      recordAsked = true;
+      const record = await api.record();
+      if (!disposed) keepBest(record);
+    };
+
+    /** Le trajet est fini : il se compare au record d'avant lui, que le serveur rend avec le trajet. */
     const settle = (trip: LiveTrip) => {
-      if (settled) return;
-      settled = true;
-      // Relu sur l'appareil : un autre onglet a pu l'améliorer.
-      const record = records.read();
-      const best = Math.max(trip.totalScore, record ?? 0);
-      if (best > (record ?? 0)) records.save(best);
-      patchState(store, { outcome: recordOutcome(trip.totalScore, record), record: best > 0 ? best : null });
+      patchState(store, { outcome: recordOutcome(trip.totalScore, trip.recordBefore) });
+      keepBest(trip.recordBefore);
+      keepBest(trip.totalScore);
     };
 
     /** Le morceau en cours se joue sans lui. */
@@ -261,6 +267,7 @@ export const LiveStore = signalStore(
     const accept = (outcome: LiveOutcome): boolean => {
       if (disposed) return false;
       if (outcome.kind === 'ok') {
+        void loadRecord();
         receive(outcome.state);
         return true;
       }
@@ -282,9 +289,6 @@ export const LiveStore = signalStore(
 
     return {
       refresh,
-      loadRecord(): void {
-        patchState(store, { record: records.read() });
-      },
       tick(): void {
         patchState(store, { now: performance.now() });
       },
@@ -311,7 +315,6 @@ export const LiveStore = signalStore(
         if (outcome.kind === 'ok') {
           round.reset();
           ride++;
-          settled = false;
           // Un trajet repris garde ceux que cette page a déjà vus ; un nouveau repart de personne.
           const resumed = !!outcome.state.trip?.stops.length;
           patchState(store, { joined: true, outcome: null, ended: null, startedStop: 0, reveal: null, others: [], companions: resumed ? store.companions() : [] });
@@ -375,7 +378,6 @@ export const LiveStore = signalStore(
       const doc = inject(DOCUMENT);
       const feed = inject(LiveFeed);
       feed.onState(train => store.pushed(train));
-      store.loadRecord();
       let timer: ReturnType<typeof setTimeout> | undefined;
       let stopped = false;
       const pause = () => {

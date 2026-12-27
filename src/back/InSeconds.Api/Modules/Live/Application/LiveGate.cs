@@ -20,7 +20,7 @@ public enum LiveAccess
 public sealed record LiveTurn(LiveAccess Access, LiveRefusal Refusal = LiveRefusal.None);
 
 /// <summary>La porte du live, commune à ses routes : le mode ouvert, puis le droit testeur (les deux relus à chaque demande).</summary>
-public sealed class LiveGate(LiveRules rules, ICurrentPlayer current, IPlayerPermissions permissions, IPlayerDirectory players, LiveFriends friends, IGroupMemberships groups, LiveStation station)
+public sealed class LiveGate(LiveRules rules, ICurrentPlayer current, IPlayerPermissions permissions, IPlayerDirectory players, LiveFriends friends, IGroupMemberships groups, ILiveResultStore results, LiveStation station)
 {
     public Task<LiveAccess> CheckAsync(CancellationToken ct) => CheckAsync(current.PlayerId, ct);
 
@@ -42,9 +42,10 @@ public sealed class LiveGate(LiveRules rules, ICurrentPlayer current, IPlayerPer
         if ((await players.GetPseudosAsync([playerId], ct)).GetValueOrDefault(playerId) is not { } pseudo)
             return new LiveTurn(LiveAccess.NotAllowed);
         await friends.RefreshAsync(playerId, groups, ct);
+        var best = await results.FindRecordAsync(playerId, ct) ?? 0;
         return new LiveTurn(access, station.Visit((train, now) =>
         {
-            train.Board(playerId, pseudo, now, rules.RevealTogether);
+            train.Board(playerId, pseudo, now, rules.RevealTogether, best);
             return LiveRefusal.None;
         }));
     }

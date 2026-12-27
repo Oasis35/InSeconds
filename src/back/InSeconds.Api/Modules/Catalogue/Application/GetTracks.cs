@@ -17,6 +17,7 @@ public static class GetTracksEndpoint
         var rows = await queries.ListTracksAsync(ct);
         var usages = await usage.GetByModeAsync([.. rows.Select(r => r.Id)], ct);
         var feedbacks = await feedback.ListAsync(ct);
+        var heard = await feedback.ListTotalsAsync(ct);
         var catalogue = options.CurrentValue;
 
         return
@@ -30,7 +31,7 @@ public static class GetTracksEndpoint
                     perMode.Any(m => m.Usage.IsUsed),
                     [.. perMode.Select(m => new TrackModeUsage(
                         m.Mode, m.Usage.UsageCount, m.Usage.LastUsedDate, m.Usage.UnlockDate, m.Usage.InCurrentChallenge, m.Usage.AnswerCount, m.Usage.FoundCount))],
-                    row.Genres, row.ThemeIds ?? [], row.AltTitles ?? [], feedbacks.GetValueOrDefault(row.Id));
+                    row.Genres, row.ThemeIds ?? [], row.AltTitles ?? [], feedbacks.GetValueOrDefault(row.Id), heard.GetValueOrDefault(row.Id));
             }),
         ];
     }

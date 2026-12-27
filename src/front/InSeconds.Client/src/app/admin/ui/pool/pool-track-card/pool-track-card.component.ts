@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { SecondsPipe } from '../../../../ui/format/seconds.pipe';
 import { rateColor } from '../../../domain/challenge';
-import { PoolTrack, answerCount, anyFoundRate, isSmallSample, missingDays, trackLabel } from '../../../domain/pool-track';
+import { PoolTrack, answerCount, anyFoundRate, heardRate, heardSeconds, isSmallSample, missingDays, trackLabel } from '../../../domain/pool-track';
 import { PoolRowActionsComponent } from '../pool-row-actions/pool-row-actions.component';
 import { PoolStatusComponent } from '../pool-status/pool-status.component';
 
@@ -9,11 +10,11 @@ import { PoolStatusComponent } from '../pool-status/pool-status.component';
  * Un morceau du pool en carte (téléphone, sous `lg` : le tableau n'y tient pas), sur deux rangées. La première : la case, l'écoute
  * (`PoolRowActionsComponent`, cyan, 44 px), le texte (artiste en gras qui ouvre la feuille de détail, titre dessous), puis modifier et supprimer sans contour à
  * droite. La seconde, sur une ligne : statut, extrait manquant et « artiste ou titre trouvé » avec son effectif (grisé sous trop peu
- * de réponses ; absent sans réponse), et les votes du Live s'il y en a. Toute cible fait 44 px au moins.
+ * de réponses ; absent sans réponse), puis ce qu'il donne au Live (trouvé, écoute moyenne, votes) s'il y a été joué. Toute cible fait 44 px au moins.
  */
 @Component({
   selector: 'li[appPoolTrackCard]',
-  imports: [TranslatePipe, PoolStatusComponent, PoolRowActionsComponent],
+  imports: [SecondsPipe, TranslatePipe, PoolStatusComponent, PoolRowActionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     'data-testid': 'pool-card',
@@ -53,6 +54,16 @@ import { PoolStatusComponent } from '../pool-status/pool-status.component';
           · {{ 'admin.pool.answersCount' | translate: { count: answers() } }}
         </span>
       }
+      @if (track().heard; as heard) {
+        <span class="tabular-nums text-(--text-muted)" data-testid="card-live">
+          {{ 'admin.pool.colLiveFound' | translate }} :
+          @if (liveRate() !== null) {
+            {{ liveRate() }} % · {{ 'admin.pool.liveListened' | translate: { duration: (liveSeconds()! | appSeconds), count: heard.answers } }}
+          } @else {
+            {{ 'admin.pool.liveTooFew' | translate: { count: heard.answers } }}
+          }
+        </span>
+      }
       @if (track().feedback; as votes) {
         <span class="tabular-nums text-(--text-muted)" data-testid="card-votes">{{ 'admin.pool.cardVotes' | translate: { more: votes.more, less: votes.less } }}</span>
       }
@@ -85,6 +96,8 @@ export class PoolTrackCardComponent {
   });
   protected readonly answers = computed(() => answerCount(this.track()));
   protected readonly small = computed(() => isSmallSample(this.answers()));
+  protected readonly liveRate = computed(() => heardRate(this.track()));
+  protected readonly liveSeconds = computed(() => heardSeconds(this.track()));
   protected readonly missingFor = computed(() => {
     const days = missingDays(this.track(), this.now());
     return days !== null && days >= 1 ? days : null;

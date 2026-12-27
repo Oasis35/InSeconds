@@ -60,6 +60,7 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
 
     private readonly Dictionary<Guid, LivePassenger> _passengers = [];
     private readonly HashSet<int> _played = [];
+    private readonly List<PlayedTrack> _finished = [];
     private LiveTrack? _nextTrack;
     private DateTimeOffset _loadedAt;
     private bool _preparing;
@@ -102,6 +103,16 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
     /// points de trajet ne s'en montrent (piège 31).
     /// </summary>
     public int? WithheldStop(bool together) => together && Stop is { IsOpen: true } stop ? stop.Number : null;
+
+    /// <summary>Les morceaux joués depuis la dernière fois, à garder en base : rendus une seule fois. Les faux adversaires n'y sont jamais.</summary>
+    public IReadOnlyList<PlayedTrack> TakeFinished()
+    {
+        if (_finished.Count == 0)
+            return [];
+        List<PlayedTrack> taken = [.. _finished];
+        _finished.Clear();
+        return taken;
+    }
 
     /// <summary>Combien de joueurs ont pris cet arrêt.</summary>
     public int PlayersAt(int stopNumber) => _passengers.Values.Count(p => p.StopNumber == stopNumber);
@@ -166,11 +177,12 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
     /// Le joueur monte. Déjà en route (page rechargée, double toucher) : son trajet continue ; trajet terminé : il en commence un nouveau.
     /// </summary>
     /// <param name="pseudo">Montré à tout testeur qui ouvre le live, à bord ou non (<see cref="RidersFor"/>) ; jamais dans un journal.</param>
-    public void Board(Guid playerId, string pseudo, DateTimeOffset now, bool together = false)
+    /// <param name="best">Son record en base ; ne sert qu'à qui n'est pas déjà à bord (le sien suit alors ses trajets).</param>
+    public void Board(Guid playerId, string pseudo, DateTimeOffset now, bool together = false, int best = 0)
     {
         ForgetIfGone(playerId, now);
         if (!_passengers.TryGetValue(playerId, out var passenger))
-            _passengers[playerId] = new LivePassenger(playerId, pseudo, now);
+            _passengers[playerId] = new LivePassenger(playerId, pseudo, best, now);
         else
         {
             passenger.Pseudo = pseudo;
@@ -215,7 +227,7 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
         if (passenger.Round.Answer(claimedSeconds, artist, title, Stop!.Track.Names, matcher).Outcome is not { } outcome)
             return LiveRefusal.BelowFloor;
 
-        passenger.Record(new StopResult(stopNumber, outcome.ArtistCorrect, outcome.TitleCorrect, scoring.Score(outcome), outcome.ListenedSeconds, true, now - Stop.StartsAt));
+        Finish(passenger, Stop, new StopResult(stopNumber, outcome.ArtistCorrect, outcome.TitleCorrect, scoring.Score(outcome), outcome.ListenedSeconds, true, now - Stop.StartsAt), now);
         return LiveRefusal.None;
     }
 
@@ -427,13 +439,19 @@ public sealed class LiveTrain(Func<TimeSpan, IReadOnlyList<SimulatedPlayer>>? dr
     private IEnumerable<LivePassenger> Riders(DateTimeOffset now, LiveTimings timings) =>
         _passengers.Values.Where(p => p.IsPresent(now, timings.Absence) && !p.TripCompleted);
 
+    private void Finish(LivePassenger passenger, LiveStop stop, StopResult result, DateTimeOffset at)
+    {
+        passenger.Record(result);
+        _finished.Add(new PlayedTrack(passenger.PlayerId, passenger.TripId, stop.Track.TrackId, result, at, passenger.TripCompleted ? passenger.TotalScore : null));
+    }
+
     private void Close(LiveStop stop, DateTimeOffset at)
     {
         stop.ClosedAt = at;
         foreach (var passenger in _passengers.Values)
         {
             if (passenger.IsPlaying(stop))
-                passenger.Record(StopResult.Missed(stop.Number, passenger.Round.ListenedSeconds, stop.EndsAt - stop.StartsAt));
+                Finish(passenger, stop, StopResult.Missed(stop.Number, passenger.Round.ListenedSeconds, stop.EndsAt - stop.StartsAt), at);
             else
                 passenger.Close(stop, at);
         }
