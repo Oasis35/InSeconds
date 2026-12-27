@@ -60,6 +60,7 @@ export class ContributeLinkComponent implements OnInit {
   private readonly flow = inject(WelcomeFlow);
   /** Les propositions sont-elles ouvertes ? Lu à l'affichage ; illisible vaut non, on ne promet alors rien. */
   private proposalsOpen: Promise<boolean> = Promise.resolve(false);
+  private following = false;
 
   ngOnInit(): void {
     void this.refresh();
@@ -78,9 +79,19 @@ export class ContributeLinkComponent implements OnInit {
   }
 
   private async welcomeOrGo(): Promise<void> {
-    const invite = !this.welcome.welcomeSeen() && !this.router.url.startsWith('/contribuer') && (await this.proposalsOpen);
-    if (invite) this.flow.open();
-    else await this.router.navigateByUrl('/contribuer');
+    // Un second toucher pendant que le statut est en vol ne fait rien (une seule popup).
+    if (this.following) return;
+    this.following = true;
+    try {
+      const from = this.router.url;
+      const invite = !this.welcome.welcomeSeen() && !from.startsWith('/contribuer') && (await this.proposalsOpen);
+      // Le joueur est parti ailleurs en attendant : on ne l'en arrache pas.
+      if (this.router.url !== from) return;
+      if (invite && !this.welcome.welcomeSeen()) this.flow.open();
+      else await this.router.navigateByUrl('/contribuer');
+    } finally {
+      this.following = false;
+    }
   }
 
   private async refresh(): Promise<void> {

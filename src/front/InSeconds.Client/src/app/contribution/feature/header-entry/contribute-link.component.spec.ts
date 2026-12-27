@@ -96,4 +96,18 @@ describe('ContributeLinkComponent', () => {
     expect(open).not.toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith('/contribuer');
   });
+
+  it('deux touchers avant la réponse du statut n\'ouvrent qu\'une popup', async () => {
+    let answer!: (open: boolean) => void;
+    api.proposalsOpen = () => new Promise<boolean>(resolve => (answer = resolve));
+    const fixture = await render();
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a')!;
+
+    link.click();
+    link.click();
+    answer(true);
+    await flushMicrotasks();
+
+    expect(open).toHaveBeenCalledTimes(1);
+  });
 });

@@ -6,9 +6,11 @@ import { HOME_ENTRY_PLACEMENT, HomeEntryPlacement } from '../../../core/shell/ho
 import { MemoryStoragePort, StoragePort } from '../../../core/storage/storage.port';
 import { flushMicrotasks } from '../../../core/testing/settle';
 import { ContributionWelcomeService } from '../../data-access/contribution-welcome.service';
-import { FakeContributionApi, apiProblem, provideFakeContributionApi } from '../../data-access/testing/fake-contribution-api';
+import { ContributionApi } from '../../data-access/contribution.api';
+import { FakeContributionApi, apiProblem } from '../../data-access/testing/fake-contribution-api';
 import { WelcomeFlow } from '../welcome/welcome.flow';
 import { ContributeHomeEntryComponent } from './contribute-home-entry.component';
+import { ContributeInviteComponent } from './contribute-invite.component';
 
 const CONTRIBUTOR = { id: '1', pseudo: 'Camille', email: 'c@example.com', isGuest: false, isAdmin: false, permissions: ['catalogue.contribute'] };
 
@@ -31,10 +33,12 @@ describe('ContributeHomeEntryComponent', () => {
         { provide: WelcomeFlow, useValue: { open } },
       ],
     });
-    TestBed.overrideComponent(ContributeHomeEntryComponent, { set: { providers: provideFakeContributionApi(api) } });
+    TestBed.overrideComponent(ContributeInviteComponent, { set: { providers: [{ provide: ContributionApi, useFactory: () => api }] } });
     TestBed.inject(SessionStore).signedIn(player);
     const fixture = TestBed.createComponent(ContributeHomeEntryComponent);
     fixture.detectChanges();
+    // Le bloc est différé : le temps qu'il se charge, puis qu'il lise le statut.
+    await fixture.whenStable();
     await flushMicrotasks();
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
