@@ -168,6 +168,45 @@ public class PlaylistsPurgeTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Activite_SansRien_AujourdhuiEstAZero_EtUnJoueurNYAccedePas()
+    {
+        var activity = await ActivityAsync();
+
+        Assert.Equal(new AdminPlaylistDayResponse(DateOnly.FromDateTime(_game.Time.GetUtcNow().UtcDateTime), 0, 0, 0, 0), activity.Today);
+        Assert.Empty(activity.Days);
+        var alice = await _game.NewPlayerAsync("Alice");
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, (await alice.Client.GetAsync("/api/admin/playlists/activity", Ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Activite_LesJoursQueLaNuitNaPasEncoreComptes_DonnentLesMemesChiffresQuApresElle()
+    {
+        var alice = await _game.NewPlayerAsync("Alice");
+        var bob = await _game.NewPlayerAsync("Bob");
+        var past = await CreateChallengeAsync(alice.Id, "now() - interval '3 days'", "now() - interval '2 days'");
+        await PlayAsync(alice.Id, past);
+        await PlayAsync(bob.Id, past);
+        await _game.Api.ExecuteAsync("UPDATE playlists.play_sessions SET started_at = now() - interval '2 days'");
+        await _game.Api.ExecuteAsync($"UPDATE playlists.play_sessions SET status = 1, ended_at = now() - interval '2 days' WHERE player_id = '{bob.Id}'");
+        await PlayAsync(alice.Id, await CreateChallengeAsync(alice.Id, "now()", "now()"));
+
+        var before = await ActivityAsync();
+        Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.day_stats"));
+        await RunAsync();
+        var after = await ActivityAsync();
+
+        var today = before.Today.Date;
+        Assert.Equal(new AdminPlaylistDayResponse(today, 1, 0, 1, 1), before.Today);
+        AdminPlaylistDayResponse[] days = [new(today.AddDays(-3), 0, 0, 0, 1), new(today.AddDays(-2), 2, 1, 2, 0), new(today.AddDays(-1), 0, 0, 0, 0)];
+        Assert.Equal(days, before.Days);
+        Assert.Equal(days, after.Days);
+        Assert.Equal(before.Today, after.Today);
+    }
+
+    private async Task<AdminPlaylistActivityResponse> ActivityAsync() =>
+        (await _game.App.Admin().GetFromJsonAsync<AdminPlaylistActivityResponse>("/api/admin/playlists/activity", Ct))!;
+
+    [Fact]
     public async Task Compteurs_EnEchec_LaPurgeNePartPas()
     {
         var alice = await _game.NewPlayerAsync("Alice");

@@ -1405,10 +1405,20 @@
         "deezer": "Deezer"
       }
     },
+    "activity": {
+      "today": "Aujourd'hui",
+      "games": "parties",
+      "finished": "{{ count }} terminées",
+      "players": "joueurs",
+      "playersPerDay": "joueurs par jour",
+      "created": "défis créés",
+      "chartLabel": "Parties sur la période"
+    },
     "stats": {
       "period": "Période",
       "periodDays": "{{ days }} j",
-      "loading": "Chargement des stats..."
+      "loading": "Chargement des stats...",
+      "periodAll": "Tout"
     },
     "sources": {
       "instagram": "Instagram",

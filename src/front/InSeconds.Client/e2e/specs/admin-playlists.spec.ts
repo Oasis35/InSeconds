@@ -36,6 +36,10 @@ test.describe('Admin - playlists', () => {
     await admin.clickTab('Playlists');
     await expect(page).toHaveURL(/\/admin\/playlists/);
 
+    // La fréquentation du jour, en tête : le défi vient d'être créé, personne ne l'a joué.
+    await expect(page.getByTestId('today-extra').locator('p').first()).toHaveText('1');
+    await expect(page.getByTestId('today-games').locator('p').first()).toHaveText('0');
+
     // La liste : la playlist, son déposant.
     const row = page.getByTestId('admin-playlist');
     await expect(row).toHaveCount(1);

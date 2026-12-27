@@ -4,7 +4,7 @@ import { PlaylistsClient } from '../../api/playlists/api.generated';
 import { AdminPlaylistsApi } from './playlists.api';
 
 describe('AdminPlaylistsApi', () => {
-  const client = { listAdminPlaylists: vi.fn(), getAdminPlaylist: vi.fn(), refreshAdminPlaylist: vi.fn(), maskAdminPlaylistTitle: vi.fn(), unmaskAdminPlaylistTitle: vi.fn(), getAdminPlaylistHistory: vi.fn(), getAdminPlaylistRun: vi.fn(), listAdminDeletedPlaylists: vi.fn(), deleteAdminDeletedPlaylist: vi.fn() };
+  const client = { listAdminPlaylists: vi.fn(), getAdminPlaylistActivity: vi.fn(), getAdminPlaylist: vi.fn(), refreshAdminPlaylist: vi.fn(), maskAdminPlaylistTitle: vi.fn(), unmaskAdminPlaylistTitle: vi.fn(), getAdminPlaylistHistory: vi.fn(), getAdminPlaylistRun: vi.fn(), listAdminDeletedPlaylists: vi.fn(), deleteAdminDeletedPlaylist: vi.fn() };
   const raw = {
     id: 3, title: 'Rock', kind: 'spotify', creatorPseudo: undefined, createdAt: new Date('2026-12-01T10:00:00Z'), lastPlayedAt: undefined,
     lastActivityAt: new Date('2026-12-02T10:00:00Z'), challenges: 1, sessions: 0, finished: 0, abandoned: 0, announced: undefined, playable: 10,
@@ -25,6 +25,16 @@ describe('AdminPlaylistsApi', () => {
       id: 3, creatorPseudo: null, createdAt: '2026-12-01T10:00:00.000Z', lastPlayedAt: null, announced: null, playable: 10, silent: 1,
       checkedAt: '2026-12-20T09:00:00.000Z', nextCheckAt: null, searching: true, problem: true,
     });
+  });
+
+  it('convertit la fréquentation : le jour en texte (l\'API l\'écrit déjà ainsi), les défis créés en troisième chiffre', async () => {
+    const day = { date: '2026-12-26', started: 4, finished: 3, players: 2, created: 1 };
+    client.getAdminPlaylistActivity.mockReturnValue(of({ today: { ...day, date: new Date('2026-12-27T00:00:00Z') }, days: [day] }));
+
+    const activity = await create().activity();
+
+    expect(activity.today.day).toBe('2026-12-27');
+    expect(activity.days).toEqual([{ day: '2026-12-26', games: 4, finished: 3, players: 2, extra: 1 }]);
   });
 
   it('convertit la fiche : morceaux et pool', async () => {

@@ -1,5 +1,6 @@
 import { Provider } from '@angular/core';
 import { AdminDeletedPlaylist, AdminPlaylist, AdminPlaylistDetail, AdminRefreshRun, AdminRefreshRunDetail } from '../../domain/admin-playlist';
+import { ModeActivity } from '../../domain/mode-activity';
 import { AdminPlaylistsApi } from '../playlists.api';
 
 export function adminPlaylist(overrides: Partial<AdminPlaylist> = {}): AdminPlaylist {
@@ -39,6 +40,7 @@ export function adminDeletedPlaylist(overrides: Partial<AdminDeletedPlaylist> = 
 function defaults() {
   return {
     list: vi.fn<() => Promise<AdminPlaylist[]>>(() => Promise.resolve([])),
+    activity: vi.fn<() => Promise<ModeActivity>>(() => Promise.resolve({ today: { day: '2026-12-27', games: 0, finished: 0, players: 0, extra: 0 }, days: [] })),
     deleted: vi.fn<() => Promise<AdminDeletedPlaylist[]>>(() => Promise.resolve([])),
     eraseDeleted: vi.fn<(playlistId: number) => Promise<void>>(() => Promise.resolve()),
     refresh: vi.fn<(id: number) => Promise<void>>(() => Promise.resolve()),

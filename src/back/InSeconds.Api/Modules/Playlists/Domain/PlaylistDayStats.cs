@@ -29,4 +29,7 @@ public interface IPlaylistDayStatsStore
 {
     /// <summary>Compte chaque jour qui ne l'est pas encore, du premier jour connu à <paramref name="lastDay"/> compris (un jour sans rien s'écrit à zéro) ; rend le nombre de jours ajoutés.</summary>
     Task<int> CountUntilAsync(DateOnly lastDay, CancellationToken ct);
+
+    /// <summary>Tous les jours connus jusqu'à <paramref name="today"/> compris, du plus ancien au plus récent : ceux déjà comptés, puis ceux que la nuit n'a pas encore comptés, calculés sans rien écrire.</summary>
+    Task<IReadOnlyList<PlaylistDayStats>> ListUntilAsync(DateOnly today, CancellationToken ct);
 }

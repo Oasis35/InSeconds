@@ -1,11 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  AdminChallengeTrackResponse, AdminDeletedPlaylistResponse, AdminPlaylistDetailResponse, AdminPlaylistResponse, AdminPoolTrackResponse, AdminRefreshRunResponse, AdminSilentSearchResponse, PlaylistComposition, PlaylistsClient,
+  AdminChallengeTrackResponse, AdminDeletedPlaylistResponse, AdminPlaylistDayResponse, AdminPlaylistDetailResponse, AdminPlaylistResponse, AdminPoolTrackResponse, AdminRefreshRunResponse, AdminSilentSearchResponse, PlaylistComposition, PlaylistsClient,
 } from '../../api/playlists/api.generated';
 import {
   AdminChangeKind, AdminChallengeTrack, AdminDeletedPlaylist, AdminPlaylist, AdminPlaylistComposition, AdminPlaylistDetail, AdminPlaylistKind, AdminPoolState, AdminPoolTrack, AdminRefreshRun, AdminRefreshRunDetail, AdminRunScope, AdminTrackState,
 } from '../domain/admin-playlist';
+import { ModeActivity, ModeDay } from '../domain/mode-activity';
 import { AdminSearchState, AdminSilentSearch } from '../domain/silent-search';
 
 /**
@@ -19,6 +20,12 @@ export class AdminPlaylistsApi {
   /** Les playlists déposées, la plus récemment active d'abord (l'ordre vient de l'API, mille au plus). */
   async list(): Promise<AdminPlaylist[]> {
     return (await firstValueFrom(this.client.listAdminPlaylists())).playlists.map(toPlaylist);
+  }
+
+  /** La fréquentation des défis sur playlist, jour par jour. */
+  async activity(): Promise<ModeActivity> {
+    const activity = await firstValueFrom(this.client.getAdminPlaylistActivity());
+    return { today: toModeDay(activity.today), days: activity.days.map(toModeDay) };
   }
 
   /** Les playlists supprimées par leur dernier créateur, la plus récemment supprimée d'abord. */
@@ -63,6 +70,10 @@ export class AdminPlaylistsApi {
       search: detail.search ? toSearch(detail.search) : null,
       composition: detail.composition ? toComposition(detail.composition) : null };
   }
+}
+
+function toModeDay(d: AdminPlaylistDayResponse): ModeDay {
+  return { day: iso(d.date).slice(0, 10), games: d.started, finished: d.finished, players: d.players, extra: d.created };
 }
 
 function toDeleted(p: AdminDeletedPlaylistResponse): AdminDeletedPlaylist {

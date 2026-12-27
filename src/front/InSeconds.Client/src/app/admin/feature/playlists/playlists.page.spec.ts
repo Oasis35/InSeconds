@@ -61,6 +61,14 @@ describe('PlaylistsPage', () => {
     expect(element.querySelector('[data-testid="playlists-count"]')?.textContent).toContain('3 / 3');
   });
 
+  it('la fréquentation est au-dessus de la liste ; son échec se réessaie sans cacher la liste', async () => {
+    const { element, rows, click } = await render({ api: { activity: vi.fn().mockRejectedValueOnce(problem(500, 'internal')).mockResolvedValue({ today: { day: '2026-12-27', games: 5, finished: 1, players: 2, extra: 3 }, days: [] }) } });
+    expect(rows()).toHaveLength(3);
+    await click('[data-testid="playlists-activity"] [data-testid="admin-load-error"] button');
+    expect(element.querySelector('[data-testid="today-games"] p')?.textContent).toBe('5');
+    expect(element.querySelector('[data-testid="playlists-activity"]')!.compareDocumentPosition(element.querySelector('[data-testid="admin-playlists-page"]')!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it('aucune playlist : un état vide', async () => {
     const { element } = await render({ playlists: [] });
     expect(element.querySelector('[data-testid="admin-empty-state"]')).not.toBeNull();

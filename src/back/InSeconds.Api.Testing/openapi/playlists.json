@@ -1902,6 +1902,26 @@
         }
       }
     },
+    "/api/admin/playlists/activity": {
+      "get": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "getAdminPlaylistActivity",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlaylistActivityResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/playlists/{code}/sessions": {
       "post": {
         "tags": [
@@ -2925,6 +2945,56 @@
             "items": {
               "$ref": "#/components/schemas/AdminDeletedPlaylistResponse"
             }
+          }
+        }
+      },
+      "AdminPlaylistActivityResponse": {
+        "required": [
+          "today",
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "today": {
+            "$ref": "#/components/schemas/AdminPlaylistDayResponse"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPlaylistDayResponse"
+            }
+          }
+        }
+      },
+      "AdminPlaylistDayResponse": {
+        "required": [
+          "date",
+          "started",
+          "finished",
+          "players",
+          "created"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "started": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "finished": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "players": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "created": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -4812,6 +4882,9 @@
     },
     {
       "name": "EndGroupChallengeEndpoint"
+    },
+    {
+      "name": "GetAdminPlaylistActivityEndpoint"
     },
     {
       "name": "GetAdminPlaylistEndpoint"

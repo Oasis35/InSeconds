@@ -4,13 +4,16 @@ import { ModalService } from '../../../ui/modal/modal.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { errorMessageKey } from '../../../core/errors/error-messages';
 import { FileDownload } from '../../../core/download/file-download';
+import { LanguageService } from '../../../core/i18n/language.service';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
+import { PlaylistActivityStore } from '../../data-access/playlist-activity.store';
 import { AdminPlaylistsStore } from '../../data-access/playlists.store';
 import { AdminDeletedPlaylist, AdminPlaylistKind, AdminPlaylistView } from '../../domain/admin-playlist';
 import { MutedExport, koTracks, mutedCsv, mutedFileName } from '../../domain/muted-tracks';
 import { AdminDetailComponent } from '../../ui/detail/admin-detail.component';
 import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
 import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
+import { ModeActivityComponent } from '../../ui/mode-activity/mode-activity.component';
 import { DeletedPlaylistsComponent } from '../../ui/playlists/deleted-playlists/deleted-playlists.component';
 import { OwnerListComponent } from '../../ui/playlists/owner-list/owner-list.component';
 import { DetailSection, PlaylistDetailComponent } from '../../ui/playlists/playlist-detail/playlist-detail.component';
@@ -18,19 +21,26 @@ import { PlaylistRowComponent } from '../../ui/playlists/playlist-row/playlist-r
 import { injectNestedDetailParam } from '../detail/detail-param';
 
 /**
- * `/admin/playlists` : les playlists déposées par les joueurs, la plus récemment active d'abord. Une recherche (titre ou pseudo du déposant),
+ * `/admin/playlists` : la fréquentation des défis sur playlist (aujourd'hui, puis une période), et dessous les playlists déposées par les joueurs, la plus récemment active d'abord. Une recherche (titre ou pseudo du déposant),
  * des vues (tout, en problème, jamais jouées, anciennes), l'origine, et « Par déposant » qui remonte à toutes les playlists d'une personne. Choisir une playlist ouvre sa
  * fiche (`?playlist=<id>` : plein écran sur téléphone, colonne de droite de la page sur PC, qui défile avec elle ; `&liste=` pour la liste ouverte) : dates de vérification, compteurs, titres muets (avec
  * leur export CSV), morceaux du dernier défi, pool et journal. La liste n'est lue qu'à l'ouverture ; un échec de lecture se réessaie sur place. Jamais le code du lien, ni pochette ni audio.
  */
 @Component({
   selector: 'app-admin-playlists-page',
-  imports: [TranslatePipe, AdminDetailComponent, AdminEmptyStateComponent, AdminLoadErrorComponent, PlaylistRowComponent, PlaylistDetailComponent, OwnerListComponent, DeletedPlaylistsComponent],
-  providers: [AdminPlaylistsStore],
+  imports: [TranslatePipe, ModeActivityComponent, AdminDetailComponent, AdminEmptyStateComponent, AdminLoadErrorComponent, PlaylistRowComponent, PlaylistDetailComponent, OwnerListComponent, DeletedPlaylistsComponent],
+  providers: [AdminPlaylistsStore, PlaylistActivityStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex w-full min-w-0 justify-center' },
+  host: { class: 'flex w-full min-w-0 flex-col items-center gap-4' },
   template: `
     <h1 class="sr-only">{{ 'admin.nav.playlists' | translate }}</h1>
+    <div class="w-full min-w-0 max-w-2xl lg:max-w-none" data-testid="playlists-activity">
+      @if (activity.error(); as error) {
+        <app-admin-load-error [messageKey]="messageKey(error.code)" [traceId]="error.traceId" (retry)="activity.load()" />
+      } @else if (activity.activity(); as figures) {
+        <app-mode-activity [activity]="figures" extraLabelKey="admin.activity.created" [lang]="language.current()" />
+      }
+    </div>
     <!-- PC, fiche ouverte : deux colonnes, comme l'écran Jour. -->
     <div [class]="selected() ? 'grid w-full min-w-0 max-w-2xl gap-4 lg:max-w-none lg:grid-cols-2 lg:items-start' : 'flex w-full min-w-0 max-w-2xl flex-col lg:max-w-none'">
     <section class="flex min-w-0 flex-col gap-4" data-testid="admin-playlists-page">
@@ -129,6 +139,8 @@ import { injectNestedDetailParam } from '../detail/detail-param';
 })
 export class PlaylistsPage {
   protected readonly store = inject(AdminPlaylistsStore);
+  protected readonly activity = inject(PlaylistActivityStore);
+  protected readonly language = inject(LanguageService);
   protected readonly messageKey = errorMessageKey;
   private readonly download = inject(FileDownload);
   private readonly router = inject(Router);
@@ -192,6 +204,7 @@ export class PlaylistsPage {
     });
 
     void this.store.load();
+    void this.activity.load();
   }
 
   /** « Supprimer définitivement » : la confirmation dit ce qui part, puis la playlist est effacée pour de bon. */
