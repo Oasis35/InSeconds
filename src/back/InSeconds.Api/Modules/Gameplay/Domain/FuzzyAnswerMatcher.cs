@@ -69,11 +69,18 @@ public sealed partial class FuzzyAnswerMatcher : IAnswerMatcher
     private static string Normalize(string input)
     {
         var withoutParentheses = Parentheses().Replace(input, " ");
-        var withoutAccents = RemoveAccents(withoutParentheses.ToLowerInvariant());
+        // La normalisation Unicode lève sur une chaîne mal formée (U+FFFE, moitié de paire) : on ne lui donne que ce qui peut rester.
+        var readable = new string(withoutParentheses.Where(IsReadable).ToArray());
+        var withoutAccents = RemoveAccents(readable.ToLowerInvariant());
         var cleaned = new string(withoutAccents.Where(c => char.IsLetterOrDigit(c) || c == ' ').ToArray());
         var words = cleaned.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(word => !StopWords.Contains(word));
         return string.Join(' ', words);
     }
+
+    /// <summary>Lettres, chiffres, espaces, et les signes qui s'ajoutent à une lettre (les accents d'une saisie décomposée).</summary>
+    private static bool IsReadable(char c) =>
+        char.IsLetterOrDigit(c) || c == ' '
+        || CharUnicodeInfo.GetUnicodeCategory(c) is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark;
 
     private static string RemoveAccents(string input)
     {

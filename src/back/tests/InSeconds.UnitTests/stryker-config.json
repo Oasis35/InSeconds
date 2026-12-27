@@ -6,6 +6,7 @@
       "**/Modules/Gameplay/Domain/FuzzyAnswerMatcher.cs",
       "**/Modules/Gameplay/Contracts/Scoring.cs",
       "**/Modules/Daily/Domain/DailyStreak.cs",
+      "**/Modules/Daily/Domain/DailyPeriodScores.cs",
       "**/Modules/Daily/Domain/DailyScoring.cs"
     ],
     "reporters": ["html", "json", "cleartext"]

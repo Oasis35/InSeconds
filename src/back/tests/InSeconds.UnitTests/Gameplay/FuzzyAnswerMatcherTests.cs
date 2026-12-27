@@ -183,6 +183,20 @@ public class FuzzyAnswerMatcherTests
     public void IsMatch_LettresNonLatines_SontGardees() =>
         Assert.True(_matcher.IsMatch("Сплин", "сплин"));
 
+    [Theory]
+    [InlineData('\uFFFE')]
+    [InlineData('\uFFFF')]
+    [InlineData('\uD800')]
+    public void IsMatch_UnCaractereInvalide_EstIgnore_SansErreur(char invalid)
+    {
+        Assert.True(_exact.IsMatch($"Mu{invalid}se", "Muse"));
+        Assert.True(_exact.IsMatch("Muse", $"Mu{invalid}se"));
+    }
+
+    [Fact]
+    public void IsMatch_UnAccentSaisiEnDeuxCaracteres_EstIgnore() =>
+        Assert.True(_exact.IsMatch("Beyonce\u0301", "Beyoncé"));
+
     // --- trous trouvés par les tests par mutation ---
 
     [Theory]

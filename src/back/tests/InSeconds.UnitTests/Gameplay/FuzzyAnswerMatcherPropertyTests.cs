@@ -13,13 +13,15 @@ public class FuzzyAnswerMatcherPropertyTests
     private static readonly FuzzyAnswerMatcher Matcher = new();
 
     /// <summary>Les mots vides que ces lettres peuvent écrire une fois les accents retirés (« dé » devient « de »).</summary>
-    private static readonly HashSet<string> StopWords = ["de", "du", "des", "et", "un"];
+    private static readonly HashSet<string> StopWords = ["and", "de", "du", "des", "et", "un", "une"];
+
+    private static string WithoutAccents(string word) => word.Replace('é', 'e').Replace('à', 'a').Replace('ç', 'c').Replace('ù', 'u');
 
     /// <summary>Des mots qui ne sont pas des mots vides : des consonnes et des lettres accentuées.</summary>
     private static readonly Gen<string> Word = (
         from length in Gen.Choose(1, 9)
         from letters in Gen.ArrayOf(Gen.Elements("bcdghjkmnpqrsxzéàçù".ToCharArray()), length)
-        select new string(letters)).Where(word => !StopWords.Contains(word.Replace('é', 'e').Replace('ù', 'u')));
+        select new string(letters)).Where(word => !StopWords.Contains(WithoutAccents(word)));
 
     private static Arbitrary<string> Answers(int minLength = 1, int maxLength = 60) => (
         from count in Gen.Choose(1, 5)
@@ -35,7 +37,7 @@ public class FuzzyAnswerMatcherPropertyTests
     [Fact]
     public void LaCasse_LesAccentsEtLaPonctuation_NeComptentPas() => Holds(Answers(), answer =>
         Matcher.IsMatch($"  {answer.ToUpperInvariant().Replace(" ", ", ")} !", answer)
-        && Matcher.IsMatch(answer.Replace('é', 'e').Replace('à', 'a').Replace('ç', 'c').Replace('ù', 'u'), answer));
+        && Matcher.IsMatch(WithoutAccents(answer), answer));
 
     [Fact]
     public void UneMentionEntreParenthesesOuUnArticle_NeComptePas() => Holds(Answers(), answer =>
@@ -53,11 +55,16 @@ public class FuzzyAnswerMatcherPropertyTests
     [Fact]
     public void TroisFautes_SontToujoursRefusees() => Holds(Answers(), answer => !Matcher.IsMatch(answer + "www", answer));
 
+    /// <summary>Tous les caractères, les invalides compris : ceux qu'un JSON peut porter jusqu'à la correction.</summary>
     [Fact]
-    public void AucuneSaisie_NeFaitEchouerLaCorrection() => Check.QuickThrowOnFailure(Prop.ForAll(
-        ArbMap.Default.ArbFor<string>(), ArbMap.Default.ArbFor<string>(), (given, expected) =>
+    public void AucuneSaisie_NeFaitEchouerLaCorrection()
+    {
+        var anyText = (from codes in Gen.ArrayOf(Gen.Choose(0, 0xFFFF)) select new string(codes.Select(code => (char)code).ToArray())).ToArbitrary();
+
+        Check.QuickThrowOnFailure(Prop.ForAll(anyText, anyText, (given, expected) =>
         {
-            _ = Matcher.IsMatch(given, expected ?? "");
+            _ = Matcher.IsMatch(given, expected);
             return true;
         }));
+    }
 }
