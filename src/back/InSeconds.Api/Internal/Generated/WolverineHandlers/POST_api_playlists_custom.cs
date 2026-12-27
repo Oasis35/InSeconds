@@ -62,6 +62,7 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efReleaseYearStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfReleaseYearStore(inSecondsDbContext);
+            var efPlaylistTitleMasks = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistTitleMasks(inSecondsDbContext);
             var trackReleaseYears = new InSeconds.Api.Modules.Catalogue.Application.TrackReleaseYears(efReleaseYearStore, ((Wolverine.IMessageBus)messageContext), _releaseYearRequests, _timeProvider);
             var efPoolAdditionStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPoolAdditionStore(inSecondsDbContext);
             var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
@@ -109,7 +110,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var playlistChallengeResponse_response = await InSeconds.Api.Modules.Playlists.Application.CreateHandMadePlaylistEndpoint.Post(request, challengeCreation, efChallengeStore, efPoolAdditionStore, _seededShuffle, _playlistsRules, _reservedNames, _timeProvider, _loggerOfChallenge, trackReleaseYears, httpContext.RequestAborted).ConfigureAwait(false);
+                var playlistChallengeResponse_response = await InSeconds.Api.Modules.Playlists.Application.CreateHandMadePlaylistEndpoint.Post(request, challengeCreation, efChallengeStore, efPoolAdditionStore, _seededShuffle, _playlistsRules, _reservedNames, _timeProvider, _loggerOfChallenge, trackReleaseYears, efPlaylistTitleMasks, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

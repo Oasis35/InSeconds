@@ -7,7 +7,7 @@ import { PlaylistDetailComponent } from './playlist-detail.component';
 
 @Component({
   imports: [PlaylistDetailComponent],
-  template: `<app-playlist-detail [detail]="detail()" [wide]="wide()" [list]="list()" (listChosen)="list.set($event)" [history]="history()" (reloadRequested)="reloads = reloads + 1" (replacementsRequested)="replacementRequests.push($event)" (pollRequested)="polls = polls + 1" [errorKey]="errorKey()" [refreshing]="refreshing()" [refreshErrorKey]="refreshError()" [refreshQueued]="queued()" (refresh)="refreshes = refreshes + 1" (historyRequested)="historyLoads = historyLoads + 1" (retry)="retries = retries + 1" (exportRequested)="exports = exports + 1" />`,
+  template: `<app-playlist-detail [detail]="detail()" [wide]="wide()" [list]="list()" (listChosen)="list.set($event)" [history]="history()" (reloadRequested)="reloads = reloads + 1" (replacementsRequested)="replacementRequests.push($event)" (pollRequested)="polls = polls + 1" [errorKey]="errorKey()" [refreshing]="refreshing()" [refreshErrorKey]="refreshError()" [refreshQueued]="queued()" (refresh)="refreshes = refreshes + 1" (historyRequested)="historyLoads = historyLoads + 1" [masking]="masking()" [maskErrorKey]="maskError()" (maskRequested)="masks.push($event)" (retry)="retries = retries + 1" (exportRequested)="exports = exports + 1" />`,
 })
 class HostComponent {
   detail = signal<AdminPlaylistDetail | null>(null);
@@ -26,6 +26,9 @@ class HostComponent {
   refreshing = signal(false);
   refreshError = signal<string | null>(null);
   queued = signal(false);
+  masking = signal(false);
+  maskError = signal<string | null>(null);
+  masks: boolean[] = [];
 }
 
 describe('PlaylistDetailComponent', () => {
@@ -316,5 +319,25 @@ describe('PlaylistDetailComponent', () => {
     click('detail-tab-history');
 
     expect(host.historyLoads).toBe(0);
+  });
+
+  it('masquer le titre : le bouton demande le masque, un titre masqué se lit barré et se rétablit', () => {
+    const { host, find, click, fixture } = render();
+    expect(find('detail-masked-title')).toBeNull();
+    click('detail-mask');
+    host.detail.set(adminPlaylistDetail({ playlist: adminPlaylist({ title: 'Gênant', titleMasked: true }) }));
+    fixture.detectChanges();
+    expect(find('detail-masked-title')?.textContent).toContain('Gênant');
+    click('detail-mask');
+    expect(host.masks).toEqual([true, false]);
+  });
+
+  it('masque en cours : bouton inactif ; refusé : le message', () => {
+    const { host, find, fixture } = render();
+    host.masking.set(true);
+    host.maskError.set('errors.common.unknown');
+    fixture.detectChanges();
+    expect((find('detail-mask') as HTMLButtonElement).disabled).toBe(true);
+    expect(find('detail-mask-error')).not.toBeNull();
   });
 });

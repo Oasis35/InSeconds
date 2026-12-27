@@ -1046,7 +1046,10 @@
         "gap": {
           "duplicates": { "one": "{{ count }} duplicate track, counted only once.", "other": "{{ count }} duplicate tracks, counted only once." },
           "overLimit": { "one": "{{ count }} track beyond the reading limit.", "other": "{{ count }} tracks beyond the reading limit." }
-        }
+        },
+        "maskedTitle": "Hidden title",
+        "maskTitle": "Hide title",
+        "unmaskTitle": "Restore title"
       },
       "sync": {
         "title": "Silent tracks sync",
@@ -1079,7 +1082,8 @@
       },
       "trackState": { "playable": "Playable", "silent": "Silent", "replaced": "Replaced" },
       "poolState": { "unknown": "Not checked", "playable": "Playable", "silent": "Silent, no fix", "replaced": "Silent, replaceable" },
-      "substitution": { "same_isrc": "same recording", "close_version": "close version" }
+      "substitution": { "same_isrc": "same recording", "close_version": "close version" },
+      "genericTitle": "Playlist Deezer"
     },
     "groups": {
       "title": "Groups",

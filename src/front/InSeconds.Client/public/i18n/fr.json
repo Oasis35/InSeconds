@@ -1046,7 +1046,10 @@
         "gap": {
           "duplicates": { "one": "{{ count }} titre en double, compté une seule fois.", "other": "{{ count }} titres en double, comptés une seule fois." },
           "overLimit": { "one": "{{ count }} titre au-delà de la limite de lecture.", "other": "{{ count }} titres au-delà de la limite de lecture." }
-        }
+        },
+        "maskedTitle": "Titre masqué",
+        "maskTitle": "Masquer le titre",
+        "unmaskTitle": "Rétablir le titre"
       },
       "sync": {
         "title": "Synchronisation des muets",
@@ -1079,7 +1082,8 @@
       },
       "trackState": { "playable": "Jouable", "silent": "Muet", "replaced": "Remplacé" },
       "poolState": { "unknown": "Pas vérifié", "playable": "Jouable", "silent": "Muet, sans solution", "replaced": "Muet, remplaçable" },
-      "substitution": { "same_isrc": "même enregistrement", "close_version": "version proche" }
+      "substitution": { "same_isrc": "même enregistrement", "close_version": "version proche" },
+      "genericTitle": "Playlist Deezer"
     },
     "groups": {
       "title": "Groupes",

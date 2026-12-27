@@ -65,4 +65,9 @@ describe('PlaylistRowComponent', () => {
     expect(row.style.background).toContain('var(--bg-inactive)');
     expect(row.querySelector('[data-testid="open-playlist"]')?.getAttribute('aria-pressed')).toBe('true');
   });
+
+  it('un titre masqué aux joueurs est barré', () => {
+    const { row } = mount({ ...problem, titleMasked: true });
+    expect(row.querySelector('[data-testid="admin-playlist-title"]')?.classList).toContain('line-through');
+  });
 });

@@ -7,7 +7,10 @@ export type AdminPlaylistKind = 'deezer' | 'spotify' | 'hand';
 export interface AdminPlaylist {
   /** L'identifiant dans l'écran : celui du défi le plus récent de la playlist. */
   id: number;
+  /** Le vrai titre, même masqué aux joueurs. */
   title: string;
+  /** L'admin a masqué le titre et l'image aux joueurs : ils lisent un titre générique. */
+  titleMasked: boolean;
   kind: AdminPlaylistKind;
   /** Le pseudo du déposant (un compte) ; `null` s'il est introuvable. */
   creatorPseudo: string | null;

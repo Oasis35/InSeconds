@@ -33,6 +33,7 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = context;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efPlaylistTitleMasks = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistTitleMasks(inSecondsDbContext);
             var efPlaylistImportStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistImportStore(inSecondsDbContext);
             var efRefreshJournal = new InSeconds.Api.Modules.Playlists.Persistence.EfRefreshJournal(inSecondsDbContext);
             var efPlaylistSourceStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistSourceStore(inSecondsDbContext);
@@ -57,7 +58,7 @@ namespace Internal.Generated.WolverineHandlers
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "InSeconds.Api.Modules.Playlists.Application.PurgeUnplayedChallengesHandler");
                 
                 // The actual message execution
-                var outgoing1 = await InSeconds.Api.Modules.Playlists.Application.PurgeUnplayedChallengesHandler.Handle(purgeUnplayedChallenges, efChallengeStore, efPoolAdditionStore, efPlaylistSourceStore, efRefreshJournal, efPlaylistImportStore, _playlistsRules, _timeProvider, _loggerForMessage, cancellation).ConfigureAwait(false);
+                var outgoing1 = await InSeconds.Api.Modules.Playlists.Application.PurgeUnplayedChallengesHandler.Handle(purgeUnplayedChallenges, efChallengeStore, efPoolAdditionStore, efPlaylistSourceStore, efRefreshJournal, efPlaylistImportStore, efPlaylistTitleMasks, _playlistsRules, _timeProvider, _loggerForMessage, cancellation).ConfigureAwait(false);
 
                 
                 // Outgoing, cascaded message

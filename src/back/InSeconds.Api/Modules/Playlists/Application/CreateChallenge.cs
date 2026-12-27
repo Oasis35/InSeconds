@@ -134,7 +134,7 @@ public static class ChallengeCreationFlow
     /// <summary>Tire les morceaux (les jamais tirés par ce créateur d'abord, puis les moins récents), ajoute le défi et rend ce que son créateur voit.</summary>
     public static async Task<PlaylistChallengeResponse> CreateAsync(
         ChallengeCreation creation, IChallengeStore store, ISeededShuffle shuffle, PlaylistsRules rules, IReservedNames reservedNames, TimeProvider time,
-        ILogger<Challenge> logger, ITrackReleaseYears years, CancellationToken ct, IPlaylistSourceStore? sources = null)
+        ILogger<Challenge> logger, ITrackReleaseYears years, IPlaylistTitleMasks masks, CancellationToken ct, IPlaylistSourceStore? sources = null)
     {
         var playlist = ((PlaylistReading.Found)creation.Reading!).Playlist;
         var lastDrawn = creation.LastDrawn ?? new Dictionary<long, DateTimeOffset>();
@@ -158,8 +158,9 @@ public static class ChallengeCreationFlow
                 playlist.PlaylistId, playlist.AnnouncedTrackCount, playlist.Checksum, playlist.Partial || (playlist.Silent is null && playlist.LostTracks is null) ? null : playlist.Tracks.Count,
                 playlist.Partial ? null : playlist.Silent?.Count ?? playlist.LostTracks?.Count, time.GetUtcNow(), time.GetUtcNow() + (playlist.Origin is null ? rules.RefreshAfter : rules.SpotifyRefreshMinInterval), ct);
         PlaylistsLog.ChallengeCreated(logger, challenge.Id, creation.PlayerId);
+        var shown = ShownPlaylist.Of(challenge.PlaylistTitle, challenge.PlaylistCoverUrl, (await masks.AmongAsync([challenge.PlaylistId], ct)).Count > 0);
         return new PlaylistChallengeResponse(
-            challenge.Code, challenge.PlaylistTitle, challenge.PlaylistCoverUrl, playlist.Tracks.Count, ChallengeDraw.CountSeen(playlist.Tracks, lastDrawn, tracks),
+            challenge.Code, shown.Title, shown.CoverUrl, playlist.Tracks.Count, ChallengeDraw.CountSeen(playlist.Tracks, lastDrawn, tracks),
             // Petite : à juger avec les titres sans extrait dont on cherche encore une version jouable, sinon une playlist jamais lue (on n'attend pas la recherche) le serait à tort.
             playlist.Tracks.Count + (playlist.Pending?.Count ?? 0) < rules.SmallPlaylistTracks && !creation.HandMade,
             truncated ? playlist.AnnouncedTrackCount : null, truncated ? rules.MaxPlaylistTracksRead : null);
@@ -206,8 +207,8 @@ public static class CreatePlaylistChallengeEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public static Task<PlaylistChallengeResponse> Post(
         CreatePlaylistChallenge request, [NotBody] ChallengeCreation creation, IChallengeStore store, ISeededShuffle shuffle, PlaylistsRules rules,
-        IReservedNames reservedNames, TimeProvider time, ILogger<Challenge> logger, IPlaylistSourceStore sources, ITrackReleaseYears years, CancellationToken ct) =>
-        ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, years, ct, sources);
+        IReservedNames reservedNames, TimeProvider time, ILogger<Challenge> logger, IPlaylistSourceStore sources, ITrackReleaseYears years, IPlaylistTitleMasks masks, CancellationToken ct) =>
+        ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, years, masks, ct, sources);
 }
 
 public static class RedrawPlaylistChallengeEndpoint
@@ -248,9 +249,9 @@ public static class RedrawPlaylistChallengeEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public static async Task<PlaylistChallengeResponse> Post(
         [NotBody] ChallengeCreation creation, IChallengeStore store, ISeededShuffle shuffle, PlaylistsRules rules, IReservedNames reservedNames,
-        TimeProvider time, ILogger<Challenge> logger, IPlaylistSourceStore sources, PlaylistRefreshBacklog backlog, IMessageBus bus, ITrackReleaseYears years, CancellationToken ct)
+        TimeProvider time, ILogger<Challenge> logger, IPlaylistSourceStore sources, PlaylistRefreshBacklog backlog, IMessageBus bus, ITrackReleaseYears years, IPlaylistTitleMasks masks, CancellationToken ct)
     {
-        var response = await ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, years, ct, sources);
+        var response = await ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, years, masks, ct, sources);
         // Le tirage est accepté : la vérification de la playlist (une seule, si la dernière date de plus de RefreshAfter) part à côté, et réchauffe son cache.
         if (!creation.HandMade && ((PlaylistReading.Found)creation.Reading!).Playlist is { } playlist)
         {

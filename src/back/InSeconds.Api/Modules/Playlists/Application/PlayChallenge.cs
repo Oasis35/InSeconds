@@ -44,12 +44,16 @@ public static class GetPlaylistChallengeEndpoint
     [EnableRateLimiting(RateLimitPolicies.PlaylistsPlay)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-    public static async Task<PlaylistChallengeView> Get([NotBody] Challenge challenge, PlaylistsRules rules, IPlaylistPlayQueries queries, IPlayerDirectory players, ICurrentPlayer current, GroupChallengeViewer groups, CancellationToken ct) => new(
-        challenge.Code, challenge.PlaylistTitle, challenge.PlaylistCoverUrl, challenge.Tracks.Count, rules.AllowedDurations,
-        [.. rules.DurationScores.Select(s => new PlaylistDurationScore(s.Seconds, s.Score))], rules.RetryScorePercent, rules.HintsPerChallenge, rules.HintUnlockSeconds,
-        await queries.CreatorScoreAsync(challenge.Id, challenge.CreatorId, ct),
-        (await players.GetPseudosAsync([challenge.CreatorId], ct)).GetValueOrDefault(challenge.CreatorId),
-        await groups.ForAsync(challenge, current.PlayerId, ct));
+    public static async Task<PlaylistChallengeView> Get([NotBody] Challenge challenge, PlaylistsRules rules, IPlaylistPlayQueries queries, IPlayerDirectory players, ICurrentPlayer current, GroupChallengeViewer groups, IPlaylistTitleMasks masks, CancellationToken ct)
+    {
+        var shown = ShownPlaylist.Of(challenge.PlaylistTitle, challenge.PlaylistCoverUrl, (await masks.AmongAsync([challenge.PlaylistId], ct)).Count > 0);
+        return new(
+            challenge.Code, shown.Title, shown.CoverUrl, challenge.Tracks.Count, rules.AllowedDurations,
+            [.. rules.DurationScores.Select(s => new PlaylistDurationScore(s.Seconds, s.Score))], rules.RetryScorePercent, rules.HintsPerChallenge, rules.HintUnlockSeconds,
+            await queries.CreatorScoreAsync(challenge.Id, challenge.CreatorId, ct),
+            (await players.GetPseudosAsync([challenge.CreatorId], ct)).GetValueOrDefault(challenge.CreatorId),
+            await groups.ForAsync(challenge, current.PlayerId, ct));
+    }
 }
 
 /// <param name="Position">Le rang du morceau dans le défi, de 1 à son nombre de morceaux.</param>

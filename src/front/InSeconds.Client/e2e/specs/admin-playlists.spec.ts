@@ -71,6 +71,13 @@ test.describe('Admin - playlists', () => {
     await page.getByTestId('detail-tab-tracks').click();
     await page.getByTestId('detail-refresh').click();
     await expect(page.getByTestId('detail-refresh-error')).toBeVisible();
+
+    // « Masquer le titre » : l'admin garde le vrai titre, barré ; « Rétablir le titre » défait tout (ce que les joueurs lisent : tests d'intégration).
+    await page.getByTestId('detail-mask').click();
+    await expect(page.getByTestId('detail-masked-title')).toHaveText('Road trip E2E');
+    await expect(page.getByRole('heading', { name: 'Playlist Deezer' })).toBeVisible();
+    await page.getByTestId('detail-mask').click();
+    await expect(page.getByTestId('detail-masked-title')).toHaveCount(0);
   });
 
   test('les titres muets : paginés et exportés sur ordinateur, un écran à part sur téléphone', async ({ page, api }) => {

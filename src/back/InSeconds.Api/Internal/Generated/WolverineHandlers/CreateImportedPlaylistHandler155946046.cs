@@ -66,6 +66,7 @@ namespace Internal.Generated.WolverineHandlers
             var substitutionResolver = new InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver(playableVersionFinder, efSubstitutionStore, _optionsMonitorOfSubstitutionOptions1, _timeProvider, _substitutionAttempts2, _substitutionActivity2, _loggerOfSubstitutionResolver);
             var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
             var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
+            var efPlaylistTitleMasks = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistTitleMasks(inSecondsDbContext);
             var trackReleaseYears = new InSeconds.Api.Modules.Catalogue.Application.TrackReleaseYears(efReleaseYearStore, context, _releaseYearRequests, _timeProvider);
             var efPlaylistSourceStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistSourceStore(inSecondsDbContext);
             var trackSubstitutions = new InSeconds.Api.Modules.Catalogue.Application.TrackSubstitutions(efSubstitutionStore, _timeProvider, context, _substitutionAttempts1, _substitutionActivity1, substitutionResolver, _optionsMonitorOfSubstitutionOptions2, _loggerOfTrackSubstitutions);
@@ -94,7 +95,7 @@ namespace Internal.Generated.WolverineHandlers
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "InSeconds.Api.Modules.Playlists.Application.CreateImportedPlaylistHandler");
                 
                 // The actual message execution
-                await InSeconds.Api.Modules.Playlists.Application.CreateImportedPlaylistHandler.Handle(createImportedPlaylist, efPlaylistImportStore, playlistsAccess, efChallengeStore, efPoolAdditionStore, playlistSource, trackSubstitutions, _seededShuffle, _playlistsRules, _reservedNames, _timeProvider, _loggerOfChallenge, efPlaylistSourceStore, trackReleaseYears, cancellation).ConfigureAwait(false);
+                await InSeconds.Api.Modules.Playlists.Application.CreateImportedPlaylistHandler.Handle(createImportedPlaylist, efPlaylistImportStore, playlistsAccess, efChallengeStore, efPoolAdditionStore, playlistSource, trackSubstitutions, _seededShuffle, _playlistsRules, _reservedNames, _timeProvider, _loggerOfChallenge, efPlaylistSourceStore, trackReleaseYears, efPlaylistTitleMasks, cancellation).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

@@ -16,7 +16,7 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227001937_LiveResults";
+    public override string LastMigrationId => "20261227173933_PlaylistTitleMasks";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2144,6 +2144,22 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_playlist_sources_checked_at");
 
                 b.ToTable("playlist_sources", "playlists");
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.PlaylistTitleMask", b =>
+            {
+                b.Property<long>("PlaylistId")
+                    .HasColumnType("bigint")
+                    .HasColumnName("playlist_id");
+
+                b.Property<DateTimeOffset>("MaskedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("masked_at");
+
+                b.HasKey("PlaylistId")
+                    .HasName("pk_title_masks");
+
+                b.ToTable("title_masks", "playlists");
             });
 
         modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.PoolAddition", b =>

@@ -46,13 +46,16 @@ public static class MyPlaylistsEndpoint
 {
     public static async Task<MyPlaylistsLoaded> LoadAsync(
         ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, IPlaylistSourceStore sources, IPoolAdditionStore pool, ITrackSubstitutions substitutions,
-        PlaylistsRules rules, PlaylistRefreshBacklog backlog, TimeProvider time, IPlaylistImportStore imports, IPlaylistConversions conversions, CancellationToken ct)
+        PlaylistsRules rules, PlaylistRefreshBacklog backlog, TimeProvider time, IPlaylistImportStore imports, IPlaylistConversions conversions, IPlaylistTitleMasks masks, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
         if (!await playlistsAccess.AllowsAsync(playerId, ct))
             return new MyPlaylistsLoaded(false, [], new Dictionary<long, PlaylistSourceInfo>(), []);
 
-        var rows = await store.PlaylistsOfCreatorAsync(playerId, ct);
+        var own = await store.PlaylistsOfCreatorAsync(playerId, ct);
+        var masked = await masks.AmongAsync([.. own.Select(r => r.PlaylistId)], ct);
+        // Le créateur voit ce que voient ses amis : un titre masqué par l'admin l'est aussi ici.
+        var rows = own.Select(r => masked.Contains(r.PlaylistId) ? r with { Title = Challenge.GenericTitle, CoverUrl = null } : r).ToList();
         // Toute playlist lue chez un service (Deezer, Spotify) est vérifiée ; une playlist faite à la main n'a que son pool.
         var sourceRows = rows.Where(r => r.Kind is "deezer" or "spotify").ToList();
         var deezerIds = sourceRows.Select(r => r.PlaylistId).ToList();
