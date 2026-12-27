@@ -299,6 +299,7 @@ function toStats(s: TodayStatsResponse): DayStats {
       position: t.position,
       artist: t.artist,
       title: t.title,
+      releaseYear: t.releaseYear ?? null,
       deezerTrackId: t.deezerTrackId,
       coverUrl: t.coverUrl ?? null,
       averageSecondsWhenCorrect: t.averageSecondsWhenCorrect ?? null,

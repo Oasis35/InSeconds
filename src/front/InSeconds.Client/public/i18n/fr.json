@@ -1917,6 +1917,23 @@
       "nextChallengeIn": "Prochain défi dans",
       "yourScore": "Ton score"
     },
+    "story": {
+      "date": "Défi du {{ date }}",
+      "myScore": "Mon score",
+      "better": "Mieux que {{ percent }}",
+      "betterPlayers": "des joueurs",
+      "challengeTitle": "Qui fait mieux ?",
+      "challengeSubtitle": "{{ count }} tubes, à reconnaître au plus vite",
+      "me": "Moi",
+      "you": "Vous",
+      "missed": "raté",
+      "trackNumber": "Morceau {{ position }}",
+      "ofMusic": "de musique.",
+      "recognisedNone": "Aucun tube reconnu.",
+      "recognisedOne": "1 tube reconnu sur {{ total }}.",
+      "recognisedMany": "{{ count }} tubes reconnus sur {{ total }}.",
+      "andYou": "Et vous ?"
+    },
     "share": {
       "header": "{{ score }} pts · InSeconds {{ date }}",
       "challenge": "À toi."
