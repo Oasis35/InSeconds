@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Caching.Memory;
+using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Deezer;
 using Microsoft.Extensions.Options;
@@ -71,7 +72,8 @@ public interface ISpotifyPlaylists
 /// image Spotify ne sont gardés ; seuls l'artiste et le titre servent, pour retrouver le morceau chez Deezer. Gardée en mémoire (<see cref="DeezerOptions.EffectiveCache"/>)
 /// pour qu'un nouveau tirage ne relise pas la page.
 /// </summary>
-public sealed partial class SpotifyEmbedClient(HttpClient http, DeezerCache cache, IOptionsMonitor<DeezerOptions> options, ILogger<SpotifyEmbedClient> logger) : ISpotifyPlaylists
+public sealed partial class SpotifyEmbedClient(HttpClient http, DeezerCache cache, IOptionsMonitor<DeezerOptions> options, CatalogueTelemetry telemetry,
+    ILogger<SpotifyEmbedClient> logger) : ISpotifyPlaylists
 {
     /// <summary>Le nombre de morceaux que Spotify rend au plus dans cette page.</summary>
     public const int EmbedLimit = PlaylistContent.ConversionTrackLimit;
@@ -114,20 +116,30 @@ public sealed partial class SpotifyEmbedClient(HttpClient http, DeezerCache cach
             if (!response.IsSuccessStatusCode)
             {
                 SpotifyLog.Unreadable(logger, (int)response.StatusCode);
-                return new SpotifyLookup.Unavailable();
+                return Failed(CatalogueTelemetry.SpotifyHttp);
             }
 
-            return Parse(playlistId, await response.Content.ReadAsStringAsync(ct), logger);
+            var lookup = Parse(playlistId, await response.Content.ReadAsStringAsync(ct), logger);
+            return lookup is SpotifyLookup.Unavailable ? Failed(CatalogueTelemetry.SpotifyUnreadable) : lookup;
         }
         catch (HttpRequestException)
         {
-            return new SpotifyLookup.Unavailable();
+            // Jamais l'exception dans le journal : son message peut porter l'adresse, donc l'identifiant de la playlist collée (piège 36).
+            SpotifyLog.Unreachable(logger, CatalogueTelemetry.SpotifyNetwork);
+            return Failed(CatalogueTelemetry.SpotifyNetwork);
         }
         catch (TaskCanceledException) when (!ct.IsCancellationRequested)
         {
             // Un délai du client HTTP est un échec de Spotify, pas une annulation de l'appelant.
-            return new SpotifyLookup.Unavailable();
+            SpotifyLog.Unreachable(logger, CatalogueTelemetry.SpotifyTimeout);
+            return Failed(CatalogueTelemetry.SpotifyTimeout);
         }
+    }
+
+    private SpotifyLookup Failed(string reason)
+    {
+        telemetry.SpotifyReadFailed(reason);
+        return new SpotifyLookup.Unavailable();
     }
 
     /// <summary>Lit le JSON de la page : l'entité <c>playlist</c> et sa liste de morceaux. Rien d'autre que le titre, l'artiste et le titre de chaque morceau.</summary>
@@ -213,9 +225,12 @@ public sealed partial class SpotifyEmbedClient(HttpClient http, DeezerCache cach
         item.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()?.Trim() ?? "" : "";
 }
 
-/// <summary>Journaux de la lecture de Spotify : un code HTTP seulement, jamais le lien collé ni un titre (pièges 36 et 29).</summary>
+/// <summary>Journaux de la lecture de Spotify : un code HTTP ou une raison seulement, jamais le lien collé ni un titre (pièges 36 et 29).</summary>
 internal static partial class SpotifyLog
 {
     [LoggerMessage(EventId = 1950, Level = LogLevel.Warning, Message = "Page Spotify illisible (HTTP {Status}) : sa forme a peut-être changé.")]
     public static partial void Unreadable(ILogger logger, int status);
+
+    [LoggerMessage(EventId = 1951, Level = LogLevel.Warning, Message = "Page Spotify injoignable ({Reason}) : panne du réseau ou délai dépassé.")]
+    public static partial void Unreachable(ILogger logger, string reason);
 }
