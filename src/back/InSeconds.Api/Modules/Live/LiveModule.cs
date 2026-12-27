@@ -13,7 +13,7 @@ namespace InSeconds.Api.Modules.Live;
 /// <summary>
 /// Module Live : un mode de jeu où tous ceux qui sont à bord entendent le même morceau en même temps, chacun pour son propre record. Réservé aux testeurs,
 /// fermé par défaut (<c>Live:Enabled</c>). Le train et ses joueurs vivent **en mémoire** : un redéploiement fait repartir le train.
-/// En base : les réponses de chaque joueur (90 jours) et son record, puis des totaux par morceau, sans joueur (votes, trouvés, écoute). S'appuie sur Catalogue, Gameplay, Players et Social par leurs <c>Contracts</c> ; ne voit aucun autre mode.
+/// En base : les réponses de chaque joueur (90 jours) et son record, puis des totaux sans joueur, par morceau (votes, trouvés, écoute) et par jour. S'appuie sur Catalogue, Gameplay, Players et Social par leurs <c>Contracts</c> ; ne voit aucun autre mode.
 /// </summary>
 public static class LiveModule
 {
@@ -29,6 +29,7 @@ public static class LiveModule
         services.AddScoped<ILiveResultStore, EfLiveResultStore>();
         services.AddScoped<ILiveStandingsQueries, EfLiveResultStore>();
         services.AddScoped<ILiveVoteStore, EfLiveVoteStore>();
+        services.AddScoped<ILiveDayStatsStore, EfLiveDayStatsStore>();
         // L'avis des joueurs pour l'admin de Catalogue, qui ne connaît aucun mode : ajouté, jamais remplacé.
         services.AddScoped<ITrackFeedback, EfLiveVoteStore>();
         services.AddScoped<ITrackDifficulty, EfLiveResultStore>();
