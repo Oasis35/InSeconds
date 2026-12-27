@@ -40,16 +40,10 @@ const statsToAudience: RedirectFunction = () => inject(Router).createUrlTree(['/
 /** L'ancien onglet Actions n'existe plus : son réglage (le cooldown) est en tête des Morceaux, ses témoins dans le panneau technique. */
 const actionsToCatalogue: RedirectFunction = () => inject(Router).createUrlTree(['/admin/catalogue']);
 
-/** L'ancienne feuille d'un joueur (`/admin/joueurs?joueur=<id>`) est devenue sa page. */
-const playerParamToPage: CanActivateFn = ({ queryParamMap }) => {
-  const id = queryParamMap.get('joueur');
-  return id ? inject(Router).createUrlTree(['/admin/joueurs', id]) : true;
-};
-
-/** L'ancienne feuille d'un groupe (`/admin/groupes?groupe=<id>`) est devenue sa page. */
-const groupParamToPage: CanActivateFn = ({ queryParamMap }) => {
-  const id = queryParamMap.get('groupe');
-  return id ? inject(Router).createUrlTree(['/admin/groupes', id]) : true;
+/** L'ancienne feuille d'un joueur ou d'un groupe (`/admin/joueurs?joueur=<id>`) est devenue sa page. */
+const paramToPage = (param: string, list: string): CanActivateFn => ({ queryParamMap }) => {
+  const id = queryParamMap.get(param);
+  return id ? inject(Router).createUrlTree([list, id]) : true;
 };
 
 /** L'ancienne fiche d'une playlist (`/admin/playlists?playlist=<id>&liste=<liste>`) est devenue sa page, la liste ouverte comprise. */
@@ -99,7 +93,7 @@ export const ADMIN_ROUTES: Routes = [
         path: 'groupes',
         loadComponent: () => import('./groups/groups-section.page').then(m => m.GroupsSectionPage),
         children: [
-          { path: '', pathMatch: 'full', canActivate: [groupParamToPage], loadComponent: () => import('./groups/groups.page').then(m => m.GroupsPage) },
+          { path: '', pathMatch: 'full', canActivate: [paramToPage('groupe', '/admin/groupes')], loadComponent: () => import('./groups/groups.page').then(m => m.GroupsPage) },
           { path: ':id', canActivate: [numericId('/admin/groupes')], loadComponent: () => import('./group/group.page').then(m => m.GroupPage) },
         ],
       },
@@ -107,7 +101,7 @@ export const ADMIN_ROUTES: Routes = [
         path: 'joueurs',
         loadComponent: () => import('./players/players-section.page').then(m => m.PlayersSectionPage),
         children: [
-          { path: '', pathMatch: 'full', canActivate: [playerParamToPage], loadComponent: () => import('./players/players.page').then(m => m.PlayersPage) },
+          { path: '', pathMatch: 'full', canActivate: [paramToPage('joueur', '/admin/joueurs')], loadComponent: () => import('./players/players.page').then(m => m.PlayersPage) },
           { path: ':id', loadComponent: () => import('./player/player.page').then(m => m.PlayerPage) },
         ],
       },

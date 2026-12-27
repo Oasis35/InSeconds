@@ -52,7 +52,7 @@ export interface MemberRemoval {
               </div>
               @if (member.pseudo; as pseudo) {
                 @if (action()?.pseudo !== pseudo) {
-                  <span class="flex flex-wrap items-center gap-2">
+                  <span class="flex flex-wrap items-center gap-1 sm:gap-2">
                     @if (!member.isOwner) {
                       <button type="button" appButton variant="neutral" size="sm" class="max-lg:min-h-11!" data-testid="member-make-owner" (click)="ask('owner', pseudo)">{{ 'admin.groups.makeOwner' | translate }}</button>
                     }

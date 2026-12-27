@@ -50,7 +50,7 @@ test.describe('Admin - playlists', () => {
     await row.getByTestId('open-playlist').click();
     await expect(page).toHaveURL(/\/admin\/playlists\/\d+$/);
     await expect(page.getByTestId('playlist-title')).toHaveText('Road trip E2E');
-    await expect(page.getByTestId('detail-owner')).toHaveText('DeposantE2E');
+    await expect(page.getByTestId('detail-owner')).toContainText('DeposantE2E');
     await expect(page.getByTestId('card-games').getByTestId('figure-games').locator('dd')).toHaveText('0');
     await page.getByTestId('open-tracks').click();
     await expect(page).toHaveURL(/detail=tracks/);

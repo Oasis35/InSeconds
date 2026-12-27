@@ -37,7 +37,7 @@ const RESTART_POLLS = 3;
           <p class="wrap-anywhere text-sm text-(--text-muted)"><span class="sr-only">{{ 'admin.playlists.detail.maskedTitle' | translate }} </span><span class="line-through" data-testid="detail-masked-title">{{ p.title }}</span></p>
         }
         <p class="flex min-w-0 flex-wrap items-center gap-x-1.5 text-sm text-(--text-muted)" data-testid="playlist-facts">
-          <span class="wrap-anywhere" data-testid="detail-owner">{{ p.creatorPseudo ?? '-' }}</span><span aria-hidden="true">·</span><span>{{ 'admin.playlists.kind.' + p.kind | translate }}</span>
+          <span class="wrap-anywhere" data-testid="detail-owner">{{ 'admin.playlists.detail.submittedBy' | translate }} {{ p.creatorPseudo ?? '-' }}</span><span aria-hidden="true">·</span><span>{{ 'admin.playlists.kind.' + p.kind | translate }}</span>
           @if (d.originUrl) {
             <span aria-hidden="true">·</span><a [href]="d.originUrl" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center underline text-(--text-light)" data-testid="detail-origin">{{ 'admin.playlists.detail.origin' | translate }}</a>
           }
@@ -57,12 +57,9 @@ const RESTART_POLLS = 3;
     </header>
 
     <div class="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] items-start gap-4">
-      <app-figures-card data-testid="card-tracks" titleKey="admin.playlists.detail.tracks" [figures]="trackFigures()" [lang]="lang()" [detail]="hasSilentList()" [open]="list() === 'silent'" (opened)="listChosen.emit('silent')">
+      <app-figures-card data-testid="card-tracks" titleKey="admin.playlists.detail.tracks" [figures]="trackFigures()" [lang]="lang()" [detail]="hasSilentList()" [open]="list() === 'silent'" [active]="list() === 'pool'" (opened)="listChosen.emit('silent')">
         <div class="flex flex-col gap-0.5 text-sm text-(--text-muted)">
-          <p data-testid="detail-announced">
-            {{ 'admin.playlists.detail.announced.' + form(p.announced ?? 0) | translate: { count: p.announced === null ? '-' : number().format(p.announced) } }}
-            @if (d.composition?.replaced; as replaced) { <span data-testid="detail-replaced">· {{ 'admin.playlists.detail.replacedNote.' + form(replaced) | translate: { count: number().format(replaced) } }}</span> }
-          </p>
+          <p data-testid="detail-announced">{{ 'admin.playlists.detail.announced.' + form(p.announced ?? 0) | translate: { count: p.announced === null ? '-' : number().format(p.announced) } }}</p>
           @for (reason of gap(); track reason.key) {
             <p data-testid="detail-gap">{{ 'admin.playlists.detail.gap.' + reason.key + '.' + form(reason.count) | translate: { count: number().format(reason.count) } }}</p>
           }
@@ -84,7 +81,7 @@ const RESTART_POLLS = 3;
         }
       </app-figures-card>
 
-      <app-figures-card data-testid="card-games" titleKey="admin.playlists.detail.games" [figures]="gameFigures()" [lang]="lang()" [detail]="false">
+      <app-figures-card data-testid="card-games" titleKey="admin.playlists.detail.games" [figures]="gameFigures()" [lang]="lang()" [detail]="false" [active]="list() === 'tracks'">
         <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
           <dt class="text-(--text-muted)">{{ 'admin.playlists.detail.challenges' | translate }}</dt>
           <dd class="m-0 text-right tabular-nums text-(--text-hi)" data-testid="detail-draws">{{ number().format(p.challenges) }}</dd>

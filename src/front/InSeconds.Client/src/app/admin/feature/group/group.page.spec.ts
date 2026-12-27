@@ -135,11 +135,29 @@ describe('GroupPage', () => {
     for (const key of ['unknown', 'loadingOne']) expect(isTranslated(`admin.groups.${key}`)).toEqual({ fr: true, en: true });
   });
 
-  it('un échec de lecture se réessaie', async () => {
-    const list = vi.fn().mockRejectedValueOnce(problem(500, 'common.unexpected')).mockResolvedValue([copains]);
-    const { find, click } = await render('1', { list });
+  it('la page quittée pendant une suppression : l\'admin reste où il est allé', async () => {
+    let release!: () => void;
+    const list = vi.fn().mockResolvedValueOnce([copains, voisins]).mockResolvedValue([voisins]);
+    const { click, navigate, fixture } = await render('1', { list, remove: vi.fn(() => new Promise<void>(resolve => { release = resolve; })) });
+    await click('delete-group');
+    await click('confirm-delete');
+    fixture.destroy();
+    release();
+    await flushMicrotasks();
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('un échec de lecture se réessaie, sans dire le groupe supprimé entre-temps', async () => {
+    let release!: () => void;
+    const list = vi.fn().mockRejectedValueOnce(problem(500, 'common.unexpected')).mockImplementation(() => new Promise(resolve => { release = () => resolve([copains]); }));
+    const { find, click, settle } = await render('1', { list });
     expect(find('admin-load-error')).not.toBeNull();
     await click('admin-retry');
+    expect(find('group-loading')).not.toBeNull();
+    expect(find('group-unknown')).toBeNull();
+    release();
+    await settle();
     expect(find('group-name')).not.toBeNull();
   });
 

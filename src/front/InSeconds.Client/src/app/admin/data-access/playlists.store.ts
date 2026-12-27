@@ -151,8 +151,11 @@ export const AdminPlaylistsStore = signalStore(
         }
         // Une lecture partie avant l'écriture dirait l'ancien titre : les jetons la font ignorer.
         const mineDetail = ++latestDetail;
-        const mineLoad = ++latestLoad;
-        const [detail, playlists] = await Promise.all([api.find(id).catch(() => null), api.list().catch(() => null)]);
+        // La liste pas encore lue (page ouverte par un lien) n'a rien à corriger ; si sa première lecture court, elle repart après l'écriture.
+        const listKnown = store.isFulfilled();
+        if (store.isPending()) void readList();
+        const mineLoad = listKnown ? ++latestLoad : latestLoad;
+        const [detail, playlists] = await Promise.all([api.find(id).catch(() => null), listKnown ? api.list().catch(() => null) : null]);
         patchState(store, { masking: false });
         if (playlists !== null && mineLoad === latestLoad) patchState(store, { playlists }, setFulfilled());
         if (mineDetail !== latestDetail) return;
@@ -212,9 +215,9 @@ export const AdminPlaylistsStore = signalStore(
         } catch (error) {
           // Coupure ou serveur en panne : la fiche déjà lue reste affichée, la prochaine relecture réessaie. Un refus (purgée, droit retiré, session finie) est définitif.
           const appError = await toAppError(error);
-          if (mine === latestDetail && appError.status >= 400 && appError.status < 500 && appError.status !== 429) {
-            const { [id]: _gone, ...details } = store.details();
-            patchState(store, { details, detailStatus: 'error', detailError: appError });
+          if (mine === latestDetail && isFinal(appError)) {
+            forget(id);
+            patchState(store, { detailStatus: 'error', detailError: appError });
           }
         } finally {
           polling = false;
@@ -247,8 +250,21 @@ export const AdminPlaylistsStore = signalStore(
         patchState(store, { detailStatus: 'idle' });
       } catch (error) {
         const appError = await toAppError(error);
-        if (mine === latestDetail) patchState(store, { detailStatus: 'error', detailError: appError });
+        if (mine !== latestDetail) return;
+        // Un refus définitif retire la fiche déjà lue ; une panne la garde, l'erreur se dit à côté.
+        if (id !== null && isFinal(appError)) forget(id);
+        patchState(store, { detailStatus: 'error', detailError: appError });
       }
+    }
+
+    /** Un refus (playlist purgée, droit retiré, session finie), qu'une nouvelle lecture ne changerait pas ; une coupure, une panne ou une limite de débit passent. */
+    function isFinal(error: AppError): boolean {
+      return error.status >= 400 && error.status < 500 && error.status !== 429;
+    }
+
+    function forget(id: number): void {
+      const { [id]: _gone, ...details } = store.details();
+      patchState(store, { details });
     }
   }),
 );

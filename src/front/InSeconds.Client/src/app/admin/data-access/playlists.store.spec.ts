@@ -274,6 +274,20 @@ describe('AdminPlaylistsStore', () => {
     expect(store.playlists()[0].titleMasked).toBe(true);
   });
 
+  it('page ouverte par un lien : masquer ne lit pas la liste ; une première lecture en cours repart, et aboutit', async () => {
+    const store = create();
+    await store.show(1);
+    await store.setTitleMasked(true);
+    expect(api.list).not.toHaveBeenCalled();
+
+    const opening = store.open();
+    await store.setTitleMasked(false);
+    await opening;
+    expect(store.isFulfilled()).toBe(true);
+    expect(store.playlists()).toHaveLength(2);
+    expect(api.list).toHaveBeenCalledTimes(2);
+  });
+
   it('un refus du masque se garde dans la fiche, rien ne change', async () => {
     const store = create({ list: vi.fn(async () => [adminPlaylist({ id: 1 })]), setTitleMasked: vi.fn().mockRejectedValue(problem(404, 'playlists.challenge_not_found')) });
     await store.load();

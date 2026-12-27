@@ -1024,7 +1024,7 @@
           "exportKo": "Export failed: {{ count }} (CSV)",
           "none": "No silent track without a fix.",
           "noMatch": "No track matches.",
-          "unavailable": "This list is not in memory: “Refresh this playlist” reads it again.",
+          "unavailable": "This list is not in memory: “Refresh” reads it again.",
           "pagination": "Silent tracks pagination",
           "range": "{{ from }} to {{ to }} of {{ total }}",
           "previous": "Previous",
@@ -1035,11 +1035,10 @@
           "csvStatus": "Status",
           "reason": { "not_found": "Not found", "refused": "Version refused" }
         },
-        "refresh": "Refresh this playlist",
+        "refresh": "Refresh",
         "refreshing": "Checking…",
         "refreshQueued": "Check started: the page updates in a few seconds.",
         "alertValue": { "one": "{{ count }} track skipped for their friends", "other": "{{ count }} tracks skipped for their friends" },
-        "replacedNote": { "one": "including {{ count }} replaced", "other": "including {{ count }} replaced" },
         "viewReplacements": { "one": "See its replacement", "other": "See its {{ count }} replacements" },
         "gap": {
           "duplicates": { "one": "{{ count }} duplicate track, counted only once.", "other": "{{ count }} duplicate tracks, counted only once." },
@@ -1053,7 +1052,8 @@
         "announced": {
           "one": "{{ count }} track listed",
           "other": "{{ count }} tracks listed"
-        }
+        },
+        "submittedBy": "Submitted by"
       },
       "sync": {
         "title": "Silent tracks sync",
@@ -1100,17 +1100,18 @@
         "finishedOne": "finished",
         "abandoned": "abandoned",
         "abandonedOne": "abandoned"
-      }
+      },
+      "unknown": "This playlist no longer exists."
     },
     "groups": {
       "title": "Groups",
-      "filterPlaceholder": "Filter by name or creator",
+      "filterPlaceholder": "Filter by name or owner",
       "loading": "Loading groups...",
       "empty": "No groups yet.",
       "noMatch": "No group matches this filter.",
       "colName": "Name",
       "colMembers": "Members",
-      "colOwner": "Creator",
+      "colOwner": "Owner",
       "membersEmpty": "No members.",
       "membersLoading": "Loading members...",
       "membersError": "Could not load the members.",
@@ -1119,7 +1120,7 @@
       "makeOwner": "Make owner",
       "makeOwnerWarning": "{{ pseudo }} will become the group's owner. {{ owner }} goes back to being a regular member and will only get the role back if {{ pseudo }} names them owner again.",
       "makeOwnerYes": "Make owner",
-      "openPlayer": "Open the profile of {{pseudo}}",
+      "openPlayer": "Open the page of {{pseudo}}",
       "removeMember": "Remove",
       "removeMemberConfirm": "Remove {{ pseudo }} from the group?",
       "removeMemberYes": "Remove from group",

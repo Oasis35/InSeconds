@@ -22,7 +22,7 @@ export function fakeDetailRouting(initial: Record<string, string> = {}) {
       return Promise.resolve(true);
     }),
   };
-  const location = { back: vi.fn(() => goBack(1)), historyGo: vi.fn((steps: number) => goBack(-steps)) };
+  const location = { back: vi.fn(() => goBack(1)) };
   const route = { queryParamMap: params$, snapshot: { queryParamMap: convertToParamMap(initial) } };
   /** L'adresse du moment. */
   const query = () => history.at(-1)!;

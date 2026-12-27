@@ -20,7 +20,7 @@ export interface CardFigure {
   selector: 'app-figures-card',
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex min-w-0 flex-col gap-2 rounded-(--radius-card) border bg-(--bg-surface) px-4 pb-4 pt-1', '[style.border-color]': "open() ? 'var(--text-hi)' : 'var(--border-medium)'" },
+  host: { class: 'flex min-w-0 flex-col gap-2 rounded-(--radius-card) border bg-(--bg-surface) px-4 pb-4 pt-1', '[style.border-color]': "open() || active() ? 'var(--text-hi)' : 'var(--border-medium)'" },
   template: `
     <div class="flex min-h-11 items-center justify-between gap-3">
       <h2 class="min-w-0 text-sm font-semibold text-(--text-hi)">{{ titleKey() | translate }}</h2>
@@ -53,6 +53,8 @@ export class FiguresCardComponent {
   readonly detail = input(true);
   /** La feuille de cette carte est ouverte. */
   readonly open = input(false);
+  /** Une autre liste de cette carte est ouverte (par un lien projeté) : le liseré, sans que « Détail » soit pressé. */
+  readonly active = input(false);
   /** Clé i18n de l'échec de lecture : il prend la place des chiffres. */
   readonly errorKey = input<string | null>(null);
   readonly opened = output();

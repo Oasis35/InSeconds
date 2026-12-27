@@ -31,13 +31,14 @@ import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.co
           <p class="text-sm text-(--text-muted) wrap-anywhere" data-testid="group-facts">{{ 'admin.groups.colOwner' | translate }} {{ g.ownerPseudo ?? '-' }}</p>
         </header>
         <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
+          <!-- Téléphone : la modération d'abord, elle ne se cherche pas sous une longue liste ; PC : à droite des membres. -->
+          <app-group-moderation class="lg:order-last" [group]="g" [pending]="store.pendingIds().includes(g.id)" [errorKey]="errorKeyOf(g.id)"
+            (renamed)="store.renameGroup(g.id, $event)" (resetNameRequested)="store.resetGroupName(g.id)" (removeRequested)="leaveIfGone(g.id, store.removeGroup(g.id))" />
           <app-group-members [groupId]="g.id" [members]="store.selectedMembers()?.members ?? null" [status]="store.selectedMembers()?.status ?? 'loading'"
             [pending]="store.pendingIds().includes(g.id)" [errorKey]="errorKeyOf(g.id)"
-            (memberOpened)="openMember($event)" (ownerChanged)="store.transferOwner(g.id, $event)" (removed)="leaveIfGone(store.removeMember(g.id, $event.pseudo, $event.successor))" />
-          <app-group-moderation [group]="g" [pending]="store.pendingIds().includes(g.id)" [errorKey]="errorKeyOf(g.id)"
-            (renamed)="store.renameGroup(g.id, $event)" (resetNameRequested)="store.resetGroupName(g.id)" (removeRequested)="leaveIfGone(store.removeGroup(g.id))" />
+            (memberOpened)="openMember($event)" (ownerChanged)="store.transferOwner(g.id, $event)" (removed)="leaveIfGone(g.id, store.removeMember(g.id, $event.pseudo, $event.successor))" />
         </div>
-      } @else if (checkedId() === id()) {
+      } @else if (store.isFulfilled() && checkedId() === id()) {
         <p class="text-sm text-(--text-muted)" role="status" data-testid="group-unknown">{{ 'admin.groups.unknown' | translate }}</p>
       } @else {
         <p class="text-sm text-(--text-muted)" role="status" data-testid="group-loading">{{ 'admin.groups.loadingOne' | translate }}</p>
@@ -57,6 +58,8 @@ export class GroupPage {
   protected readonly checkedId = signal<number | null>(null);
   protected readonly group = computed(() => this.store.groups().find(g => g.id === this.id()) ?? null);
 
+  private left = false;
+
   constructor() {
     effect(() => {
       const id = this.id();
@@ -66,7 +69,10 @@ export class GroupPage {
       });
     });
     // La page quittée, le groupe se referme : le rouvrir relit ses membres.
-    inject(DestroyRef).onDestroy(() => void this.store.show(null));
+    inject(DestroyRef).onDestroy(() => {
+      this.left = true;
+      void this.store.show(null);
+    });
   }
 
   /** Un membre ouvre sa page : l'adresse s'empile, Retour revient au groupe. Pseudo introuvable : rien ne se passe. */
@@ -75,9 +81,9 @@ export class GroupPage {
     if (player) await this.router.navigate(['/admin', 'joueurs', player.id]);
   }
 
-  /** Une action qui a pu supprimer le groupe : s'il n'est plus dans la liste relue, elle prend la place de sa page. */
-  protected async leaveIfGone(action: Promise<boolean>): Promise<void> {
-    if ((await action) && this.group() === null) await this.router.navigate(['/admin/groupes'], { replaceUrl: true });
+  /** Une action qui a pu supprimer ce groupe : s'il n'est plus dans la liste relue, elle prend la place de sa page. L'admin parti ailleurs entre-temps y reste. */
+  protected async leaveIfGone(groupId: number, action: Promise<boolean>): Promise<void> {
+    if ((await action) && !this.left && this.id() === groupId && this.group() === null) await this.router.navigate(['/admin/groupes'], { replaceUrl: true });
   }
 
   /** La clé de traduction du refus de la dernière action sur ce groupe, `null` si elle n'a pas été refusée. */

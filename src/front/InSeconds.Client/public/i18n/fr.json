@@ -1007,7 +1007,7 @@
       "replacedCount": "{{ count }} remplacés au dernier tirage",
       "checkedAt": "Vérifiée le {{ date }}",
       "neverChecked": "Jamais vérifiée",
-      "detailLoading": "Chargement de la fiche…",
+      "detailLoading": "Chargement de la playlist…",
       "detail": {
         "checked": "Dernière vérif.",
         "next": "Prochaine",
@@ -1024,7 +1024,7 @@
           "exportKo": "Exporter les KO : {{ count }} (CSV)",
           "none": "Aucun muet sans solution.",
           "noMatch": "Aucun titre ne correspond.",
-          "unavailable": "Cette liste n'est pas en mémoire : « Actualiser cette playlist » la relit.",
+          "unavailable": "Cette liste n'est pas en mémoire : « Actualiser » la relit.",
           "pagination": "Pagination des titres muets",
           "range": "{{ from }} à {{ to }} sur {{ total }}",
           "previous": "Précédent",
@@ -1035,11 +1035,10 @@
           "csvStatus": "Statut",
           "reason": { "not_found": "Introuvable", "refused": "Version refusée" }
         },
-        "refresh": "Actualiser cette playlist",
+        "refresh": "Actualiser",
         "refreshing": "Vérification en cours…",
-        "refreshQueued": "Vérification lancée : la fiche se met à jour dans quelques secondes.",
+        "refreshQueued": "Vérification lancée : la page se met à jour dans quelques secondes.",
         "alertValue": { "one": "{{ count }} titre sauté chez ses amis", "other": "{{ count }} titres sautés chez ses amis" },
-        "replacedNote": { "one": "dont {{ count }} remplacé", "other": "dont {{ count }} remplacés" },
         "viewReplacements": { "one": "Voir son remplacement", "other": "Voir ses {{ count }} remplacements" },
         "gap": {
           "duplicates": { "one": "{{ count }} titre en double, compté une seule fois.", "other": "{{ count }} titres en double, comptés une seule fois." },
@@ -1053,7 +1052,8 @@
         "announced": {
           "one": "{{ count }} titre annoncé",
           "other": "{{ count }} titres annoncés"
-        }
+        },
+        "submittedBy": "Déposée par"
       },
       "sync": {
         "title": "Synchronisation des muets",
@@ -1100,7 +1100,8 @@
         "finishedOne": "finie",
         "abandoned": "abandons",
         "abandonedOne": "abandon"
-      }
+      },
+      "unknown": "Cette playlist n'existe plus."
     },
     "groups": {
       "title": "Groupes",
@@ -1119,7 +1120,7 @@
       "makeOwner": "Désigner créateur",
       "makeOwnerWarning": "{{ pseudo }} deviendra créateur du groupe. {{ owner }} redevient simple membre et ne retrouvera ce statut que si {{ pseudo }} le désigne de nouveau.",
       "makeOwnerYes": "Désigner comme créateur",
-      "openPlayer": "Ouvrir la fiche de {{pseudo}}",
+      "openPlayer": "Ouvrir la page de {{pseudo}}",
       "removeMember": "Retirer",
       "removeMemberConfirm": "Retirer {{ pseudo }} du groupe ?",
       "removeMemberYes": "Retirer du groupe",

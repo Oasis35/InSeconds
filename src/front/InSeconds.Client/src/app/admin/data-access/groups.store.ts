@@ -65,9 +65,10 @@ export const AdminGroupsStore = signalStore(
      * l'écran. Si le groupe ouvert a disparu, sa page se vide (et revient à la liste).
      */
     async function refresh(): Promise<void> {
-      latestLoad++;
+      const mine = ++latestLoad;
       const groups = await api.list();
-      patchState(store, { groups });
+      // Une lecture plus récente (un retour à la liste) l'emporte ; sinon celle-ci a pu en dépasser une en cours, qu'elle termine.
+      if (mine === latestLoad) patchState(store, { groups }, setFulfilled());
       const selected = store.selectedId();
       if (selected === null) return;
       if (!groups.some(g => g.id === selected)) {
@@ -75,9 +76,9 @@ export const AdminGroupsStore = signalStore(
         patchState(store, { selectedId: null, membersStatus: 'idle' });
         return;
       }
-      const mine = ++latestMembers;
+      const mineMembers = ++latestMembers;
       const members = await api.members(selected);
-      if (mine === latestMembers) patchState(store, { members: { ...store.members(), [selected]: members }, membersStatus: 'idle' });
+      if (mineMembers === latestMembers) patchState(store, { members: { ...store.members(), [selected]: members }, membersStatus: 'idle' });
     }
 
     async function refreshAfterAction(): Promise<void> {

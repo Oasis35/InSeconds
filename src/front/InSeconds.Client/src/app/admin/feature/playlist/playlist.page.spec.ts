@@ -10,6 +10,7 @@ import { flushMicrotasks } from '../../../core/testing/settle';
 import { AdminPlaylistsStore } from '../../data-access/playlists.store';
 import { problem } from '../../data-access/testing/fake-catalogue-api';
 import { FakeAdminPlaylistsApi, adminPlaylist, adminPlaylistDetail, fakeAdminPlaylistsApi, provideAdminPlaylistsApiFake } from '../../data-access/testing/fake-admin-playlists-api';
+import { isTranslated } from '../../domain/testing/translations';
 import { fakeDetailRouting } from '../testing/fake-detail-routing';
 import { PlaylistPage } from './playlist.page';
 
@@ -62,6 +63,24 @@ describe('PlaylistPage', () => {
     expect(find('admin-load-error')).not.toBeNull();
     await click('admin-retry');
     expect(find('playlist-title')).not.toBeNull();
+  });
+
+  it('une playlist introuvable le dit, sans « Réessayer »', async () => {
+    const { find } = await render({ api: { find: vi.fn(() => Promise.reject(problem(404, 'playlists.challenge_not_found'))) } });
+    expect(find('playlist-unknown')).not.toBeNull();
+    expect(find('admin-retry')).toBeNull();
+    expect(isTranslated('admin.playlists.unknown')).toEqual({ fr: true, en: true });
+  });
+
+  it('une relecture en panne garde la fiche et le dit ; une playlist disparue la retire', async () => {
+    const reread = vi.fn().mockResolvedValueOnce(rock).mockRejectedValueOnce(problem(503, 'server.error')).mockRejectedValue(problem(404, 'playlists.challenge_not_found'));
+    const { find, click } = await render({ api: { find: reread } });
+    await TestBed.inject(AdminPlaylistsStore).reloadDetail();
+    TestBed.tick();
+    expect(find('playlist-title')).not.toBeNull();
+    await click('admin-retry');
+    expect(find('playlist-title')).toBeNull();
+    expect(find('playlist-unknown')).not.toBeNull();
   });
 
   it('« Détail » ouvre les lignes d\'une carte dans l\'adresse, Retour les referme', async () => {

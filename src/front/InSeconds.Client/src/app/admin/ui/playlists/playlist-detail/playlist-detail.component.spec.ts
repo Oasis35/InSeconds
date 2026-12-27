@@ -50,7 +50,7 @@ describe('PlaylistDetailComponent', () => {
     }));
     expect(figures(element, 'card-tracks')).toEqual(['416', '0', '1']);
     expect(find('detail-announced')?.textContent).toContain('admin.playlists.detail.announced.other');
-    expect(find('detail-replaced')?.textContent).toContain('admin.playlists.detail.replacedNote.other');
+    expect(find('detail-replacements')?.textContent).toContain('admin.playlists.detail.viewReplacements.other');
     expect([...element.querySelectorAll('[data-testid="detail-gap"]')].map(p => p.textContent!.trim())).toEqual(['admin.playlists.detail.gap.duplicates.other']);
   });
 
@@ -103,9 +103,12 @@ describe('PlaylistDetailComponent', () => {
     expect(open('card-checks')).toBe('history');
     click('open-tracks');
     expect(host.list()).toBe('tracks');
+    expect(find('card-games')?.style.borderColor).toBe('var(--text-hi)');
     click('open-pool');
     expect(host.list()).toBe('pool');
     expect(find('open-pool')?.getAttribute('aria-pressed')).toBe('true');
+    expect(find('card-tracks')?.style.borderColor).toBe('var(--text-hi)');
+    expect(find('card-tracks')?.querySelector('[data-testid="open-detail"]')?.getAttribute('aria-pressed')).toBe('false');
   });
 
   it.each([

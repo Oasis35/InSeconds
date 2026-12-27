@@ -82,7 +82,7 @@ test.describe('Admin - groupes', () => {
     await inside('member-remove');
 
     await page.setViewportSize({ width: 360, height: 740 });
-    await expect.poll(async () => (await moderation.boundingBox())!.y, 'la modération sous les membres').toBeGreaterThan((await members.boundingBox())!.y + 100);
+    await expect.poll(async () => { const m = (await moderation.boundingBox())!; return (await members.boundingBox())!.y - m.y - m.height; }, 'la modération au-dessus des membres').toBeGreaterThan(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     await inside('member-make-owner');
     await inside('member-remove');

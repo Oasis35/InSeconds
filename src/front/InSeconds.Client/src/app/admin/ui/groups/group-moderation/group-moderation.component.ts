@@ -43,10 +43,10 @@ type ModerationMode = 'idle' | 'rename' | 'reset' | 'delete';
         </div>
       }
       @default {
-        <div class="flex flex-col gap-2">
-          <button type="button" appButton variant="neutral" [block]="true" data-testid="rename-group" (click)="open('rename')">{{ 'admin.groups.rename' | translate }}</button>
-          <button type="button" appButton variant="neutral" [block]="true" data-testid="reset-group-name" (click)="open('reset')">{{ 'admin.groups.resetName' | translate }}</button>
-          <button type="button" appButton variant="danger" [block]="true" data-testid="delete-group" (click)="open('delete')">{{ 'admin.groups.delete' | translate }}</button>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" data-testid="rename-group" (click)="open('rename')">{{ 'admin.groups.rename' | translate }}</button>
+          <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" data-testid="reset-group-name" (click)="open('reset')">{{ 'admin.groups.resetName' | translate }}</button>
+          <button type="button" appButton variant="danger" size="sm" class="min-h-11!" data-testid="delete-group" (click)="open('delete')">{{ 'admin.groups.delete' | translate }}</button>
         </div>
       }
     }

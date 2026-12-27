@@ -30,14 +30,19 @@ import { injectDetailParam } from '../detail/detail-param';
   template: `
     <section class="flex w-full min-w-0 max-w-2xl flex-col gap-4 lg:max-w-none" [style.padding-right]="wide() && heading() ? '27rem' : null" data-testid="admin-playlist-page">
       <a routerLink="/admin/playlists" class="-mb-3 inline-flex min-h-11 items-center self-start text-sm text-(--color-accent-2) hover:underline" data-testid="back-to-playlists">‹ {{ 'admin.nav.playlists' | translate }}</a>
+      @if (opened()?.error; as error) {
+        @if (error.status === 404) {
+          <p class="text-sm text-(--text-muted)" role="status" data-testid="playlist-unknown">{{ 'admin.playlists.unknown' | translate }}</p>
+        } @else {
+          <app-admin-load-error [messageKey]="messageKey(error.code)" [traceId]="error.traceId" (retry)="store.reloadDetail()" />
+        }
+      }
       @if (detail(); as d) {
         <app-playlist-detail [detail]="d" [lang]="language.current()" [list]="list()" [refreshing]="opened()?.refreshing ?? false" [refreshQueued]="opened()?.refreshQueued ?? false"
           [refreshErrorKey]="keyOf(opened()?.refreshError)" [masking]="opened()?.masking ?? false" [maskErrorKey]="keyOf(opened()?.maskError)"
           (refresh)="store.refresh()" (maskRequested)="store.setTitleMasked($event)" (listChosen)="sheet.open($event)" (replacementsRequested)="showReplacements($event)"
           (reloadRequested)="reloadAfterRefresh()" (pollRequested)="store.poll()" />
-      } @else if (opened()?.error; as error) {
-        <app-admin-load-error [messageKey]="messageKey(error.code)" [traceId]="error.traceId" (retry)="store.reloadDetail()" />
-      } @else {
+      } @else if (!opened()?.error) {
         <p class="text-sm text-(--text-muted)" role="status" data-testid="detail-loading">{{ 'admin.playlists.detailLoading' | translate }}</p>
       }
     </section>
