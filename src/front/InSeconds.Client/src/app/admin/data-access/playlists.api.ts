@@ -80,7 +80,8 @@ function toPlaylist(p: AdminPlaylistResponse): AdminPlaylist {
   return {
     id: p.id,
     title: p.title,
-    titleMasked: p.titleMasked ?? false,
+    titleMasked: p.titleMasked,
+    shownTitle: p.shownTitle,
     kind: p.kind as AdminPlaylistKind,
     creatorPseudo: p.creatorPseudo ?? null,
     createdAt: iso(p.createdAt),

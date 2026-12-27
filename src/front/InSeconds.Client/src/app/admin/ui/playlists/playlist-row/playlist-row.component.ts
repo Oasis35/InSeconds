@@ -25,6 +25,7 @@ import { AdminPlaylist } from '../../../domain/admin-playlist';
       <button type="button" data-testid="open-playlist" (click)="opened.emit(); $event.stopPropagation()" [attr.aria-pressed]="open()"
         class="max-w-full min-h-11 inline-flex items-center text-left cursor-pointer hover:underline text-(--text-hi)">
         <span class="font-medium truncate" [class.line-through]="playlist().titleMasked" data-testid="admin-playlist-title" [title]="playlist().title">{{ playlist().title }}</span>
+        @if (playlist().titleMasked) { <span class="sr-only">{{ 'admin.playlists.detail.maskedTitle' | translate }}</span> }
       </button>
       <div class="flex flex-wrap items-center gap-1.5 text-xs pb-2 @4xl:hidden text-(--text-muted)">
         <span class="inline-flex items-center h-5 px-2 rounded-full" style="border:1px solid var(--border-neutral)">{{ kindKey() | translate }}</span>

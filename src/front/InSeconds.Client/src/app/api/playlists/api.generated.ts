@@ -3125,7 +3125,8 @@ export interface AdminPlaylistResponse {
     stale: boolean;
     searching: boolean;
     problem: boolean;
-    titleMasked?: boolean;
+    titleMasked: boolean;
+    shownTitle: string;
 
     [key: string]: any;
 }

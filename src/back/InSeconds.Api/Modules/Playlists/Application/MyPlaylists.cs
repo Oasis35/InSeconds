@@ -55,7 +55,11 @@ public static class MyPlaylistsEndpoint
         var own = await store.PlaylistsOfCreatorAsync(playerId, ct);
         var masked = await masks.AmongAsync([.. own.Select(r => r.PlaylistId)], ct);
         // Le créateur voit ce que voient ses amis : un titre masqué par l'admin l'est aussi ici.
-        var rows = own.Select(r => masked.Contains(r.PlaylistId) ? r with { Title = Challenge.GenericTitle, CoverUrl = null } : r).ToList();
+        var rows = own.Select(r =>
+        {
+            var shown = ShownPlaylist.Of(r.Title, r.CoverUrl, masked.Contains(r.PlaylistId));
+            return r with { Title = shown.Title, CoverUrl = shown.CoverUrl };
+        }).ToList();
         // Toute playlist lue chez un service (Deezer, Spotify) est vérifiée ; une playlist faite à la main n'a que son pool.
         var sourceRows = rows.Where(r => r.Kind is "deezer" or "spotify").ToList();
         var deezerIds = sourceRows.Select(r => r.PlaylistId).ToList();

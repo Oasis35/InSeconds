@@ -30,9 +30,4 @@ public sealed class EfPlaylistTitleMasks(InSecondsDbContext db) : IPlaylistTitle
 
     public Task UnmaskAsync(long playlistId, CancellationToken ct) =>
         db.Set<PlaylistTitleMask>().Where(m => m.PlaylistId == playlistId).ExecuteDeleteAsync(ct);
-
-    public Task DeleteOrphansAsync(CancellationToken ct) =>
-        db.Set<PlaylistTitleMask>()
-            .Where(m => !db.Set<Challenge>().Any(c => c.PlaylistId == m.PlaylistId) && !db.Set<PlaylistSource>().Any(s => s.PlaylistId == m.PlaylistId))
-            .ExecuteDeleteAsync(ct);
 }

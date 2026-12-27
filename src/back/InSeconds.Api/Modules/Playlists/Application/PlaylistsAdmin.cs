@@ -27,10 +27,11 @@ namespace InSeconds.Api.Modules.Playlists.Application;
 /// <param name="Searching">Une version jouable de ses muets est en train d'être cherchée en arrière-plan : <paramref name="Silent"/> va encore baisser.</param>
 /// <param name="Problem">Au moins un muet sans solution une fois la recherche finie, ou une playlist disparue.</param>
 /// <param name="TitleMasked">L'admin a masqué le titre et l'image aux joueurs ; <paramref name="Title"/> reste le vrai titre.</param>
+/// <param name="ShownTitle">Le titre que lisent les joueurs : le vrai, ou le titre générique s'il est masqué.</param>
 public sealed record AdminPlaylistResponse(
     int Id, string Title, string Kind, string? CreatorPseudo, DateTimeOffset CreatedAt, DateTimeOffset? LastPlayedAt, DateTimeOffset LastActivityAt, int Challenges, int Sessions, int Finished, int Abandoned,
     int? Announced, int? Playable, int? Silent, int Replaced, int SentSilent, DateTimeOffset? CheckedAt, DateTimeOffset? NextCheckAt, bool Gone, bool Stale, bool Searching, bool Problem,
-    bool TitleMasked = false);
+    bool TitleMasked, string ShownTitle);
 
 public sealed record AdminPlaylistsResponse(IReadOnlyList<AdminPlaylistResponse> Playlists);
 
@@ -126,10 +127,11 @@ internal static class AdminPlaylistsSteps
         var checkedAt = info?.CheckedAt ?? snapshot?.LastCheckedAt;
         var gone = info?.Gone ?? false;
         var searching = row.Kind == "deezer" ? loaded.InProgress.DeezerPlaylists.Contains(row.PlaylistId) : snapshot?.Members.Silent.Any(loaded.InProgress.Titles.Contains) ?? false;
+        var masked = loaded.MaskedTitles.Contains(row.PlaylistId);
         return new AdminPlaylistResponse(
             row.ChallengeId, row.Title, row.Kind, pseudos.GetValueOrDefault(row.CreatorId), row.CreatedAt, row.LastPlayedAt, row.LastActivityAt, row.Challenges, row.Sessions, row.Finished, row.Abandoned,
             announced, playable, silent, row.Replaced, row.SentSilent, checkedAt, info?.NextCheckAt, gone, PlaylistHealth.IsStale(info, now), searching,
-            PlaylistHealth.IsProblem(gone, silent, searching), loaded.MaskedTitles.Contains(row.PlaylistId));
+            PlaylistHealth.IsProblem(gone, silent, searching), masked, ShownPlaylist.Of(row.Title, null, masked).Title);
     }
 }
 

@@ -120,7 +120,7 @@ import { injectNestedDetailParam } from '../detail/detail-param';
     </section>
 
     @if (selected(); as playlist) {
-      <app-admin-detail [heading]="playlist.titleMasked ? ('admin.playlists.genericTitle' | translate) : playlist.title" [mode]="wide() ? 'inline' : 'modal'" [contentKey]="playlist.id" (closed)="detail.close()">
+      <app-admin-detail [heading]="playlist.shownTitle" [mode]="wide() ? 'inline' : 'modal'" [contentKey]="playlist.id" (closed)="detail.close()">
         <app-playlist-detail [wide]="wide()" [list]="detail.inner()" (listChosen)="showList($event)" (replacementsRequested)="showReplacements($event)" [detail]="store.selectedDetail()?.detail ?? null" [errorKey]="detailErrorKey()" [traceId]="store.selectedDetail()?.error?.traceId ?? null" [refreshing]="store.selectedDetail()?.refreshing ?? false" [refreshErrorKey]="refreshErrorKey()" [refreshQueued]="store.selectedDetail()?.refreshQueued ?? false" (retry)="store.reloadDetail()" [history]="store.journal().runs" [historyErrorKey]="historyErrorKey()" [openRunId]="store.journal().openRunId" [runDetail]="store.journal().runDetail" [runErrorKey]="runErrorKey()" (historyRequested)="store.loadHistory()" (runChosen)="store.openRun($event)" (refresh)="store.refresh()" [masking]="store.selectedDetail()?.masking ?? false" [maskErrorKey]="maskErrorKey()" (maskRequested)="store.setTitleMasked($event)" (reloadRequested)="reloadAfterRefresh()" (pollRequested)="store.poll()" (exportRequested)="exportMuted($event)" />
       </app-admin-detail>
     }

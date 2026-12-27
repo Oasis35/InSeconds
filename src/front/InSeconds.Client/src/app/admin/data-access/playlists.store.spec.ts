@@ -231,6 +231,38 @@ describe('AdminPlaylistsStore', () => {
     expect(store.selectedDetail()).toMatchObject({ masking: false, maskError: null, detail: { playlist: { titleMasked: true } } });
   });
 
+  it('le masque posé se voit même quand la relecture échoue, sans passer pour un refus', async () => {
+    const store = create({ list: vi.fn(async () => [adminPlaylist({ id: 1 })]) });
+    await store.load();
+    await store.show(1);
+    Object.assign(api, { find: vi.fn().mockRejectedValue(problem(503, 'server.error')), list: vi.fn().mockRejectedValue(problem(503, 'server.error')) });
+
+    await store.setTitleMasked(true);
+
+    expect(store.selectedDetail()).toMatchObject({ masking: false, maskError: null, detail: { playlist: { titleMasked: true } } });
+    expect(store.playlists()[0].titleMasked).toBe(true);
+  });
+
+  it('une relecture partie avant le masque et revenue après ne remet pas l\'ancien titre', async () => {
+    const store = create({ list: vi.fn(async () => [adminPlaylist({ id: 1 })]) });
+    await store.load();
+    await store.show(1);
+    let answer!: (detail: AdminPlaylistDetail) => void;
+    Object.assign(api, { find: vi.fn(() => new Promise<AdminPlaylistDetail>(resolve => (answer = resolve))) });
+    const poll = store.poll();
+    Object.assign(api, {
+      find: vi.fn(async () => adminPlaylistDetail({ playlist: adminPlaylist({ id: 1, titleMasked: true }) })),
+      list: vi.fn(async () => [adminPlaylist({ id: 1, titleMasked: true })]),
+    });
+
+    await store.setTitleMasked(true);
+    answer(adminPlaylistDetail({ playlist: adminPlaylist({ id: 1 }) }));
+    await poll;
+
+    expect(store.selectedDetail()?.detail?.playlist.titleMasked).toBe(true);
+    expect(store.playlists()[0].titleMasked).toBe(true);
+  });
+
   it('un refus du masque se garde dans la fiche, rien ne change', async () => {
     const store = create({ list: vi.fn(async () => [adminPlaylist({ id: 1 })]), setTitleMasked: vi.fn().mockRejectedValue(problem(404, 'playlists.challenge_not_found')) });
     await store.load();

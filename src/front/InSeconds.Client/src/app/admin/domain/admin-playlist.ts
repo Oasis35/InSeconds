@@ -11,6 +11,8 @@ export interface AdminPlaylist {
   title: string;
   /** L'admin a masqué le titre et l'image aux joueurs : ils lisent un titre générique. */
   titleMasked: boolean;
+  /** Le titre que lisent les joueurs : le vrai, ou le titre générique s'il est masqué. */
+  shownTitle: string;
   kind: AdminPlaylistKind;
   /** Le pseudo du déposant (un compte) ; `null` s'il est introuvable. */
   creatorPseudo: string | null;

@@ -156,18 +156,48 @@ public class AdminPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Titre_Masque_UnePlaylistDontIlNeResteRien_NeGardePasSonMasque()
+    public async Task Titre_Masque_LeResteMemeQuandIlNeResteRienDeLaPlaylist()
+    {
+        var alice = await NewTesterAsync("Alice");
+        await CreateDeezerAsync(alice);
+        await _game.App.Admin().PutAsync($"/api/admin/playlists/{Assert.Single(await ListAsync()).Id}/title-mask", null, Ct);
+        await _game.Api.ExecuteAsync("DELETE FROM playlists.playlist_challenges; DELETE FROM playlists.playlist_sources");
+        await PurgeAsync();
+
+        Assert.Equal(Challenge.GenericTitle, (await CreateDeezerAsync(alice)).PlaylistTitle);
+    }
+
+    [Fact]
+    public async Task Titre_Masque_VautPourTousSesDeposants_EtUnNouveauTirage()
+    {
+        var alice = await NewTesterAsync("Alice");
+        var bob = await NewTesterAsync("Bob");
+        var hers = await CreateDeezerAsync(alice);
+        var his = await CreateDeezerAsync(bob);
+        await _game.Api.ExecuteAsync("UPDATE playlists.playlist_challenges SET playlist_cover_url = 'https://e-cdns-images.dzcdn.net/a.jpg'");
+        var id = (await ListAsync()).Single(p => p.CreatorPseudo == "Alice").Id;
+
+        await _game.App.Admin().PutAsync($"/api/admin/playlists/{id}/title-mask", null, Ct);
+
+        var link = (await alice.Client.GetFromJsonAsync<PlaylistChallengeView>($"/api/playlists/{his.Code}", Ct))!;
+        Assert.Equal((Challenge.GenericTitle, null), (link.PlaylistTitle, link.PlaylistCoverUrl));
+        Assert.Equal(Challenge.GenericTitle, Assert.Single((await bob.Client.GetFromJsonAsync<MyPlaylistsResponse>("/api/playlists/mine", Ct))!.Playlists).Title);
+        Assert.All(await ListAsync(), p => Assert.Equal((true, Challenge.GenericTitle), (p.TitleMasked, p.ShownTitle)));
+        var redrawn = (await (await alice.Client.PostAsync($"/api/playlists/{hers.Code}/redraw", null, Ct)).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+        Assert.Equal((Challenge.GenericTitle, null), (redrawn.PlaylistTitle, redrawn.PlaylistCoverUrl));
+    }
+
+    [Fact]
+    public async Task Titre_Masque_UnRenommageDeLaPlaylistALaMain_NeLeLevePas()
     {
         var alice = await NewTesterAsync("Alice");
         var created = await CreateHandMadeAsync(alice, 6);
         await _game.App.Admin().PutAsync($"/api/admin/playlists/{Assert.Single(await ListAsync()).Id}/title-mask", null, Ct);
-        await PurgeAsync();
-        Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.title_masks"));
 
-        await alice.Client.DeleteAsync($"/api/playlists/{created.Code}", Ct);
-        await PurgeAsync();
+        (await alice.Client.PutAsJsonAsync($"/api/playlists/{created.Code}/pool", new EditHandMadePool("Autre titre gênant", [1, 2, 3, 4, 5, 6]), Ct)).EnsureSuccessStatusCode();
 
-        Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.title_masks"));
+        Assert.Equal(Challenge.GenericTitle, (await alice.Client.GetFromJsonAsync<PlaylistChallengeView>($"/api/playlists/{created.Code}", Ct))!.PlaylistTitle);
+        Assert.Equal("Autre titre gênant", Assert.Single(await ListAsync()).Title);
     }
 
     [Fact]

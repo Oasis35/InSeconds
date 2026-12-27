@@ -135,12 +135,23 @@ export const AdminPlaylistsStore = signalStore(
         patchState(store, { masking: true, maskError: null });
         try {
           await api.setTitleMasked(id, masked);
-          const [detail, playlists] = await Promise.all([api.find(id), api.list()]);
-          patchState(store, { masking: false, playlists, details: { ...store.details(), [id]: detail } });
         } catch (error) {
           const appError = await toAppError(error);
           patchState(store, { masking: false, maskError: store.selectedId() === id ? appError : null });
+          return;
         }
+        // Une lecture partie avant l'écriture dirait l'ancien titre : les jetons la font ignorer.
+        const mineDetail = ++latestDetail;
+        const mineLoad = ++latestLoad;
+        const [detail, playlists] = await Promise.all([api.find(id).catch(() => null), api.list().catch(() => null)]);
+        patchState(store, { masking: false });
+        if (playlists !== null && mineLoad === latestLoad) patchState(store, { playlists }, setFulfilled());
+        if (mineDetail !== latestDetail) return;
+        const known = store.details()[id];
+        // La relecture a échoué : le masque est posé quand même, la fiche le dit.
+        if (detail !== null) keep(id, detail);
+        else if (known) keep(id, { ...known, playlist: { ...known.playlist, titleMasked: masked } });
+        if (store.detailStatus() === 'loading') patchState(store, { detailStatus: 'idle' });
       },
 
       /** Lit le journal de la playlist ouverte (à l'ouverture de l'onglet Historique, ou « Réessayer »). */

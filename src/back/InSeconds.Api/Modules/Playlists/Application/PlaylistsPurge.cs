@@ -14,7 +14,7 @@ public sealed record PurgeUnplayedChallenges;
 public static class PurgeUnplayedChallengesHandler
 {
     public static async Task<int> Handle(
-        PurgeUnplayedChallenges command, IChallengeStore store, IPoolAdditionStore additions, IPlaylistSourceStore sources, IRefreshJournal journal, IPlaylistImportStore imports, IPlaylistTitleMasks masks, PlaylistsRules rules, TimeProvider time, ILogger<PurgeUnplayedChallenges> logger, CancellationToken ct)
+        PurgeUnplayedChallenges command, IChallengeStore store, IPoolAdditionStore additions, IPlaylistSourceStore sources, IRefreshJournal journal, IPlaylistImportStore imports, PlaylistsRules rules, TimeProvider time, ILogger<PurgeUnplayedChallenges> logger, CancellationToken ct)
     {
         var cutoff = time.GetUtcNow().AddDays(-rules.PurgeAfterDays);
         var count = await store.DeleteUnplayedSinceAsync(cutoff, ct);
@@ -24,8 +24,6 @@ public static class PurgeUnplayedChallengesHandler
         await sources.DeleteOrphansAsync(ct);
         // Les playlists supprimées par leur dernier créateur, que l'admin n'a pas effacées avant : ligne et journal partent au bout de la durée de conservation.
         await sources.PurgeDeletedBeforeAsync(time.GetUtcNow().AddDays(-PlaylistsRules.DeletedRetentionDays), ct);
-        // Les titres masqués d'une playlist dont il ne reste rien.
-        await masks.DeleteOrphansAsync(ct);
         // Le journal des vérifications : au-delà de la durée de conservation, ou d'une playlist dont plus aucun défi ne se sert.
         await journal.PurgeAsync(time.GetUtcNow().AddDays(-PlaylistsRules.JournalRetentionDays), ct);
         // Les préparations abandonnées (en échec, ou dont le message s'est perdu).

@@ -2,7 +2,7 @@ namespace InSeconds.Api.Modules.Playlists.Domain;
 
 /// <summary>
 /// Une playlist dont l'admin a masqué le titre et l'image aux joueurs : ils lisent <see cref="Challenge.GenericTitle"/>, sans image. Une ligne par playlist, quel que soit le créateur : le masque vaut donc
-/// aussi pour un nouveau lien tiré de la même playlist, un renommage ou un rafraîchissement. Le vrai titre reste dans les défis, l'admin le voit toujours. Aucun joueur ici.
+/// aussi pour un nouveau lien tiré de la même playlist, un renommage, un rafraîchissement ou un nouveau dépôt, même longtemps après : aucune purge ne le retire, seul l'admin le fait. Le vrai titre reste dans les défis, l'admin le voit toujours. Aucun joueur ici.
 /// </summary>
 public sealed class PlaylistTitleMask
 {
@@ -32,7 +32,4 @@ public interface IPlaylistTitleMasks
 
     /// <summary>Rétablit le titre ; sans effet s'il n'était pas masqué.</summary>
     Task UnmaskAsync(long playlistId, CancellationToken ct);
-
-    /// <summary>Retire les masques des playlists dont il ne reste ni défi ni source gardée pour l'admin : une playlist supprimée puis redéposée reste masquée tant que sa source est gardée.</summary>
-    Task DeleteOrphansAsync(CancellationToken ct);
 }
