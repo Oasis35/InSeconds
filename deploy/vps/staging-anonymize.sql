@@ -4,7 +4,7 @@
 BEGIN;
 
 -- Les droits (testeur…) des comptes de la prod ne passent pas au staging, sauf ceux du compte gardé : un ancien testeur ou un admin de la prod
--- ne doit pas garder un droit sur un compte anonymisé (le testeur figure au classement général, jamais un admin).
+-- ne doit pas garder un droit sur un compte anonymisé.
 -- Hors d'un bloc DO, sinon :'keep' n'est pas remplacé.
 DELETE FROM players.account_permissions p USING players.accounts c
  WHERE c.player_id = p.player_id AND lower(c.email::text) <> lower(:'keep');

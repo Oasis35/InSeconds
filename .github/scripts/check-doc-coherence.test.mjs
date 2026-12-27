@@ -113,3 +113,58 @@ test('un CLAUDE.md ou une règle au-delà de la limite est signalé, pas un docu
   assert.ok(errors.some((e) => /rules\/long\.md:1 40001 caractères/.test(e)));
   assert.ok(errors.some((e) => /src\/back\/CLAUDE\.md:1 40001 caractères/.test(e)));
 });
+
+test("un nom composé cité qui n'existe nulle part dans le code est signalé, un membre pointé compris", () => {
+  const tree = {
+    ...BASE,
+    'src/back/InSeconds.Api/Modules/Social/ScoreRanking.cs': 'class ScoreRankingPolicy { const int MAX_SIZE = 1; }',
+    'CLAUDE.md': '`ScoreRankingPolicy` `ScoreRankingPolicy.RankAsync()` `GroupRankingPolicy` `MAX_SIZE` `loadCount`' + PIEGES,
+  };
+  const errors = run(tree);
+  assert.equal(errors.length, 3);
+  assert.match(errors[0], /nom introuvable dans le code : RankAsync/);
+  assert.match(errors[1], /nom introuvable dans le code : GroupRankingPolicy/);
+  assert.match(errors[2], /nom introuvable dans le code : loadCount/);
+});
+
+test("un mot simple, un nom de fichier, un nom extérieur et une clé de réglage ne sont pas signalés", () => {
+  const tree = {
+    ...BASE,
+    'src/front/InSeconds.Client/src/app/SystemPage.ts': '',
+    'CLAUDE.md': '`Daily` `SystemPage` `markForCheck` `Daily:TracksPerChallenge`' + PIEGES,
+  };
+  assert.deepEqual(run(tree), []);
+});
+
+test('un nom qui ne vit que dans la doc ou dans ce contrôle ne compte pas comme du code', () => {
+  const tree = {
+    ...BASE,
+    'docs/b.md': 'GoneThing',
+    '.github/scripts/check-doc-coherence.test.mjs': 'GoneThing',
+    'CLAUDE.md': '`GoneThing`' + PIEGES,
+  };
+  assert.equal(run(tree).length, 1);
+});
+
+test('les agents, les skills, le README des hooks et ceux de deploy sont contrôlés', () => {
+  const tree = {
+    ...BASE,
+    '.claude/agents/a.md': '`docs/absent.md`',
+    '.claude/skills/s/SKILL.md': '`docs/absent.md`',
+    '.claude/hooks/README.md': '`docs/absent.md`',
+    'deploy/infra/README.md': '`docs/absent.md`',
+  };
+  assert.equal(run(tree).length, 4);
+});
+
+test("un nom qui ne vit que dans une ancienne migration ne compte plus, celui du modèle courant si", () => {
+  const tree = {
+    ...BASE,
+    'src/back/X/Migrations/20260101_Old.cs': 'old_table',
+    'src/back/X/Migrations/XModelSnapshot.cs': 'live_table',
+    'CLAUDE.md': '`old_table` `live_table`' + PIEGES,
+  };
+  const errors = run(tree);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /old_table/);
+});

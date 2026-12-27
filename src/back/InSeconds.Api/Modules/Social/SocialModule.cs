@@ -35,7 +35,7 @@ public static class SocialModule
     /// </summary>
     public static IServiceCollection AddSocialPlayerData(this IServiceCollection services)
     {
-        // L'effacement vide le classement général gardé ; la commande de secours n'a pas le reste du module.
+        // Seul le RGPD : les commandes de secours n'ont pas le reste du module.
         return services.AddScoped<IPlayerDataContributor, SocialPlayerData>();
     }
 }
