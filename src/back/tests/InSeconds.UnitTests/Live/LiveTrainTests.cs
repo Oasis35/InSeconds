@@ -710,6 +710,24 @@ public class LiveTrainTests
     }
 
     [Fact]
+    public void LesFauxAdversaires_NeComptentPasUnSpectateurQuiAFini_QuandDAutresJouent()
+    {
+        Board(_lea);
+        for (var stop = 0; stop < LiveTrain.StopsPerTrip; stop++)
+        {
+            Run(Timings.Pause.TotalSeconds, _lea);
+            Answer(_lea);
+            Run(2, _lea);
+        }
+
+        _train.RidersFor(_lea, _now, Timings);
+        Assert.Equal(1, _playersSeen);
+        Board(_tom);
+        _train.RidersFor(_lea, _now, Timings);
+        Assert.Equal(1, _playersSeen);
+    }
+
+    [Fact]
     public void LesFauxAdversaires_ChangentDeNomsUneFoisLaPartieOubliee()
     {
         Board(_lea);

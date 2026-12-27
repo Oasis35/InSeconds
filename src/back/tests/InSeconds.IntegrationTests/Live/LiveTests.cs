@@ -250,6 +250,30 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task LesFauxAdversaires_GardentLeNiveauRegle_TantQuUnMorceauATropPeuDEcoutes()
+    {
+        await _game.SetSettingAsync("Live:BotsEnabled", "true");
+        await _game.SetSettingAsync("Live:BotCount", "1");
+        await _game.SetSettingAsync("Live:BotSuccessPercent", "0");
+        await _game.Api.ExecuteAsync(
+            $"INSERT INTO live.track_tallies (track_id, answers, found, listened_seconds) SELECT id, {SimulatedCrowd.EnoughPlays - 1}, {SimulatedCrowd.EnoughPlays - 1}, 9 FROM catalogue.tracks");
+        await BoardAsync(_lea);
+        await DepartAsync(_lea);
+
+        await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, "Rien", "Rien"));
+        LiveStateResponse state;
+        var steps = 0;
+        do
+        {
+            _game.Time.Advance(TimeSpan.FromSeconds(2));
+            state = await StateAsync(_lea);
+        }
+        while (state.Phase == "playing" && ++steps < 40);
+        var bot = Assert.Single(state.Stop!.Others);
+        Assert.Equal((false, false), (bot.ArtistCorrect, bot.TitleCorrect));
+    }
+
+    [Fact]
     public async Task UneReponseEnRetard_OuEnDouble_EstRefusee()
     {
         await BoardAsync(_lea);

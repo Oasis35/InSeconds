@@ -141,8 +141,12 @@ public sealed class LiveTrain(ISimulatedCrowd? crowd = null)
             .OrderBy(r => r.Pseudo, StringComparer.OrdinalIgnoreCase)];
     }
 
-    /// <summary>Les vrais joueurs du prochain morceau, celui qui regarde compris, à bord ou pas encore.</summary>
-    private int NextPlayers(Guid viewer, DateTimeOffset now, LiveTimings timings) => 1 + Riders(now, timings).Count(p => p.PlayerId != viewer);
+    /// <summary>
+    /// Les vrais joueurs du prochain morceau, celui qui regarde compris, à bord ou pas encore ; il n'en est pas s'il a fini sa partie et que
+    /// d'autres jouent.
+    /// </summary>
+    private int NextPlayers(Guid viewer, DateTimeOffset now, LiveTimings timings) =>
+        Math.Max(1, Riders(now, timings).Count(p => p.PlayerId != viewer) + (Find(viewer) is { TripCompleted: true } ? 0 : 1));
 
     /// <summary>
     /// Les autres qui ont répondu au morceau en cours, par ordre alphabétique : le fait seul, jamais ce qu'ils ont trouvé. C'est tout ce qu'un joueur
