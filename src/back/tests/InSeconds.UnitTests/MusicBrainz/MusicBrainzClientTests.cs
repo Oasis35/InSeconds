@@ -129,6 +129,14 @@ public class MusicBrainzClientTests
     }
 
     [Fact]
+    public void LesRequetes_SontEspaceesDePlusDUneSeconde()
+    {
+        new ServiceCollection().AddMusicBrainz();
+
+        Assert.Equal(1.2, Query.DelayBetweenRequests);
+    }
+
+    [Fact]
     public async Task UneReponseIllisible_EstUnePanne_MaisLAnnulationDeLAppelantRemonte()
     {
         Assert.IsType<RecordingLookup.Unavailable>(await Client(HttpStatusCode.OK, "pas du JSON").LookupAsync("SEAYD7601020", Ct));

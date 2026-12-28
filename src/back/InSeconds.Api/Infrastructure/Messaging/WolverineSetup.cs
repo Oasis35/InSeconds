@@ -61,7 +61,7 @@ public static class WolverineSetup
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.SuggestNewTracks>().Sequential();
         // Les recherches de clips YouTube lot après lot (le passage de la tâche attend aussi son tour : ClipFinder).
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.LookupCandidateVideos>().Sequential();
-        // Les fiches MusicBrainz des candidats, un lot après l'autre (une requête par seconde).
+        // Les fiches MusicBrainz des candidats, un lot après l'autre (une requête toutes les 1,2 s).
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.LookupCandidateMusicBrainz>().Sequential();
         // Une vérification de playlist à la fois, en mémoire : perdue au redémarrage sans conséquence, la liste « Tes playlists » la remet en file.
         opts.LocalQueueFor<InSeconds.Api.Modules.Playlists.Application.RefreshPlaylistSource>().Sequential().BufferedInMemory();
@@ -70,7 +70,7 @@ public static class WolverineSetup
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.FindClipsInBackground>().Sequential();
         // La recherche d'une version jouable appelle Deezer (même quota, piège 16) : jamais deux messages à la fois.
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.ResolveSubstitutions>().Sequential();
-        // L'année des morceaux de playlist : Deezer (même quota) puis MusicBrainz (une requête par seconde), un message à la fois chacun.
+        // L'année des morceaux de playlist : Deezer (même quota) puis MusicBrainz (une requête toutes les 1,2 s), un message à la fois chacun.
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.ResolveDeezerYears>().Sequential();
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.ResolveMusicBrainzYears>().Sequential();
 

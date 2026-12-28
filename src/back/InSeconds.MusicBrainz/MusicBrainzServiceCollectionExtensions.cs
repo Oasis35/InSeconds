@@ -9,8 +9,8 @@ public static class MusicBrainzServiceCollectionExtensions
     public const string UserAgent = "InSeconds/1.0 (contact@inseconds.cc)";
 
     /// <summary>
-    /// MusicBrainz permet une requête par seconde en moyenne et par adresse, et refuse (503) au-delà. À une seconde pile, une requête sur deux
-    /// était refusée en production : la marge absorbe les écarts du réseau.
+    /// MusicBrainz permet une requête par seconde en moyenne et par adresse, et refuse (503) au-delà. À une seconde, la production voyait près d'une
+    /// requête sur deux refusée : cette marge tient le rythme sous la limite.
     /// </summary>
     public const double SecondsBetweenRequests = 1.2;
 

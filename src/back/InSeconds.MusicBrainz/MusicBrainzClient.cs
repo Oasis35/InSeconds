@@ -21,8 +21,8 @@ internal sealed class MusicBrainzClient(HttpClient http) : IRecordingLookup
             if (!busy || retried)
                 return lookup;
 
-            // Une pause de plus que l'espacement de la bibliothèque : MusicBrainz refuse tant que le rythme n'est pas retombé.
-            await Task.Delay(TimeSpan.FromSeconds(Query.DelayBetweenRequests), ct);
+            // Deux fois l'espacement de la bibliothèque : MusicBrainz refuse tant que le rythme n'est pas retombé.
+            await Task.Delay(TimeSpan.FromSeconds(2 * Query.DelayBetweenRequests), ct);
         }
     }
 
