@@ -15,4 +15,15 @@ describe('AdminLiveApi', () => {
       activity: { today: { day: '2026-12-27', games: 4, players: 2, extra: 18 }, days: [{ day: '2026-12-26', games: 4, players: 2, extra: 18 }] },
     });
   });
+
+  it('convertit le Live d\'un joueur : instants en texte, sans record en null', async () => {
+    const live = { trips: 2, record: undefined, activeDays: 1, stopsPerTrip: 5, games: [{ startedAt: new Date('2026-12-26T10:00:00Z'), score: 0, stops: 3 }] };
+    const client = { getAdminPlayerLive: vi.fn(() => of(live)) };
+    TestBed.configureTestingModule({ providers: [AdminLiveApi, { provide: LiveClient, useValue: client }] });
+
+    expect(await TestBed.inject(AdminLiveApi).forPlayer('p1')).toEqual({
+      games: 2, record: null, activeDays: 1, stopsPerGame: 5, recent: [{ startedAt: '2026-12-26T10:00:00.000Z', score: 0, stops: 3 }],
+    });
+    expect(client.getAdminPlayerLive).toHaveBeenCalledWith('p1');
+  });
 });

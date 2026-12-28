@@ -1922,6 +1922,57 @@
         }
       }
     },
+    "/api/admin/playlists/players/{playerId}": {
+      "get": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "getAdminPlayerPlaylists",
+        "parameters": [
+          {
+            "name": "playerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlayerPlaylistsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/playlists/{code}/sessions": {
       "post": {
         "tags": [
@@ -2944,6 +2995,103 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AdminDeletedPlaylistResponse"
+            }
+          }
+        }
+      },
+      "AdminPlayerPlaylist": {
+        "required": [
+          "id",
+          "title",
+          "challenges",
+          "sessions"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "challenges": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sessions": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AdminPlayerPlaylistGame": {
+        "required": [
+          "title",
+          "creatorPseudo",
+          "startedAt",
+          "status",
+          "score"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "creatorPseudo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          },
+          "score": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "AdminPlayerPlaylistsResponse": {
+        "required": [
+          "created",
+          "sessions",
+          "atOthers",
+          "playlists",
+          "games"
+        ],
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sessions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "atOthers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "playlists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPlayerPlaylist"
+            }
+          },
+          "games": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPlayerPlaylistGame"
             }
           }
         }
@@ -4882,6 +5030,9 @@
     },
     {
       "name": "EndGroupChallengeEndpoint"
+    },
+    {
+      "name": "GetAdminPlayerPlaylistsEndpoint"
     },
     {
       "name": "GetAdminPlaylistActivityEndpoint"

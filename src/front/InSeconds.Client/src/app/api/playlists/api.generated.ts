@@ -2218,6 +2218,71 @@ export class PlaylistsClient {
     /**
      * @return OK
      */
+    getAdminPlayerPlaylists(playerId: string): Observable<AdminPlayerPlaylistsResponse> {
+        let url_ = this.baseUrl + "/api/admin/playlists/players/{playerId}";
+        if (playerId === undefined || playerId === null)
+            throw new globalThis.Error("The parameter 'playerId' must be defined.");
+        url_ = url_.replace("{playerId}", encodeURIComponent("" + playerId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetAdminPlayerPlaylists(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetAdminPlayerPlaylists(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<AdminPlayerPlaylistsResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<AdminPlayerPlaylistsResponse>;
+        }));
+    }
+
+    protected processGetAdminPlayerPlaylists(response: HttpResponseBase): Observable<AdminPlayerPlaylistsResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as AdminPlayerPlaylistsResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
     startPlaylistSession(code: string): Observable<StartPlaylistSessionResponse> {
         let url_ = this.baseUrl + "/api/playlists/{code}/sessions";
         if (code === undefined || code === null)
@@ -3130,6 +3195,35 @@ export interface AdminDeletedPlaylistResponse {
 
 export interface AdminDeletedPlaylistsResponse {
     playlists: AdminDeletedPlaylistResponse[];
+
+    [key: string]: any;
+}
+
+export interface AdminPlayerPlaylist {
+    id: number;
+    title: string;
+    challenges: number;
+    sessions: number;
+
+    [key: string]: any;
+}
+
+export interface AdminPlayerPlaylistGame {
+    title: string;
+    creatorPseudo: string | undefined;
+    startedAt: Date;
+    status: string;
+    score: number | undefined;
+
+    [key: string]: any;
+}
+
+export interface AdminPlayerPlaylistsResponse {
+    created: number;
+    sessions: number;
+    atOthers: number;
+    playlists: AdminPlayerPlaylist[];
+    games: AdminPlayerPlaylistGame[];
 
     [key: string]: any;
 }
