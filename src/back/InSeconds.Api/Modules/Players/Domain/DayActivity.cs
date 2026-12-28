@@ -28,6 +28,9 @@ public interface IDayActivityStore
     /// <summary>Le dernier jour compté ; vide si aucun ne l'est.</summary>
     Task<DateOnly?> FindLastDayAsync(CancellationToken ct);
 
+    /// <summary>Les joueurs différents de ce jour ; vide si la nuit ne l'a pas encore compté.</summary>
+    Task<int?> FindPlayersAsync(DateOnly day, CancellationToken ct);
+
     /// <summary>Ajoute ces jours, écrits à la fin de la transaction de l'appelant.</summary>
     void Add(IReadOnlyCollection<DayActivity> days);
 }

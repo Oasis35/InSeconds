@@ -5,7 +5,7 @@ import { JobLastRun } from './job';
 
 const kpis = (overrides: Partial<DayKpis> = {}): DayKpis => ({
   day: '2026-11-20', completedCount: 40, abandonedCount: 3, expiredCount: 2, pendingCount: 0, totalSessions: 45, completionRate: 88.9,
-  medianScore: 2410, newPlayersCount: 7, accountsCreatedCount: 1, firstTimeFinishersCount: 6, arrivals: [], ...overrides,
+  medianScore: 2410, newPlayersCount: 7, firstTimeFinishersCount: 6, ...overrides,
 });
 
 const track = (overrides: Partial<ChallengeTrackStats> = {}): ChallengeTrackStats => ({

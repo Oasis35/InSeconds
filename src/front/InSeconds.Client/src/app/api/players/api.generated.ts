@@ -1278,6 +1278,7 @@ export interface AdminAudienceResponse {
     arrivals: ArrivalResponse[];
     accountsCreatedOnDay: number;
     dayArrivals: ArrivalResponse[];
+    dayPlayers: DayPlayersResponse;
 
     [key: string]: any;
 }
@@ -1297,6 +1298,13 @@ export interface ConfirmEmailChange {
 
 export interface CreateGuest {
     source?: string | undefined;
+
+    [key: string]: any;
+}
+
+export interface DayPlayersResponse {
+    players: number;
+    modes: ModePlayersResponse[];
 
     [key: string]: any;
 }
@@ -1354,6 +1362,13 @@ export interface HttpValidationProblemDetails {
     detail?: string | undefined;
     instance?: string | undefined;
     errors?: { [key: string]: string[]; };
+
+    [key: string]: any;
+}
+
+export interface ModePlayersResponse {
+    mode: string;
+    players: number;
 
     [key: string]: any;
 }

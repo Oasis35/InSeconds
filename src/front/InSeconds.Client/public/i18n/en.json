@@ -832,7 +832,7 @@
       "kpiCompleted": "Finished",
       "players": "players",
       "kpiMedian": "Median score",
-      "activity30d": "Activity, last 30 days",
+      "activity30d": "Daily challenge, last 30 days",
       "total": "Total",
       "peak": "Peak",
       "perDay": "/day",
@@ -851,7 +851,7 @@
       "previousDay": "Previous day",
       "nextDay": "Next day",
       "pickDay": "Pick a day",
-      "activityChartLabel": "Players per day over the last 30 days",
+      "activityChartLabel": "Players who finished the daily challenge, per day, last 30 days",
       "kpiNew": "New",
       "kpiNewHint": "Players whose very first game was today's",
       "accountCreated": "Account created",
@@ -927,7 +927,12 @@
             "yes": "Replace"
           }
         }
-      }
+      },
+      "playersOfDay": {
+        "one": "player, all modes",
+        "other": "players, all modes"
+      },
+      "daily": "Daily challenge"
     },
     "challenges": {
       "previousMonth": "Previous month",

@@ -832,7 +832,7 @@
       "kpiCompleted": "Ont fini",
       "players": "joueurs",
       "kpiMedian": "Score médian",
-      "activity30d": "Activité sur 30 jours",
+      "activity30d": "Défi sur 30 jours",
       "total": "Total",
       "peak": "Pic",
       "perDay": "/j",
@@ -851,7 +851,7 @@
       "previousDay": "Jour précédent",
       "nextDay": "Jour suivant",
       "pickDay": "Choisir un jour",
-      "activityChartLabel": "Joueurs par jour sur les 30 derniers jours",
+      "activityChartLabel": "Joueurs qui ont fini le Défi, par jour, sur 30 jours",
       "kpiNew": "Nouveaux",
       "kpiNewHint": "Joueurs dont c'est la toute première partie du jour",
       "accountCreated": "Compte créé",
@@ -927,7 +927,12 @@
             "yes": "Remplacer"
           }
         }
-      }
+      },
+      "playersOfDay": {
+        "one": "joueur, tous modes",
+        "other": "joueurs, tous modes"
+      },
+      "daily": "Défi du jour"
     },
     "challenges": {
       "previousMonth": "Mois précédent",

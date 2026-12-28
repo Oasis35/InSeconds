@@ -9,6 +9,8 @@ export interface AdminSection {
   readonly counted?: SectionCount;
   /** Pas d'effectif à zéro (« À valider » ne dit rien quand le sas est vide). */
   readonly hideZero?: boolean;
+  /** Le mode de jeu dont c'est la page, sous le nom que lui donne l'API. */
+  readonly mode?: string;
 }
 
 /** Les quatre domaines de l'admin. */
@@ -37,9 +39,9 @@ export const ADMIN_DOMAINS: readonly AdminDomain[] = [
     // Une page par mode de jeu ; l'historique du Défi du jour garde son adresse.
     id: 'jeux', label: 'admin.nav.jeux', landing: 'historique',
     sections: [
-      { path: 'historique', label: 'admin.nav.daily' },
-      { path: 'playlists', label: 'admin.nav.playlists' },
-      { path: 'live', label: 'admin.nav.live' },
+      { path: 'historique', label: 'admin.nav.daily', mode: 'daily' },
+      { path: 'playlists', label: 'admin.nav.playlists', mode: 'playlists' },
+      { path: 'live', label: 'admin.nav.live', mode: 'live' },
     ],
   },
   {
@@ -61,6 +63,10 @@ export const ADMIN_DOMAINS: readonly AdminDomain[] = [
     ],
   },
 ];
+
+/** Les pages des modes de jeu, dans l'ordre du menu Jeux. */
+export const MODE_SECTIONS: readonly (AdminSection & { readonly mode: string })[] =
+  ADMIN_DOMAINS.flatMap(d => d.sections).flatMap(s => (s.mode === undefined ? [] : [{ ...s, mode: s.mode }]));
 
 /** La page d'arrivée sur `/admin`. */
 export const DEFAULT_TAB = 'dashboard';

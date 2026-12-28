@@ -18,5 +18,7 @@ public sealed class EfDayActivityStore(InSecondsDbContext db) : IDayActivityStor
 {
     public Task<DateOnly?> FindLastDayAsync(CancellationToken ct) => db.Set<DayActivity>().MaxAsync(a => (DateOnly?)a.Date, ct);
 
+    public Task<int?> FindPlayersAsync(DateOnly day, CancellationToken ct) => db.Set<DayActivity>().Where(a => a.Date == day).Select(a => (int?)a.Players).FirstOrDefaultAsync(ct);
+
     public void Add(IReadOnlyCollection<DayActivity> days) => db.Set<DayActivity>().AddRange(days);
 }
