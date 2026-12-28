@@ -385,6 +385,40 @@ describe('AdminPlayersStore', () => {
     });
   });
 
+  it('à l\'ouverture : lit une première fois, puis relit sans vider la liste', async () => {
+    const store = create();
+    const first = store.open();
+    expect(store.isPending()).toBe(true);
+    await first;
+    const again = store.open();
+    expect(store.isPending()).toBe(false);
+    expect(store.players()).toHaveLength(2);
+    await again;
+    expect(api.list).toHaveBeenCalledTimes(2);
+    expect(api.listPermissionDefinitions).toHaveBeenCalledTimes(1);
+  });
+
+  it('une relecture en échec se dit, « Réessayer » repart ; une relecture qui dépasse le chargement le termine', async () => {
+    const store = create();
+    await store.open();
+    api.list.mockRejectedValueOnce(problem(500, 'common.unexpected'));
+    await store.open();
+    expect(store.error()).not.toBeNull();
+
+    const retry = store.load();
+    await store.setPermission('a', 'players.tester', true);
+    await retry;
+    expect(store.isFulfilled()).toBe(true);
+  });
+
+  it('l\'issue d\'un essai de notification ne se remontre pas à la visite suivante', async () => {
+    const store = create();
+    await store.show('a');
+    await store.testNotification('a');
+    await store.show(null);
+    expect(store.notificationAction()).toBeNull();
+  });
+
   it("envoie un essai, puis réinitialise et relit la liste", async () => {
     const store = create();
 

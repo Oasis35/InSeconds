@@ -27,7 +27,7 @@ interface PlayersState {
   countFilter: PlayerCountFilter | null;
   /** L'ordre de la liste. */
   sort: PlayerSort;
-  /** Le compte dont la feuille de détail est ouverte (un seul à la fois). */
+  /** Le compte dont la page est ouverte (un seul à la fois). */
   selectedId: string | null;
   /** Dernier historique lu par joueur : reste affiché pendant un rechargement et si celui-ci échoue. */
   histories: Readonly<Record<string, readonly PlayerGame[]>>;
@@ -52,8 +52,8 @@ interface PlayersState {
 }
 
 /**
- * L'onglet Joueurs : comptes inscrits (lus à l'ouverture avec leurs droits et la liste des droits connus, deux lectures pour tous les
- * interrupteurs), filtre texte, filtre d'un compteur, tri, compte ouvert dans la feuille de détail et son historique, relu à chaque
+ * L'onglet Joueurs et la page d'un joueur : comptes inscrits (lus à l'ouverture avec leurs droits et la liste des droits connus, deux lectures pour tous les
+ * interrupteurs), filtre texte, filtre d'un compteur, tri, compte ouvert sur sa page et son historique, relu à chaque
  * ouverture (une partie a pu être jouée entre-temps). Aucune mutation locale : après un droit donné ou un pseudo remis à zéro, la liste est relue.
  */
 export const AdminPlayersStore = signalStore(
@@ -96,20 +96,35 @@ export const AdminPlayersStore = signalStore(
     let latestHistory = 0;
     let latestContribution = 0;
 
-    /** Relit les comptes sans repasser par l'état de chargement : la liste et la feuille ouverte restent à l'écran. Un échec se lit dans `error`. */
-    async function refresh(): Promise<void> {
+    async function load(): Promise<void> {
       const mine = ++latestLoad;
+      patchState(store, setPending());
       try {
-        const page = await api.list();
+        const [page, definitions] = await Promise.all([api.list(), api.listPermissionDefinitions()]);
         if (mine !== latestLoad) return;
-        patchState(store, { players: page.players, nextDayReturnRate: page.nextDayReturnRate });
+        patchState(store, { players: page.players, nextDayReturnRate: page.nextDayReturnRate, definitions, permissionError: null }, setFulfilled());
       } catch (error) {
         const appError = await toAppError(error);
         if (mine === latestLoad) patchState(store, setError(appError));
       }
     }
 
-    /** Une action à la fois sur les notifications d'un compte ; son issue ou son refus s'affiche dans sa fiche. */
+    /** Relit les comptes sans repasser par l'état de chargement : la liste et la page ouverte restent à l'écran. Un échec se lit dans `error`. */
+    async function refresh(): Promise<void> {
+      const mine = ++latestLoad;
+      try {
+        const known = store.definitions();
+        const [page, definitions] = await Promise.all([api.list(), known.length > 0 ? known : api.listPermissionDefinitions()]);
+        if (mine !== latestLoad) return;
+        // Elle a pu dépasser un `load` en cours : c'est elle qui finit le chargement.
+        patchState(store, { players: page.players, nextDayReturnRate: page.nextDayReturnRate, definitions }, setFulfilled());
+      } catch (error) {
+        const appError = await toAppError(error);
+        if (mine === latestLoad) patchState(store, setError(appError));
+      }
+    }
+
+    /** Une action à la fois sur les notifications d'un compte ; son issue ou son refus s'affiche sur sa page. */
     async function onNotifications(playerId: string, action: () => Promise<readonly NotificationTestResult[] | null>): Promise<void> {
       if (store.notificationAction()?.pending) return;
       patchState(store, { notificationAction: { playerId, pending: true, results: null, error: null } });
@@ -136,18 +151,9 @@ export const AdminPlayersStore = signalStore(
           return null;
         }),
 
-      async load(): Promise<void> {
-        const mine = ++latestLoad;
-        patchState(store, setPending());
-        try {
-          const [page, definitions] = await Promise.all([api.list(), api.listPermissionDefinitions()]);
-          if (mine !== latestLoad) return;
-          patchState(store, { players: page.players, nextDayReturnRate: page.nextDayReturnRate, definitions, permissionError: null }, setFulfilled());
-        } catch (error) {
-          const appError = await toAppError(error);
-          if (mine === latestLoad) patchState(store, setError(appError));
-        }
-      },
+      /** À l'ouverture d'une page : la première lecture, puis des relectures qui laissent la liste à l'écran. */
+      open: (): Promise<void> => (store.isFulfilled() ? refresh() : load()),
+      load,
 
       setFilter: (filter: string) => patchState(store, { filter }),
       /** Pose le filtre d'un compteur ; le même une seconde fois le retire (tous les comptes). */
@@ -211,10 +217,12 @@ export const AdminPlayersStore = signalStore(
         }
       },
 
-      /** Ouvre la feuille d'un compte (et relit son historique), ou la ferme avec `null`. */
+      /** Ouvre un compte (et relit son historique), ou le ferme avec `null`. */
       async show(playerId: string | null): Promise<void> {
         if (playerId === store.selectedId()) return;
         const mine = ++latestHistory;
+        // L'issue d'un essai de notification ne se remontre pas à la visite suivante.
+        if (!store.notificationAction()?.pending) patchState(store, { notificationAction: null });
         if (playerId === null) {
           patchState(store, { selectedId: null, historyStatus: 'idle', permissionError: null, pseudoResetError: null });
           return;

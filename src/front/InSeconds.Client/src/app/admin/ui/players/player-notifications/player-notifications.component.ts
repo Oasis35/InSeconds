@@ -3,7 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
 import { NotificationTestResult } from '../../../domain/registered-player';
 
-/** Les notifications d'un compte dans sa fiche : ses appareils abonnés, l'envoi d'essai et son issue, la réinitialisation. */
+/** Les notifications d'un compte, sur sa page : ses appareils abonnés, l'envoi d'essai et son issue, la réinitialisation. */
 @Component({
   selector: 'app-player-notifications',
   imports: [TranslatePipe, ButtonComponent],

@@ -7,11 +7,10 @@ import { PlayerCardComponent } from './player-card.component';
 
 @Component({
   imports: [PlayerCardComponent],
-  template: `<ul><li appPlayerCard [player]="player()" [open]="open()" (opened)="opens = opens + 1"></li></ul>`,
+  template: `<ul><li appPlayerCard [player]="player()" (opened)="opens = opens + 1"></li></ul>`,
 })
 class HostComponent {
   readonly player = signal<RegisteredPlayer>(registeredPlayer({ id: 'a', pseudo: 'Alice', currentStreak: 4, streakFreezes: 1 }));
-  readonly open = signal(false);
   opens = 0;
 }
 
@@ -48,15 +47,6 @@ describe('PlayerCardComponent', () => {
     expect(host.opens).toBe(2);
   });
 
-  it('la carte dont la feuille est ouverte a un fond, le bouton le dit', () => {
-    const { card, host, fixture } = render();
-    expect(card.querySelector('button')?.getAttribute('aria-pressed')).toBe('false');
-    host.open.set(true);
-    fixture.detectChanges();
-    expect(card.querySelector('button')?.getAttribute('aria-pressed')).toBe('true');
-    expect(card.style.background).toContain('var(--bg-inactive)');
-  });
-
   it('montre les droits en pastilles neutres', () => {
     const { card, host, fixture } = render();
     expect(card.querySelector('[data-testid="permission-chip"]')).toBeNull();
@@ -66,7 +56,7 @@ describe('PlayerCardComponent', () => {
     expect(card.querySelectorAll('[data-testid="permission-chip"]')).toHaveLength(1);
   });
 
-  it("n'a pas d'interrupteur : ils sont dans la feuille", () => {
+  it("n'a pas d'interrupteur : ils sont sur la page du compte", () => {
     const { card } = render();
     expect(card.querySelector('[role="switch"]')).toBeNull();
   });

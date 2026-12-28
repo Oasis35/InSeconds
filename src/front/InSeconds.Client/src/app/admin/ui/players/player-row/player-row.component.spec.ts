@@ -14,14 +14,12 @@ const base: RegisteredPlayer = {
   imports: [PlayerRowComponent],
   template: `
     <table><tbody>
-      <tr appPlayerRow [player]="player()" [open]="open()"
-        (opened)="opens = opens + 1"></tr>
+      <tr appPlayerRow [player]="player()" (opened)="opens = opens + 1"></tr>
     </tbody></table>
   `,
 })
 class HostComponent {
   readonly player = signal<RegisteredPlayer>(base);
-  readonly open = signal(false);
   opens = 0;
 }
 
@@ -42,11 +40,10 @@ class TwoRowsHostComponent {
 }
 
 describe('PlayerRowComponent', () => {
-  function render(player: Partial<RegisteredPlayer> = {}, inputs: { open?: boolean } = {}) {
+  function render(player: Partial<RegisteredPlayer> = {}) {
     TestBed.resetTestingModule(); // un test peut monter plusieurs lignes : chaque rendu repart d'un module neuf
     const view = renderHost(HostComponent);
     view.host.player.set({ ...base, ...player });
-    view.host.open.set(inputs.open ?? false);
     view.fixture.detectChanges();
     const row = view.element.querySelector<HTMLElement>('[data-testid="registered-player"]')!;
     const cells = Array.from(row.querySelectorAll('td'));
@@ -130,29 +127,19 @@ describe('PlayerRowComponent', () => {
     expect(never).not.toContain('admin.players.lastSeenAt');
   });
 
-  describe('feuille de détail', () => {
-    it('le pseudo ouvre la feuille, et le clic ne remonte pas deux fois à la ligne', () => {
+  describe('ouvrir le compte', () => {
+    it('le pseudo ouvre le compte, et le clic ne remonte pas deux fois à la ligne', () => {
       const { openButton, host } = render({ id: 'p-9' });
       openButton().click();
       expect(host.opens).toBe(1);
     });
 
-    it("la ligne entière ouvre la feuille à la souris, le clic sur l'email non", () => {
+    it("la ligne entière ouvre le compte à la souris, le clic sur l'email non", () => {
       const { row, host, email } = render();
       row.click();
       expect(host.opens).toBe(1);
       email()!.click();
       expect(host.opens).toBe(1);
-    });
-
-    it('la ligne dont la feuille est ouverte a un fond, le bouton le dit', () => {
-      const closed = render({}, { open: false });
-      expect(closed.openButton().getAttribute('aria-pressed')).toBe('false');
-      expect(closed.row.style.background).toBe('');
-
-      const open = render({}, { open: true });
-      expect(open.openButton().getAttribute('aria-pressed')).toBe('true');
-      expect(open.row.style.background).toContain('var(--bg-inactive)');
     });
   });
 
@@ -162,7 +149,7 @@ describe('PlayerRowComponent', () => {
       expect(render({ permissions: ['players.tester'] }).chips()).toHaveLength(1);
     });
 
-    it('n\'a pas d\'interrupteur : ils sont dans la zone dépliée', () => {
+    it('n\'a pas d\'interrupteur : ils sont sur la page du compte', () => {
       expect(render({ permissions: ['players.tester'] }).row.querySelector('[role="switch"]')).toBeNull();
     });
   });

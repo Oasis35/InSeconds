@@ -27,7 +27,7 @@ describe('GroupsPage', () => {
     const query = new Map(Object.entries(options.query ?? {}));
     params$ = new BehaviorSubject(convertToParamMap(options.query ?? {}));
     router = {
-      navigate: vi.fn(async (_commands: unknown, extras: { queryParams?: Record<string, unknown> }) => {
+      navigate: vi.fn(async (_commands: unknown, extras: { queryParams?: Record<string, unknown> } = {}) => {
         if (extras.queryParams && 'groupe' in extras.queryParams) {
           const value = extras.queryParams['groupe'];
           if (value === null) query.delete('groupe'); else query.set('groupe', String(value));
@@ -143,7 +143,7 @@ describe('GroupsPage', () => {
       expect(inSheet('rename-group')).not.toBeNull();
     });
 
-    it('un membre ouvre sa fiche dans la page Joueurs (l\'adresse s\'empile), un pseudo introuvable ne fait rien', async () => {
+    it('un membre ouvre sa page (l\'adresse s\'empile), un pseudo introuvable ne fait rien', async () => {
       const { element, open, settle } = await render({ api: { members: vi.fn(async () => [adminGroupMember({ pseudo: 'Bob' }), adminGroupMember({ pseudo: 'Zoe' })]) } });
       await open(0);
       const names = element.querySelectorAll<HTMLElement>('app-admin-detail [data-testid="member-open"]');
@@ -154,7 +154,7 @@ describe('GroupsPage', () => {
 
       names[0].click();
       await settle();
-      expect(router.navigate).toHaveBeenCalledWith(['/admin', 'joueurs'], { queryParams: { joueur: 'p-bob' } });
+      expect(router.navigate).toHaveBeenCalledWith(['/admin', 'joueurs', 'p-bob']);
     });
 
     it('s\'ouvre depuis un lien (`?groupe=`) sans clic', async () => {

@@ -1,16 +1,14 @@
-import { Location } from '@angular/common';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { Router } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { BehaviorSubject } from 'rxjs';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { flushMicrotasks } from '../../../core/testing/settle';
-import { ModalService } from '../../../ui/modal/modal.service';
 import {
-  FakeAdminPlayersApi, TESTER, fakeAdminPlayersApi, playerGame, provideAdminPlayersApiFake, registeredPlayer, playersPage,
+  FakeAdminPlayersApi, fakeAdminPlayersApi, provideAdminPlayersApiFake, registeredPlayer, playersPage,
 } from '../../data-access/testing/fake-admin-players-api';
-import { FakeCatalogueApi, contributor, fakeCatalogueApi, problem, provideCatalogueApiFake } from '../../data-access/testing/fake-catalogue-api';
+import { fakeCatalogueApi, problem, provideCatalogueApiFake } from '../../data-access/testing/fake-catalogue-api';
+import { AdminPlayersStore } from '../../data-access/players.store';
 import { RegisteredPlayer } from '../../domain/registered-player';
 import { PlayersPage } from './players.page';
 
@@ -19,38 +17,16 @@ describe('PlayersPage', () => {
   const bob = registeredPlayer({ id: 'b', pseudo: 'Bob', email: 'bob@test.fr', lastSeenAt: null });
 
   let api: FakeAdminPlayersApi;
-  let catalogue: FakeCatalogueApi;
   let router: { navigate: ReturnType<typeof vi.fn> };
-  let location: { back: ReturnType<typeof vi.fn> };
-  let params$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
-  const modalConfirm = vi.fn<(data: unknown) => Promise<boolean>>(() => Promise.resolve(true));
-
-  beforeEach(() => modalConfirm.mockClear());
-
   async function render(options: {
-    players?: RegisteredPlayer[]; returnRate?: number | null; api?: Partial<FakeAdminPlayersApi>; catalogue?: Partial<FakeCatalogueApi>; wide?: boolean; query?: Record<string, string>;
+    players?: RegisteredPlayer[]; returnRate?: number | null; api?: Partial<FakeAdminPlayersApi>; wide?: boolean;
   } = {}) {
-    catalogue = fakeCatalogueApi(options.catalogue);
     api = fakeAdminPlayersApi({ list: vi.fn(async () => playersPage(options.players ?? [alice, bob], options.returnRate ?? null)), ...options.api });
-    // Le routeur de test applique `?joueur=` à l'adresse, comme le vrai : la page le relit par `queryParamMap`.
-    const query = new Map(Object.entries(options.query ?? {}));
-    params$ = new BehaviorSubject(convertToParamMap(options.query ?? {}));
-    router = {
-      navigate: vi.fn(async (_commands: unknown, extras: { queryParams?: Record<string, unknown> }) => {
-        if (extras.queryParams && 'joueur' in extras.queryParams) {
-          const value = extras.queryParams['joueur'];
-          if (value === null) query.delete('joueur'); else query.set('joueur', String(value));
-          params$.next(convertToParamMap(Object.fromEntries(query)));
-        }
-        return true;
-      }),
-    };
-    location = { back: vi.fn(() => { query.delete('joueur'); params$.next(convertToParamMap(Object.fromEntries(query))); }) };
+    router = { navigate: vi.fn(async () => true) };
     TestBed.configureTestingModule({ providers: [
-      provideTranslateService(), provideAdminPlayersApiFake(api), provideCatalogueApiFake(catalogue), { provide: ModalService, useValue: { confirm: modalConfirm } },
+      provideTranslateService(), provideAdminPlayersApiFake(api), provideCatalogueApiFake(fakeCatalogueApi()), AdminPlayersStore,
       { provide: WIDE_SCREEN, useValue: signal(options.wide ?? true) },
-      { provide: Router, useValue: router }, { provide: Location, useValue: location },
-      { provide: ActivatedRoute, useValue: { queryParamMap: params$, snapshot: { queryParamMap: convertToParamMap(options.query ?? {}) } } },
+      { provide: Router, useValue: router },
     ] });
     const fixture = TestBed.createComponent(PlayersPage);
     const element = fixture.nativeElement as HTMLElement;
@@ -62,16 +38,13 @@ describe('PlayersPage', () => {
     fixture.detectChanges();
     await settle();
     const rows = () => element.querySelectorAll('[data-testid="registered-player"]');
-    /** Ouvre la feuille d'un compte par son pseudo, comme au clic. */
+    /** Choisit un compte par son pseudo, comme au clic. */
     const openPlayer = async (index: number) => {
       (rows()[index].querySelector('[data-testid="open-player"]') as HTMLButtonElement).click();
       await settle();
     };
     return { fixture, element, settle, rows, openPlayer };
   }
-
-  const switchOf = (element: HTMLElement, key = 'players.tester') =>
-    element.querySelector(`[data-testid="permission-switch"][data-permission="${key}"]`) as HTMLButtonElement | null;
 
   it('charge la liste à l\'ouverture et affiche une ligne par compte, avec le badge Admin', async () => {
     const { rows } = await render();
@@ -220,7 +193,7 @@ describe('PlayersPage', () => {
     expect(rows()).toHaveLength(2);
   });
 
-  it('affiche l\'email complet au clic, puis le masque de nouveau, sans ouvrir la feuille', async () => {
+  it('affiche l\'email complet au clic, puis le masque de nouveau, sans ouvrir le compte', async () => {
     const { element, settle, rows } = await render();
     const email = rows()[1].querySelector('[data-testid="player-email"]') as HTMLButtonElement;
     expect(email.textContent?.trim()).toBe('b•••@test.fr');
@@ -230,7 +203,7 @@ describe('PlayersPage', () => {
     expect(email.textContent?.trim()).toBe('bob@test.fr');
     expect(email.getAttribute('aria-pressed')).toBe('true');
     expect(rows()[0].textContent).not.toContain('alice@example.com');
-    expect(element.querySelector('app-admin-detail')).toBeNull();
+    expect(router.navigate).not.toHaveBeenCalled();
 
     email.click();
     await settle();
@@ -251,210 +224,35 @@ describe('PlayersPage', () => {
     expect(element.textContent).toContain('admin.players.noMatch');
   });
 
-  describe('feuille de détail', () => {
-    it('s\'ouvre sur un compte, lit son historique et pose son identifiant dans l\'adresse', async () => {
-      const { element, openPlayer } = await render({ api: { history: vi.fn(async () => [playerGame()]) } });
-      expect(element.querySelector('app-admin-detail')).toBeNull();
-
-      await openPlayer(0);
-
-      expect(router.navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { joueur: 'a' }, replaceUrl: false }));
-      expect(api.history).toHaveBeenCalledWith('a');
-      expect(element.querySelector('[data-testid="admin-detail-title"]')?.textContent?.trim()).toBe('Alice');
-      const history = element.querySelector('[data-testid="player-history"]');
-      expect(history?.textContent).toContain('admin.players.status.Completed');
-      expect(history?.textContent).toContain('3200');
-    });
-
-    it('s\'ouvre depuis un lien (`?joueur=`) sans clic', async () => {
-      const { element } = await render({ query: { joueur: 'b' } });
-      expect(element.querySelector('[data-testid="admin-detail-title"]')?.textContent?.trim()).toBe('Bob');
-      expect(api.history).toHaveBeenCalledWith('b');
-    });
-
-    it('passer d\'un compte à l\'autre remplace l\'adresse, un seul compte est ouvert', async () => {
-      const { element, openPlayer } = await render();
-      await openPlayer(0);
-      await openPlayer(1);
-
-      expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { joueur: 'b' }, replaceUrl: true }));
-      expect(element.querySelectorAll('app-admin-detail')).toHaveLength(1);
-      expect(element.querySelector('[data-testid="admin-detail-title"]')?.textContent?.trim()).toBe('Bob');
-    });
-
-    it('la croix revient en arrière quand la page a ouvert la feuille, et la referme', async () => {
-      const { element, settle, openPlayer } = await render();
-      await openPlayer(0);
-
-      (element.querySelector('[data-testid="admin-detail-close"]') as HTMLButtonElement).click();
-      await settle();
-
-      expect(location.back).toHaveBeenCalledTimes(1);
-      expect(element.querySelector('app-admin-detail')).toBeNull();
-    });
-
-    it('un identifiant inconnu (compte effacé, lien périmé) referme la feuille', async () => {
-      const { element, settle } = await render({ query: { joueur: 'inconnu' } });
-      await settle();
-      expect(element.querySelector('app-admin-detail')).toBeNull();
-      expect(router.navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { joueur: null } }));
-    });
-
-    it('sur PC la liste reste visible à côté, la page se rétrécit de la largeur du panneau', async () => {
-      const { element, fixture, openPlayer } = await render();
-      const section = element.querySelector('[data-testid="admin-players-page"]') as HTMLElement;
-      expect(section.style.paddingRight).toBe('');
-
-      await openPlayer(0);
-      fixture.detectChanges();
-
-      expect(section.style.paddingRight).toBe('27rem');
-      expect(element.querySelector('app-admin-detail [role="complementary"]')).not.toBeNull();
-      expect(element.querySelectorAll('[data-testid="registered-player"]')).toHaveLength(2);
-    });
-
-    it('affiche l\'erreur quand l\'historique ne se lit pas', async () => {
-      const { element, openPlayer } = await render({ api: { history: vi.fn(() => Promise.reject(problem(404, 'common.not_found'))) } });
-      await openPlayer(0);
-      expect(element.querySelector('[data-testid="player-history"]')?.textContent).toContain('admin.players.historyError');
-    });
+  it('choisir un compte mène à sa page', async () => {
+    const { openPlayer } = await render();
+    await openPlayer(1);
+    expect(router.navigate).toHaveBeenCalledWith(['/admin/joueurs', 'b']);
   });
 
-  describe('droits', () => {
-    const SENSITIVE = { key: 'players.admin', sensitive: true, grantable: false };
-
-    it('montre les droits de chaque compte en pastilles, lus avec la liste, une seule fois', async () => {
-      const carol = registeredPlayer({ id: 'c', pseudo: 'Carol', permissions: ['players.tester'] });
-      const r = await render({ players: [alice, bob, carol] });
-      expect(api.listPermissionDefinitions).toHaveBeenCalledTimes(1);
-      expect(r.rows()[0].querySelectorAll('[data-testid="permission-chip"]')).toHaveLength(0);
-      expect(r.rows()[2].querySelectorAll('[data-testid="permission-chip"]')).toHaveLength(1);
-    });
-
-    it('les interrupteurs n\'apparaissent que dans la feuille', async () => {
-      const r = await render();
-      expect(switchOf(r.element)).toBeNull();
-
-      await r.openPlayer(1);
-
-      expect(switchOf(r.element)?.getAttribute('aria-checked')).toBe('false');
-    });
-
-    it('un admin n\'a aucun droit d\'office : il se donne et se retire le droit comme un autre compte', async () => {
-      const list = vi.fn()
-        .mockResolvedValueOnce(playersPage([registeredPlayer({ id: 'a', pseudo: 'Alice', isAdmin: true, permissions: ['players.tester'] }), bob]))
-        .mockResolvedValueOnce(playersPage([registeredPlayer({ id: 'a', pseudo: 'Alice', isAdmin: true, permissions: [] }), bob]))
-        .mockResolvedValueOnce(playersPage([registeredPlayer({ id: 'a', pseudo: 'Alice', isAdmin: true, permissions: ['players.tester'] }), bob]));
-      const r = await render({ api: { list } });
-      await r.openPlayer(0);
-      expect(switchOf(r.element)?.getAttribute('aria-checked')).toBe('true');
-
-      switchOf(r.element)!.click();
-      await r.settle();
-      expect(api.setPermission).toHaveBeenCalledWith('a', 'players.tester', false);
-      expect(switchOf(r.element)?.getAttribute('aria-checked')).toBe('false');
-
-      switchOf(r.element)!.click();
-      await r.settle();
-      expect(api.setPermission).toHaveBeenLastCalledWith('a', 'players.tester', true);
-      expect(switchOf(r.element)?.getAttribute('aria-checked')).toBe('true');
-    });
-
-    it('donne un droit au clic, sans confirmation pour un droit ordinaire, puis relit la liste', async () => {
-      const list = vi.fn()
-        .mockResolvedValueOnce(playersPage([alice, bob]))
-        .mockResolvedValueOnce(playersPage([alice, registeredPlayer({ id: 'b', pseudo: 'Bob', email: 'bob@test.fr', permissions: ['players.tester'] })]));
-      const r = await render({ api: { list } });
-      await r.openPlayer(1);
-
-      switchOf(r.element)!.click();
-      await r.settle();
-
-      expect(modalConfirm).not.toHaveBeenCalled();
-      expect(api.setPermission).toHaveBeenCalledWith('b', 'players.tester', true);
-      expect(list).toHaveBeenCalledTimes(2);
-      expect(r.rows()[1].querySelectorAll('[data-testid="permission-chip"]')).toHaveLength(1);
-      expect(switchOf(r.element)?.getAttribute('aria-checked')).toBe('true');
-    });
-
-    it('un droit sensible demande confirmation : refusée, rien n\'est envoyé ; acceptée, le droit part', async () => {
-      const r = await render({ players: [alice, registeredPlayer({ id: 'b', pseudo: 'Bob', permissions: ['players.admin'] })], api: { listPermissionDefinitions: vi.fn(async () => [TESTER, SENSITIVE]) } });
-      await r.openPlayer(1);
-
-      modalConfirm.mockResolvedValueOnce(false);
-      switchOf(r.element, 'players.admin')!.click();
-      await r.settle();
-      expect(modalConfirm).toHaveBeenCalledTimes(1);
-      expect(modalConfirm.mock.calls[0][0]).toMatchObject({ tone: 'danger' });
-      expect(api.setPermission).not.toHaveBeenCalled();
-
-      modalConfirm.mockResolvedValueOnce(true);
-      switchOf(r.element, 'players.admin')!.click();
-      await r.settle();
-      expect(api.setPermission).toHaveBeenCalledWith('b', 'players.admin', false);
-    });
-
-    it('un droit que l\'écran ne donne pas ne se montre que pour qui l\'a', async () => {
-      const r = await render({ api: { listPermissionDefinitions: vi.fn(async () => [TESTER, SENSITIVE]) } });
-      await r.openPlayer(1);
-      expect(switchOf(r.element, 'players.admin')).toBeNull();
-    });
-
-    it('le seul admin ne peut pas se retirer le droit : interrupteur désactivé, avec l\'explication', async () => {
-      const lone = registeredPlayer({ id: 'c', pseudo: 'Carl', isAdmin: true, permissions: ['players.admin'] });
-      const r = await render({ players: [bob, lone], api: { listPermissionDefinitions: vi.fn(async () => [TESTER, SENSITIVE]) } });
-      await r.openPlayer(1);
-      expect(switchOf(r.element, 'players.admin')?.disabled).toBe(true);
-      expect(r.element.querySelector('[data-testid="permission-locked"]')).not.toBeNull();
-    });
-
-    it('avec deux admins, chacun peut perdre son droit', async () => {
-      const lone = registeredPlayer({ id: 'b', pseudo: 'Bob', isAdmin: true, permissions: ['players.admin'] });
-      const second = registeredPlayer({ id: 'c', pseudo: 'Carol', isAdmin: true, permissions: ['players.admin'] });
-      const r = await render({ players: [alice, lone, second], api: { listPermissionDefinitions: vi.fn(async () => [TESTER, SENSITIVE]) } });
-      await r.openPlayer(1);
-      expect(switchOf(r.element, 'players.admin')?.disabled).toBe(false);
-      expect(r.element.querySelector('[data-testid="permission-locked"]')).toBeNull();
-    });
-
-    it('affiche l\'erreur de l\'API dans la feuille et laisse l\'interrupteur éteint', async () => {
-      const r = await render({ api: { setPermission: vi.fn(() => Promise.reject(problem(404, 'common.not_found'))) } });
-      await r.openPlayer(1);
-
-      switchOf(r.element)!.click();
-      await r.settle();
-
-      expect(r.element.querySelector('app-admin-detail [data-testid="permission-error"] [role="alert"]')).not.toBeNull();
-      expect(switchOf(r.element)?.getAttribute('aria-checked')).toBe('false');
-    });
+  it('montre les droits de chaque compte en pastilles, lus avec la liste, une seule fois ; les interrupteurs sont sur sa page', async () => {
+    const carol = registeredPlayer({ id: 'c', pseudo: 'Carol', permissions: ['players.tester'] });
+    const { element, rows } = await render({ players: [alice, bob, carol] });
+    expect(api.listPermissionDefinitions).toHaveBeenCalledTimes(1);
+    expect(rows()[0].querySelectorAll('[data-testid="permission-chip"]')).toHaveLength(0);
+    expect(rows()[2].querySelectorAll('[data-testid="permission-chip"]')).toHaveLength(1);
+    expect(element.querySelector('[role="switch"]')).toBeNull();
   });
 
-  describe('remise à zéro du pseudo', () => {
-    it('demande confirmation, puis montre le pseudo neutre de la liste relue', async () => {
-      const list = vi.fn()
-        .mockResolvedValueOnce(playersPage([alice, bob]))
-        .mockResolvedValueOnce(playersPage([alice, registeredPlayer({ id: 'b', pseudo: 'Joueur4242', email: 'bob@test.fr' })]));
-      const { element, settle, rows, openPlayer } = await render({ api: { history: vi.fn(async () => []), list } });
-      await openPlayer(1);
-      (element.querySelector('[data-testid="pseudo-reset-open"]') as HTMLElement).click();
-      await settle();
-      expect(api.resetPseudo).not.toHaveBeenCalled();
-      (element.querySelector('[data-testid="confirm-pseudo-reset"]') as HTMLElement).click();
-      await settle();
-      expect(api.resetPseudo).toHaveBeenCalledWith('b');
-      expect(rows()[1].textContent).toContain('Joueur4242');
-      expect(element.querySelector('[data-testid="admin-detail-title"]')?.textContent?.trim()).toBe('Joueur4242');
-    });
+  it('revenir à la liste (la page du joueur partage son store) garde les filtres et relit les comptes sans la vider', async () => {
+    const { fixture, element, settle } = await render();
+    const input = element.querySelector('#players-filter-text') as HTMLInputElement;
+    input.value = 'bob';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    fixture.destroy();
 
-    it('affiche le refus de l\'API', async () => {
-      const { element, settle, openPlayer } = await render({ api: { history: vi.fn(async () => []), resetPseudo: vi.fn(() => Promise.reject(problem(404, 'common.not_found'))) } });
-      await openPlayer(1);
-      (element.querySelector('[data-testid="pseudo-reset-open"]') as HTMLElement).click();
-      await settle();
-      (element.querySelector('[data-testid="confirm-pseudo-reset"]') as HTMLElement).click();
-      await settle();
-      expect(element.querySelector('[data-testid="pseudo-reset-error"]')).not.toBeNull();
-    });
+    const again = TestBed.createComponent(PlayersPage);
+    again.detectChanges();
+    const back = again.nativeElement as HTMLElement;
+    expect(back.querySelector<HTMLInputElement>('#players-filter-text')?.value).toBe('bob');
+    expect(back.querySelectorAll('[data-testid="registered-player"]')).toHaveLength(1);
+    expect(api.list).toHaveBeenCalledTimes(2);
   });
 
   describe('sur téléphone', () => {
@@ -469,56 +267,11 @@ describe('PlayersPage', () => {
       expect(rows()[1].textContent).toContain('admin.players.neverSeen');
     });
 
-    it('ouvre la feuille plein écran (dialogue modal) au toucher de la carte', async () => {
-      const { element, settle, rows } = await render({ wide: false, api: { history: vi.fn(async () => [playerGame()]) } });
+    it('toucher la carte mène à la page du compte', async () => {
+      const { settle, rows } = await render({ wide: false });
       rows()[0].dispatchEvent(new Event('click'));
       await settle();
-      const sheet = element.querySelector('[data-testid="admin-detail"]') as HTMLElement;
-      expect(sheet.getAttribute('role')).toBe('dialog');
-      expect(sheet.getAttribute('aria-modal')).toBe('true');
-      expect(api.history).toHaveBeenCalledWith('a');
-      expect(element.querySelector('[data-testid="player-history"]')?.textContent).toContain('3200');
-    });
-
-    it('donne un droit depuis la feuille', async () => {
-      const { settle, openPlayer, element } = await render({ wide: false });
-      await openPlayer(1);
-      (element.querySelector('[data-testid="permission-switch"]') as HTMLButtonElement).click();
-      await settle();
-      expect(api.setPermission).toHaveBeenCalledWith('b', 'players.tester', true);
-    });
-  });
-
-  describe('contributions d\'un compte', () => {
-    const lucas = registeredPlayer({ id: 'l', pseudo: 'Lucas', permissions: ['catalogue.contribute'] });
-
-    it('montre la section et lit la fiche pour un compte qui peut proposer', async () => {
-      const { element, settle, openPlayer } = await render({ players: [alice, lucas] });
-
-      await openPlayer(1);
-
-      expect(catalogue.getContributor).toHaveBeenCalledWith('l');
-      const section = element.querySelector('[data-testid="player-contributions"]');
-      expect(section?.querySelector('[data-testid="contributions-proposed"]')?.textContent).toContain(String(contributor().proposed));
-      expect(section?.querySelectorAll('[data-testid="contribution"]')).toHaveLength(3);
-    });
-
-    it('n\'en montre pas, et ne lit rien, pour un compte sans le droit', async () => {
-      const { element, settle, openPlayer } = await render({ players: [alice, lucas] });
-
-      await openPlayer(0);
-
-      expect(element.querySelector('[data-testid="player-contributions"]')).toBeNull();
-      expect(catalogue.getContributor).not.toHaveBeenCalled();
-    });
-
-    it('dit que la lecture a échoué sans casser la feuille', async () => {
-      const { element, settle, openPlayer } = await render({ players: [alice, lucas], catalogue: { getContributor: vi.fn(() => Promise.reject(problem(500, 'common.unexpected'))) } });
-
-      await openPlayer(1);
-
-      expect(element.querySelector('[data-testid="contributions-error"]')).not.toBeNull();
-      expect(element.querySelector('[data-testid="player-facts"]')).not.toBeNull();
+      expect(router.navigate).toHaveBeenCalledWith(['/admin/joueurs', 'a']);
     });
   });
 });

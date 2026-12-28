@@ -52,6 +52,11 @@ describe('ADMIN_ROUTES', () => {
     expect(await landOn(`/admin?tab=${tab}`)).toBe(`/admin/${tab}`);
   });
 
+  it('l\'ancienne feuille d\'un joueur mène à sa page', async () => {
+    expect(await landOn('/admin/joueurs?joueur=a1')).toBe('/admin/joueurs/a1');
+    expect(await landOn('/admin/joueurs/a1?detail=defi')).toBe('/admin/joueurs/a1?detail=defi');
+  });
+
   it('l\'ancien onglet Défis mène à l\'accueil, avec ou sans ?tab=, mois ignoré', async () => {
     expect(await landOn('/admin?tab=defis')).toBe('/admin/dashboard');
     expect(await landOn('/admin/defis?mois=2026-10')).toBe('/admin/dashboard');

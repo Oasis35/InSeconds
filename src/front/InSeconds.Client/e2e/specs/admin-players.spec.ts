@@ -9,7 +9,7 @@ test.describe('Admin - joueurs', () => {
     await api.reset();
   });
 
-  test('liste les comptes inscrits et déplie l\'historique d\'un joueur', async ({ page, api }) => {
+  test('liste les comptes inscrits, ouvre la page d\'un joueur et le détail de ses parties', async ({ page, api }) => {
     await page.clock.install({ time: Date.now() });
 
     // Compte lié (magic link) qui termine le défi du jour. `linkAccount` attend l'avatar de l'en-tête : la connexion est finie
@@ -36,13 +36,20 @@ test.describe('Admin - joueurs', () => {
 
     await expect(row.getByTestId('player-created')).toBeVisible();
     await row.getByTestId('open-player').click();
-    await expect(page).toHaveURL(/joueur=/);
+    await expect(page).toHaveURL(/\/admin\/joueurs\/[^/?]+$/);
+    await expect(page.getByTestId('player-pseudo')).toHaveText('JoueurTab');
+    await expect(page.getByTestId('figure-games')).toContainText('1');
+    await page.getByTestId('card-daily').getByTestId('open-detail').click();
+    await expect(page).toHaveURL(/detail=defi/);
     const history = page.getByTestId('admin-detail').getByTestId('player-history');
     await expect(history).toContainText('Terminée');
 
-    // La croix referme la feuille.
-    await page.getByTestId('admin-detail-close').click();
+    // Retour referme la feuille, puis revient à la liste.
+    await page.goBack();
     await expect(page.getByTestId('admin-detail')).toHaveCount(0);
+    await expect(page.getByTestId('player-pseudo')).toBeVisible();
+    await page.goBack();
+    await expect(row).toBeVisible();
   });
 
   test('donne le droit « testeur » à un compte, gardé au rechargement', async ({ page, api }) => {
@@ -63,7 +70,6 @@ test.describe('Admin - joueurs', () => {
     await expect(toggle()).toHaveAttribute('aria-checked', 'true');
 
     await page.reload();
-    await row().getByTestId('open-player').click();
     await expect(toggle()).toHaveAttribute('aria-checked', 'true');
   });
 });
