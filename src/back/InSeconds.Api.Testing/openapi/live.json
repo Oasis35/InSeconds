@@ -5,6 +5,26 @@
     "version": "v2"
   },
   "paths": {
+    "/api/admin/live": {
+      "get": {
+        "tags": [
+          "Live"
+        ],
+        "operationId": "getAdminLive",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLiveResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/live/access": {
       "get": {
         "tags": [
@@ -744,6 +764,101 @@
   },
   "components": {
     "schemas": {
+      "AdminLiveDayResponse": {
+        "required": [
+          "date",
+          "trips",
+          "players",
+          "answers"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "trips": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "players": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "answers": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AdminLiveResponse": {
+        "required": [
+          "open",
+          "aboard",
+          "today",
+          "days",
+          "mostMissed",
+          "leastLiked"
+        ],
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean"
+          },
+          "aboard": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "today": {
+            "$ref": "#/components/schemas/AdminLiveDayResponse"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminLiveDayResponse"
+            }
+          },
+          "mostMissed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminLiveTrackResponse"
+            }
+          },
+          "leastLiked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminLiveTrackResponse"
+            }
+          }
+        }
+      },
+      "AdminLiveTrackResponse": {
+        "required": [
+          "artist",
+          "title",
+          "count",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "artist": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "AnswerLive": {
         "required": [
           "stopNumber",
@@ -1411,6 +1526,9 @@
     },
     {
       "name": "BoardLiveEndpoint"
+    },
+    {
+      "name": "GetAdminLiveEndpoint"
     },
     {
       "name": "GetLiveAccessEndpoint"

@@ -10,7 +10,7 @@ describe('navigation de l\'admin', () => {
   it('quatre domaines : Pilotage, Jeux, Contenu, Communauté', () => {
     expect(ADMIN_DOMAINS.map(d => d.id)).toEqual(['pilotage', 'jeux', 'contenu', 'communaute']);
     expect(ADMIN_DOMAINS.map(d => d.sections.map(s => s.path))).toEqual([
-      ['dashboard', 'systeme', 'reglages'], ['historique', 'playlists'], ['a-valider', 'catalogue', 'themes', 'sources', 'remplacements'], ['joueurs', 'audience', 'groupes'],
+      ['dashboard', 'systeme', 'reglages'], ['historique', 'playlists', 'live'], ['a-valider', 'catalogue', 'themes', 'sources', 'remplacements'], ['joueurs', 'audience', 'groupes'],
     ]);
   });
 

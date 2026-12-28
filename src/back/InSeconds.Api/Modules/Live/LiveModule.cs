@@ -25,11 +25,13 @@ public static class LiveModule
         services.AddSingleton<LiveResultQueue>();
         services.AddSingleton<LiveStation>();
         services.AddSingleton<LiveFriends>();
+        services.AddSingleton<LiveTrackLists>();
         services.AddSingleton<LiveDispatcher>();
         services.AddScoped<ILiveResultStore, EfLiveResultStore>();
         services.AddScoped<ILiveStandingsQueries, EfLiveResultStore>();
         services.AddScoped<ILiveVoteStore, EfLiveVoteStore>();
         services.AddScoped<ILiveDayStatsStore, EfLiveDayStatsStore>();
+        services.AddScoped<ILiveTrackQueries, EfLiveTrackQueries>();
         // Les jours joués, pour compter les joueurs tous modes. **Ajouté, jamais remplacé** : Players réunit les sources de chaque mode.
         services.AddScoped<IPlayerActivitySource, LiveActivitySource>();
         // L'avis des joueurs pour l'admin de Catalogue, qui ne connaît aucun mode : ajouté, jamais remplacé.

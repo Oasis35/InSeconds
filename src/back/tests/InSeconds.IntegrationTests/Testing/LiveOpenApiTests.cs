@@ -8,8 +8,8 @@ public class LiveOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(p
     {
         var document = await ReadDocumentAsync();
 
-        Assert.Equal(["answerLive", "boardLive", "getLive", "getLiveAccess", "getLiveRecord", "getLiveStandings", "leaveLive", "listenLive", "reactLive", "voteLive"], OperationIds(document).Order(StringComparer.Ordinal));
-        Assert.All(document["paths"]!.AsObject().Select(p => p.Key), path => Assert.StartsWith("/api/live", path, StringComparison.Ordinal));
+        Assert.Equal(["answerLive", "boardLive", "getAdminLive", "getLive", "getLiveAccess", "getLiveRecord", "getLiveStandings", "leaveLive", "listenLive", "reactLive", "voteLive"], OperationIds(document).Order(StringComparer.Ordinal));
+        Assert.All(document["paths"]!.AsObject().Select(p => p.Key), path => Assert.True(path.StartsWith("/api/live", StringComparison.Ordinal) || path == "/api/admin/live", path));
     }
 
     [Fact]
