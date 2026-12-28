@@ -19,7 +19,7 @@ public class CatalogueOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
                 "getSources", "getVotesSummary", "listCandidateVideos", "listCandidates", "listSubstitutions", "listThemes", "listTracks", "previewVideo", "recheckTrackPreviews",
                 "rejectSubstitution", "removeCandidateVideo", "renameTheme", "renameTrack", "replaceSubstitution", "rereadCandidateFans", "rereadCandidates", "restoreSubstitution",
                 "runSuggestions", "searchDeezer", "searchTracks", "sendTrackToVote", "setCandidateVideo", "setThemeIcon", "setTrackDisabled", "setTrackThemes", "submitCandidatesToVote",
-                "unfollowPlaylist", "updateTrack",
+                "unfollowPlaylist", "updateTrack", "verifyMusicBrainz",
             ],
             OperationIds(document).Order(StringComparer.Ordinal));
         // Rien d'autre que le module : ni Players, ni /api/e2e, ni les routes de tâches.
