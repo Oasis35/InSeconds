@@ -13,7 +13,7 @@ public sealed class MusicBrainzOptions
     [NotHotSetting("coupe-circuit du rattrapage, réglé en SQL")]
     public bool Enabled { get; set; } = true;
 
-    /// <summary>Morceaux demandés par passage au plus (une requête par seconde : 500 font environ dix minutes).</summary>
+    /// <summary>Morceaux demandés par passage au plus (une requête toutes les 1,2 s : 500 font environ dix minutes).</summary>
     [NotHotSetting("durée du contrôle nocturne, réglée en SQL")]
     public int MaxTracksPerRun { get; set; } = 500;
 }

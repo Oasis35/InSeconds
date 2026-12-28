@@ -7,12 +7,26 @@ using MetaBrainz.MusicBrainz.Interfaces.Entities;
 namespace InSeconds.MusicBrainz;
 
 /// <summary>
-/// Lecture de MusicBrainz par la bibliothèque <c>MetaBrainz.MusicBrainz</c>, qui espace les requêtes d'une seconde. Sans clé ni compte :
-/// seul le <c>User-Agent</c> dit qui appelle.
+/// Lecture de MusicBrainz par la bibliothèque <c>MetaBrainz.MusicBrainz</c>, qui espace les requêtes (<see cref="MusicBrainzServiceCollectionExtensions.SecondsBetweenRequests"/>).
+/// Sans clé ni compte : seul le <c>User-Agent</c> dit qui appelle. Un refus passager (503) est redemandé une fois, après une pause.
 /// </summary>
 internal sealed class MusicBrainzClient(HttpClient http) : IRecordingLookup
 {
     public async Task<RecordingLookup> LookupAsync(string isrc, CancellationToken ct)
+    {
+        // Deux essais au plus : un MusicBrainz vraiment en panne ne doit pas retenir l'appelant.
+        for (var retried = false; ; retried = true)
+        {
+            var (lookup, busy) = await AskAsync(isrc, ct);
+            if (!busy || retried)
+                return lookup;
+
+            // Une pause de plus que l'espacement de la bibliothèque : MusicBrainz refuse tant que le rythme n'est pas retombé.
+            await Task.Delay(TimeSpan.FromSeconds(Query.DelayBetweenRequests), ct);
+        }
+    }
+
+    private async Task<(RecordingLookup Lookup, bool Busy)> AskAsync(string isrc, CancellationToken ct)
     {
         using var query = new Query(http, takeOwnership: false);
         try
@@ -36,20 +50,20 @@ internal sealed class MusicBrainzClient(HttpClient http) : IRecordingLookup
                 .ThenBy(r => r.Id)
                 .FirstOrDefault();
             if (recording is null)
-                return new RecordingLookup.NotFound();
+                return (new RecordingLookup.NotFound(), false);
 
             var attributes = Performances(recording).SelectMany(p => p.Attributes ?? []).ToHashSet(StringComparer.Ordinal);
-            return new RecordingLookup.Found(year, country, recording.Id, attributes.Contains("cover"), attributes.Contains("live"));
+            return (new RecordingLookup.Found(year, country, recording.Id, attributes.Contains("cover"), attributes.Contains("live")), false);
         }
         // 404 : code inconnu ; 400 : code que MusicBrainz refuse. Les deux sont des réponses, pas des pannes.
         catch (HttpError e) when (e.Status is HttpStatusCode.NotFound or HttpStatusCode.BadRequest)
         {
-            return new RecordingLookup.NotFound();
+            return (new RecordingLookup.NotFound(), false);
         }
         catch (Exception e) when (e is HttpError or HttpRequestException or JsonException
             || (e is OperationCanceledException && !ct.IsCancellationRequested))
         {
-            return new RecordingLookup.Unavailable();
+            return (new RecordingLookup.Unavailable(), e is HttpError { Status: HttpStatusCode.ServiceUnavailable });
         }
     }
 

@@ -1,3 +1,4 @@
+using MetaBrainz.MusicBrainz;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace InSeconds.MusicBrainz;
@@ -7,8 +8,16 @@ public static class MusicBrainzServiceCollectionExtensions
     /// <summary>MusicBrainz exige un <c>User-Agent</c> qui nomme l'application et un contact.</summary>
     public const string UserAgent = "InSeconds/1.0 (contact@inseconds.cc)";
 
+    /// <summary>
+    /// MusicBrainz permet une requête par seconde en moyenne et par adresse, et refuse (503) au-delà. À une seconde pile, une requête sur deux
+    /// était refusée en production : la marge absorbe les écarts du réseau.
+    /// </summary>
+    public const double SecondsBetweenRequests = 1.2;
+
     public static IServiceCollection AddMusicBrainz(this IServiceCollection services)
     {
+        // Réglage global de la bibliothèque, commun à tous les appelants du processus.
+        Query.DelayBetweenRequests = SecondsBetweenRequests;
         services.AddHttpClient<IRecordingLookup, MusicBrainzClient>(client =>
         {
             client.Timeout = TimeSpan.FromSeconds(10);
