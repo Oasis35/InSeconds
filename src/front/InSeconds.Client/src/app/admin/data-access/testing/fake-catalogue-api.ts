@@ -38,6 +38,7 @@ export function sources(overrides: Partial<Sources> = {}): Sources {
     candidatesWithoutFans: 0,
     playlists: [followedPlaylist()],
     youtube: { configured: false, enabled: false, findClipsEnabled: false, searchesToday: 0, pendingCount: 0 },
+    musicBrainz: { enabled: true, poolTotal: 100, poolChecked: 100, candidatesTotal: 0, candidatesChecked: 0, lastCheckedAt: null, lastCheckedCount: 0, waiting: [] },
     pool: {
       total: 100,
       bands: [
@@ -132,6 +133,7 @@ function defaults() {
     previewVideo: vi.fn<(value: string) => Promise<VideoOutcome<VideoDetail>>>(() => Promise.resolve({ ok: true, value: videoDetail() })),
     setVideo: vi.fn<(candidateId: number, value: string) => Promise<VideoOutcome<VideoDetail>>>(() => Promise.resolve({ ok: true, value: videoDetail() })),
     removeVideo: vi.fn<(candidateId: number) => Promise<void>>(() => Promise.resolve()),
+    verifyMusicBrainz: vi.fn<() => Promise<number>>(() => Promise.resolve(0)),
     findClips: vi.fn<() => Promise<VideoOutcome<number>>>(() => Promise.resolve({ ok: true, value: 0 })),
     getContributionsSummary: vi.fn<() => Promise<ContributionsSummary>>(() => Promise.resolve(contributionsSummary())),
     getContributor: vi.fn<(playerId: string) => Promise<Contributor>>(playerId => Promise.resolve(contributor({ playerId }))),

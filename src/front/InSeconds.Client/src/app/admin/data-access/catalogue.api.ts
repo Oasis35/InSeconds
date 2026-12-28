@@ -158,6 +158,11 @@ export class CatalogueApi {
     return (await firstValueFrom(this.client.runSuggestions())).started;
   }
 
+  /** Met en file la vérification des années par MusicBrainz ; rend le nombre de morceaux du pool mis en file. */
+  async verifyMusicBrainz(): Promise<number> {
+    return (await firstValueFrom(this.client.verifyMusicBrainz())).queued;
+  }
+
   /** Les vidéos YouTube retenues, par candidat (une vidéo absente a disparu de YouTube) ; `configured` faux : rien de YouTube à l'écran. */
   async listVideos(): Promise<CandidateVideos> {
     const response = await firstValueFrom(this.client.listCandidateVideos());
@@ -420,6 +425,12 @@ function toSources(r: SourcesResponse): Sources {
     youtube: {
       configured: r.youtube.configured, enabled: r.youtube.enabled, findClipsEnabled: r.youtube.findClipsEnabled,
       searchesToday: r.youtube.searchesToday, pendingCount: r.youtube.pendingCount,
+    },
+    musicBrainz: {
+      enabled: r.musicBrainz.enabled, poolTotal: r.musicBrainz.poolTotal, poolChecked: r.musicBrainz.poolChecked,
+      candidatesTotal: r.musicBrainz.candidatesTotal, candidatesChecked: r.musicBrainz.candidatesChecked,
+      lastCheckedAt: r.musicBrainz.lastCheckedAt ?? null, lastCheckedCount: r.musicBrainz.lastCheckedCount,
+      waiting: r.musicBrainz.waiting.map(t => ({ id: t.id, artist: t.artist, title: t.title, hasIsrc: t.hasIsrc })),
     },
     pool: { total: r.pool.total, bands: r.pool.bands.map(b => ({ from: b.from ?? null, to: b.to ?? null, count: b.count, percent: b.percent, targetPercent: b.targetPercent })) },
   };

@@ -36,6 +36,30 @@ export interface YoutubeStatus {
   readonly pendingCount: number;
 }
 
+/** Un morceau du pool pour qui MusicBrainz n'a pas répondu. */
+export interface UncheckedTrack {
+  id: number;
+  artist: string;
+  title: string;
+  /** Faux : le code qui sert à l'interroger n'est pas encore lu chez Deezer. */
+  hasIsrc: boolean;
+}
+
+/** Où en est la vérification des années par MusicBrainz. */
+export interface MusicBrainzStatus {
+  /** La vérification du pool est ouverte. */
+  enabled: boolean;
+  poolTotal: number;
+  poolChecked: number;
+  candidatesTotal: number;
+  candidatesChecked: number;
+  /** La dernière réponse reçue pour un morceau du pool ; `null` : aucune. */
+  lastCheckedAt: Date | null;
+  /** Les morceaux du pool vérifiés ce jour-là. */
+  lastCheckedCount: number;
+  waiting: readonly UncheckedTrack[];
+}
+
 export interface Sources {
   /** L'interrupteur des suggestions. */
   enabled: boolean;
@@ -47,6 +71,7 @@ export interface Sources {
   playlists: readonly FollowedPlaylist[];
   pool: PoolBalance;
   youtube: YoutubeStatus;
+  musicBrainz: MusicBrainzStatus;
 }
 
 /** Ce que Deezer dit d'une playlist collée, avant de la suivre. */

@@ -189,6 +189,7 @@ describe('CatalogueApi : vidéos YouTube du sas', () => {
     client.getSources.mockReturnValue(of({
       enabled: false, perRun: 20, maxPlaylists: 10, candidatesWithoutFans: 0, playlists: [], pool: { total: 0, bands: [] },
       youtube: { configured: true, enabled: true, findClipsEnabled: false, searchesToday: 42, pendingCount: 9 },
+      musicBrainz: { enabled: true, poolTotal: 0, poolChecked: 0, candidatesTotal: 0, candidatesChecked: 0, lastCheckedAt: undefined, lastCheckedCount: 0, waiting: [] },
     }));
 
     expect((await api.getSources()).youtube).toEqual({ configured: true, enabled: true, findClipsEnabled: false, searchesToday: 42, pendingCount: 9 });
@@ -198,6 +199,7 @@ describe('CatalogueApi : vidéos YouTube du sas', () => {
     client.getSources.mockReturnValue(of({
       enabled: true, perRun: 20, maxPlaylists: 10, candidatesWithoutFans: 0, pool: { total: 0, bands: [] },
       youtube: { configured: false, enabled: false, findClipsEnabled: false, searchesToday: 0, pendingCount: 0 },
+      musicBrainz: { enabled: true, poolTotal: 0, poolChecked: 0, candidatesTotal: 0, candidatesChecked: 0, lastCheckedAt: undefined, lastCheckedCount: 0, waiting: [] },
       playlists: [
         { playlistId: 1, title: 'Lue', trackCount: 10, lastReadAt: '2026-12-15T09:00:10Z', lastAdded: 4 },
         { playlistId: 2, title: 'Jamais lue', trackCount: 5, lastReadAt: undefined, lastAdded: undefined },

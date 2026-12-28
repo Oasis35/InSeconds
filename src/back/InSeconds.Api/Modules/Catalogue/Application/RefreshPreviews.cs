@@ -150,7 +150,7 @@ public static class RefreshPreviewsHandler
         if (waveformLockHeld is not null)
             telemetry.RunFinished(Stopwatch.GetElapsedTime(waveformsStarted), waveformsFailed);
         await RefreshGenresAsync(candidates, store, albums, time, settings, logger, ct);
-        var (corrected, unanswered) = await MusicBrainzEnrichment.UpdateAsync(candidates, store, usage, musicBrainz, time, musicBrainzOptions.CurrentValue, logger, ct);
+        var (_, corrected, unanswered) = await MusicBrainzEnrichment.UpdateAsync(candidates, store, usage, musicBrainz, time, musicBrainzOptions.CurrentValue, logger, ct);
         return new PreviewRefreshResult(candidates.Count, updated, failed, waveformsComputed, waveformsFailed, corrected, unanswered);
     }
 

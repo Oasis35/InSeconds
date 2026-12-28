@@ -1248,6 +1248,26 @@
         }
       }
     },
+    "/api/admin/catalogue/sources/musicbrainz": {
+      "post": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "verifyMusicBrainz",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyMusicBrainzResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/catalogue/tracks/recheck-previews": {
       "post": {
         "tags": [
@@ -3513,6 +3533,57 @@
           }
         }
       },
+      "MusicBrainzSourceStatus": {
+        "required": [
+          "enabled",
+          "poolTotal",
+          "poolChecked",
+          "candidatesTotal",
+          "candidatesChecked",
+          "lastCheckedAt",
+          "lastCheckedCount",
+          "waiting"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "poolTotal": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "poolChecked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "candidatesTotal": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "candidatesChecked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastCheckedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastCheckedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "waiting": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UncheckedTrack"
+            }
+          }
+        }
+      },
       "PlaylistRequest": {
         "required": [
           "input"
@@ -3898,7 +3969,8 @@
           "playlists",
           "pool",
           "candidatesWithoutFans",
-          "youtube"
+          "youtube",
+          "musicBrainz"
         ],
         "type": "object",
         "properties": {
@@ -3928,6 +4000,9 @@
           },
           "youtube": {
             "$ref": "#/components/schemas/YoutubeSourceStatus"
+          },
+          "musicBrainz": {
+            "$ref": "#/components/schemas/MusicBrainzSourceStatus"
           }
         }
       },
@@ -4583,6 +4658,30 @@
           }
         }
       },
+      "UncheckedTrack": {
+        "required": [
+          "id",
+          "artist",
+          "title",
+          "hasIsrc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "artist": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "hasIsrc": {
+            "type": "boolean"
+          }
+        }
+      },
       "UpdateTrack": {
         "required": [
           "deezerTrackId"
@@ -4592,6 +4691,18 @@
           "deezerTrackId": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "VerifyMusicBrainzResponse": {
+        "required": [
+          "queued"
+        ],
+        "type": "object",
+        "properties": {
+          "queued": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -4948,6 +5059,9 @@
     },
     {
       "name": "UpdateTrackEndpoint"
+    },
+    {
+      "name": "VerifyMusicBrainzEndpoint"
     },
     {
       "name": "WithdrawProposalEndpoint"

@@ -16,7 +16,7 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
 
 /**
  * `/admin/sources` (l'onglet « Sources » de Contenu) : d'où viennent les morceaux du sas. En tête, le fil (sources ouvertes, morceaux à valider, pool, ce qui manque), puis le
- * tableau « Qui alimente le sas » : une ligne par source (Deezer, YouTube, Contributeurs) avec son état, son dernier passage, son réglage en lecture seule, son action et un
+ * tableau « Qui alimente le sas » : une ligne par source (Deezer, YouTube, Contributeurs, puis MusicBrainz, qui n'apporte rien mais vérifie les années) avec son état, son dernier passage, son réglage en lecture seule, son action et un
  * « Détail » replié (playlists suivies et fans pour Deezer, interrupteurs pour YouTube, votes pour les contributeurs). En bas, le pool par années face à sa cible. Une source de plus
  * sera une ligne de plus. **Aucun réglage ne se modifie ici** : chaque détail renvoie à la page Réglages. Rien n'entre dans le pool sans le clic de l'admin dans « À valider ».
  */
@@ -242,6 +242,56 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
                 <a routerLink="/admin/reglages" class="mt-3 inline-flex items-center min-h-11 text-sm underline text-(--text-hi)" data-testid="contributors-settings-link">{{ 'admin.sasSources.settingsLink' | translate }}</a>
               </app-source-row>
             }
+
+            <app-source-row testId="sources-musicbrainz" data-testid="sources-group-musicbrainz" settingLabelKey="admin.sasSources.musicBrainz.checkedLabel">
+              <span sourceName class="flex items-center gap-2" data-testid="sources-group-musicbrainz-title">
+                <img src="logos/musicbrainz-logo.svg" alt="MusicBrainz" class="block h-4 w-auto" data-testid="source-logo-musicbrainz" />
+                <span class="text-xs font-normal text-(--text-muted)">{{ 'admin.sasSources.musicBrainz.years' | translate }}</span>
+              </span>
+              <span sourceState data-testid="musicbrainz-state"><span class="mr-1.5 inline-block size-2 rounded-full" [style.background]="sources.musicBrainz.enabled ? 'var(--color-success)' : 'var(--text-faint)'" aria-hidden="true"></span>{{ (sources.musicBrainz.enabled ? 'admin.sasSources.state.open' : 'admin.sasSources.state.closed') | translate }}</span>
+              <span sourceLast data-testid="musicbrainz-last">
+                @if (sources.musicBrainz.lastCheckedAt; as date) {
+                  {{ 'admin.sasSources.musicBrainz.last' | translate: { date: (date | date: 'dd/MM'), count: sources.musicBrainz.lastCheckedCount } }}
+                } @else {
+                  <span style="color:var(--text-muted)">{{ 'admin.sasSources.table.neverPassed' | translate }}</span>
+                }
+              </span>
+              <span sourceSetting class="flex flex-col">
+                <span data-testid="musicbrainz-pool">{{ 'admin.sasSources.musicBrainz.pool' | translate: { checked: sources.musicBrainz.poolChecked, total: sources.musicBrainz.poolTotal } }}</span>
+                @if (sources.musicBrainz.waiting.length > 0) {
+                  <span class="text-xs" [style.color]="verifiable() > 0 ? 'var(--text-accent)' : 'var(--text-muted)'" data-testid="musicbrainz-waiting">{{ 'admin.sasSources.musicBrainz.waiting' | translate: { count: sources.musicBrainz.waiting.length } }}</span>
+                }
+                <span class="text-xs text-(--text-muted)" data-testid="musicbrainz-candidates">{{ 'admin.sasSources.musicBrainz.candidates' | translate: { checked: sources.musicBrainz.candidatesChecked, total: sources.musicBrainz.candidatesTotal } }}</span>
+              </span>
+              <button sourceActions type="button" appButton variant="neutral" size="sm" class="min-h-11!" [disabled]="store.busy() || !sources.musicBrainz.enabled" (click)="verifyMusicBrainz()"
+                [attr.aria-label]="'admin.sasSources.musicBrainz.verify' | translate" data-testid="musicbrainz-verify">{{ 'admin.sasSources.musicBrainz.verifyShort' | translate }}</button>
+              <ng-container ngProjectAs="[sourceStatus]">
+                @if (store.verifyQueued() !== null) {
+                  <p class="m-0 text-sm text-(--text-hi)" role="status" data-testid="musicbrainz-queued">{{ 'admin.sasSources.musicBrainz.queued' | translate: { count: store.verifyQueued() } }}</p>
+                }
+                @if (musicBrainzErrorKey(); as key) {
+                  <p role="alert" class="m-0 text-xs text-(--text-error)" data-testid="musicbrainz-error">{{ key | translate }}</p>
+                }
+              </ng-container>
+
+              @if (sources.musicBrainz.waiting.length === 0) {
+                <app-admin-empty-state testId="musicbrainz-empty" messageKey="admin.sasSources.musicBrainz.none" />
+              } @else {
+                <ul class="m-0 flex max-h-80 flex-col overflow-y-auto p-0">
+                  @for (track of sources.musicBrainz.waiting; track track.id) {
+                    <li class="flex items-center justify-between gap-3 py-2 text-sm" style="border-top:1px solid var(--border-subtle)" data-testid="musicbrainz-track">
+                      <span class="min-w-0 flex flex-col">
+                        <span class="truncate text-(--text-hi)">{{ track.title }}</span>
+                        <span class="truncate text-xs text-(--text-muted)">{{ track.artist }}</span>
+                      </span>
+                      @if (!track.hasIsrc) {
+                        <span class="shrink-0 text-xs text-(--text-muted)">{{ 'admin.sasSources.musicBrainz.noCode' | translate }}</span>
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+            </app-source-row>
           </section>
 
           <section class="rounded-(--radius-card) p-4" style="background:var(--bg-surface);border:1px solid var(--border-subtle)" data-testid="sources-pool">
@@ -268,6 +318,7 @@ export class SourcesPage {
   protected readonly rhythmErrorKey = signal<string | null>(null);
   protected readonly fansErrorKey = signal<string | null>(null);
   protected readonly clipsErrorKey = signal<string | null>(null);
+  protected readonly musicBrainzErrorKey = signal<string | null>(null);
 
   protected readonly shortfalls = computed(() => {
     const sources = this.store.sources();
@@ -281,6 +332,8 @@ export class SourcesPage {
     const band = this.shortfall();
     return band ? { band: bandText(band) } : {};
   });
+  /** Les morceaux en attente que « Vérifier » peut demander : seuls ceux-là appellent un geste. */
+  protected readonly verifiable = computed(() => this.store.sources()?.musicBrainz.waiting.filter(t => t.hasIsrc).length ?? 0);
   protected readonly lastPass = computed(() => lastDeezerPass(this.store.sources()?.playlists ?? []));
   protected readonly neverRead = computed(() => neverReadCount(this.store.sources()?.playlists ?? []));
   protected readonly activeCount = computed(() => {
@@ -354,6 +407,10 @@ export class SourcesPage {
   /** La page publique de la playlist chez Deezer (le lien ne porte que l'identifiant déjà affiché). */
   protected deezerPlaylistUrl(playlistId: number): string {
     return `https://www.deezer.com/playlist/${playlistId}`;
+  }
+
+  protected async verifyMusicBrainz(): Promise<void> {
+    this.musicBrainzErrorKey.set(this.keyOf(await this.store.verifyMusicBrainz()));
   }
 
   protected async run(): Promise<void> {
