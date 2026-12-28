@@ -294,6 +294,9 @@ public interface ICatalogueQueries
     /// <summary>Les propositions d'un contributeur : le décompte par issue, et les plus récentes (au plus <paramref name="limit"/>).</summary>
     Task<ContributorHistory> GetContributorHistoryAsync(Guid playerId, int limit, CancellationToken ct);
 
+    /// <summary>Où en est la vérification des années par MusicBrainz, pool et sas.</summary>
+    Task<MusicBrainzCoverage> GetMusicBrainzCoverageAsync(CancellationToken ct);
+
     /// <summary>Les propositions faites depuis cet instant (tous contributeurs).</summary>
     Task<int> CountProposalsSinceAsync(DateTimeOffset since, CancellationToken ct);
 

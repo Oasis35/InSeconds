@@ -25,7 +25,7 @@ export const SOURCE_ROW_GRID = 'lg:grid lg:grid-cols-[minmax(9rem,1.1fr)_7rem_1.
         <ng-content select="[sourceLast]" />
       </div>
       <div class="text-sm min-w-0 text-(--text-hi)">
-        <span class="lg:hidden text-xs block text-(--text-muted)">{{ 'admin.sasSources.table.setting' | translate }}</span>
+        <span class="lg:hidden text-xs block text-(--text-muted)">{{ settingLabelKey() | translate }}</span>
         <ng-content select="[sourceSetting]" />
       </div>
       <div class="flex flex-wrap items-center justify-between lg:justify-end gap-x-3 gap-y-1">
@@ -51,6 +51,8 @@ export class SourceRowComponent {
   /** Sans détail à déplier (YouTube sans clé), le bouton « Détail » n'existe pas. */
   readonly expandable = input(true);
   readonly open = model(false);
+  /** Le libellé de la troisième colonne, lu dans la carte sous `lg`. */
+  readonly settingLabelKey = input('admin.sasSources.table.setting');
 
   protected bodyId(): string {
     return `${this.testId()}-body`;

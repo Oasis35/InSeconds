@@ -1727,6 +1727,19 @@
       "pickAll": "Cocher les {{count}} morceaux filtrés"
     },
     "sasSources": {
+      "musicBrainz": {
+        "years": "années",
+        "checkedLabel": "Vérifiés",
+        "last": "{{ date }} : {{ count }} vérifiés",
+        "pool": "Pool : {{ checked }} / {{ total }}",
+        "waiting": "{{ count }} en attente",
+        "candidates": "À valider : {{ checked }} / {{ total }}",
+        "verify": "Vérifier les années chez MusicBrainz",
+        "verifyShort": "Vérifier",
+        "queued": "{{ count }} morceau(x) du pool en file",
+        "none": "Aucun morceau en attente",
+        "noCode": "sans code"
+      },
       "settingsLink": "Modifier dans Réglages ›",
       "fans": {
         "title": "Fans des artistes",

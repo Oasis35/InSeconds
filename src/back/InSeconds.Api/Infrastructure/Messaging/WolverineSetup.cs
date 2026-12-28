@@ -63,6 +63,8 @@ public static class WolverineSetup
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.LookupCandidateVideos>().Sequential();
         // Les fiches MusicBrainz des candidats, un lot après l'autre (une requête toutes les 1,2 s).
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.LookupCandidateMusicBrainz>().Sequential();
+        // « Vérifier » de l'écran Sources : lot après lot, un double clic ne fait pas deux passages de front.
+        opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.VerifyPoolYears>().Sequential();
         // Une vérification de playlist à la fois, en mémoire : perdue au redémarrage sans conséquence, la liste « Tes playlists » la remet en file.
         opts.LocalQueueFor<InSeconds.Api.Modules.Playlists.Application.RefreshPlaylistSource>().Sequential().BufferedInMemory();
         // Une playlist en préparation à la fois, gardée en base : un redémarrage ne la perd pas.

@@ -1727,6 +1727,19 @@
       "pickAll": "Select the {{count}} filtered tracks"
     },
     "sasSources": {
+      "musicBrainz": {
+        "years": "years",
+        "checkedLabel": "Checked",
+        "last": "{{ date }}: {{ count }} checked",
+        "pool": "Pool: {{ checked }} / {{ total }}",
+        "waiting": "{{ count }} waiting",
+        "candidates": "To review: {{ checked }} / {{ total }}",
+        "verify": "Check the years on MusicBrainz",
+        "verifyShort": "Check",
+        "queued": "{{ count }} pool track(s) queued",
+        "none": "No track waiting",
+        "noCode": "no code"
+      },
       "settingsLink": "Change in Settings ›",
       "fans": {
         "title": "Artist fans",
