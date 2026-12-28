@@ -37,7 +37,7 @@ public sealed class PlayersMetrics
             _accountsErased.Add(0, new KeyValuePair<string, object?>("reason", reason));
     }
 
-    private static readonly string[] SeededSources = [Domain.AcquisitionSource.Direct, Domain.AcquisitionSource.Other, "instagram", "share", "google.com"];
+    private static readonly string[] SeededSources = [Domain.AcquisitionSource.Direct, Domain.AcquisitionSource.Other, "instagram", "share", "story", "google.com"];
 
     /// <param name="source">Déjà nettoyée par <see cref="Domain.AcquisitionSource"/> : un nombre limité de valeurs.</param>
     public void GuestCreated(string source) => _guestsCreated.Add(1, new KeyValuePair<string, object?>("source", source));

@@ -31,6 +31,8 @@ public static class PlayersModule
         services.AddSingleton<IReservedNames, ReservedNames>();
         services.AddScoped<AccountSignIn>();
         services.AddScoped<AccountErasure>();
+        services.AddScoped<IDayActivityStore, EfDayActivityStore>();
+        services.AddScoped<PlayerActivity>();
         services.AddScoped<PlayerDataExporter>();
         // Compteurs des connexions et des effacements, exportés en OpenTelemetry (tableau Grafana « Activité »).
         services.AddSingleton<PlayersMetrics>();

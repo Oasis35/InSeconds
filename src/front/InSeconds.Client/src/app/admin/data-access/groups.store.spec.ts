@@ -36,6 +36,20 @@ describe('AdminGroupsStore', () => {
     expect(store.groups()).toEqual([copains]);
   });
 
+  it('rouvrir la liste la relit sans la vider ; un échec se lit', async () => {
+    const list = vi.fn().mockResolvedValueOnce([copains]).mockResolvedValueOnce([copains, voisins]).mockRejectedValueOnce(problem(500, 'common.unexpected'));
+    const store = create({ list });
+    await store.open();
+    const again = store.open();
+    expect(store.isPending()).toBe(false);
+    expect(store.groups()).toEqual([copains]);
+    await again;
+    expect(store.groups()).toEqual([copains, voisins]);
+
+    await store.open();
+    expect(store.error()?.code).toBe('common.unexpected');
+  });
+
   it('filtre par nom ou par créateur', async () => {
     const store = create();
     await store.load();
@@ -150,7 +164,7 @@ describe('AdminGroupsStore', () => {
     expect(store.members()).toEqual({});
   });
 
-  it('supprimer le groupe ouvert vide la feuille', async () => {
+  it('supprimer le groupe ouvert vide sa page', async () => {
     const list = vi.fn().mockResolvedValueOnce([copains, voisins]).mockResolvedValueOnce([voisins]);
     const store = create({ list });
     await store.load();
@@ -205,7 +219,7 @@ describe('AdminGroupsStore', () => {
     expect(api.members).toHaveBeenCalledTimes(2);
   });
 
-  it('retirer le dernier membre : le groupe disparaît de la liste et la feuille se vide', async () => {
+  it('retirer le dernier membre : le groupe disparaît de la liste et sa page se vide', async () => {
     const store = create({ list: vi.fn().mockResolvedValueOnce([copains, voisins]).mockResolvedValue([voisins]) });
     await store.load();
     await store.show(1);

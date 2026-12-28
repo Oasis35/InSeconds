@@ -14,7 +14,7 @@ public class DailyOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(
         Assert.Equal(
             [
                 "abandonSession", "generateTodayChallenge", "getArchiveDay", "getArchiveIndex", "getArchivePreview", "getChallengeStats", "getDailyHistory", "getDailySettings", "getDashboard", "getEarProfile", "getForcedTracks",
-                "getMyArchiveDay", "getNextChallenge", "getPlayerHistory", "getReplayTracks", "getStats", "getToday", "getTodayRepair", "getTodayStats", "getWeekReview", "listChallenges", "listPlayerDailyStats", "recomputeAllDayStats", "recomputeDayStats", "regenerateTodayChallenge", "replaceTodayTrack",
+                "getMyArchiveDay", "getNextChallenge", "getPlayerHistory", "getReplayTracks", "getToday", "getTodayRepair", "getTodayStats", "getWeekReview", "listChallenges", "listPlayerDailyStats", "recomputeAllDayStats", "recomputeDayStats", "regenerateTodayChallenge", "replaceTodayTrack",
                 "requestHint", "setForcedTracks", "startSession", "submitAnswer", "updateListening",
             ],
             OperationIds(document).Order(StringComparer.Ordinal));
@@ -31,8 +31,6 @@ public class DailyOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(
         var document = await ReadDocumentAsync();
 
         Assert.Equal(("get", "/api/admin/daily/dashboard"), (MethodOf(document, "getDashboard"), PathOf(document, "getDashboard")));
-        Assert.Equal(("get", "/api/admin/daily/stats"), (MethodOf(document, "getStats"), PathOf(document, "getStats")));
-        Assert.Contains("400", Codes(document, "getStats"));
         Assert.Equal(("get", "/api/admin/daily/challenges/stats"), (MethodOf(document, "getChallengeStats"), PathOf(document, "getChallengeStats")));
         Assert.Equal(("get", "/api/admin/daily/challenges"), (MethodOf(document, "listChallenges"), PathOf(document, "listChallenges")));
         Assert.Equal(("get", "/api/admin/daily/players/stats"), (MethodOf(document, "listPlayerDailyStats"), PathOf(document, "listPlayerDailyStats")));

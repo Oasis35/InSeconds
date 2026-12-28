@@ -14,7 +14,7 @@ export function fakeDetailRouting(initial: Record<string, string> = {}) {
     publish();
   };
   const router = {
-    navigate: vi.fn((_commands: unknown, extras: { queryParams?: Params; replaceUrl?: boolean }) => {
+    navigate: vi.fn((_commands: unknown, extras: { queryParams?: Params; replaceUrl?: boolean } = {}) => {
       const merged = Object.entries({ ...history.at(-1), ...extras.queryParams }).filter(([, value]) => value !== null);
       if (extras.replaceUrl) history.pop();
       history.push(Object.fromEntries(merged) as Record<string, string>);
@@ -22,7 +22,7 @@ export function fakeDetailRouting(initial: Record<string, string> = {}) {
       return Promise.resolve(true);
     }),
   };
-  const location = { back: vi.fn(() => goBack(1)), historyGo: vi.fn((steps: number) => goBack(-steps)) };
+  const location = { back: vi.fn(() => goBack(1)) };
   const route = { queryParamMap: params$, snapshot: { queryParamMap: convertToParamMap(initial) } };
   /** L'adresse du moment. */
   const query = () => history.at(-1)!;

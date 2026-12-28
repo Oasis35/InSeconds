@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { RedirectFunction, Router, Routes } from '@angular/router';
+import { CanActivateFn, RedirectFunction, Router, Routes } from '@angular/router';
 import { provideAdminApi } from '../data-access/admin-api.providers';
 import { AdminShellPage } from './admin-shell/admin-shell.page';
 import { DEFAULT_TAB, LEGACY_TAB_NAMES } from '../domain/admin-navigation';
@@ -30,7 +30,7 @@ const poolToCatalogue: RedirectFunction = ({ queryParams, fragment }) =>
 /** L'ancien onglet Défis n'existe plus : ses défis sont dans l'accueil (le calendrier de la date, le tableau du mois). Un `?mois=aaaa-mm` s'ouvre sur le dernier jour de l'accueil, sans jour précis. */
 const challengesToDashboard: RedirectFunction = () => inject(Router).createUrlTree(['/admin', DEFAULT_TAB]);
 
-/** L'ancien onglet Jeu est devenu Historique (la liste des défis) ; la query string suit. */
+/** L'ancien onglet Jeu est devenu la page Défi, `historique` (la liste des défis) ; la query string suit. */
 const gameToHistory: RedirectFunction = ({ queryParams, fragment }) =>
   inject(Router).createUrlTree(['/admin/historique'], { queryParams, fragment: fragment ?? undefined });
 
@@ -40,10 +40,25 @@ const statsToAudience: RedirectFunction = () => inject(Router).createUrlTree(['/
 /** L'ancien onglet Actions n'existe plus : son réglage (le cooldown) est en tête des Morceaux, ses témoins dans le panneau technique. */
 const actionsToCatalogue: RedirectFunction = () => inject(Router).createUrlTree(['/admin/catalogue']);
 
+/** L'ancienne feuille d'un joueur ou d'un groupe (`/admin/joueurs?joueur=<id>`) est devenue sa page. */
+const paramToPage = (param: string, list: string): CanActivateFn => ({ queryParamMap }) => {
+  const id = queryParamMap.get(param);
+  return id ? inject(Router).createUrlTree([list, id]) : true;
+};
+
+/** L'ancienne fiche d'une playlist (`/admin/playlists?playlist=<id>&liste=<liste>`) est devenue sa page, la liste ouverte comprise. */
+const playlistParamToPage: CanActivateFn = ({ queryParamMap }) => {
+  const id = queryParamMap.get('playlist');
+  return id ? inject(Router).createUrlTree(['/admin/playlists', id], { queryParams: { detail: queryParamMap.get('liste') ?? undefined } }) : true;
+};
+
+/** Un groupe et une playlist se désignent par un nombre : toute autre adresse ramène à leur liste. */
+const numericId = (list: string): CanActivateFn => ({ paramMap }) => /^\d+$/.test(paramMap.get('id') ?? '') || inject(Router).createUrlTree([list]);
+
 /** Un onglet inconnu (`/admin/nimporte`) mène à l'onglet d'arrivée. */
 const unknownTab: RedirectFunction = () => inject(Router).createUrlTree(['/admin', DEFAULT_TAB]);
 
-/** Routes du domaine `admin`, chargées à la demande (`/admin/...`) avec les clients de l'API. Chaque page fournit ses stores. */
+/** Routes du domaine `admin`, chargées à la demande (`/admin/...`) avec les clients de l'API. Chaque page fournit ses stores, sauf une liste (joueurs, groupes, playlists) et la page d'un de ses éléments, qui partagent celui de leur parent (`PlayersSectionPage`…). */
 export const ADMIN_ROUTES: Routes = [
   {
     path: '',
@@ -57,7 +72,15 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'catalogue', loadComponent: () => import('./pool/catalogue.page').then(m => m.CataloguePage) },
       { path: 'themes', loadComponent: () => import('./themes/themes.page').then(m => m.ThemesPage) },
       { path: 'a-valider', loadComponent: () => import('./candidates/candidates.page').then(m => m.CandidatesPage) },
-      { path: 'playlists', loadComponent: () => import('./playlists/playlists.page').then(m => m.PlaylistsPage) },
+      {
+        path: 'playlists',
+        loadComponent: () => import('./playlists/playlists-section.page').then(m => m.PlaylistsSectionPage),
+        children: [
+          { path: '', pathMatch: 'full', canActivate: [playlistParamToPage], loadComponent: () => import('./playlists/playlists.page').then(m => m.PlaylistsPage) },
+          { path: ':id', canActivate: [numericId('/admin/playlists')], loadComponent: () => import('./playlist/playlist.page').then(m => m.PlaylistPage) },
+        ],
+      },
+      { path: 'live', loadComponent: () => import('./live/live.page').then(m => m.LivePage) },
       { path: 'remplacements', loadComponent: () => import('./substitutions/substitutions.page').then(m => m.SubstitutionsPage) },
       { path: 'sources', loadComponent: () => import('./sources/sources.page').then(m => m.SourcesPage) },
       { path: 'systeme', loadComponent: () => import('./system/system.page').then(m => m.SystemPage) },
@@ -66,8 +89,22 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'historique', loadComponent: () => import('./historique/historique.page').then(m => m.HistoriquePage) },
       { path: 'jeu', pathMatch: 'full', redirectTo: gameToHistory },
       { path: 'stats', pathMatch: 'full', redirectTo: statsToAudience },
-      { path: 'groupes', loadComponent: () => import('./groups/groups.page').then(m => m.GroupsPage) },
-      { path: 'joueurs', loadComponent: () => import('./players/players.page').then(m => m.PlayersPage) },
+      {
+        path: 'groupes',
+        loadComponent: () => import('./groups/groups-section.page').then(m => m.GroupsSectionPage),
+        children: [
+          { path: '', pathMatch: 'full', canActivate: [paramToPage('groupe', '/admin/groupes')], loadComponent: () => import('./groups/groups.page').then(m => m.GroupsPage) },
+          { path: ':id', canActivate: [numericId('/admin/groupes')], loadComponent: () => import('./group/group.page').then(m => m.GroupPage) },
+        ],
+      },
+      {
+        path: 'joueurs',
+        loadComponent: () => import('./players/players-section.page').then(m => m.PlayersSectionPage),
+        children: [
+          { path: '', pathMatch: 'full', canActivate: [paramToPage('joueur', '/admin/joueurs')], loadComponent: () => import('./players/players.page').then(m => m.PlayersPage) },
+          { path: ':id', loadComponent: () => import('./player/player.page').then(m => m.PlayerPage) },
+        ],
+      },
       { path: 'actions', pathMatch: 'full', redirectTo: actionsToCatalogue },
       { path: '**', redirectTo: unknownTab },
     ],

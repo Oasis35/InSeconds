@@ -4,11 +4,13 @@ import { AudienceSource } from '../../../domain/stats';
 import { AudienceSourcesComponent } from './audience-sources.component';
 
 describe('AudienceSourcesComponent', () => {
-  function render(sources: readonly AudienceSource[], showDay7 = true) {
+  function render(sources: readonly AudienceSource[], showDay7 = true, everyArrival = true) {
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({ imports: [AudienceSourcesComponent], providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(AudienceSourcesComponent);
     fixture.componentRef.setInput('sources', sources);
     fixture.componentRef.setInput('showDay7', showDay7);
+    fixture.componentRef.setInput('everyArrival', everyArrival);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -35,6 +37,7 @@ describe('AudienceSourcesComponent', () => {
     const element = render([]);
 
     expect(element.querySelector('table')).toBeNull();
-    expect(element.querySelector('[data-testid="sources-empty"]')).not.toBeNull();
+    expect(element.querySelector('[data-testid="sources-empty"]')!.textContent).toBe('admin.audience.noArrival');
+    expect(render([], true, false).querySelector('[data-testid="sources-empty"]')!.textContent).toBe('admin.audience.noArrivalMode');
   });
 });

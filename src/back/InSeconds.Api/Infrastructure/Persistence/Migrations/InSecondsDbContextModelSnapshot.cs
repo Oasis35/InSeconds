@@ -16,7 +16,7 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227001937_LiveResults";
+    public override string LastMigrationId => "20261227180959_PlayerDayActivity";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1302,6 +1302,30 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("answers", "live");
             });
 
+        modelBuilder.Entity("InSeconds.Api.Modules.Live.Domain.LiveDayStats", b =>
+            {
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("date")
+                    .HasColumnName("date");
+
+                b.Property<int>("Answers")
+                    .HasColumnType("integer")
+                    .HasColumnName("answers");
+
+                b.Property<int>("Players")
+                    .HasColumnType("integer")
+                    .HasColumnName("players");
+
+                b.Property<int>("Trips")
+                    .HasColumnType("integer")
+                    .HasColumnName("trips");
+
+                b.HasKey("Date")
+                    .HasName("pk_day_stats");
+
+                b.ToTable("day_stats", "live");
+            });
+
         modelBuilder.Entity("InSeconds.Api.Modules.Live.Domain.LiveRecord", b =>
             {
                 b.Property<Guid>("PlayerId")
@@ -1613,6 +1637,22 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("ck_auth_tokens_purpose", "(purpose = 1 AND email IS NOT NULL AND new_email IS NULL) OR (purpose = 2 AND player_id IS NOT NULL AND new_email IS NOT NULL)");
                     });
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Players.Domain.DayActivity", b =>
+            {
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("date")
+                    .HasColumnName("date");
+
+                b.Property<int>("Players")
+                    .HasColumnType("integer")
+                    .HasColumnName("players");
+
+                b.HasKey("Date")
+                    .HasName("pk_day_activity");
+
+                b.ToTable("day_activity", "players");
             });
 
         modelBuilder.Entity("InSeconds.Api.Modules.Players.Domain.DeviceSession", b =>
@@ -2026,6 +2066,34 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.PlaylistDayStats", b =>
+            {
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("date")
+                    .HasColumnName("date");
+
+                b.Property<int>("ChallengesCreated")
+                    .HasColumnType("integer")
+                    .HasColumnName("challenges_created");
+
+                b.Property<int>("Players")
+                    .HasColumnType("integer")
+                    .HasColumnName("players");
+
+                b.Property<int>("SessionsFinished")
+                    .HasColumnType("integer")
+                    .HasColumnName("sessions_finished");
+
+                b.Property<int>("SessionsStarted")
+                    .HasColumnType("integer")
+                    .HasColumnName("sessions_started");
+
+                b.HasKey("Date")
+                    .HasName("pk_day_stats");
+
+                b.ToTable("day_stats", "playlists");
+            });
+
         modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.PlaylistImport", b =>
             {
                 b.Property<Guid>("Id")
@@ -2144,6 +2212,22 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_playlist_sources_checked_at");
 
                 b.ToTable("playlist_sources", "playlists");
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.PlaylistTitleMask", b =>
+            {
+                b.Property<long>("PlaylistId")
+                    .HasColumnType("bigint")
+                    .HasColumnName("playlist_id");
+
+                b.Property<DateTimeOffset>("MaskedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("masked_at");
+
+                b.HasKey("PlaylistId")
+                    .HasName("pk_title_masks");
+
+                b.ToTable("title_masks", "playlists");
             });
 
         modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.PoolAddition", b =>

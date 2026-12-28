@@ -52,6 +52,51 @@ public class AdminAudienceTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task JoueursDuJour_ChacunCompteUneFois_EtDansChaqueModeQuIlAJoue()
+    {
+        var lea = await _game.NewPlayerAsync("Léa");
+        var tom = await _game.NewPlayerAsync();
+        (await lea.Client.PostAsync("/api/daily/sessions", null, Ct)).EnsureSuccessStatusCode();
+        foreach (var player in new[] { lea, tom })
+            await _game.Api.ExecuteAsync(
+                $"INSERT INTO live.answers (player_id, trip_id, artist_correct, title_correct, score, listened_seconds, answered, played_at) VALUES ('{player.Id}', gen_random_uuid(), true, true, 1, 0.5, true, '{Today:yyyy-MM-dd} 12:00:00+00')");
+
+        var day = (await ReadAsync()).DayPlayers;
+
+        Assert.Equal(2, day.Players);
+        Assert.Equal(new Dictionary<string, int> { ["daily"] = 1, ["playlists"] = 0, ["live"] = 2 }, day.Modes.ToDictionary(m => m.Mode, m => m.Players));
+        Assert.Equal(0, (await ReadAsync(Day(Today.AddDays(-1)))).DayPlayers.Players);
+    }
+
+    [Fact]
+    public async Task JoueursDUnJourCompte_LeChiffreDeLaNuitReste_MemeUneFoisLesPartiesPurgees()
+    {
+        var day = Today.AddDays(-200);
+        await _game.Api.ExecuteAsync(
+            $"INSERT INTO players.day_activity (date, players) VALUES ('{day:yyyy-MM-dd}', 9); INSERT INTO live.day_stats (date, players, trips, answers) VALUES ('{day:yyyy-MM-dd}', 4, 6, 20); INSERT INTO playlists.day_stats (date, challenges_created, sessions_started, sessions_finished, players) VALUES ('{day:yyyy-MM-dd}', 1, 8, 7, 5)");
+
+        var players = (await ReadAsync(Day(day))).DayPlayers;
+
+        Assert.Equal(9, players.Players);
+        Assert.Equal(new Dictionary<string, int> { ["daily"] = 0, ["playlists"] = 5, ["live"] = 4 }, players.Modes.ToDictionary(m => m.Mode, m => m.Players));
+    }
+
+    [Fact]
+    public async Task JoueursDuDefi_UnJourFige_GardeSaPhoto_MemeUnJoueurEfface()
+    {
+        var day = Today.AddDays(-2);
+        await _game.App.AddChallengeAsync(day, 1, 2, 3, 4, 5);
+        var reste = await _game.NewPlayerAsync();
+        var efface = await _game.NewPlayerAsync();
+        await _game.AddSessionAsync(reste.Id, day, 1);
+        await _game.AddSessionAsync(efface.Id, day, 2);
+        (await _game.App.Admin().PostAsync($"/api/admin/daily/challenges/{day:yyyy-MM-dd}/stats/recompute", null, Ct)).EnsureSuccessStatusCode();
+        await _game.Api.ExecuteAsync($"DELETE FROM daily.sessions WHERE player_id = '{efface.Id}'");
+
+        Assert.Equal(2, (await ReadAsync(Day(day))).DayPlayers.Modes.Single(m => m.Mode == "daily").Players);
+    }
+
+    [Fact]
     public async Task ComptesCrees_LesComptesOuvertsCeJourLa_EnUtc()
     {
         var day = Today.AddDays(-1);

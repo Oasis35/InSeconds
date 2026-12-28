@@ -250,7 +250,7 @@ public static class GetGroupChallengeAlertsEndpoint
     /// </summary>
     public static async Task<GroupChallengeAlertsLoad> LoadAsync(
         ICurrentPlayer current, PlaylistsAccess playlistsAccess, IGroupMemberships groups, IGroupChallengeStore store, IChallengeStore challenges, IPlaylistPlayQueries plays,
-        IPlayerDirectory players, TimeProvider time, CancellationToken ct)
+        IPlayerDirectory players, IPlaylistTitleMasks masks, TimeProvider time, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
         if (!await playlistsAccess.AllowsAsync(playerId, ct))
@@ -272,6 +272,7 @@ public static class GetGroupChallengeAlertsEndpoint
         // Les créateurs, et les membres des groupes où ce joueur a envoyé un défi (leurs prénoms sont dits à lui seul).
         var pseudos = await players.GetPseudosAsync(
             [.. found.Select(f => f.Challenge.CreatorId).Concat(found.Where(f => f.Challenge.CreatorId == playerId).SelectMany(f => f.Group.MemberIds)).Distinct()], ct);
+        var masked = await masks.AmongAsync([.. found.Select(f => f.Challenge.PlaylistId)], ct);
         var alerts = new List<GroupChallengeAlert>();
         foreach (var (challenge, groupChallenge, group) in found)
         {
@@ -285,7 +286,7 @@ public static class GetGroupChallengeAlertsEndpoint
                 ? [.. scores.Keys.Where(id => id != playerId && pseudos.ContainsKey(id)).Select(id => pseudos[id]).Order(StringComparer.OrdinalIgnoreCase)]
                 : [];
             alerts.Add(new GroupChallengeAlert(
-                challenge.Code, challenge.PlaylistTitle, pseudo, group.Name, group.MemberIds.Count, scores.Count, groupChallenge.ExpiresAt, myScore, myRank,
+                challenge.Code, ShownPlaylist.Of(challenge.PlaylistTitle, null, masked.Contains(challenge.PlaylistId)).Title, pseudo, group.Name, group.MemberIds.Count, scores.Count, groupChallenge.ExpiresAt, myScore, myRank,
                 group.GroupId, challenge.CreatorId == playerId, groupChallenge.IsOpen(now, scores.Count, group.MemberIds.Count), groupChallenge.EndedOrExpiredAt(now), playedBy));
         }
         // Les défis ouverts, et les plus récents des terminés (l'historique) : le plus ancien au-delà du plafond n'est pas rendu.

@@ -21,7 +21,7 @@ export interface AudienceWeek {
 
 /** Les arrivés d'une source et ceux qui sont revenus ; « éligible » : le jour du retour est déjà passé. */
 export interface AudienceSource {
-  /** `instagram`, `tiktok`, `share`, `direct`, `search`, `other` ou `unknown` (sans source notée). */
+  /** `instagram`, `tiktok`, `share`, `story`, `direct`, `search`, `other` ou `unknown` (sans source notée). */
   key: string;
   arrived: number;
   day1Eligible: number;
@@ -33,11 +33,13 @@ export interface AudienceSource {
 export interface Stats {
   days: number;
   current: AudienceFigures;
-  /** La période d'avant, de même durée ; `null` si le jeu n'existait pas encore à son début. */
+  /** La période d'avant, de même durée ; `null` si le jeu n'existait pas encore à son début, ou si ses parties sont déjà purgées. */
   previous: AudienceFigures | null;
   /** De la plus ancienne à la plus récente. */
   weeks: readonly AudienceWeek[];
   sources: readonly AudienceSource[];
+  /** Toutes les arrivées comptent ; sinon, seulement celles de qui a joué à ce mode le jour même. */
+  everyArrival: boolean;
 }
 
 /** Les périodes proposées, comme côté serveur. */

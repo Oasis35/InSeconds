@@ -5,6 +5,77 @@
     "version": "v2"
   },
   "paths": {
+    "/api/admin/live": {
+      "get": {
+        "tags": [
+          "Live"
+        ],
+        "operationId": "getAdminLive",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLiveResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/live/players/{playerId}": {
+      "get": {
+        "tags": [
+          "Live"
+        ],
+        "operationId": "getAdminPlayerLive",
+        "parameters": [
+          {
+            "name": "playerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlayerLiveResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/live/access": {
       "get": {
         "tags": [
@@ -744,6 +815,160 @@
   },
   "components": {
     "schemas": {
+      "AdminLiveDayResponse": {
+        "required": [
+          "date",
+          "trips",
+          "players",
+          "answers"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "trips": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "players": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "answers": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AdminLiveResponse": {
+        "required": [
+          "open",
+          "aboard",
+          "today",
+          "days",
+          "mostMissed",
+          "leastLiked"
+        ],
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean"
+          },
+          "aboard": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "today": {
+            "$ref": "#/components/schemas/AdminLiveDayResponse"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminLiveDayResponse"
+            }
+          },
+          "mostMissed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminLiveTrackResponse"
+            }
+          },
+          "leastLiked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminLiveTrackResponse"
+            }
+          }
+        }
+      },
+      "AdminLiveTrackResponse": {
+        "required": [
+          "artist",
+          "title",
+          "count",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "artist": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AdminPlayerLiveResponse": {
+        "required": [
+          "trips",
+          "record",
+          "activeDays",
+          "stopsPerTrip",
+          "games"
+        ],
+        "type": "object",
+        "properties": {
+          "trips": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "record": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "activeDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stopsPerTrip": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "games": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPlayerTrip"
+            }
+          }
+        }
+      },
+      "AdminPlayerTrip": {
+        "required": [
+          "startedAt",
+          "score",
+          "stops"
+        ],
+        "type": "object",
+        "properties": {
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stops": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "AnswerLive": {
         "required": [
           "stopNumber",
@@ -1411,6 +1636,12 @@
     },
     {
       "name": "BoardLiveEndpoint"
+    },
+    {
+      "name": "GetAdminLiveEndpoint"
+    },
+    {
+      "name": "GetAdminPlayerLiveEndpoint"
     },
     {
       "name": "GetLiveAccessEndpoint"

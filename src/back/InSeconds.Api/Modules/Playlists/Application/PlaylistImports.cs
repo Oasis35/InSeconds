@@ -234,7 +234,7 @@ public static class CreateImportedPlaylistHandler
     public static async Task Handle(
         CreateImportedPlaylist command, IPlaylistImportStore imports, PlaylistsAccess playlistsAccess, IChallengeStore store, IPoolAdditionStore additions,
         IPlaylistSource source, ITrackSubstitutions substitutions, ISeededShuffle shuffle, PlaylistsRules rules, IReservedNames reservedNames, TimeProvider time,
-        ILogger<Challenge> logger, IPlaylistSourceStore sources, ITrackReleaseYears years, CancellationToken ct)
+        ILogger<Challenge> logger, IPlaylistSourceStore sources, ITrackReleaseYears years, IPlaylistTitleMasks masks, CancellationToken ct)
     {
         // Retirée par le joueur, déjà faite ou déjà en échec : rien à faire.
         if (await imports.FindAsync(command.ImportId, ct) is not { ErrorCode: null } import)
@@ -250,6 +250,6 @@ public static class CreateImportedPlaylistHandler
         // Retirée pendant la conversion (par le joueur, ou avec son compte) : aucun défi.
         if (!await imports.DeleteAsync(import.Id, ct))
             return;
-        await ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, years, ct, sources);
+        await ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, years, masks, ct, sources);
     }
 }

@@ -7,10 +7,10 @@ const pagePaths = (ADMIN_ROUTES[0].children ?? []).filter(route => route.loadCom
 const sections = ADMIN_DOMAINS.flatMap(domain => domain.sections);
 
 describe('navigation de l\'admin', () => {
-  it('trois domaines : Pilotage, Contenu, Communauté', () => {
-    expect(ADMIN_DOMAINS.map(d => d.id)).toEqual(['pilotage', 'contenu', 'communaute']);
+  it('quatre domaines : Pilotage, Jeux, Contenu, Communauté', () => {
+    expect(ADMIN_DOMAINS.map(d => d.id)).toEqual(['pilotage', 'jeux', 'contenu', 'communaute']);
     expect(ADMIN_DOMAINS.map(d => d.sections.map(s => s.path))).toEqual([
-      ['dashboard', 'historique', 'systeme', 'reglages'], ['a-valider', 'catalogue', 'themes', 'sources', 'playlists', 'remplacements'], ['joueurs', 'audience', 'groupes'],
+      ['dashboard', 'systeme', 'reglages'], ['historique', 'playlists', 'live'], ['a-valider', 'catalogue', 'themes', 'sources', 'remplacements'], ['joueurs', 'audience', 'groupes'],
     ]);
   });
 
@@ -42,8 +42,8 @@ describe('navigation de l\'admin', () => {
     for (const name of LEGACY_TAB_NAMES) expect(paths, name).toContain(name);
   });
 
-  it('Sources est une page de Contenu comme les autres, la quatrième (Playlists la cinquième)', () => {
-    expect(ADMIN_DOMAINS[1].sections.map(s => s.path)).toEqual(['a-valider', 'catalogue', 'themes', 'sources', 'playlists', 'remplacements']);
+  it('Sources est une page de Contenu comme les autres, la quatrième', () => {
+    expect(ADMIN_DOMAINS[2].sections.map(s => s.path)).toEqual(['a-valider', 'catalogue', 'themes', 'sources', 'remplacements']);
     expect(sectionOfPage('sources')?.domain.id).toBe('contenu');
   });
 

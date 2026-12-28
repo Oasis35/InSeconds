@@ -52,12 +52,29 @@ describe('ADMIN_ROUTES', () => {
     expect(await landOn(`/admin?tab=${tab}`)).toBe(`/admin/${tab}`);
   });
 
+  it('l\'ancienne feuille d\'un joueur mène à sa page', async () => {
+    expect(await landOn('/admin/joueurs?joueur=a1')).toBe('/admin/joueurs/a1');
+    expect(await landOn('/admin/joueurs/a1?detail=defi')).toBe('/admin/joueurs/a1?detail=defi');
+  });
+
+  it('les anciennes feuilles d\'un groupe et d\'une playlist mènent à leur page, la liste ouverte comprise', async () => {
+    expect(await landOn('/admin/groupes?groupe=4')).toBe('/admin/groupes/4');
+    expect(await landOn('/admin/playlists?playlist=12')).toBe('/admin/playlists/12');
+    expect(await landOn('/admin/playlists?playlist=12&liste=silent')).toBe('/admin/playlists/12?detail=silent');
+  });
+
+  it('un groupe ou une playlist qui n\'est pas un nombre ramène à la liste', async () => {
+    expect(await landOn('/admin/groupes/abc')).toBe('/admin/groupes');
+    expect(await landOn('/admin/playlists/12x')).toBe('/admin/playlists');
+    expect(await landOn('/admin/groupes?groupe=abc')).toBe('/admin/groupes');
+  });
+
   it('l\'ancien onglet Défis mène à l\'accueil, avec ou sans ?tab=, mois ignoré', async () => {
     expect(await landOn('/admin?tab=defis')).toBe('/admin/dashboard');
     expect(await landOn('/admin/defis?mois=2026-10')).toBe('/admin/dashboard');
   });
 
-  it('l\'ancien onglet Stats mène à Audience, l\'ancien Jeu à Historique (query string comprise)', async () => {
+  it('l\'ancien onglet Stats mène à Audience, l\'ancien Jeu à la page Défi (query string comprise)', async () => {
     expect(await landOn('/admin?tab=stats')).toBe('/admin/audience');
     expect(await landOn('/admin/stats')).toBe('/admin/audience');
     expect(await landOn('/admin/audience')).toBe('/admin/audience');

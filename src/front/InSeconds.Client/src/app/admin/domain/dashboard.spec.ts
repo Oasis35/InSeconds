@@ -78,6 +78,7 @@ describe('sources d\'arrivée', () => {
   it('une source connue a sa traduction, un domaine s\'affiche tel quel', () => {
     expect(sourceLabelKey('instagram')).toBe('admin.sources.instagram');
     expect(sourceLabelKey('share')).toBe('admin.sources.share');
+    expect(sourceLabelKey('story')).toBe('admin.sources.story');
     expect(sourceLabelKey('google.com')).toBeNull();
   });
 

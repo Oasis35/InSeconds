@@ -37,7 +37,7 @@ import { AudienceSource, returnedOrNull } from '../../../domain/stats';
         </tbody>
       </table>
     } @else {
-      <p class="text-xs text-(--text-muted)" data-testid="sources-empty">{{ 'admin.audience.noArrival' | translate }}</p>
+      <p class="text-xs text-(--text-muted)" data-testid="sources-empty">{{ (everyArrival() ? 'admin.audience.noArrival' : 'admin.audience.noArrivalMode') | translate }}</p>
     }
   `,
 })
@@ -45,6 +45,9 @@ export class AudienceSourcesComponent {
   readonly sources = input.required<readonly AudienceSource[]>();
   /** Sur 7 jours, aucun arrivé de la période n'a encore une semaine : la colonne serait vide, elle se retire. */
   readonly showDay7 = input(true);
+
+  /** `false` : le mode lu ne compte que les nouveaux qui y ont joué le jour de leur arrivée. */
+  readonly everyArrival = input(true);
 
   protected readonly returned = returnedOrNull;
 }

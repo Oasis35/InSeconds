@@ -48,7 +48,7 @@ public static class ReportPlaylistProblemEndpoint
 
     public static async Task<PlaylistReportContext> LoadAsync(
         string code, ICurrentPlayer current, IPlayerDirectory players, IChallengeStore challenges, IPlaylistAdminQueries queries, IPlaylistSourceStore sources, ITrackSubstitutions substitutions,
-        IPlaylistSource source, PlaylistsRules rules, CancellationToken ct)
+        IPlaylistSource source, PlaylistsRules rules, IPlaylistTitleMasks masks, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
         if (await players.FindContactAsync(playerId, ct) is not { } contact)
@@ -58,7 +58,7 @@ public static class ReportPlaylistProblemEndpoint
             return new PlaylistReportContext(playerId, contact);
 
         // La même lecture que la fiche de l'admin : ni Deezer ni Spotify ne sont appelés, rien n'est écrit.
-        var playlist = await GetAdminPlaylistEndpoint.LoadAsync(challenge.Id, queries, sources, substitutions, source, challenges, rules, ct);
+        var playlist = await GetAdminPlaylistEndpoint.LoadAsync(challenge.Id, queries, sources, substitutions, source, challenges, rules, masks, ct);
         if (playlist.Detail is not { } detail)
             return new PlaylistReportContext(playerId, contact);
         var latest = detail.Row.ChallengeId == challenge.Id ? challenge : await challenges.FindAsync(detail.Row.ChallengeId, ct);
@@ -123,7 +123,7 @@ public static class ReportPlaylistProblemEndpoint
         var row = loaded.Detail!.Row;
         var diagnostic = new PlaylistReportDiagnostic(
             now, traceId, context.PlayerId, contact.Pseudo, GetAdminPlaylistEndpoint.Summarize(loaded, new Dictionary<Guid, string>(), now), row.PlaylistId, context.LatestCode!,
-            GetAdminPlaylistEndpoint.OriginUrl(row, loaded.OriginReference), app.Link($"/admin/playlists?playlist={row.ChallengeId}"), loaded.Silent, request.Client, browser);
+            GetAdminPlaylistEndpoint.OriginUrl(row, loaded.OriginReference), app.Link($"/admin/playlists/{row.ChallengeId}"), loaded.Silent, request.Client, browser);
         // L'indicateur d'encodage en tête : sans lui, certains lecteurs de texte affichent mal les accents.
         byte[] file = [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(diagnostic.Render())];
         return new EmailMessage(

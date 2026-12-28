@@ -5,7 +5,7 @@ import { DashboardKpisComponent } from './dashboard-kpis.component';
 
 const kpis = (overrides: Partial<DayKpis> = {}): DayKpis => ({
   day: '2026-11-20', completedCount: 40, abandonedCount: 3, expiredCount: 0, pendingCount: 0, totalSessions: 45, completionRate: 89,
-  medianScore: 2410, newPlayersCount: 7, accountsCreatedCount: 1, firstTimeFinishersCount: 6, arrivals: [], ...overrides,
+  medianScore: 2410, newPlayersCount: 7, firstTimeFinishersCount: 6, ...overrides,
 });
 
 describe('DashboardKpisComponent', () => {
@@ -62,20 +62,6 @@ describe('DashboardKpisComponent', () => {
 
       expect(byTestId('kpi-details')).not.toBeNull();
       expect(text('funnel-started')).toBe('45');
-    });
-
-    it('un seul compte créé se dit au singulier', () => {
-      expect(render(kpis({ accountsCreatedCount: 1 }), { openByDefault: true }).text('kpi-details')).toMatch(/admin\.dashboard\.accountCreated(?!s)/);
-      expect(render(kpis({ accountsCreatedCount: 4 }), { openByDefault: true }).text('kpi-details')).toMatch(/admin\.dashboard\.accountsCreated/);
-    });
-
-    it('les arrivées par source ne s\'affichent que s\'il y en a, une source connue par sa clé, une inconnue telle quelle', () => {
-      expect(render(kpis({ arrivals: [] }), { openByDefault: true }).byTestId('kpi-arrivals')).toBeNull();
-
-      const arrivals = render(kpis({ arrivals: [{ source: 'direct', count: 12 }, { source: 'blog-inconnu', count: 3 }] }), { openByDefault: true }).text('kpi-arrivals')!;
-      expect(arrivals).toContain('12');
-      expect(arrivals).toContain('admin.sources.direct');
-      expect(arrivals).toContain('blog-inconnu');
     });
 
     it('habitués et nouveaux parmi ceux qui ont fini : les habitués sont les autres que les premières parties', () => {

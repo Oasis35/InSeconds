@@ -10,13 +10,13 @@ namespace InSeconds.Api.Modules.Playlists.Application;
 /// seulement par la liste en cache d'une playlist Deezer, jamais tiré dans un de ses défis, ne donne pas de puce « utilisé dans » : la playlist le retrouve par son filtre.
 /// </summary>
 public sealed class PlaylistSubstitutionUsage(
-    IPlaylistAdminQueries queries, IPlaylistSourceStore sources, ITrackSubstitutions substitutions, IPlaylistSource source, IChallengeStore challenges, PlaylistsRules rules, TimeProvider time)
+    IPlaylistAdminQueries queries, IPlaylistSourceStore sources, ITrackSubstitutions substitutions, IPlaylistSource source, IChallengeStore challenges, PlaylistsRules rules, IPlaylistTitleMasks masks, TimeProvider time)
     : ISubstitutionUsage
 {
     public async Task<SubstitutionPlaylistScope?> ScopeOfAsync(int playlistId, CancellationToken ct)
     {
         // La lecture de la fiche, telle quelle : seulement ce que les tables et le cache gardent (aucun appel à Deezer ni à Spotify).
-        var loaded = await GetAdminPlaylistEndpoint.LoadAsync(playlistId, queries, sources, substitutions, source, challenges, rules, ct);
+        var loaded = await GetAdminPlaylistEndpoint.LoadAsync(playlistId, queries, sources, substitutions, source, challenges, rules, masks, ct);
         if (loaded.Detail is not { } detail)
             return null;
 

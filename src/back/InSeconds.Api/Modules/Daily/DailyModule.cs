@@ -60,6 +60,8 @@ public static class DailyModule
         services.AddScoped<IMemberScoreSource, DailyMemberScores>();
         // Les notifications du défi (rappel du matin). **Ajouté, jamais remplacé** : Notifications réunit les sources de chaque mode.
         services.AddScoped<INotificationSource, DailyNotifications>();
+        // Les jours joués, pour compter les joueurs tous modes. **Ajouté, jamais remplacé** : Players réunit les sources de chaque mode.
+        services.AddScoped<IPlayerActivitySource, DailyActivitySource>();
         return services;
     }
 

@@ -8,6 +8,7 @@ describe('adminTabOf', () => {
     expect(adminTabOf('/admin/joueurs')).toBe('joueurs');
     expect(adminTabOf('/admin/dashboard?jour=2026-10-04')).toBe('dashboard');
     expect(adminTabOf('/admin/catalogue#haut')).toBe('catalogue');
+    expect(adminTabOf('/admin/joueurs/a1?detail=defi')).toBe('joueurs/a1');
   });
 
   it('rien hors d\'un onglet de l\'admin', () => {

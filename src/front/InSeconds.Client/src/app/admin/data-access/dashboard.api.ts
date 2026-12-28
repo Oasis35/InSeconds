@@ -6,7 +6,7 @@ import { ArrivalCount, Dashboard, DayActivity, DayKpis } from '../domain/dashboa
 
 /**
  * Adaptateur du tableau de bord de l'admin : seule porte d'entrée vers les clients générés. L'activité et les chiffres du jour viennent du jeu du
- * jour (module Daily), l'audience (invités, inscrits, actifs, sources d'arrivée, comptes créés) de Players : on assemble ici. Rend des types du
+ * jour (module Daily), l'audience (invités, inscrits, actifs, sources d'arrivée, comptes créés, joueurs du jour tous modes) de Players : on assemble ici. Rend des types du
  * domaine, jours en texte `aaaa-mm-jj`.
  */
 @Injectable()
@@ -23,6 +23,12 @@ export class DashboardApi {
 
 function toDashboard(response: DashboardResponse, audience: AdminAudienceResponse): Dashboard {
   return {
+    dayPlayers: {
+      players: audience.dayPlayers.players,
+      modes: audience.dayPlayers.modes.map(m => ({ mode: m.mode, players: m.players })),
+      accountsCreated: audience.accountsCreatedOnDay,
+      arrivals: audience.dayArrivals.map(toArrival),
+    },
     activity: response.dailyActivity.map(toActivity),
     players: {
       totalGuests: audience.breakdown.totalGuests,
@@ -31,7 +37,7 @@ function toDashboard(response: DashboardResponse, audience: AdminAudienceRespons
       activeLast30Days: audience.breakdown.activeLast30Days,
     },
     availableDays: response.availableDates.map(toDay),
-    kpis: response.selectedDayKpis ? toKpis(response.selectedDayKpis, audience) : null,
+    kpis: response.selectedDayKpis ? toKpis(response.selectedDayKpis) : null,
   };
 }
 
@@ -39,7 +45,7 @@ function toActivity(item: DailyActivityResponse): DayActivity {
   return { day: toDay(item.date), playerCount: item.playerCount };
 }
 
-function toKpis(kpis: DayKpisResponse, audience: AdminAudienceResponse): DayKpis {
+function toKpis(kpis: DayKpisResponse): DayKpis {
   return {
     day: toDay(kpis.date),
     completedCount: kpis.completedCount,
@@ -50,9 +56,7 @@ function toKpis(kpis: DayKpisResponse, audience: AdminAudienceResponse): DayKpis
     completionRate: kpis.completionRate,
     medianScore: kpis.medianScore ?? null,
     newPlayersCount: kpis.newPlayersCount,
-    accountsCreatedCount: audience.accountsCreatedOnDay,
     firstTimeFinishersCount: kpis.firstTimeFinishersCount,
-    arrivals: audience.dayArrivals.map(toArrival),
   };
 }
 

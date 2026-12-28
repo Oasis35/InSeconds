@@ -3,12 +3,11 @@ import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } fro
 import { TranslatePipe } from '@ngx-translate/core';
 import { dayFunnel } from '../../../domain/day-view';
 import { DayFunnelComponent } from '../day-funnel/day-funnel.component';
-import { DayKpis, sourceLabelKey } from '../../../domain/dashboard';
+import { DayKpis } from '../../../domain/dashboard';
 
 /**
  * Les chiffres du jour, dans la carte du jour de l'accueil : trois tuiles (ont fini, nouveaux joueurs, score médian, en violet : les
- * autres joueurs), puis un volet « Détail », déplié d'office sur PC, replié sur téléphone (`openByDefault`) : en cours ou inachevées, abandons, part qui finit, comptes créés ; les
- * joueurs arrivés ce jour-là par source ; parmi ceux qui ont fini, les habitués et les nouveaux (côte à côte sur PC). Sans défi ce
+ * autres joueurs), puis un volet « Détail », déplié d'office sur PC, replié sur téléphone (`openByDefault`) : en cours ou inachevées, abandons, part qui finit ; parmi ceux qui ont fini, les habitués et les nouveaux (côte à côte sur PC). Sans défi ce
  * jour-là : le message à la place.
  */
 @Component({
@@ -33,31 +32,16 @@ import { DayKpis, sourceLabelKey } from '../../../domain/dashboard';
           <p class="text-xs text-(--text-muted)">{{ 'admin.dashboard.kpiMedian' | translate }}</p>
         </div>
       </div>
-      <!-- Le détail, déplié d'office sur PC : en cours, abandons, part qui finit, comptes ; les arrivés ; habitués et nouveaux. -->
+      <!-- Le détail, déplié d'office sur PC : en cours, abandons, part qui finit ; habitués et nouveaux. -->
       <button type="button" (click)="detailsOpen.set(!detailsOpen())" [attr.aria-expanded]="detailsOpen()" aria-controls="kpi-more"
         class="self-start min-h-11 text-xs hover:text-(--text-hi) text-(--text-muted)" data-testid="kpi-toggle">
         {{ 'admin.dashboard.details' | translate }} <span aria-hidden="true">{{ detailsOpen() ? '▴' : '▾' }}</span>
       </button>
       @if (detailsOpen()) {
-        <div id="kpi-more" class="flex flex-col gap-2 text-xs text-(--text-muted)">
+        <div id="kpi-more" data-testid="kpi-details" class="flex flex-col gap-2 text-xs text-(--text-muted)">
           <app-day-funnel [funnel]="funnel()!" />
-          <div class="flex flex-col gap-1.5 pt-2" style="border-top:1px solid var(--border-medium)">
-            <p class="kpi-row" data-testid="kpi-details">
-              <span>{{ (kpis.accountsCreatedCount > 1 ? 'admin.dashboard.accountsCreated' : 'admin.dashboard.accountCreated') | translate }}</span>
-              <span class="kpi-number">{{ kpis.accountsCreatedCount }}</span>
-            </p>
-            @if (kpis.arrivals.length > 0) {
-              <p class="kpi-row" data-testid="kpi-arrivals">
-                <span>{{ 'admin.dashboard.arrived' | translate }}</span>
-                <span class="text-right">
-                  @for (a of kpis.arrivals; track a.source; let last = $last) {
-                    <span class="kpi-number">{{ a.count }}</span>
-                    {{ sourceKey(a.source) ? (sourceKey(a.source)! | translate) : a.source }}@if (!last) { · }
-                  }
-                </span>
-              </p>
-            }
-            @if (kpis.completedCount > 0) {
+          @if (kpis.completedCount > 0) {
+            <div class="pt-2" style="border-top:1px solid var(--border-medium)">
               <p class="kpi-row" data-testid="kpi-loyalty">
                 <span>{{ 'admin.dashboard.amongFinishers' | translate }}</span>
                 <span class="text-right">
@@ -67,8 +51,8 @@ import { DayKpis, sourceLabelKey } from '../../../domain/dashboard';
                   {{ (kpis.firstTimeFinishersCount > 1 ? 'admin.dashboard.newcomers' : 'admin.dashboard.newcomer') | translate }}
                 </span>
               </p>
-            }
-          </div>
+            </div>
+          }
           <p data-testid="kpi-frozen">
             @if (frozen()) {
               @if (computedAt(); as at) { {{ 'admin.dashboard.frozenAt' | translate: { date: (at | date: 'dd/MM HH:mm') } }} } @else { {{ 'admin.dashboard.frozen' | translate }} }
@@ -102,5 +86,4 @@ export class DashboardKpisComponent {
     const kpis = this.kpis();
     return kpis ? dayFunnel(kpis) : null;
   });
-  protected readonly sourceKey = sourceLabelKey;
 }

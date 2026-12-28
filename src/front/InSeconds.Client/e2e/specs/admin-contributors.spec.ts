@@ -3,7 +3,7 @@ import { BASE } from '../fixtures/api-client';
 import { loginAsPlayer } from '../fixtures/player-login';
 import { AdminPage } from '../pages/admin.page';
 
-// Côté admin des contributeurs : le sas dit qui a proposé, la feuille d'un joueur montre ses contributions, l'écran Sources porte l'interrupteur et
+// Côté admin des contributeurs : le sas dit qui a proposé, la page d'un joueur montre ses contributions, l'écran Sources porte l'interrupteur et
 // le plafond. Le contributeur propose par l'API (l'écran « Proposer » a sa spec : `contribution.spec.ts`), puis l'admin prend la main dans le même navigateur.
 
 test.describe('Admin - contributeurs', () => {
@@ -11,7 +11,7 @@ test.describe('Admin - contributeurs', () => {
     await api.reseed();
   });
 
-  test('le sas nomme le contributeur, sa feuille de joueur montre ses propositions', async ({ page, api }) => {
+  test('le sas nomme le contributeur, sa page de joueur montre ses propositions', async ({ page, api }) => {
     const playerId = await loginAsPlayer(page, 'lucas@e2e.test', 'Lucas');
     await api.grantPermission(playerId, 'catalogue.contribute');
     const proposed = await page.request.post(`${BASE}/api/catalogue/contrib/proposals`, { data: { deezerTrackId: 6000001 } });
@@ -27,25 +27,28 @@ test.describe('Admin - contributeurs', () => {
     // Un seul compte l'a proposé : pas de « proposé par N ».
     await expect(row.getByTestId('candidate-proposals')).toHaveCount(0);
 
+    // L'ancienne adresse de sa fiche mène à sa page.
     await page.goto(`/admin/joueurs?joueur=${playerId}`);
+    await expect(page.getByTestId('figure-proposed')).toContainText('1', { timeout: 30_000 });
+    await expect(page).toHaveURL(new RegExp(`/admin/joueurs/${playerId}$`));
+    await page.getByTestId('card-contributions').getByTestId('open-detail').click();
     const section = page.getByTestId('player-contributions');
-    await expect(section).toBeVisible({ timeout: 30_000 });
     await expect(section.getByTestId('contributions-proposed')).toHaveText('1');
     await expect(section.getByTestId('contributions-pending')).toHaveText('1');
     await expect(section.getByTestId('contribution')).toHaveCount(1);
     await expect(section.getByTestId('contribution')).toContainText('E2E Track 6000001');
   });
 
-  test('un compte sans le droit de proposer n\'a pas de section Contributions', async ({ page }) => {
+  test('un compte sans le droit de proposer n\'a pas de carte Contributions', async ({ page }) => {
     const playerId = await loginAsPlayer(page, 'simple@e2e.test', 'Simple');
 
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
-    await page.goto(`/admin/joueurs?joueur=${playerId}`);
+    await page.goto(`/admin/joueurs/${playerId}`);
 
     await expect(page.getByTestId('player-facts')).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByTestId('player-contributions')).toHaveCount(0);
+    await expect(page.getByTestId('card-contributions')).toHaveCount(0);
   });
 
   test('l\'écran Sources dit l\'état des propositions et mène à la page Réglages, où elles se règlent', async ({ page }) => {

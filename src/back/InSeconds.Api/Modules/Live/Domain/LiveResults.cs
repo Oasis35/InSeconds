@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+
 namespace InSeconds.Api.Modules.Live.Domain;
 
 /// <summary>Un morceau joué par un vrai joueur, à garder en base : sa réponse, ou le temps écoulé sans elle. Jamais le texte saisi.</summary>
@@ -18,6 +20,12 @@ public sealed record PlayedTrack(Guid PlayerId, Guid TripId, int TrackId, StopRe
 /// <summary>Une réponse gardée, le temps de <see cref="LiveRetention.Answers"/>.</summary>
 public sealed class LiveAnswer
 {
+    /// <summary>
+    /// A joué ce morceau : qui n'a rien écouté ni répondu ne compte pour rien. La même règle, en SQL, dans les compteurs de la nuit
+    /// (<c>EfLiveDayStatsStore</c>) et les jours joués (<c>LiveActivitySource</c>).
+    /// </summary>
+    public static readonly Expression<Func<LiveAnswer, bool>> WasPlayed = a => a.Answered || a.ListenedSeconds > 0;
+
     public long Id { get; private init; }
 
     public Guid PlayerId { get; private init; }

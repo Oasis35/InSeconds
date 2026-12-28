@@ -12,7 +12,7 @@ export interface PlayerBreakdown {
   activeLast30Days: number;
 }
 
-/** Les joueurs arrivés par une source : `instagram`, `share`, `direct`, `other`, ou le domaine d'un site (`google.com`). */
+/** Les joueurs arrivés par une source : `instagram`, `share`, `story`, `direct`, `other`, ou le domaine d'un site (`google.com`). */
 export interface ArrivalCount {
   source: string;
   count: number;
@@ -31,15 +31,23 @@ export interface DayKpis {
   medianScore: number | null;
   /** Les joueurs dont c'est la toute première partie du jeu du jour. */
   newPlayersCount: number;
-  /** Les comptes ouverts ce jour-là (jour UTC). */
-  accountsCreatedCount: number;
   /** Parmi ceux qui ont fini, ceux dont c'est la toute première partie ; les autres sont des habitués. */
   firstTimeFinishersCount: number;
+}
+
+/** L'audience d'un jour, tous modes : les joueurs différents (ceux de chaque mode ne s'additionnent pas), les comptes ouverts et les arrivées. */
+export interface DayPlayers {
+  players: number;
+  modes: readonly { mode: string; players: number }[];
+  /** Les comptes ouverts ce jour-là (jour UTC). */
+  accountsCreated: number;
   /** Les joueurs arrivés ce jour-là, par source, la plus fréquente d'abord. */
   arrivals: readonly ArrivalCount[];
 }
 
 export interface Dashboard {
+  /** Qui a joué le jour demandé, tous modes. */
+  dayPlayers: DayPlayers;
   /** Activité des 30 derniers jours, du plus ancien au plus récent. */
   activity: readonly DayActivity[];
   players: PlayerBreakdown;
@@ -49,7 +57,7 @@ export interface Dashboard {
   kpis: DayKpis | null;
 }
 
-const KNOWN_SOURCES: ReadonlySet<string> = new Set(['instagram', 'tiktok', 'share', 'direct', 'other']);
+const KNOWN_SOURCES: ReadonlySet<string> = new Set(['instagram', 'tiktok', 'share', 'story', 'direct', 'other']);
 
 /** La clé i18n d'une source connue (`admin.sources.instagram`) ; `null` pour un domaine, qui s'affiche tel quel. */
 export function sourceLabelKey(source: string): string | null {

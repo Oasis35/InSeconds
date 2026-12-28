@@ -5,9 +5,9 @@ import { AdminPlaylist } from '../../../domain/admin-playlist';
 
 /**
  * Une playlist déposée dans la liste de l'écran Playlists de l'admin : le titre, l'origine, le déposant, les compteurs (jouables, muets sans solution, remplacés),
- * le nombre de parties et la dernière vérification. La choisir ouvre sa fiche (rendue par la page). Une seule mise en page qui s'adapte à la largeur de la liste (et non de l'écran, la fiche ouverte la rétrécit) : empilée
+ * le nombre de parties et la dernière vérification. La choisir ouvre sa page. Une seule mise en page qui s'adapte à la largeur de la liste (et non de l'écran, que le rail rétrécit) : empilée
  * à l'étroit, en colonnes alignées sur celles de l'en-tête de la page au large. Un muet sans solution ou une playlist disparue se lit en rouge (en gris tant qu'une version
- * jouable est cherchée), une vérification ancienne en jaune. Jamais le code du lien.
+ * jouable est cherchée), une vérification ancienne en jaune. Un titre masqué aux joueurs est barré. Jamais le code du lien.
  */
 @Component({
   selector: 'li[appPlaylistRow]',
@@ -17,14 +17,14 @@ import { AdminPlaylist } from '../../../domain/admin-playlist';
     'data-testid': 'admin-playlist',
     class: 'block px-4 py-1 cursor-pointer transition-colors hover:bg-(--bg-inactive) @4xl:grid @4xl:grid-cols-[minmax(0,2fr)_5.5rem_minmax(0,1fr)_minmax(0,11rem)_4rem_9rem] @4xl:items-center @4xl:gap-3',
     style: 'border-top:1px solid var(--border-subtle)',
-    '[style.background]': "open() ? 'var(--bg-inactive)' : null",
     '(click)': 'opened.emit()',
   },
   template: `
     <div class="min-w-0">
-      <button type="button" data-testid="open-playlist" (click)="opened.emit(); $event.stopPropagation()" [attr.aria-pressed]="open()"
+      <button type="button" data-testid="open-playlist" (click)="opened.emit(); $event.stopPropagation()"
         class="max-w-full min-h-11 inline-flex items-center text-left cursor-pointer hover:underline text-(--text-hi)">
-        <span class="font-medium truncate" data-testid="admin-playlist-title" [title]="playlist().title">{{ playlist().title }}</span>
+        <span class="font-medium truncate" [class.line-through]="playlist().titleMasked" data-testid="admin-playlist-title" [title]="playlist().title">{{ playlist().title }}</span>
+        @if (playlist().titleMasked) { <span class="sr-only">{{ 'admin.playlists.detail.maskedTitle' | translate }}</span> }
       </button>
       <div class="flex flex-wrap items-center gap-1.5 text-xs pb-2 @4xl:hidden text-(--text-muted)">
         <span class="inline-flex items-center h-5 px-2 rounded-full" style="border:1px solid var(--border-neutral)">{{ kindKey() | translate }}</span>
@@ -58,9 +58,7 @@ import { AdminPlaylist } from '../../../domain/admin-playlist';
 })
 export class PlaylistRowComponent {
   readonly playlist = input.required<AdminPlaylist>();
-  /** La fiche de cette playlist est ouverte : un fond la marque. */
-  readonly open = input(false);
-  /** Un clic sur la ligne ou sur le titre : ouvrir la fiche. */
+  /** Un clic sur la ligne ou sur le titre : ouvrir la page de la playlist. */
   readonly opened = output();
 
   /** Des muets dont on cherche encore une version jouable : un nombre provisoire, en gris. */

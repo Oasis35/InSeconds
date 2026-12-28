@@ -365,67 +365,6 @@ export class DailyClient {
     }
 
     /**
-     * @param days (optional) 
-     * @return OK
-     */
-    getStats(days: number | undefined): Observable<StatsResponse> {
-        let url_ = this.baseUrl + "/api/admin/daily/stats?";
-        if (days === null)
-            throw new globalThis.Error("The parameter 'days' cannot be null.");
-        else if (days !== undefined)
-            url_ += "days=" + encodeURIComponent("" + days) + "&";
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_ : any = {
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Accept": "application/json"
-            })
-        };
-
-        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processGetStats(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processGetStats(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<StatsResponse>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<StatsResponse>;
-        }));
-    }
-
-    protected processGetStats(response: HttpResponseBase): Observable<StatsResponse> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 200) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result200: any = null;
-            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as StatsResponse;
-            return _observableOf(result200);
-            }));
-        } else if (status === 400) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result400: any = null;
-            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
-            return throwException("Bad Request", status, _responseText, _headers, result400);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
      * @return OK
      */
     getForcedTracks(): Observable<ForcedTracksResponse> {
@@ -2443,45 +2382,6 @@ export interface StartSessionResponse {
     [key: string]: any;
 }
 
-export interface StatsCohortResponse {
-    key: string;
-    new: number;
-    day1Eligible: number;
-    day1Returned: number;
-    day7Eligible: number;
-    day7Returned: number;
-
-    [key: string]: any;
-}
-
-export interface StatsFiguresResponse {
-    playersPerDay: number;
-    regulars: number;
-    stayed: number;
-    stayedEligible: number;
-
-    [key: string]: any;
-}
-
-export interface StatsResponse {
-    days: number;
-    current: StatsFiguresResponse;
-    previous: StatsFiguresResponse | undefined;
-    weeks: StatsWeekResponse[];
-    sources: StatsCohortResponse[];
-
-    [key: string]: any;
-}
-
-export interface StatsWeekResponse {
-    start: Date;
-    regulars: number;
-    others: number;
-    newcomers: number;
-
-    [key: string]: any;
-}
-
 export interface StreakResponse {
     status: string;
     streak: number;
@@ -2599,6 +2499,7 @@ export interface TrackStatResponse {
     position: number;
     artist: string;
     title: string;
+    releaseYear: number | undefined;
     deezerTrackId: number;
     coverUrl: string | undefined;
     averageSecondsWhenCorrect: number | undefined;

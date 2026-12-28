@@ -43,6 +43,7 @@ namespace Internal.Generated.WolverineHandlers
             var efSocialQueries = new InSeconds.Api.Modules.Social.Persistence.EfSocialQueries(inSecondsDbContext);
             var efGroupChallengeStore = new InSeconds.Api.Modules.Playlists.Persistence.EfGroupChallengeStore(inSecondsDbContext);
             var groupMemberships = new InSeconds.Api.Modules.Social.Application.GroupMemberships(efSocialQueries);
+            var efPlaylistTitleMasks = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistTitleMasks(inSecondsDbContext);
             var efPlaylistPlayQueries = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistPlayQueries(inSecondsDbContext);
             var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
             var groupChallengeViewer = new InSeconds.Api.Modules.Playlists.Application.GroupChallengeViewer(groupMemberships, efGroupChallengeStore, efPlaylistPlayQueries, efPlayerDirectory, _timeProvider);
@@ -67,7 +68,7 @@ namespace Internal.Generated.WolverineHandlers
 
             
             // The actual HTTP request handler execution
-            var playlistChallengeView_response = await InSeconds.Api.Modules.Playlists.Application.GetPlaylistChallengeEndpoint.Get(challenge, _playlistsRules, efPlaylistPlayQueries, efPlayerDirectory, claimsCurrentPlayer, groupChallengeViewer, httpContext.RequestAborted).ConfigureAwait(false);
+            var playlistChallengeView_response = await InSeconds.Api.Modules.Playlists.Application.GetPlaylistChallengeEndpoint.Get(challenge, _playlistsRules, efPlaylistPlayQueries, efPlayerDirectory, claimsCurrentPlayer, groupChallengeViewer, efPlaylistTitleMasks, httpContext.RequestAborted).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, playlistChallengeView_response, 404);

@@ -108,11 +108,11 @@ describe('AdminShellPage', () => {
   const domains = (element: HTMLElement) => Array.from(element.querySelectorAll<HTMLAnchorElement>('[data-testid="admin-bottom-nav"] a'));
   const current = (links: HTMLAnchorElement[]) => links.filter(a => a.getAttribute('aria-current') === 'page').map(a => a.getAttribute('href'));
 
-  it('PC : le rail montre le logo, les trois domaines et leurs pages dans l\'ordre, la page ouverte allumée', async () => {
+  it('PC : le rail montre le logo, les quatre domaines et leurs pages dans l\'ordre, la page ouverte allumée', async () => {
     const { element } = await open(admin, '/admin/catalogue');
 
     expect(railLinks(element).map(a => a.getAttribute('href'))).toEqual([
-      '/', '/admin/dashboard', '/admin/historique', '/admin/systeme', '/admin/reglages', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/playlists', '/admin/remplacements', '/admin/joueurs', '/admin/audience', '/admin/groupes',
+      '/', '/admin/dashboard', '/admin/systeme', '/admin/reglages', '/admin/historique', '/admin/playlists', '/admin/live', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/remplacements', '/admin/joueurs', '/admin/audience', '/admin/groupes',
     ]);
     expect(current(railLinks(element))).toEqual(['/admin/catalogue']);
     expect(element.querySelector('[data-testid="admin-bottom-nav"]')).toBeNull();
@@ -129,7 +129,7 @@ describe('AdminShellPage', () => {
   it('téléphone : Sources est le quatrième segment de Contenu, pas des autres domaines, et s\'allume ouvert', async () => {
     const { element } = await open(admin, '/admin/sources', { wide: false });
 
-    expect(segments(element).map(a => a.getAttribute('href'))).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/playlists', '/admin/remplacements']);
+    expect(segments(element).map(a => a.getAttribute('href'))).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/remplacements']);
     expect(current(segments(element))).toEqual(['/admin/sources']);
     TestBed.resetTestingModule();
     const joueurs = await open(admin, '/admin/joueurs', { wide: false });
@@ -165,12 +165,12 @@ describe('AdminShellPage', () => {
     expect(quiet.getSources).not.toHaveBeenCalled();
   });
 
-  it('téléphone : la barre du bas a trois domaines, celui de la page ouverte allumé ; les segments sont ceux du domaine', async () => {
+  it('téléphone : la barre du bas a quatre domaines, celui de la page ouverte allumé ; les segments sont ceux du domaine', async () => {
     const { element } = await open(admin, '/admin/themes?theme=3', { wide: false });
 
-    expect(domains(element).map(a => a.getAttribute('href'))).toEqual(['/admin/dashboard', '/admin/catalogue', '/admin/joueurs']);
+    expect(domains(element).map(a => a.getAttribute('href'))).toEqual(['/admin/dashboard', '/admin/historique', '/admin/catalogue', '/admin/joueurs']);
     expect(current(domains(element))).toEqual(['/admin/catalogue']);
-    expect(segments(element).map(a => a.getAttribute('href'))).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/playlists', '/admin/remplacements']);
+    expect(segments(element).map(a => a.getAttribute('href'))).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/remplacements']);
     expect(current(segments(element))).toEqual(['/admin/themes']);
     expect(element.querySelector('[data-testid="admin-rail"]')).toBeNull();
   });
@@ -261,7 +261,7 @@ describe('AdminShellPage', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
 
     segments(element)[2].click();
-    domains(element)[2].click();
+    domains(element)[3].click();
 
     expect(navigate.mock.calls.map(([, extras]) => extras?.replaceUrl)).toEqual([true, false]);
   });

@@ -81,12 +81,6 @@ public interface IDailyStatsQueries
     /// <summary>Parties **terminées** par jour de défi, depuis <paramref name="since"/> (les jours sans partie sont absents).</summary>
     Task<IReadOnlyDictionary<DateOnly, int>> GetCompletedCountsByDayAsync(DateOnly since, CancellationToken ct);
 
-    /// <summary>
-    /// Les parties (tout statut) des défis du <paramref name="first"/> au <paramref name="last"/> compris, une ligne par joueur et par jour,
-    /// pour la page Audience de l'admin. « Première » se juge sur toutes les parties du joueur, celles d'avant <paramref name="first"/> comprises.
-    /// </summary>
-    Task<IReadOnlyList<PlayedDay>> ListPlayedDaysAsync(DateOnly first, DateOnly last, CancellationToken ct);
-
     /// <summary>Le meilleur score de ce joueur sur ses parties terminées, tous jours confondus ; vide sans partie terminée.</summary>
     Task<int?> GetBestScoreAsync(Guid playerId, CancellationToken ct);
 

@@ -1,39 +1,44 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { errorMessageKey } from '../../../core/errors/error-messages';
-import { FileDownload } from '../../../core/download/file-download';
-import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
+import { LanguageService } from '../../../core/i18n/language.service';
+import { PlaylistActivityStore } from '../../data-access/playlist-activity.store';
 import { AdminPlaylistsStore } from '../../data-access/playlists.store';
 import { AdminDeletedPlaylist, AdminPlaylistKind, AdminPlaylistView } from '../../domain/admin-playlist';
-import { MutedExport, koTracks, mutedCsv, mutedFileName } from '../../domain/muted-tracks';
-import { AdminDetailComponent } from '../../ui/detail/admin-detail.component';
 import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
 import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
+import { ModeActivityComponent } from '../../ui/mode-activity/mode-activity.component';
 import { DeletedPlaylistsComponent } from '../../ui/playlists/deleted-playlists/deleted-playlists.component';
 import { OwnerListComponent } from '../../ui/playlists/owner-list/owner-list.component';
-import { DetailSection, PlaylistDetailComponent } from '../../ui/playlists/playlist-detail/playlist-detail.component';
 import { PlaylistRowComponent } from '../../ui/playlists/playlist-row/playlist-row.component';
-import { injectNestedDetailParam } from '../detail/detail-param';
 
 /**
- * `/admin/playlists` : les playlists déposées par les joueurs, la plus récemment active d'abord, en **lecture seule**. Une recherche (titre ou pseudo du déposant),
+ * `/admin/playlists` : la fréquentation des défis sur playlist (aujourd'hui, puis une période), et dessous les playlists déposées par les joueurs, la plus récemment active d'abord. Une recherche (titre ou pseudo du déposant),
  * des vues (tout, en problème, jamais jouées, anciennes), l'origine, et « Par déposant » qui remonte à toutes les playlists d'une personne. Choisir une playlist ouvre sa
- * fiche (`?playlist=<id>` : plein écran sur téléphone, colonne de droite de la page sur PC, qui défile avec elle ; `&liste=` pour la liste ouverte) : dates de vérification, compteurs, titres muets (avec
- * leur export CSV), morceaux du dernier défi, pool et journal. La liste n'est lue qu'à l'ouverture ; un échec de lecture se réessaie sur place. Jamais le code du lien, ni pochette ni audio.
+ * page (`PlaylistPage`). Un échec de lecture se réessaie sur place. Le store est partagé avec cette page (`PlaylistsSectionPage`) : revenir ici retrouve les filtres et relit sans
+ * vider la liste. Jamais le code du lien, ni pochette ni audio.
  */
 @Component({
   selector: 'app-admin-playlists-page',
-  imports: [TranslatePipe, AdminDetailComponent, AdminEmptyStateComponent, AdminLoadErrorComponent, PlaylistRowComponent, PlaylistDetailComponent, OwnerListComponent, DeletedPlaylistsComponent],
-  providers: [AdminPlaylistsStore],
+  imports: [TranslatePipe, ModeActivityComponent, AdminEmptyStateComponent, AdminLoadErrorComponent, PlaylistRowComponent, OwnerListComponent, DeletedPlaylistsComponent],
+  providers: [PlaylistActivityStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex w-full min-w-0 justify-center' },
+  host: { class: 'flex w-full min-w-0 flex-col items-center gap-4' },
   template: `
     <h1 class="sr-only">{{ 'admin.nav.playlists' | translate }}</h1>
-    <!-- PC, fiche ouverte : deux colonnes, comme l'écran Jour. -->
-    <div [class]="selected() ? 'grid w-full min-w-0 max-w-2xl gap-4 lg:max-w-none lg:grid-cols-2 lg:items-start' : 'flex w-full min-w-0 max-w-2xl flex-col lg:max-w-none'">
-    <section class="flex min-w-0 flex-col gap-4" data-testid="admin-playlists-page">
+    <div class="w-full min-w-0 max-w-2xl lg:max-w-none" data-testid="playlists-activity">
+      @if (activity.error(); as error) {
+        <app-admin-load-error [messageKey]="messageKey(error.code)" [traceId]="error.traceId" (retry)="activity.load()" />
+      } @else if (activity.activity(); as figures) {
+        <app-mode-activity [activity]="figures" extraLabelKey="admin.activity.created" [lang]="language.current()" />
+      } @else {
+        <!-- La place des deux cartes : la liste ne descend pas quand elles arrivent. -->
+        <p class="min-h-[27rem] rounded-(--radius-card) bg-(--bg-surface) p-5 text-center text-sm text-(--text-muted) lg:min-h-[20rem]" role="status" data-testid="activity-loading">{{ 'admin.stats.loading' | translate }}</p>
+      }
+    </div>
+    <section class="flex w-full min-w-0 max-w-2xl flex-col gap-4 lg:max-w-none" data-testid="admin-playlists-page">
       <div class="@container rounded-xl flex flex-col overflow-hidden bg-(--bg-surface)">
         <div class="flex flex-wrap items-center justify-between gap-3 p-4">
           <h2 class="text-sm font-semibold text-(--text-muted)">
@@ -112,31 +117,21 @@ import { injectNestedDetailParam } from '../detail/detail-param';
           </div>
           <ul class="flex flex-col">
             @for (playlist of store.filtered(); track playlist.id) {
-              <li appPlaylistRow [playlist]="playlist" [open]="selected()?.id === playlist.id" (opened)="detail.open(playlist.id.toString())"></li>
+              <li appPlaylistRow [playlist]="playlist" (opened)="show(playlist.id)"></li>
             }
           </ul>
         }
       </div>
     </section>
-
-    @if (selected(); as playlist) {
-      <app-admin-detail [heading]="playlist.title" [mode]="wide() ? 'inline' : 'modal'" [contentKey]="playlist.id" (closed)="detail.close()">
-        <app-playlist-detail [wide]="wide()" [list]="detail.inner()" (listChosen)="showList($event)" (replacementsRequested)="showReplacements($event)" [detail]="store.selectedDetail()?.detail ?? null" [errorKey]="detailErrorKey()" [traceId]="store.selectedDetail()?.error?.traceId ?? null" [refreshing]="store.selectedDetail()?.refreshing ?? false" [refreshErrorKey]="refreshErrorKey()" [refreshQueued]="store.selectedDetail()?.refreshQueued ?? false" (retry)="store.reloadDetail()" [history]="store.journal().runs" [historyErrorKey]="historyErrorKey()" [openRunId]="store.journal().openRunId" [runDetail]="store.journal().runDetail" [runErrorKey]="runErrorKey()" (historyRequested)="store.loadHistory()" (runChosen)="store.openRun($event)" (refresh)="store.refresh()" (reloadRequested)="reloadAfterRefresh()" (pollRequested)="store.poll()" (exportRequested)="exportMuted($event)" />
-      </app-admin-detail>
-    }
-    </div>
   `,
 })
 export class PlaylistsPage {
   protected readonly store = inject(AdminPlaylistsStore);
+  protected readonly activity = inject(PlaylistActivityStore);
+  protected readonly language = inject(LanguageService);
   protected readonly messageKey = errorMessageKey;
-  private readonly download = inject(FileDownload);
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
-  /** PC : la fiche en colonne à droite, la liste reste visible ; téléphone : la feuille plein écran. */
-  protected readonly wide = inject(WIDE_SCREEN);
-  /** La fiche d'une playlist : son identifiant dans l'adresse (`?playlist=…`), Retour la ferme ; sa liste ouverte aussi (`&liste=…`), Retour revient d'abord à la fiche sur téléphone. */
-  protected readonly detail = injectNestedDetailParam('playlist', 'liste');
   protected readonly views: readonly AdminPlaylistView[] = ['all', 'problems', 'neverPlayed', 'stale'];
   protected readonly origins: readonly AdminPlaylistKind[] = ['deezer', 'spotify', 'hand'];
   protected chipBorder(active: boolean): string {
@@ -151,42 +146,10 @@ export class PlaylistsPage {
   /** La puce « Supprimées » est choisie : la liste montre les playlists que leur créateur a supprimées. */
   protected readonly showDeleted = signal(false);
   private readonly modal = inject(ModalService);
-  protected readonly selected = computed(() => {
-    const value = this.detail.value();
-    if (value === null) return null;
-    return this.store.playlists().find(p => p.id === Number(value)) ?? null;
-  });
-  protected readonly detailErrorKey = computed(() => {
-    const error = this.store.selectedDetail()?.error;
-    return error ? errorMessageKey(error.code) : null;
-  });
-
-  protected readonly historyErrorKey = computed(() => {
-    const error = this.store.journal().error;
-    return error ? errorMessageKey(error.code) : null;
-  });
-  protected readonly runErrorKey = computed(() => {
-    const error = this.store.journal().runError;
-    return error ? errorMessageKey(error.code) : null;
-  });
-  protected readonly refreshErrorKey = computed(() => {
-    const error = this.store.selectedDetail()?.refreshError;
-    return error ? errorMessageKey(error.code) : null;
-  });
 
   constructor() {
-    // La fiche se lit pour la playlist de l'adresse ; la feuille fermée (ou un lien périmé) la remet à zéro.
-    effect(() => {
-      const value = this.detail.value();
-      const id = value === null || Number.isNaN(Number(value)) ? null : Number(value);
-      untracked(() => void this.store.show(id));
-    });
-    // Une playlist de l'adresse que la liste ne connaît pas (purgée, lien périmé) : la feuille se referme.
-    effect(() => {
-      if (this.store.isFulfilled() && this.detail.value() !== null && this.selected() === null) untracked(() => this.detail.close());
-    });
-
-    void this.store.load();
+    void this.store.open();
+    void this.activity.load();
   }
 
   /** « Supprimer définitivement » : la confirmation dit ce qui part, puis la playlist est effacée pour de bon. */
@@ -202,33 +165,9 @@ export class PlaylistsPage {
     if (this.store.deleted().length === 0) this.showDeleted.set(false);
   }
 
-  /** « Voir ses N remplacements » : la revue des remplacements, limitée à cette playlist. */
-  protected showReplacements(playlistId: number): void {
-    void this.router.navigate(['/admin/remplacements'], { queryParams: { playlist: playlistId } });
-  }
-
-  /** Quelques secondes après « Actualiser » : la fiche et la liste se relisent pour montrer ce que la vérification a trouvé. */
-  protected reloadAfterRefresh(): void {
-    void this.store.reloadDetail();
-    // Le journal déjà lu se relit : la vérification vient peut-être d'y ajouter une ligne.
-    if (this.store.journal().runs !== null) void this.store.loadHistory();
-    void this.store.load();
-  }
-
-  /** Une liste de la fiche : un écran à part sur téléphone (l'adresse s'empile), un onglet sur PC ; `null` revient à la fiche. */
-  protected showList(list: DetailSection | null): void {
-    if (list === null) this.detail.closeInner();
-    else this.detail.openInner(list, !this.wide());
-  }
-
-  /** Les exports CSV : tous les muets de la playlist ouverte, ou ses KO seuls, quelle que soit la recherche. */
-  protected exportMuted(kind: MutedExport): void {
-    const detail = this.store.selectedDetail()?.detail;
-    const tracks = kind === 'ko' ? koTracks(detail?.silent ?? []) : detail?.silent;
-    if (!detail || !tracks?.length) return;
-    const label = (key: string): string => this.translate.instant(`admin.playlists.detail.muted.${key}`);
-    const labels = { artist: label('csvArtist'), title: label('csvTitle'), status: label('csvStatus'), not_found: label('reason.not_found'), refused: label('reason.refused') };
-    this.download.saveText(mutedFileName(detail.playlist.title, detail.playlist.id, new Date(), kind), mutedCsv(tracks, labels), 'text/csv;charset=utf-8');
+  /** La page de la playlist : l'adresse s'empile, Retour revient à la liste. */
+  protected show(playlistId: number): void {
+    void this.router.navigate(['/admin/playlists', playlistId]);
   }
 
   /** Un déposant choisi dans « Par déposant » : la liste se filtre et le panneau se replie ; `null` relâche le filtre. */

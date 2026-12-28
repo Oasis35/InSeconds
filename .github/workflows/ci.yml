@@ -75,8 +75,9 @@ jobs:
 
   # Copie de l'image Playwright de Microsoft sur le registre de GitHub (ghcr.io), une seule fois par version : sur les runners GitHub, le
   # téléchargement de cette image de 2 Go depuis mcr.microsoft.com restait parfois bloqué 10 à 19 minutes sur deux jobs E2E sur six, alors que
-  # les tests durent 3 minutes. Les jobs `front` et `e2e` la tirent d'ici. L'image copiée n'ajoute qu'une étiquette (lien avec le dépôt, pour que
-  # le jeton du dépôt puisse la lire). Un bump de Playwright (Dependabot compris) crée la copie au premier run : un run de Dependabot n'a pas le droit
+  # les tests durent 3 minutes. Les jobs `front` et `e2e` la tirent d'ici. L'image copiée ajoute une étiquette (lien avec le dépôt, pour que
+  # le jeton du dépôt puisse la lire) et tzdata, que l'API lit (Europe/Paris) et dont l'image de Microsoft ne garantit pas les fichiers : changer
+  # ce contenu change le suffixe de l'étiquette, une image déjà copiée n'étant jamais reconstruite. Un bump de Playwright (Dependabot compris) crée la copie au premier run : un run de Dependabot n'a pas le droit
   # d'écrire un paquet, il échoue avec un message qui le dit ; un commit poussé sur la branche relance le run avec les droits d'un humain.
   playwright-image:
     name: "Préparation : image Playwright"
@@ -95,7 +96,7 @@ jobs:
         env:
           VERSION: ${{ needs.changes.outputs.playwright }}
           OWNER: ${{ github.repository_owner }}
-        run: echo "name=ghcr.io/${OWNER,,}/playwright:v${VERSION}-noble" | tee -a "$GITHUB_OUTPUT"
+        run: echo "name=ghcr.io/${OWNER,,}/playwright:v${VERSION}-noble-tz" | tee -a "$GITHUB_OUTPUT"
 
       - name: Copy the image if it is missing
         env:
@@ -117,7 +118,7 @@ jobs:
             exit 1
           fi
           echo "::notice::Copie de l'image Playwright v$VERSION sur ghcr.io (une fois par version)."
-          printf 'FROM mcr.microsoft.com/playwright:v%s-noble\nLABEL org.opencontainers.image.source=%s\n' "$VERSION" "$SOURCE_URL" | docker build -t "$IMAGE" -
+          printf 'FROM mcr.microsoft.com/playwright:v%s-noble\nLABEL org.opencontainers.image.source=%s\nRUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall --no-install-recommends tzdata && rm -rf /var/lib/apt/lists/* && test -f /usr/share/zoneinfo/Europe/Paris\n' "$VERSION" "$SOURCE_URL" | docker build -t "$IMAGE" -
           docker push "$IMAGE" || { echo "::error::Publication de $IMAGE impossible : un run de Dependabot n'a pas le droit d'écrire un paquet (un commit poussé sur la branche relance le run avec les droits d'un humain) ; sinon, voir les droits du paquet sur ghcr.io."; exit 1; }
 
   front:

@@ -141,12 +141,16 @@ describe('DashboardPage', () => {
     expect(byTestId(element, 'kpi-completed')?.textContent).toContain('4');
     expect(byTestId(element, 'kpi-new')?.textContent).toContain('2');
     expect(byTestId(element, 'kpi-median')?.textContent).toContain('4,200');
-    const details = byTestId(element, 'kpi-details')?.textContent ?? '';
-    expect(details).toContain('admin.dashboard.accountCreated');
     expect(byTestId(element, 'day-funnel')).not.toBeNull();
     byTestId(element, 'kpi-toggle')!.click();
     await detect();
     expect(byTestId(element, 'kpi-details')).toBeNull();
+  });
+
+  it('les joueurs du jour tous modes d\'abord, même un jour sans défi', async () => {
+    const { element } = await render({ api: { getDashboard: vi.fn(async () => dashboard({ kpis: null })) } });
+    expect(byTestId(element, 'day-players-total')?.textContent).toContain('9');
+    expect(byTestId(element, 'day-mode-playlists')?.textContent).toContain('3');
   });
 
   it('téléphone : le détail des chiffres est replié, et se déplie au clic', async () => {
@@ -160,10 +164,10 @@ describe('DashboardPage', () => {
     expect(byTestId(element, 'kpi-details')).not.toBeNull();
   });
 
-  it('le détail du jour : les arrivés par source, les habitués et les nouveaux parmi ceux qui ont fini', async () => {
+  it('les arrivés du jour par source ; au détail du Défi, les habitués et les nouveaux parmi ceux qui ont fini', async () => {
     const { element } = await render({ wide: true });
 
-    const arrivals = byTestId(element, 'kpi-arrivals')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    const arrivals = byTestId(element, 'day-arrivals')?.textContent?.replace(/\s+/g, ' ') ?? '';
     expect(arrivals).toContain('admin.dashboard.arrived');
     expect(arrivals).toContain('2 admin.sources.instagram · 1 admin.sources.direct');
     // 4 ont fini, dont 1 pour la première fois.
@@ -181,7 +185,7 @@ describe('DashboardPage', () => {
     expect(byTestId(element, 'day-card')?.querySelector('[data-testid="challenge-score-chart"]')).toBeNull();
   });
 
-  it('les joueurs du jour sous les chiffres, puis l\'activité ; les totaux de joueurs et le tableau du mois ne sont plus ici (Audience, Historique)', async () => {
+  it('les joueurs du jour sous les chiffres, puis l\'activité ; les totaux de joueurs et le tableau du mois ne sont plus ici (Audience, Défi)', async () => {
     const { element } = await render();
 
     expect(byTestId(element, 'day-players')?.textContent).toContain('Alice');

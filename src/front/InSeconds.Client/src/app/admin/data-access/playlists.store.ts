@@ -17,7 +17,7 @@ interface PlaylistsState {
   erasing: number | null;
   eraseError: AppError | null;
   filters: AdminPlaylistFilters;
-  /** La playlist dont la feuille est ouverte (un seul à la fois). */
+  /** La playlist dont la page est ouverte (une seule à la fois). */
   selectedId: number | null;
   /** Les fiches déjà lues, par identifiant : elles restent affichées pendant une relecture. */
   details: Readonly<Record<number, AdminPlaylistDetail>>;
@@ -28,7 +28,10 @@ interface PlaylistsState {
   refreshError: AppError | null;
   /** La relance a été prise : la fiche annonce qu'elle se mettra à jour. */
   refreshQueued: boolean;
-  /** Le journal de la playlist ouverte, lu quand l'onglet Historique s'ouvre ; `null` tant qu'il n'est pas lu. */
+  /** Le titre de la fiche ouverte est en train d'être masqué ou rétabli ; son refus s'affiche dans la fiche. */
+  masking: boolean;
+  maskError: AppError | null;
+  /** Le journal de la playlist ouverte, lu quand l'historique s'ouvre ; `null` tant qu'il n'est pas lu. */
   history: readonly AdminRefreshRun[] | null;
   historyStatus: DetailStatus;
   historyError: AppError | null;
@@ -38,15 +41,20 @@ interface PlaylistsState {
   runError: AppError | null;
 }
 
+/** Un refus (playlist purgée, droit retiré, session finie), qu'une nouvelle lecture ne changerait pas ; une coupure, une panne ou une limite de débit passent. */
+function isFinal(error: AppError): boolean {
+  return error.status >= 400 && error.status < 500 && error.status !== 429;
+}
+
 /**
- * L'écran Playlists de l'admin : les playlists déposées (lues à l'ouverture), les filtres (texte, vue, origine, déposant), et la fiche de la playlist
- * ouverte (lue à chaque ouverture). Lecture seule : aucune mutation, aucune écriture.
+ * La liste des playlists de l'admin et la page de l'une d'elles : les playlists déposées (lues à l'ouverture), les filtres (texte, vue, origine, déposant), et la fiche de la playlist
+ * ouverte (lue à chaque ouverture). Les écritures : relancer une vérification, masquer ou rétablir un titre, effacer une playlist supprimée.
  */
 export const AdminPlaylistsStore = signalStore(
   withRequestStatus(),
-  withState<PlaylistsState>({ playlists: [], deleted: [], erasing: null, eraseError: null, filters: NO_PLAYLIST_FILTERS, selectedId: null, details: {}, detailStatus: 'idle', detailError: null, refreshing: false, refreshError: null, refreshQueued: false,
+  withState<PlaylistsState>({ playlists: [], deleted: [], erasing: null, eraseError: null, filters: NO_PLAYLIST_FILTERS, selectedId: null, details: {}, detailStatus: 'idle', detailError: null, refreshing: false, refreshError: null, refreshQueued: false, masking: false, maskError: null,
     history: null, historyStatus: 'idle', historyError: null, openRunId: null, runDetail: null, runError: null }),
-  withComputed(({ playlists, filters, selectedId, details, detailStatus, detailError, refreshing, refreshError, refreshQueued, history, historyStatus, historyError, openRunId, runDetail, runError }) => ({
+  withComputed(({ playlists, filters, selectedId, details, detailStatus, detailError, refreshing, refreshError, refreshQueued, masking, maskError, history, historyStatus, historyError, openRunId, runDetail, runError }) => ({
     filtered: computed(() => filterPlaylists(playlists(), filters())),
     owners: computed(() => ownersOf(playlists())),
     problemCount: computed(() => playlists().filter(p => p.problem).length),
@@ -59,7 +67,7 @@ export const AdminPlaylistsStore = signalStore(
     /** La fiche de la playlist ouverte (`null` tant qu'aucune lecture n'a abouti) et l'état de sa lecture. */
     selectedDetail: computed(() => {
       const id = selectedId();
-      return id === null ? null : { detail: details()[id] ?? null, status: detailStatus(), error: detailError(), refreshing: refreshing(), refreshError: refreshError(), refreshQueued: refreshQueued() };
+      return id === null ? null : { detail: details()[id] ?? null, status: detailStatus(), error: detailError(), refreshing: refreshing(), refreshError: refreshError(), refreshQueued: refreshQueued(), masking: masking(), maskError: maskError() };
     }),
   })),
   withMethods((store, api = inject(AdminPlaylistsApi)) => {
@@ -67,19 +75,28 @@ export const AdminPlaylistsStore = signalStore(
     let latestDetail = 0;
     let polling = false;
 
+    async function readList(): Promise<void> {
+      const mine = ++latestLoad;
+      try {
+        const [playlists, deleted] = await Promise.all([api.list(), api.deleted().catch(() => null)]);
+        // Une lecture des supprimées qui échoue garde ce qui était affiché : elle n'empêche pas de lire les playlists.
+        if (mine === latestLoad) patchState(store, deleted === null ? { playlists } : { playlists, deleted }, setFulfilled());
+      } catch (error) {
+        const appError = await toAppError(error);
+        if (mine === latestLoad) patchState(store, setError(appError));
+      }
+    }
+
+    async function load(): Promise<void> {
+      patchState(store, setPending());
+      await readList();
+    }
+
     return {
-      async load(): Promise<void> {
-        const mine = ++latestLoad;
-        patchState(store, setPending());
-        try {
-          const [playlists, deleted] = await Promise.all([api.list(), api.deleted().catch(() => null)]);
-          // Une lecture des supprimées qui échoue garde ce qui était affiché : elle n'empêche pas de lire les playlists.
-          if (mine === latestLoad) patchState(store, deleted === null ? { playlists } : { playlists, deleted }, setFulfilled());
-        } catch (error) {
-          const appError = await toAppError(error);
-          if (mine === latestLoad) patchState(store, setError(appError));
-        }
-      },
+      load,
+
+      /** À l'ouverture de la liste : la première lecture passe par l'état de chargement, les suivantes (un retour de la fiche) gardent la liste à l'écran. */
+      open: (): Promise<void> => (store.isFulfilled() ? readList() : load()),
 
       /** « Supprimer définitivement » : efface la playlist supprimée, puis la retire de la liste ; un refus se garde dans `eraseError`. */
       async eraseDeleted(playlistId: number): Promise<void> {
@@ -125,7 +142,36 @@ export const AdminPlaylistsStore = signalStore(
         }
       },
 
-      /** Lit le journal de la playlist ouverte (à l'ouverture de l'onglet Historique, ou « Réessayer »). */
+      /** « Masquer le titre » ou « Rétablir le titre » de la playlist ouverte, puis relit la liste (le masque vaut pour tous ses déposants) et la fiche. */
+      async setTitleMasked(masked: boolean): Promise<void> {
+        const id = store.selectedId();
+        if (id === null || store.masking()) return;
+        patchState(store, { masking: true, maskError: null });
+        try {
+          await api.setTitleMasked(id, masked);
+        } catch (error) {
+          const appError = await toAppError(error);
+          patchState(store, { masking: false, maskError: store.selectedId() === id ? appError : null });
+          return;
+        }
+        // Une lecture partie avant l'écriture dirait l'ancien titre : les jetons la font ignorer.
+        const mineDetail = ++latestDetail;
+        // La liste pas encore lue (page ouverte par un lien) n'a rien à corriger ; si sa première lecture court, elle repart après l'écriture.
+        const listKnown = store.isFulfilled();
+        if (store.isPending()) void readList();
+        const mineLoad = listKnown ? ++latestLoad : latestLoad;
+        const [detail, playlists] = await Promise.all([api.find(id).catch(() => null), listKnown ? api.list().catch(() => null) : null]);
+        patchState(store, { masking: false });
+        if (playlists !== null && mineLoad === latestLoad) patchState(store, { playlists }, setFulfilled());
+        if (mineDetail !== latestDetail) return;
+        const known = store.details()[id];
+        // La relecture a échoué : le masque est posé quand même, la fiche le dit.
+        if (detail !== null) keep(id, detail);
+        else if (known) keep(id, { ...known, playlist: { ...known.playlist, titleMasked: masked } });
+        if (store.detailStatus() === 'loading') patchState(store, { detailStatus: 'idle' });
+      },
+
+      /** Lit le journal de la playlist ouverte (à l'ouverture de l'historique, ou « Réessayer »). */
       async loadHistory(): Promise<void> {
         const id = store.selectedId();
         if (id === null || store.historyStatus() === 'loading') return;
@@ -174,9 +220,9 @@ export const AdminPlaylistsStore = signalStore(
         } catch (error) {
           // Coupure ou serveur en panne : la fiche déjà lue reste affichée, la prochaine relecture réessaie. Un refus (purgée, droit retiré, session finie) est définitif.
           const appError = await toAppError(error);
-          if (mine === latestDetail && appError.status >= 400 && appError.status < 500 && appError.status !== 429) {
-            const { [id]: _gone, ...details } = store.details();
-            patchState(store, { details, detailStatus: 'error', detailError: appError });
+          if (mine === latestDetail && isFinal(appError)) {
+            forget(id);
+            patchState(store, { detailStatus: 'error', detailError: appError });
           }
         } finally {
           polling = false;
@@ -194,7 +240,7 @@ export const AdminPlaylistsStore = signalStore(
 
     async function read(id: number | null): Promise<void> {
       const mine = ++latestDetail;
-      patchState(store, { refreshError: null, refreshQueued: false });
+      patchState(store, { refreshError: null, refreshQueued: false, maskError: null });
       // Une autre playlist : son journal est à lire. La même relue (« Actualiser », « Réessayer ») garde le sien.
       if (id !== store.selectedId()) patchState(store, { history: null, historyStatus: 'idle', historyError: null, openRunId: null, runDetail: null, runError: null });
       if (id === null) {
@@ -209,8 +255,16 @@ export const AdminPlaylistsStore = signalStore(
         patchState(store, { detailStatus: 'idle' });
       } catch (error) {
         const appError = await toAppError(error);
-        if (mine === latestDetail) patchState(store, { detailStatus: 'error', detailError: appError });
+        if (mine !== latestDetail) return;
+        // Un refus définitif retire la fiche déjà lue ; une panne la garde, l'erreur se dit à côté.
+        if (id !== null && isFinal(appError)) forget(id);
+        patchState(store, { detailStatus: 'error', detailError: appError });
       }
+    }
+
+    function forget(id: number): void {
+      const { [id]: _gone, ...details } = store.details();
+      patchState(store, { details });
     }
   }),
 );

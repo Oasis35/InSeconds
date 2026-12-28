@@ -7,7 +7,7 @@ import { PlayerIconComponent } from '../player-icon/player-icon.component';
 
 /**
  * Un compte inscrit en carte (onglet Joueurs, téléphone) : le pseudo, la série et les gels, puis la date d'inscription, les parties, la dernière
- * visite et ses droits en pastilles. La carte entière ouvre la feuille de détail du compte (rendue par la page), où sont les interrupteurs.
+ * visite et ses droits en pastilles. La carte entière ouvre la page du compte, où sont les interrupteurs.
  * L'email n'y est pas : il reste dans le tableau du PC, masqué tant qu'on ne clique pas dessus (minimisation, RGPD).
  */
 @Component({
@@ -18,12 +18,11 @@ import { PlayerIconComponent } from '../player-icon/player-icon.component';
     'data-testid': 'registered-player',
     class: 'block px-4 py-3 cursor-pointer',
     style: 'border-top:1px solid var(--border-subtle)',
-    '[style.background]': "open() ? 'var(--bg-inactive)' : null",
     '(click)': 'opened.emit()',
   },
   template: `
     <div class="flex items-center gap-2">
-      <button type="button" data-testid="open-player" (click)="opened.emit(); $event.stopPropagation()" [attr.aria-pressed]="open()"
+      <button type="button" data-testid="open-player" (click)="opened.emit(); $event.stopPropagation()"
         class="flex-1 min-w-0 min-h-11 inline-flex items-center gap-1.5 text-left">
         <span class="font-medium truncate text-(--text-hi)">{{ player().pseudo ?? '-' }}</span>
         @if (player().isAdmin) {
@@ -57,7 +56,5 @@ import { PlayerIconComponent } from '../player-icon/player-icon.component';
 })
 export class PlayerCardComponent {
   readonly player = input.required<RegisteredPlayer>();
-  /** La feuille de ce compte est ouverte : un fond la marque. */
-  readonly open = input(false);
   readonly opened = output();
 }

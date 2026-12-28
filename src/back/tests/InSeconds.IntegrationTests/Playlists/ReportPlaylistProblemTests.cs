@@ -119,7 +119,7 @@ public class ReportPlaylistProblemTests(PostgresFixture postgres) : IAsyncLifeti
         Assert.Contains("Identifiant Deezer : 9876543210\n", text);
         Assert.Contains("Lien d'origine : https://www.deezer.com/playlist/9876543210\n", text);
         Assert.Contains($"Dernier défi : {id} (code {code})\n", text);
-        Assert.Contains($"/admin/playlists?playlist={id}\n", text);
+        Assert.Contains($"/admin/playlists/{id}\n", text);
         Assert.Contains("Titres annoncés : 13\n", text);
         Assert.Contains("Titres jouables : 12\n", text);
         Assert.Contains("Titres muets : 1\n", text);

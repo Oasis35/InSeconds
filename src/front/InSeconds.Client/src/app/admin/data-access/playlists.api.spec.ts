@@ -4,7 +4,7 @@ import { PlaylistsClient } from '../../api/playlists/api.generated';
 import { AdminPlaylistsApi } from './playlists.api';
 
 describe('AdminPlaylistsApi', () => {
-  const client = { listAdminPlaylists: vi.fn(), getAdminPlaylist: vi.fn(), refreshAdminPlaylist: vi.fn(), getAdminPlaylistHistory: vi.fn(), getAdminPlaylistRun: vi.fn(), listAdminDeletedPlaylists: vi.fn(), deleteAdminDeletedPlaylist: vi.fn() };
+  const client = { listAdminPlaylists: vi.fn(), getAdminPlaylistActivity: vi.fn(), getAdminPlayerPlaylists: vi.fn(), getAdminPlaylist: vi.fn(), refreshAdminPlaylist: vi.fn(), maskAdminPlaylistTitle: vi.fn(), unmaskAdminPlaylistTitle: vi.fn(), getAdminPlaylistHistory: vi.fn(), getAdminPlaylistRun: vi.fn(), listAdminDeletedPlaylists: vi.fn(), deleteAdminDeletedPlaylist: vi.fn() };
   const raw = {
     id: 3, title: 'Rock', kind: 'spotify', creatorPseudo: undefined, createdAt: new Date('2026-12-01T10:00:00Z'), lastPlayedAt: undefined,
     lastActivityAt: new Date('2026-12-02T10:00:00Z'), challenges: 1, sessions: 0, finished: 0, abandoned: 0, announced: undefined, playable: 10,
@@ -25,6 +25,29 @@ describe('AdminPlaylistsApi', () => {
       id: 3, creatorPseudo: null, createdAt: '2026-12-01T10:00:00.000Z', lastPlayedAt: null, announced: null, playable: 10, silent: 1,
       checkedAt: '2026-12-20T09:00:00.000Z', nextCheckAt: null, searching: true, problem: true,
     });
+  });
+
+  it('convertit la fréquentation : le jour en texte (l\'API l\'écrit déjà ainsi), les défis créés en troisième chiffre', async () => {
+    const day = { date: '2026-12-26', started: 4, finished: 3, players: 2, created: 1 };
+    client.getAdminPlaylistActivity.mockReturnValue(of({ today: { ...day, date: new Date('2026-12-27T00:00:00Z') }, days: [day] }));
+
+    const activity = await create().activity();
+
+    expect(activity.today.day).toBe('2026-12-27');
+    expect(activity.days).toEqual([{ day: '2026-12-26', games: 4, finished: 3, players: 2, extra: 1 }]);
+  });
+
+  it('convertit les playlists d\'un joueur : sans pseudo ni score en null', async () => {
+    client.getAdminPlayerPlaylists.mockReturnValue(of({
+      created: 2, sessions: 3, atOthers: 1, playlists: [{ id: 13, title: 'Rock', challenges: 2, sessions: 9 }],
+      games: [{ title: 'Rock', creatorPseudo: undefined, startedAt: new Date('2026-12-26T10:00:00Z'), status: 'Pending', score: undefined }],
+    }));
+
+    expect(await create().forPlayer('p1')).toEqual({
+      created: 2, games: 3, atOthers: 1, playlists: [{ id: 13, title: 'Rock', challenges: 2, games: 9 }],
+      recent: [{ title: 'Rock', creator: null, startedAt: '2026-12-26T10:00:00.000Z', status: 'Pending', score: null }],
+    });
+    expect(client.getAdminPlayerPlaylists).toHaveBeenCalledWith('p1');
   });
 
   it('convertit la fiche : morceaux et pool', async () => {
@@ -95,5 +118,17 @@ describe('AdminPlaylistsApi', () => {
     await create().eraseDeleted(77);
 
     expect(client.deleteAdminDeletedPlaylist).toHaveBeenCalledWith(77);
+  });
+
+  it('masque le titre d\'une playlist, ou le rétablit', async () => {
+    client.maskAdminPlaylistTitle.mockReturnValue(of(undefined));
+    client.unmaskAdminPlaylistTitle.mockReturnValue(of(undefined));
+
+    const api = create();
+    await api.setTitleMasked(3, true);
+    await api.setTitleMasked(4, false);
+
+    expect(client.maskAdminPlaylistTitle).toHaveBeenCalledExactlyOnceWith(3);
+    expect(client.unmaskAdminPlaylistTitle).toHaveBeenCalledExactlyOnceWith(4);
   });
 });

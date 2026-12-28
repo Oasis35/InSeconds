@@ -1,15 +1,18 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  AdminChallengeTrackResponse, AdminDeletedPlaylistResponse, AdminPlaylistDetailResponse, AdminPlaylistResponse, AdminPoolTrackResponse, AdminRefreshRunResponse, AdminSilentSearchResponse, PlaylistComposition, PlaylistsClient,
+  AdminChallengeTrackResponse, AdminDeletedPlaylistResponse, AdminPlaylistDayResponse, AdminPlaylistDetailResponse, AdminPlaylistResponse, AdminPoolTrackResponse, AdminRefreshRunResponse, AdminSilentSearchResponse, PlaylistComposition, PlaylistsClient,
 } from '../../api/playlists/api.generated';
 import {
   AdminChangeKind, AdminChallengeTrack, AdminDeletedPlaylist, AdminPlaylist, AdminPlaylistComposition, AdminPlaylistDetail, AdminPlaylistKind, AdminPoolState, AdminPoolTrack, AdminRefreshRun, AdminRefreshRunDetail, AdminRunScope, AdminTrackState,
 } from '../domain/admin-playlist';
+import { ModeActivity, ModeDay } from '../domain/mode-activity';
+import { PlayerPlaylists } from '../domain/player-modes';
+import { toGameStatus } from '../domain/registered-player';
 import { AdminSearchState, AdminSilentSearch } from '../domain/silent-search';
 
 /**
- * Adaptateur de l'écran Playlists de l'admin : seule porte vers le client généré de Playlists pour les routes admin (lecture seule). Rend des types
+ * Adaptateur de l'écran Playlists de l'admin : seule porte vers le client généré de Playlists pour les routes admin (la relance, le masque d'un titre et l'effacement d'une playlist supprimée sont les seules écritures). Rend des types
  * du domaine ; les erreurs sont celles du client (`toAppError`).
  */
 @Injectable()
@@ -19,6 +22,24 @@ export class AdminPlaylistsApi {
   /** Les playlists déposées, la plus récemment active d'abord (l'ordre vient de l'API, mille au plus). */
   async list(): Promise<AdminPlaylist[]> {
     return (await firstValueFrom(this.client.listAdminPlaylists())).playlists.map(toPlaylist);
+  }
+
+  /** La fréquentation des défis sur playlist, jour par jour. */
+  async activity(): Promise<ModeActivity> {
+    const activity = await firstValueFrom(this.client.getAdminPlaylistActivity());
+    return { today: toModeDay(activity.today), days: activity.days.map(toModeDay) };
+  }
+
+  /** Ce qu'un joueur a créé et joué ; 404 `common.not_found` si le joueur n'existe plus. */
+  async forPlayer(playerId: string): Promise<PlayerPlaylists> {
+    const found = await firstValueFrom(this.client.getAdminPlayerPlaylists(playerId));
+    return {
+      created: found.created,
+      games: found.sessions,
+      atOthers: found.atOthers,
+      playlists: found.playlists.map(p => ({ id: p.id, title: p.title, challenges: p.challenges, games: p.sessions })),
+      recent: found.games.map(g => ({ title: g.title, creator: g.creatorPseudo ?? null, startedAt: iso(g.startedAt), status: toGameStatus(g.status), score: g.score ?? null })),
+    };
   }
 
   /** Les playlists supprimées par leur dernier créateur, la plus récemment supprimée d'abord. */
@@ -34,6 +55,11 @@ export class AdminPlaylistsApi {
   /** Relance la vérification de cette seule playlist (mise en file côté serveur) ; 429 `playlists.refresh_too_soon`, 503 `playlists.refresh_busy`. */
   async refresh(id: number): Promise<void> {
     await firstValueFrom(this.client.refreshAdminPlaylist(id));
+  }
+
+  /** Masque aux joueurs le titre et l'image de la playlist, ou les rétablit. */
+  async setTitleMasked(id: number, masked: boolean): Promise<void> {
+    await firstValueFrom(masked ? this.client.maskAdminPlaylistTitle(id) : this.client.unmaskAdminPlaylistTitle(id));
   }
 
   /** Le journal de la playlist : ses vérifications qui ont changé quelque chose, la plus récente d'abord. */
@@ -60,6 +86,10 @@ export class AdminPlaylistsApi {
   }
 }
 
+function toModeDay(d: AdminPlaylistDayResponse): ModeDay {
+  return { day: iso(d.date).slice(0, 10), games: d.started, finished: d.finished, players: d.players, extra: d.created };
+}
+
 function toDeleted(p: AdminDeletedPlaylistResponse): AdminDeletedPlaylist {
   return {
     playlistId: p.playlistId, title: p.title ?? null, kind: p.kind === 'spotify' ? 'spotify' : 'deezer', deletedAt: iso(p.deletedAt), purgeAt: iso(p.purgeAt),
@@ -75,6 +105,8 @@ function toPlaylist(p: AdminPlaylistResponse): AdminPlaylist {
   return {
     id: p.id,
     title: p.title,
+    titleMasked: p.titleMasked,
+    shownTitle: p.shownTitle,
     kind: p.kind as AdminPlaylistKind,
     creatorPseudo: p.creatorPseudo ?? null,
     createdAt: iso(p.createdAt),
