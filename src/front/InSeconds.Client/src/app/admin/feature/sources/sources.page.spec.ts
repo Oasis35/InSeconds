@@ -441,7 +441,7 @@ describe('SourcesPage', () => {
       const { q, el } = await render({ getSources: vi.fn(async () => sources({ musicBrainz })) });
 
       expect(q('musicbrainz-waiting').textContent).toContain('musicBrainz.waiting');
-      expect(el.querySelectorAll('[data-testid="musicbrainz-track"]').length).toBe(2);
+      expect(el.querySelectorAll('[data-testid="musicbrainz-track"]')).toHaveLength(2);
       expect(q('source-logo-musicbrainz').getAttribute('src')).toBe('logos/musicbrainz-logo.svg');
     });
 
