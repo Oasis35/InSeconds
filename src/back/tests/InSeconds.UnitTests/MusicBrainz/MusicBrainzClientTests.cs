@@ -11,16 +11,18 @@ public class MusicBrainzClientTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    // La pause d'une seconde entre requêtes est globale à la bibliothèque : retirée pour les tests.
-    static MusicBrainzClientTests() => Query.DelayBetweenRequests = 0;
-
     private readonly List<HttpRequestMessage> _requests = [];
 
-    private IRecordingLookup Client(HttpStatusCode status, string body)
+    private IRecordingLookup Client(HttpStatusCode status, string body) => Client((status, body));
+
+    /// <summary>Le client face à ces réponses, dans l'ordre ; la dernière se répète.</summary>
+    private IRecordingLookup Client(params (HttpStatusCode Status, string Body)[] answers)
     {
         var services = new ServiceCollection().AddLogging();
         services.AddMusicBrainz();
-        services.ReplaceMusicBrainzHttpHandler(_ => new Handler(_requests, status, body));
+        // La pause entre requêtes est globale à la bibliothèque, posée par AddMusicBrainz : retirée pour les tests.
+        Query.DelayBetweenRequests = 0;
+        services.ReplaceMusicBrainzHttpHandler(_ => new Handler(_requests, answers));
         return services.BuildServiceProvider().GetRequiredService<IRecordingLookup>();
     }
 
@@ -103,6 +105,37 @@ public class MusicBrainzClientTests
     public async Task UneErreur_EstUneAbsenceOuUnePanne(HttpStatusCode status, Type expected) =>
         Assert.IsType(expected, await Client(status, """{"error":"x"}""").LookupAsync("SEAYD7601020", Ct));
 
+    // MusicBrainz refuse (503) quand le rythme dépasse sa limite : un seul nouvel essai.
+    [Fact]
+    public async Task UnRefusPassager_EstRedemandeUneFois()
+    {
+        var client = Client(
+            (HttpStatusCode.ServiceUnavailable, """{"error":"x"}"""),
+            (HttpStatusCode.OK, """{"isrc":"SEAYD7601020","recordings":[{"id":"f1b31f80-f59f-4ddb-9333-6805a21a55b3","title":"T","first-release-date":"1976"}]}"""));
+
+        var found = Assert.IsType<RecordingLookup.Found>(await client.LookupAsync("SEAYD7601020", Ct));
+
+        Assert.Equal(1976, found.Year);
+        Assert.Equal(2, _requests.Count);
+    }
+
+    [Fact]
+    public async Task UnRefusQuiDure_EstUnePanne_ApresDeuxEssais()
+    {
+        var client = Client(HttpStatusCode.ServiceUnavailable, """{"error":"x"}""");
+
+        Assert.IsType<RecordingLookup.Unavailable>(await client.LookupAsync("SEAYD7601020", Ct));
+        Assert.Equal(2, _requests.Count);
+    }
+
+    [Fact]
+    public void LesRequetes_SontEspaceesDePlusDUneSeconde()
+    {
+        new ServiceCollection().AddMusicBrainz();
+
+        Assert.Equal(1.2, Query.DelayBetweenRequests);
+    }
+
     [Fact]
     public async Task UneReponseIllisible_EstUnePanne_MaisLAnnulationDeLAppelantRemonte()
     {
@@ -114,11 +147,12 @@ public class MusicBrainzClientTests
             () => Client(HttpStatusCode.OK, "{}").LookupAsync("SEAYD7601020", cancelled.Token));
     }
 
-    private sealed class Handler(List<HttpRequestMessage> requests, HttpStatusCode status, string body) : HttpMessageHandler
+    private sealed class Handler(List<HttpRequestMessage> requests, (HttpStatusCode Status, string Body)[] answers) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             requests.Add(request);
+            var (status, body) = answers[Math.Min(requests.Count, answers.Length) - 1];
             return Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") });
         }
     }
