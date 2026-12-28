@@ -211,3 +211,12 @@ export interface AdminRefreshRunDetail {
   run: AdminRefreshRun;
   changes: readonly AdminRefreshChange[];
 }
+
+/** Les listes derrière les chiffres d'une playlist : les titres muets, le dernier tirage, les morceaux ajoutés à la main et le journal des vérifications. */
+export type PlaylistList = 'silent' | 'tracks' | 'pool' | 'history';
+
+/** La liste que demande l'adresse, `null` si elle est inconnue ou si cette playlist ne l'a pas (pas de morceau ajouté à la main). */
+export function playlistListOf(detail: AdminPlaylistDetail, name: string | null): PlaylistList | null {
+  if (name === 'silent' || name === 'tracks' || name === 'history') return name;
+  return name === 'pool' && detail.pool.length > 0 ? 'pool' : null;
+}

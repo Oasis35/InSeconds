@@ -74,11 +74,11 @@ export type SearchPick =
   | { readonly kind: 'group'; readonly hit: GroupHit }
   | { readonly kind: 'track'; readonly hit: TrackHit };
 
-/** Où mène un résultat : la page d'un joueur, la feuille d'un groupe (`?groupe=`) ou d'un morceau (`?morceau=`). */
+/** Où mène un résultat : la page d'un joueur ou d'un groupe, la feuille d'un morceau (`?morceau=`). */
 export function searchTarget(pick: SearchPick): { readonly commands: readonly string[]; readonly queryParams: Record<string, string> } {
   switch (pick.kind) {
     case 'player': return { commands: ['/admin', 'joueurs', pick.hit.id], queryParams: {} };
-    case 'group': return { commands: ['/admin', 'groupes'], queryParams: { groupe: String(pick.hit.id) } };
+    case 'group': return { commands: ['/admin', 'groupes', String(pick.hit.id)], queryParams: {} };
     case 'track': return { commands: ['/admin', 'catalogue'], queryParams: { morceau: String(pick.hit.id) } };
   }
 }

@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace InSeconds.Api.Modules.Daily.Domain;
+namespace InSeconds.Api.Modules.Players.Domain;
 
 /// <summary>
 /// Le groupe d'une source d'arrivée, pour la page Audience : les adresses d'un même site n'en font qu'un (<c>l.instagram.com</c> et

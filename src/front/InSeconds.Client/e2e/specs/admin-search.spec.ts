@@ -24,8 +24,8 @@ test.describe('Admin - recherche globale', () => {
     await expect(page.getByTestId('search-hit-group')).toHaveCount(1);
     await page.getByTestId('search-hit-group').click();
 
-    await expect(page).toHaveURL(/\/admin\/groupes\?groupe=\d+/);
-    await expect(page.getByTestId('admin-detail')).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/groupes\/\d+$/);
+    await expect(page.getByTestId('group-name')).toHaveText('Les copains');
 
     await page.goBack();
     await expect(page).toHaveURL(origin);

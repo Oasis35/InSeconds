@@ -64,6 +64,53 @@
         }
       }
     },
+    "/api/admin/players/audience/stats": {
+      "get": {
+        "tags": [
+          "Players"
+        ],
+        "operationId": "getAudienceStats",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/accounts/{playerId}/pseudo/reset": {
       "post": {
         "tags": [
@@ -1507,6 +1554,141 @@
           }
         }
       },
+      "StatsCohortResponse": {
+        "required": [
+          "key",
+          "new",
+          "day1Eligible",
+          "day1Returned",
+          "day7Eligible",
+          "day7Returned"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "new": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "day1Eligible": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "day1Returned": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "day7Eligible": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "day7Returned": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "StatsFiguresResponse": {
+        "required": [
+          "playersPerDay",
+          "regulars",
+          "stayed",
+          "stayedEligible"
+        ],
+        "type": "object",
+        "properties": {
+          "playersPerDay": {
+            "type": "number",
+            "format": "double"
+          },
+          "regulars": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stayed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stayedEligible": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "StatsResponse": {
+        "required": [
+          "days",
+          "current",
+          "previous",
+          "weeks",
+          "sources",
+          "everyArrival"
+        ],
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "current": {
+            "$ref": "#/components/schemas/StatsFiguresResponse"
+          },
+          "previous": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StatsFiguresResponse"
+              }
+            ]
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatsWeekResponse"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatsCohortResponse"
+            }
+          },
+          "everyArrival": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StatsWeekResponse": {
+        "required": [
+          "start",
+          "regulars",
+          "others",
+          "newcomers"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date"
+          },
+          "regulars": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "others": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newcomers": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "UpdatePseudo": {
         "required": [
           "pseudo"
@@ -1569,6 +1751,9 @@
     },
     {
       "name": "GetAudienceEndpoint"
+    },
+    {
+      "name": "GetAudienceStatsEndpoint"
     },
     {
       "name": "GetMeEndpoint"

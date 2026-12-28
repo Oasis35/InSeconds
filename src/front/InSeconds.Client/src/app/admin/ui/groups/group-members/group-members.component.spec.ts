@@ -1,4 +1,5 @@
 import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { AdminGroupMember } from '../../../domain/admin-group';
 import { MemberRemoval } from './group-members.component';
 import { adminGroupMember } from '../../../data-access/testing/fake-admin-groups-api';
@@ -11,10 +12,11 @@ const CAROL = { pseudo: 'Carol', isOwner: false, joinedAt: '2026-11-03T10:00:00Z
 
 @Component({
   imports: [GroupMembersComponent],
-  template: `<app-group-members [members]="members()" [status]="status()" [pending]="pending()" [errorKey]="errorKey()"
+  template: `<app-group-members [groupId]="groupId()" [members]="members()" [status]="status()" [pending]="pending()" [errorKey]="errorKey()"
     (ownerChanged)="owners.push($event)" (removed)="removals.push($event)" />`,
 })
 class HostComponent {
+  groupId = signal(4);
   members = signal<readonly AdminGroupMember[] | null>(null);
   status = signal<'idle' | 'loading' | 'error'>('loading');
   pending = signal(false);
@@ -157,5 +159,21 @@ describe('GroupMembersComponent', () => {
     fixture.detectChanges();
     expect(rows(element)).toHaveLength(1);
     expect(element.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('passer à un autre groupe annule une confirmation en cours', () => {
+    const { press, byId, host, fixture } = renderMembers([ALICE, BOB]);
+    press('Bob', 'member-remove');
+    expect(byId('confirm-remove-member')).not.toBeNull();
+    host.groupId.set(5);
+    fixture.detectChanges();
+    expect(byId('confirm-remove-member')).toBeNull();
+  });
+
+  it('dit le nombre de membres une fois la liste lue', () => {
+    const { element } = renderHost(HostComponent);
+    expect(element.querySelector('[data-testid="members-count"]')).toBeNull();
+    TestBed.resetTestingModule();
+    expect(renderMembers([ALICE, BOB]).byId('members-count')?.textContent).toContain('2');
   });
 });

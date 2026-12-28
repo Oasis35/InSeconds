@@ -18,7 +18,7 @@ import { PlayerPlaylists } from '../../../domain/player-modes';
           <ul class="flex flex-col">
             @for (playlist of found.playlists; track playlist.id) {
               <li style="border-top:1px solid var(--border-subtle)">
-                <a routerLink="/admin/playlists" [queryParams]="{ playlist: playlist.id }" class="flex min-h-11 items-center gap-3 py-2 hover:underline" data-testid="player-playlist">
+                <a [routerLink]="['/admin/playlists', playlist.id]" class="flex min-h-11 items-center gap-3 py-2 hover:underline" data-testid="player-playlist">
                   <span class="min-w-0 flex-1 wrap-anywhere text-(--text-hi)">{{ playlist.title }}</span>
                   <span class="shrink-0 text-right text-(--text-light) tabular-nums">
                     {{ 'admin.players.playlists.challenges.' + form(playlist.challenges) | translate: { count: playlist.challenges } }} ·

@@ -1,6 +1,6 @@
-using InSeconds.Api.Modules.Daily.Domain;
+using InSeconds.Api.Modules.Players.Domain;
 
-namespace InSeconds.UnitTests.Daily;
+namespace InSeconds.UnitTests.Players;
 
 public class ArrivalSourcesTests
 {

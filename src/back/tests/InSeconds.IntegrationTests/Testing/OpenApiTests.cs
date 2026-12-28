@@ -13,7 +13,7 @@ public class OpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(postg
 
         Assert.Equal(
             [
-                "confirmEmailChange", "createGuest", "deleteMyAccount", "exportMyData", "getAudience", "getMe", "grantPermission", "listDevices", "listPermissionDefinitions", "listRegisteredPlayers", "logout",
+                "confirmEmailChange", "createGuest", "deleteMyAccount", "exportMyData", "getAudience", "getAudienceStats", "getMe", "grantPermission", "listDevices", "listPermissionDefinitions", "listRegisteredPlayers", "logout",
                 "requestEmailChange", "requestMagicLink", "resetPlayerPseudo", "revokeDevice", "revokeOtherDevices", "revokePermission", "updatePseudo", "verifyMagicLink",
             ],
             OperationIds(document).Order(StringComparer.Ordinal));
@@ -61,6 +61,7 @@ public class OpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(postg
         var document = await ReadDocumentAsync();
 
         Assert.Contains("409", Codes(document, "updatePseudo"));
+        Assert.Contains("400", Codes(document, "getAudienceStats"));
         Assert.Contains("403", Codes(document, "updatePseudo"));
         Assert.Contains("429", Codes(document, "requestMagicLink"));
         Assert.Contains("403", Codes(document, "verifyMagicLink"));

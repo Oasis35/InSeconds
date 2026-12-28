@@ -22,33 +22,36 @@ test.describe('Admin - groupes', () => {
     await expect(row).toHaveCount(1);
     await expect(row.getByTestId('admin-group-name')).toHaveText('Les copains');
 
-    // La modération et les membres ne se montrent qu'en dépliant le groupe.
-    const sheet = page.getByTestId('admin-detail');
-    await expect(sheet).toHaveCount(0);
+    // Les membres et la modération sont sur la page du groupe.
+    await expect(page.getByTestId('group-moderation')).toHaveCount(0);
     await row.getByTestId('open-group').click();
-    await expect(page).toHaveURL(/groupe=/);
-    await expect(sheet.getByTestId('group-member')).toHaveCount(1);
+    await expect(page).toHaveURL(/\/admin\/groupes\/\d+$/);
+    await expect(page.getByTestId('group-member')).toHaveCount(1);
+    const name = page.getByTestId('group-name');
+    const moderation = page.getByTestId('group-moderation');
 
     // Renommer sur place.
-    await sheet.getByTestId('rename-group').click();
-    await sheet.locator('input').fill('Les amis');
-    await sheet.locator('input').press('Enter');
-    await expect(row.getByTestId('admin-group-name')).toHaveText('Les amis');
+    await moderation.getByTestId('rename-group').click();
+    await moderation.locator('input').fill('Les amis');
+    await moderation.locator('input').press('Enter');
+    await expect(name).toHaveText('Les amis');
 
-    // Remettre le nom à zéro : un nom neutre, après confirmation.
-    await sheet.getByTestId('reset-group-name').click();
-    await sheet.getByTestId('confirm-reset').click();
+    // Remettre le nom à zéro : un nom neutre, après confirmation. La liste le montre aussi.
+    await moderation.getByTestId('reset-group-name').click();
+    await moderation.getByTestId('confirm-reset').click();
+    await expect(name).toHaveText(/^Groupe \d+$/);
+    await page.getByTestId('back-to-groups').click();
     await expect(row.getByTestId('admin-group-name')).toHaveText(/^Groupe \d+$/);
+    await row.getByTestId('open-group').click();
 
-    // Supprimer, après confirmation : la liste est vide.
-    await sheet.getByTestId('delete-group').click();
-    await sheet.getByTestId('confirm-delete').click();
+    // Supprimer, après confirmation : la liste, vide, prend la place de la page.
+    await moderation.getByTestId('delete-group').click();
+    await moderation.getByTestId('confirm-delete').click();
+    await expect(page).toHaveURL(/\/admin\/groupes$/);
     await expect(page.getByTestId('admin-group')).toHaveCount(0);
-    await expect(sheet).toHaveCount(0);
   });
 
-  test('la feuille est à droite de la liste sur PC, plein écran sur téléphone, sans rien couper', async ({ page }) => {
-    await page.addInitScript(() => { (window as { __envBanner?: boolean }).__envBanner = true; });
+  test('la page d\'un groupe : deux colonnes sur PC, une seule sur téléphone, sans rien couper', async ({ page }) => {
     // Deux membres aux pseudos longs : la ligne qui débordait est celle des boutons d'un membre qui n'est pas le créateur.
     await page.route('**/api/admin/social/groups/*/members', route => route.fulfill({
       json: {
@@ -65,33 +68,28 @@ test.describe('Admin - groupes', () => {
     await admin.clickTab('Groupes');
     await page.getByTestId('open-group').click();
 
-    const sheet = page.getByTestId('admin-detail');
-    // La feuille et son corps (qui défile en plein écran) : aucun contenu plus large qu'eux.
-    const overflow = () => sheet.evaluate(element => [element, ...element.children].filter(e => e.scrollWidth > e.clientWidth + 1).length);
-    const insideSheet = async (testId: string) => {
-      const [outer, inner] = [(await sheet.boundingBox())!, (await sheet.getByTestId(testId).last().boundingBox())!];
-      expect(inner.x + inner.width, `${testId} dans la feuille`).toBeLessThanOrEqual(outer.x + outer.width);
+    const members = page.getByTestId('group-members');
+    const moderation = page.getByTestId('group-moderation');
+    const inside = async (testId: string) => {
+      const [outer, inner] = [(await members.boundingBox())!, (await members.getByTestId(testId).last().boundingBox())!];
+      expect(inner.x + inner.width, `${testId} dans la carte`).toBeLessThanOrEqual(outer.x + outer.width);
     };
 
-    await expect(sheet.getByTestId('group-member')).toHaveCount(2);
-    const list = (await page.getByTestId('admin-groups-page').boundingBox())!;
-    const column = (await sheet.boundingBox())!;
-    expect(column.x, 'à droite de la liste').toBeGreaterThanOrEqual(list.x + list.width);
-    expect(column.y, 'sous le bandeau DEV').toBeGreaterThanOrEqual(32);
-    expect(await overflow()).toBe(0);
-    await insideSheet('member-make-owner');
-    await insideSheet('member-remove');
+    await expect(members.getByTestId('group-member')).toHaveCount(2);
+    const [left, right] = [(await members.boundingBox())!, (await moderation.boundingBox())!];
+    expect(right.x, 'la modération à droite des membres').toBeGreaterThanOrEqual(left.x + left.width);
+    await inside('member-make-owner');
+    await inside('member-remove');
 
     await page.setViewportSize({ width: 360, height: 740 });
-    await expect(sheet).toHaveAttribute('role', 'dialog');
-    expect((await sheet.boundingBox())!.y, 'sous le bandeau DEV').toBe(32);
-    expect(await overflow()).toBe(0);
-    await insideSheet('member-make-owner');
-    await insideSheet('member-remove');
-    const [name, button] = [(await sheet.getByTestId('member-open').last().boundingBox())!, (await sheet.getByTestId('member-remove').last().boundingBox())!];
+    await expect.poll(async () => { const m = (await moderation.boundingBox())!; return (await members.boundingBox())!.y - m.y - m.height; }, 'la modération au-dessus des membres').toBeGreaterThan(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    await inside('member-make-owner');
+    await inside('member-remove');
+    const [name, button] = [(await members.getByTestId('member-open').last().boundingBox())!, (await members.getByTestId('member-remove').last().boundingBox())!];
     expect(button.y, 'les boutons sous le pseudo').toBeGreaterThanOrEqual(name.y + name.height);
     expect(button.height, 'cible tactile').toBeGreaterThanOrEqual(44);
-    await sheet.getByTestId('member-remove').last().click();
-    expect((await sheet.getByTestId('confirm-remove-member').boundingBox())!.height, 'cible tactile de la confirmation').toBeGreaterThanOrEqual(44);
+    await members.getByTestId('member-remove').last().click();
+    expect((await members.getByTestId('confirm-remove-member').boundingBox())!.height, 'cible tactile de la confirmation').toBeGreaterThanOrEqual(44);
   });
 });

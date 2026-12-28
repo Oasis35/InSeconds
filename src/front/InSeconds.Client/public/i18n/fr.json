@@ -37,7 +37,8 @@
       "pool_insufficient": "Pool insuffisant : ajoutez des morceaux avec extrait.",
       "recompute_in_progress": "Un recalcul de tous les jours est déjà en cours.",
       "setting_unknown": "Ce réglage n'est pas modifiable ici.",
-      "setting_invalid": "Valeur refusée : hors des bornes ou incohérente. Rien n'a été enregistré."
+      "setting_invalid": "Valeur refusée : hors des bornes ou incohérente. Rien n'a été enregistré.",
+      "invalid_mode": "Ce mode de jeu n'existe pas."
     },
     "players": {
       "email_taken": "Cette adresse est déjà utilisée par un autre compte.",
@@ -1006,30 +1007,24 @@
       "replacedCount": "{{ count }} remplacés au dernier tirage",
       "checkedAt": "Vérifiée le {{ date }}",
       "neverChecked": "Jamais vérifiée",
-      "detailLoading": "Chargement de la fiche…",
+      "detailLoading": "Chargement de la playlist…",
       "detail": {
-        "owner": "Déposant",
         "checked": "Dernière vérif.",
         "next": "Prochaine",
         "lastGame": "Dernière partie",
         "games": "Parties",
-        "gamesValue": "{{ sessions }} · {{ finished }} finies · {{ abandoned }} abandons",
         "origin": "Playlist d'origine",
-        "originLink": "Ouvrir chez le service",
         "silentOnly": "Muets sans solution seulement",
         "challenges": "Tirages",
         "alert": "Alerte créateur",
-        "tab": { "silent": "Muets", "tracks": "Dernier tirage", "pool": "Ajoutés à la main", "history": "Historique" },
         "menu": { "silent": "Titres muets", "tracks": "Dernier tirage", "pool": "Ajoutés à la main", "history": "Historique des vérifications" },
-        "lists": "Listes de la playlist",
-        "back": "Retour à la fiche",
         "muted": {
           "search": "Artiste ou titre",
           "export": "Exporter les muets (CSV)",
           "exportKo": "Exporter les KO : {{ count }} (CSV)",
           "none": "Aucun muet sans solution.",
           "noMatch": "Aucun titre ne correspond.",
-          "unavailable": "Cette liste n'est pas en mémoire : « Actualiser cette playlist » la relit.",
+          "unavailable": "Cette liste n'est pas en mémoire : « Actualiser » la relit.",
           "pagination": "Pagination des titres muets",
           "range": "{{ from }} à {{ to }} sur {{ total }}",
           "previous": "Précédent",
@@ -1040,15 +1035,10 @@
           "csvStatus": "Statut",
           "reason": { "not_found": "Introuvable", "refused": "Version refusée" }
         },
-        "refresh": "Actualiser cette playlist",
+        "refresh": "Actualiser",
         "refreshing": "Vérification en cours…",
-        "refreshQueued": "Vérification lancée : la fiche se met à jour dans quelques secondes.",
+        "refreshQueued": "Vérification lancée : la page se met à jour dans quelques secondes.",
         "alertValue": { "one": "{{ count }} titre sauté chez ses amis", "other": "{{ count }} titres sautés chez ses amis" },
-        "announced": "annoncés",
-        "playable": "jouables",
-        "silent": "muets",
-        "missing": "absents",
-        "replacedNote": { "one": "dont {{ count }} remplacé", "other": "dont {{ count }} remplacés" },
         "viewReplacements": { "one": "Voir son remplacement", "other": "Voir ses {{ count }} remplacements" },
         "gap": {
           "duplicates": { "one": "{{ count }} titre en double, compté une seule fois.", "other": "{{ count }} titres en double, comptés une seule fois." },
@@ -1056,7 +1046,14 @@
         },
         "maskedTitle": "Titre masqué",
         "maskTitle": "Masquer le titre",
-        "unmaskTitle": "Rétablir le titre"
+        "unmaskTitle": "Rétablir le titre",
+        "tracks": "Morceaux",
+        "checks": "Vérifications",
+        "announced": {
+          "one": "{{ count }} titre annoncé",
+          "other": "{{ count }} titres annoncés"
+        },
+        "submittedBy": "Déposée par"
       },
       "sync": {
         "title": "Synchronisation des muets",
@@ -1089,7 +1086,22 @@
       },
       "trackState": { "playable": "Jouable", "silent": "Muet", "replaced": "Remplacé" },
       "poolState": { "unknown": "Pas vérifié", "playable": "Jouable", "silent": "Muet, sans solution", "replaced": "Muet, remplaçable" },
-      "substitution": { "same_isrc": "même enregistrement", "close_version": "version proche" }
+      "substitution": { "same_isrc": "même enregistrement", "close_version": "version proche" },
+      "figures": {
+        "playable": "jouables",
+        "playableOne": "jouable",
+        "silent": "muets",
+        "silentOne": "muet",
+        "missing": "absents",
+        "missingOne": "absent",
+        "games": "parties",
+        "gamesOne": "partie",
+        "finished": "finies",
+        "finishedOne": "finie",
+        "abandoned": "abandons",
+        "abandonedOne": "abandon"
+      },
+      "unknown": "Cette playlist n'existe plus."
     },
     "groups": {
       "title": "Groupes",
@@ -1100,7 +1112,6 @@
       "colName": "Nom",
       "colMembers": "Membres",
       "colOwner": "Créateur",
-      "membersTitle": "Membres ({{ count }})",
       "membersEmpty": "Aucun membre.",
       "membersLoading": "Chargement des membres...",
       "membersError": "Impossible de lire les membres.",
@@ -1109,7 +1120,7 @@
       "makeOwner": "Désigner créateur",
       "makeOwnerWarning": "{{ pseudo }} deviendra créateur du groupe. {{ owner }} redevient simple membre et ne retrouvera ce statut que si {{ pseudo }} le désigne de nouveau.",
       "makeOwnerYes": "Désigner comme créateur",
-      "openPlayer": "Ouvrir la fiche de {{pseudo}}",
+      "openPlayer": "Ouvrir la page de {{pseudo}}",
       "removeMember": "Retirer",
       "removeMemberConfirm": "Retirer {{ pseudo }} du groupe ?",
       "removeMemberYes": "Retirer du groupe",
@@ -1129,7 +1140,9 @@
       "resetYes": "Remettre à zéro",
       "delete": "Supprimer",
       "deleteConfirm": "Supprimer ce groupe et ses adhésions ?",
-      "deleteYes": "Supprimer pour de bon"
+      "deleteYes": "Supprimer pour de bon",
+      "unknown": "Ce groupe n'existe plus.",
+      "loadingOne": "Chargement du groupe..."
     },
     "permissions": {
       "catalogue": {
@@ -1856,7 +1869,11 @@
       "colDay1": "Revenus le lendemain",
       "colDay7": "Une semaine après",
       "sourcesHint": "Les nouveaux arrivés pendant la période, en personnes : le total peut différer des « nouveaux restés » du haut, comptés à la date de leur retour. Un tiret : personne n'a encore eu le temps de revenir.",
-      "noArrival": "Aucun nouveau sur la période."
+      "noArrival": "Aucun nouveau sur la période.",
+      "mode": "Mode de jeu",
+      "allModes": "Tous",
+      "sourcesHintMode": "Seulement les nouveaux qui ont joué à ce mode le jour de leur arrivée, en personnes. Un tiret : personne n'a encore eu le temps de revenir.",
+      "noArrivalMode": "Aucun nouveau n'a joué à ce mode le jour de son arrivée."
     },
     "history": {
       "monthChallenges": "Défis · {{ month }}",

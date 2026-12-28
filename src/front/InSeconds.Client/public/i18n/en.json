@@ -37,7 +37,8 @@
       "pool_insufficient": "Pool too small: add tracks with a preview.",
       "recompute_in_progress": "A recompute of all days is already running.",
       "setting_unknown": "This setting cannot be changed here.",
-      "setting_invalid": "Value refused: out of range or inconsistent. Nothing was saved."
+      "setting_invalid": "Value refused: out of range or inconsistent. Nothing was saved.",
+      "invalid_mode": "This game mode doesn't exist."
     },
     "players": {
       "email_taken": "This address is already used by another account.",
@@ -1008,28 +1009,22 @@
       "neverChecked": "Never checked",
       "detailLoading": "Loading the playlist…",
       "detail": {
-        "owner": "Submitter",
         "checked": "Last check",
         "next": "Next",
         "lastGame": "Last game",
         "games": "Games",
-        "gamesValue": "{{ sessions }} · {{ finished }} finished · {{ abandoned }} abandoned",
         "origin": "Source playlist",
-        "originLink": "Open on the service",
         "silentOnly": "Silent without a fix only",
         "challenges": "Draws",
         "alert": "Creator alert",
-        "tab": { "silent": "Silent", "tracks": "Latest draw", "pool": "Added by hand", "history": "History" },
         "menu": { "silent": "Silent tracks", "tracks": "Latest draw", "pool": "Added by hand", "history": "Check history" },
-        "lists": "Lists of this playlist",
-        "back": "Back to the playlist",
         "muted": {
           "search": "Artist or title",
           "export": "Export silent tracks (CSV)",
           "exportKo": "Export failed: {{ count }} (CSV)",
           "none": "No silent track without a fix.",
           "noMatch": "No track matches.",
-          "unavailable": "This list is not in memory: “Refresh this playlist” reads it again.",
+          "unavailable": "This list is not in memory: “Refresh” reads it again.",
           "pagination": "Silent tracks pagination",
           "range": "{{ from }} to {{ to }} of {{ total }}",
           "previous": "Previous",
@@ -1040,15 +1035,10 @@
           "csvStatus": "Status",
           "reason": { "not_found": "Not found", "refused": "Version refused" }
         },
-        "refresh": "Refresh this playlist",
+        "refresh": "Refresh",
         "refreshing": "Checking…",
         "refreshQueued": "Check started: the page updates in a few seconds.",
         "alertValue": { "one": "{{ count }} track skipped for their friends", "other": "{{ count }} tracks skipped for their friends" },
-        "announced": "announced",
-        "playable": "playable",
-        "silent": "silent",
-        "missing": "missing",
-        "replacedNote": { "one": "including {{ count }} replaced", "other": "including {{ count }} replaced" },
         "viewReplacements": { "one": "See its replacement", "other": "See its {{ count }} replacements" },
         "gap": {
           "duplicates": { "one": "{{ count }} duplicate track, counted only once.", "other": "{{ count }} duplicate tracks, counted only once." },
@@ -1056,7 +1046,14 @@
         },
         "maskedTitle": "Hidden title",
         "maskTitle": "Hide title",
-        "unmaskTitle": "Restore title"
+        "unmaskTitle": "Restore title",
+        "tracks": "Tracks",
+        "checks": "Checks",
+        "announced": {
+          "one": "{{ count }} track listed",
+          "other": "{{ count }} tracks listed"
+        },
+        "submittedBy": "Submitted by"
       },
       "sync": {
         "title": "Silent tracks sync",
@@ -1089,18 +1086,32 @@
       },
       "trackState": { "playable": "Playable", "silent": "Silent", "replaced": "Replaced" },
       "poolState": { "unknown": "Not checked", "playable": "Playable", "silent": "Silent, no fix", "replaced": "Silent, replaceable" },
-      "substitution": { "same_isrc": "same recording", "close_version": "close version" }
+      "substitution": { "same_isrc": "same recording", "close_version": "close version" },
+      "figures": {
+        "playable": "playable",
+        "playableOne": "playable",
+        "silent": "silent",
+        "silentOne": "silent",
+        "missing": "missing",
+        "missingOne": "missing",
+        "games": "games",
+        "gamesOne": "game",
+        "finished": "finished",
+        "finishedOne": "finished",
+        "abandoned": "abandoned",
+        "abandonedOne": "abandoned"
+      },
+      "unknown": "This playlist no longer exists."
     },
     "groups": {
       "title": "Groups",
-      "filterPlaceholder": "Filter by name or creator",
+      "filterPlaceholder": "Filter by name or owner",
       "loading": "Loading groups...",
       "empty": "No groups yet.",
       "noMatch": "No group matches this filter.",
       "colName": "Name",
       "colMembers": "Members",
-      "colOwner": "Creator",
-      "membersTitle": "Members ({{ count }})",
+      "colOwner": "Owner",
       "membersEmpty": "No members.",
       "membersLoading": "Loading members...",
       "membersError": "Could not load the members.",
@@ -1109,7 +1120,7 @@
       "makeOwner": "Make owner",
       "makeOwnerWarning": "{{ pseudo }} will become the group's owner. {{ owner }} goes back to being a regular member and will only get the role back if {{ pseudo }} names them owner again.",
       "makeOwnerYes": "Make owner",
-      "openPlayer": "Open the profile of {{pseudo}}",
+      "openPlayer": "Open the page of {{pseudo}}",
       "removeMember": "Remove",
       "removeMemberConfirm": "Remove {{ pseudo }} from the group?",
       "removeMemberYes": "Remove from group",
@@ -1129,7 +1140,9 @@
       "resetYes": "Reset",
       "delete": "Delete",
       "deleteConfirm": "Delete this group and its memberships?",
-      "deleteYes": "Delete for good"
+      "deleteYes": "Delete for good",
+      "unknown": "This group no longer exists.",
+      "loadingOne": "Loading group..."
     },
     "permissions": {
       "catalogue": {
@@ -1856,7 +1869,11 @@
       "colDay1": "Back the next day",
       "colDay7": "A week later",
       "sourcesHint": "Newcomers who arrived in the period, in people: the total can differ from the \"stayed\" figure above, counted on the day they came back. A dash: nobody has had time to come back yet.",
-      "noArrival": "No newcomer in this period."
+      "noArrival": "No newcomer in this period.",
+      "mode": "Game mode",
+      "allModes": "All",
+      "sourcesHintMode": "Only newcomers who played this mode on the day they arrived, in people. A dash: nobody has had time to come back yet.",
+      "noArrivalMode": "No newcomer played this mode on the day they arrived."
     },
     "history": {
       "monthChallenges": "{{ month }} challenges",

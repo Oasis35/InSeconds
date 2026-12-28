@@ -13,14 +13,14 @@ export interface CardFigure {
 }
 
 /**
- * Une carte de chiffres d'une page de l'admin (un joueur, un groupe) : un titre, trois chiffres, et « Détail » qui ouvre la feuille de détail. La
- * carte dont la feuille est ouverte porte un liseré. Le composant n'appelle rien : il émet, la page ouvre.
+ * Une carte d'une page de l'admin (un joueur, une playlist) : un titre, trois chiffres au plus, et « Détail » qui ouvre la feuille de détail. Ce qui est projeté se
+ * lit sous les chiffres (ou à leur place, sans aucun). La carte dont la feuille est ouverte porte un liseré. Le composant n'appelle rien : il émet, la page ouvre.
  */
 @Component({
   selector: 'app-figures-card',
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex min-w-0 flex-col gap-2 rounded-(--radius-card) border bg-(--bg-surface) px-4 pb-4 pt-1', '[style.border-color]': "open() ? 'var(--text-hi)' : 'var(--border-medium)'" },
+  host: { class: 'flex min-w-0 flex-col gap-2 rounded-(--radius-card) border bg-(--bg-surface) px-4 pb-4 pt-1', '[style.border-color]': "open() || active() ? 'var(--text-hi)' : 'var(--border-medium)'" },
   template: `
     <div class="flex min-h-11 items-center justify-between gap-3">
       <h2 class="min-w-0 text-sm font-semibold text-(--text-hi)">{{ titleKey() | translate }}</h2>
@@ -31,7 +31,7 @@ export interface CardFigure {
     </div>
     @if (errorKey(); as key) {
       <p class="text-sm text-(--text-error)" role="alert" data-testid="figures-error">{{ key | translate }}</p>
-    } @else {
+    } @else if (shown().length > 0) {
       <dl class="m-0 grid grid-cols-3 gap-3">
         @for (figure of shown(); track figure.id) {
           <div class="flex min-w-0 flex-col-reverse justify-end" [attr.data-testid]="'figure-' + figure.id">
@@ -41,17 +41,20 @@ export interface CardFigure {
         }
       </dl>
     }
+    <ng-content />
   `,
 })
 export class FiguresCardComponent {
   /** Clé i18n du titre. */
   readonly titleKey = input.required<string>();
-  readonly figures = input.required<readonly CardFigure[]>();
+  readonly figures = input<readonly CardFigure[]>([]);
   readonly lang = input('fr');
   /** Il y a plus à voir : le bouton « Détail » est montré. */
   readonly detail = input(true);
   /** La feuille de cette carte est ouverte. */
   readonly open = input(false);
+  /** Une autre liste de cette carte est ouverte (par un lien projeté) : le liseré, sans que « Détail » soit pressé. */
+  readonly active = input(false);
   /** Clé i18n de l'échec de lecture : il prend la place des chiffres. */
   readonly errorKey = input<string | null>(null);
   readonly opened = output();

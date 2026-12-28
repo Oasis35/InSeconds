@@ -25,7 +25,7 @@ describe('PlayerPlaylistsComponent', () => {
 
   it('ses défis mènent à leur fiche, avec leurs parties', () => {
     const rows = render(found).querySelectorAll<HTMLAnchorElement>('[data-testid="player-playlist"]');
-    expect(rows[0].getAttribute('href')).toBe('/admin/playlists?playlist=13');
+    expect(rows[0].getAttribute('href')).toBe('/admin/playlists/13');
     expect(rows[0].textContent).toContain('admin.players.playlists.games.other');
     expect(rows[1].textContent).toContain('admin.players.playlists.challenges.one');
     for (const key of ['games.one', 'games.other', 'challenges.one', 'challenges.other']) expect(isTranslated(`admin.players.playlists.${key}`)).toEqual({ fr: true, en: true });

@@ -23,6 +23,17 @@ describe('AdminPlaylistsStore', () => {
     expect(store.owners().map(o => o.pseudo)).toEqual(['Alice', 'Bob']);
   });
 
+  it('revenir à la liste la relit sans la vider', async () => {
+    const list = vi.fn().mockResolvedValueOnce([adminPlaylist({ id: 1 })]).mockResolvedValueOnce([adminPlaylist({ id: 1 }), adminPlaylist({ id: 2 })]);
+    const store = create({ list });
+    await store.open();
+    const again = store.open();
+    expect(store.isPending()).toBe(false);
+    expect(store.playlists()).toHaveLength(1);
+    await again;
+    expect(store.playlists()).toHaveLength(2);
+  });
+
   it('un échec de lecture se garde, et se réessaie', async () => {
     const list = vi.fn().mockRejectedValueOnce(problem(500, 'internal')).mockResolvedValue([adminPlaylist()]);
     const store = create({ list });
@@ -261,6 +272,20 @@ describe('AdminPlaylistsStore', () => {
 
     expect(store.selectedDetail()?.detail?.playlist.titleMasked).toBe(true);
     expect(store.playlists()[0].titleMasked).toBe(true);
+  });
+
+  it('page ouverte par un lien : masquer ne lit pas la liste ; une première lecture en cours repart, et aboutit', async () => {
+    const store = create();
+    await store.show(1);
+    await store.setTitleMasked(true);
+    expect(api.list).not.toHaveBeenCalled();
+
+    const opening = store.open();
+    await store.setTitleMasked(false);
+    await opening;
+    expect(store.isFulfilled()).toBe(true);
+    expect(store.playlists()).toHaveLength(2);
+    expect(api.list).toHaveBeenCalledTimes(2);
   });
 
   it('un refus du masque se garde dans la fiche, rien ne change', async () => {

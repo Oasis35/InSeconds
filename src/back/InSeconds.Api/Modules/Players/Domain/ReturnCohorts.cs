@@ -1,6 +1,6 @@
 using InSeconds.Api.Modules.Players.Contracts;
 
-namespace InSeconds.Api.Modules.Daily.Domain;
+namespace InSeconds.Api.Modules.Players.Domain;
 
 /// <summary>
 /// Les joueurs d'un groupe (une source d'arrivée) et ceux qui sont revenus : un jour après leur création (J+1),
@@ -11,7 +11,7 @@ public sealed record CohortRow(string Key, int New, int Day1Eligible, int Day1Re
 
 public static class ReturnCohorts
 {
-    /// <summary>Le groupe de joueurs arrivés, avec leur retour à J+1 et J+7 (<paramref name="played"/> : les jours de défi joués par joueur).</summary>
+    /// <summary>Le groupe de joueurs arrivés, avec leur retour à J+1 et J+7 (<paramref name="played"/> : les jours joués par joueur).</summary>
     public static CohortRow Build(
         string key, IEnumerable<PlayerArrival> arrivals, IReadOnlyDictionary<Guid, IReadOnlyList<DateOnly>> played, DateOnly today)
     {

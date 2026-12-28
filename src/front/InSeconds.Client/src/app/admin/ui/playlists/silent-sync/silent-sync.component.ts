@@ -7,13 +7,13 @@ import { AdminSilentSearch, timeAgo } from '../../../domain/silent-search';
 
 /**
  * « Synchronisation des muets » : la recherche en arrière-plan d'une version jouable pour chaque titre muet d'une playlist. Une barre (vert : remplacés, gris : sans
- * solution, vide : restants), les trois nombres et l'état. Affichage seul : la fiche relit, et « Actualiser », juste dessous, relance une recherche arrêtée.
+ * solution, vide : restants), les trois nombres et l'état. Affichage seul : la fiche relit, et « Actualiser », en haut de la page, relance une recherche arrêtée.
  */
 @Component({
   selector: 'app-silent-sync',
   imports: [DatePipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-2 rounded-(--radius-button) p-3', style: 'border:1px solid var(--border-neutral)', 'data-testid': 'silent-sync' },
+  host: { class: 'flex flex-col gap-2 pt-3', style: 'border-top:1px solid var(--border-subtle)', 'data-testid': 'silent-sync' },
   template: `
     <div class="flex items-baseline justify-between gap-2 text-sm">
       <h3 class="font-semibold text-(--text-hi)">{{ 'admin.playlists.sync.title' | translate }}</h3>
