@@ -4,7 +4,7 @@ import { FileShareOutcome, ShareService } from '../../core/share/share.service';
 import { environment } from '../../../environments/environment';
 
 /** Le lien à coller dans la story (autocollant « Lien » d'Instagram), marqué `utm_source=story`. */
-export const STORY_LINK = `${environment.appUrl}/?utm_source=story`;
+export const STORY_LINK = `${environment.appUrl}/daily?utm_source=story`;
 
 export interface StoryShareResult {
   readonly outcome: FileShareOutcome;

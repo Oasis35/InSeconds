@@ -233,9 +233,9 @@ for page in / /legal /privacy /how-it-works; do
   fi
 done
 
-# Aperçus des liens partagés : la coquille, avec le titre de l'invitation ou du défi, sans og:url (sinon Facebook
+# Aperçus des liens partagés : la coquille, avec le titre du défi du jour, de l'invitation ou du défi sur playlist, sans og:url (sinon Facebook
 # afficherait l'accueil), avec les mêmes en-têtes que la page.
-for entry in "/ranking/join/ABCD2345?utm_source=share|Viens jouer avec nous" "/p/ABCD2345|Tu les reconnais ?"; do
+for entry in "/daily?utm_source=share|Tu fais mieux ?" "/ranking/join/ABCD2345?utm_source=share|Viens jouer avec nous" "/p/ABCD2345|Tu les reconnais ?"; do
   path=${entry%%|*}
   title=${entry#*|}
   check_status "$path" 200

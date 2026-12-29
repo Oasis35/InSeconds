@@ -36,7 +36,7 @@ describe('DailyShare', () => {
     expect(sharedLines()).toEqual([
       expect.stringMatching(/^1\s850 pts · InSeconds 05\/11$/), '✅❌ 0.5 s (fr)', '❌❌ 10 s (fr)', '✅✅ 1 s (fr)', 'À toi.', SHARE_LINK,
     ]);
-    expect(SHARE_LINK).toMatch(/\/\?utm_source=share$/);
+    expect(SHARE_LINK).toMatch(/\/daily\?utm_source=share$/);
   });
 
   it.each<ShareOutcome>(['shared', 'cancelled'])('partage natif ou menu fermé (%s) : le bouton ne change pas', async outcome => {

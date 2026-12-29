@@ -1,11 +1,16 @@
-// Aperçus des liens partagés. Les robots des messageries ne jouent pas le JavaScript : une invitation de groupe et un défi
-// sur playlist reçoivent chacun une copie de la coquille (index.csr.html) avec leur titre et leur description, servie par
+// Aperçus des liens partagés. Les robots des messageries ne jouent pas le JavaScript : le défi du jour, une invitation de
+// groupe et un défi sur playlist reçoivent chacun une copie de la coquille (index.csr.html) avec leur titre et leur description, servie par
 // nginx (nginx/nginx.conf). Textes fixes, sans donnée de joueur. Appelé après le build par Dockerfile.prod :
 //   node scripts/share-previews.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export const PREVIEWS = [
+  {
+    file: 'share-daily.html',
+    title: 'Tu fais mieux ?',
+    description: 'Le blind test du jour, le même pour tout le monde.',
+  },
   {
     file: 'share-group.html',
     title: 'Viens jouer avec nous',
