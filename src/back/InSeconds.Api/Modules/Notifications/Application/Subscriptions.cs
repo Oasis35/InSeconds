@@ -69,8 +69,8 @@ public static class SaveSubscriptionEndpoint
         if (!request.Enable)
         {
             // Sur un navigateur partagé, l'envoi automatique n'inscrit pas l'adresse au nom d'un autre compte : il la retire.
-            // Exception : l'abonnement d'un invité suit ce navigateur quand il se connecte à son compte.
-            if (byEndpoint is not null && byEndpoint.PlayerId != playerId && await directory.HasAccountAsync(byEndpoint.PlayerId, ct))
+            if (byEndpoint is not null && byEndpoint.PlayerId != playerId
+                && !byEndpoint.CanFollowAutomatically(playerId, await directory.HasAccountAsync(byEndpoint.PlayerId, ct)))
             {
                 store.Remove(byEndpoint);
                 return;
