@@ -1938,6 +1938,7 @@
       "changeLabel": "{{ choice }}, change my vote for {{ title }}",
       "saved": "Vote saved.",
       "undo": "Undo",
+      "gone": "“{{ title }}” is no longer up for voting.",
       "done": "You've voted on everything.",
       "empty": "No tracks to vote on right now."
     },

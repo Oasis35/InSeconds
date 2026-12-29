@@ -69,6 +69,7 @@ describe('VoterStore', () => {
 
     api.previewError = apiProblem(404, 'catalogue.candidate_not_found');
     expect(await store.previewUrlOf(VOTE_B)).toBeNull();
+    expect(store.goneTitle()).toBe(VOTE_B.title);
     expect(store.tracks().map(track => track.candidateId)).not.toContain(VOTE_B.candidateId);
   });
 });
