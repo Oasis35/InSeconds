@@ -1,17 +1,17 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { StoragePort } from '../../core/storage/storage.port';
-import { BellSeen, GroupAlert, GroupSeen, parseBellSeen, parseSeen, withBaseline, withBellRead, withSeen } from '../domain/group-alert';
+import { BellSeen, GroupAlert, GroupSeen, bellAlerts, isUnread, parseBellSeen, parseSeen, withBaseline, withBellRead, withSeen } from '../domain/group-alert';
 
 /** Ce que le navigateur retient des défis de groupe déjà vus : par défi, combien avaient joué (rien n'est envoyé au serveur, ni partagé entre appareils). */
 export const GROUP_SEEN_KEY = 'inseconds.playlists.groupSeen';
 
-/** Ce que la cloche de l'accueil a déjà montré : par défi (reçu ou envoyé), combien d'autres avaient joué. */
+/** Ce que le joueur a lu dans la cloche de l'accueil : par défi (reçu ou envoyé), combien d'autres avaient joué. */
 export const BELL_SEEN_KEY = 'inseconds.playlists.bellSeen';
 
 /**
  * Le « du neuf » des défis de groupe : l'accueil et l'onglet « Défis de groupe » de « Tes playlists » le partagent ici. `sync` note l'état d'un défi vu pour la
  * première fois (ce qu'on découvre en arrivant n'est pas du neuf), `markSeen` quand le joueur ouvre l'onglet. À la racine : les deux écrans partagent le même état.
- * Il porte aussi ce que « Tes défis » a lu sur l'accueil (`alerts`), pour la cloche de l'en-tête, et ce que la cloche a déjà montré (`bellSeen`).
+ * Il porte aussi ce que « Tes défis » a lu sur l'accueil (`alerts`), pour la cloche de l'en-tête, ce qu'elle liste, et ce que le joueur y a lu (`bellSeen`).
  */
 @Injectable({ providedIn: 'root' })
 export class GroupNews {
@@ -22,13 +22,26 @@ export class GroupNews {
   readonly alerts = signal<readonly GroupAlert[]>([]);
   readonly bellSeen = signal<BellSeen>(parseBellSeen(this.storage.get(BELL_SEEN_KEY)));
 
+  /** Ce que la cloche liste, et ce qui n'y est pas lu. */
+  readonly bellItems = computed(() => bellAlerts(this.alerts()));
+  readonly unread = computed(() => this.bellItems().filter(alert => isUnread(alert, this.bellSeen())));
+
   publish(alerts: readonly GroupAlert[]): void {
     this.alerts.set(alerts);
   }
 
-  /** La cloche vient d'être ouverte. */
-  markBellRead(): void {
-    const next = withBellRead(this.alerts());
+  /** Une ligne de la cloche vient d'être touchée. */
+  markRead(alert: GroupAlert): void {
+    this.read([alert]);
+  }
+
+  /** « Tout marquer comme lu ». */
+  markAllRead(): void {
+    this.read(this.unread());
+  }
+
+  private read(alerts: readonly GroupAlert[]): void {
+    const next = withBellRead(this.bellSeen(), alerts, this.bellItems());
     this.bellSeen.set(next);
     this.storage.set(BELL_SEEN_KEY, JSON.stringify(next));
   }

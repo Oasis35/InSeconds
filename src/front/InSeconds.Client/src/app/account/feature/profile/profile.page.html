@@ -104,9 +104,7 @@
       }
     </section>
 
-    <app-notification-settings />
-
-    <!-- Préférences : la langue, les sons, l'installation -->
+    <!-- Préférences : la langue, les sons -->
     <section class="flex flex-col"
       data-testid="profile-preferences" aria-labelledby="preferences-title">
       <h2 id="preferences-title" class="slash-title m-0 text-xl font-extrabold text-(--text-hi)" style="font-family:var(--font-display)">{{ 'account.profile.preferences.title' | translate }}</h2>
@@ -125,22 +123,6 @@
         <div class="flex min-h-14 items-center justify-between gap-3" style="border-top:1px solid var(--border-medium)" data-testid="profile-sounds">
           <span class="text-sm text-(--text-body)">{{ 'ui.sound.label' | translate }}</span>
           <app-sound-toggle [enabled]="sounds.enabled()" (toggled)="sounds.setEnabled(!sounds.enabled())" />
-        </div>
-      }
-      @if (install.mode(); as mode) {
-        <!-- Installer l'appli : seulement sur téléphone ou tablette où c'est possible (Android : l'invite du navigateur, iPhone : les étapes de Safari). -->
-        <div class="flex flex-col" style="border-top:1px solid var(--border-medium)" data-testid="profile-install">
-          <button type="button" (click)="installApp(mode)" class="flex min-h-14 items-center justify-between gap-3 text-left text-sm cursor-pointer touch-manipulation text-(--text-body)"
-            [attr.aria-expanded]="mode === 'ios' ? installSteps() : null">
-            <span class="flex flex-col">
-              <span>{{ 'shell.install.profileTitle' | translate }}</span>
-              <span class="text-xs text-(--text-muted)">{{ 'shell.install.profileHint' | translate }}</span>
-            </span>
-            <span class="shrink-0 text-(--text-hi)" aria-hidden="true">›</span>
-          </button>
-          @if (mode === 'ios' && installSteps()) {
-            <div class="pb-4"><app-install-steps /></div>
-          }
         </div>
       }
     </section>

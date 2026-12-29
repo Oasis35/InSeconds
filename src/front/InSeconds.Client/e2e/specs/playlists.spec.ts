@@ -406,10 +406,14 @@ test.describe('Blind test maison', () => {
     await page.getByTestId('play-group-challenge').click();
     await expect(page.getByTestId('play-group-sent')).toBeVisible();
 
-    // Personne d'autre n'a joué : pas de cloche chez le créateur, un défi à jouer chez l'ami, à l'écran et dans sa cloche.
+    // Personne d'autre n'a joué : une cloche calme chez le créateur, un défi à jouer chez l'ami, à l'écran et dans sa cloche.
     await page.goto('/');
     await expect(page.getByTestId('playlists-tile')).toBeVisible();
-    await expect(page.getByTestId('home-bell')).toHaveCount(0);
+    await page.getByTestId('home-bell').click();
+    await expect(page.getByTestId('bell-empty')).toBeVisible();
+    await expect(page.getByTestId('home-bell-count')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('bell-bubble')).toHaveCount(0);
     await friend.goto('/');
     await expect(friend.getByTestId('home-challenge-title')).toContainText('TesteurPlaylists te défie');
     await expect(friend.getByTestId('home-bell-count')).toHaveText('1');
@@ -421,13 +425,18 @@ test.describe('Blind test maison', () => {
     await friend.goto('/');
     await expect(friend.getByTestId('playlists-tile')).toBeVisible();
     await expect(friend.getByTestId('home-challenges')).toHaveCount(0);
-    // Tout le groupe a joué : le défi est terminé, il ne reste dans la cloche que chez son créateur (chez l'ami, il est dans l'Historique).
-    await expect(friend.getByTestId('home-bell')).toHaveCount(0);
+    // Tout le groupe a joué : le défi est terminé, il se relit dans la cloche de l'ami, sans être du neuf.
+    await expect(friend.getByTestId('home-bell-count')).toHaveCount(0);
+    await friend.getByTestId('home-bell').click();
+    await expect(friend.getByTestId('notification-row')).toContainText('Défi de TesteurPlaylists');
 
     await page.reload();
     await expect(page.getByTestId('home-bell-count')).toHaveText('1');
     await page.getByTestId('home-bell').click();
     await expect(page.getByTestId('notification-row')).toContainText('AmiDefi a joué ton défi');
+    await page.getByTestId('bell-read-all').click();
+    await expect(page.getByTestId('home-bell-count')).toHaveCount(0);
+    // Lue, elle reste et mène toujours au détail.
     await page.getByTestId('notification-row').click();
     await expect(page.getByTestId('group-sheet-member')).toHaveCount(2);
     await context.close();

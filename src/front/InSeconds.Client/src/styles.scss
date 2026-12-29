@@ -344,6 +344,46 @@ h1, h2, h3, .font-display {
   padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
 }
 
+/* Bulle accrochée à un bouton (`ModalService.openAnchored`, la cloche de l'accueil) : sa pointe vise le bouton, que le fond laisse voir. Rien ne défile derrière
+   (la page n'est pas bloquée, voir le service) ; elle s'arrête au-dessus de la barre du bas. */
+.app-bubble-backdrop {
+  touch-action: none;
+  background: radial-gradient(circle at var(--anchor-x) var(--anchor-y), transparent 24px, rgb(0 0 0 / 0.55) 26px);
+}
+
+.app-bubble-panel {
+  touch-action: none;
+  max-height: calc(100dvh - var(--bubble-top, 0px) - 4.25rem - 12px - env(safe-area-inset-bottom));
+}
+
+.app-bubble-panel::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -6px;
+  left: calc(var(--bubble-tip, 50%) - 6px);
+  width: 12px;
+  height: 12px;
+  transform: rotate(45deg);
+  background: var(--bg-surface-2);
+  border: solid var(--border-medium);
+  border-width: 1px 0 0 1px;
+}
+
+.app-bubble-panel > .cdk-dialog-container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-medium);
+  border-radius: 1rem;
+  color: var(--text-body);
+  outline: none;
+  animation: gel-fade 0.15s ease-out both;
+}
+
 /* Sans !important : chaque sélecteur est au moins aussi spécifique que celui qu'il remplace (le conteneur de modale :
    .app-modal-panel > .cdk-dialog-container), et .no-anim vient après le mouvement réduit pour l'emporter (E2E). */
 @media (prefers-reduced-motion: reduce) {

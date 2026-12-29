@@ -23,8 +23,10 @@ class FakeBrand {
 class FakeDecor {}
 @Component({ selector: 'app-account-link', template: '<i data-testid="account-link"></i>' })
 class FakeAccountLink {}
-@Component({ selector: 'app-header-bell-slot', template: '' })
-class FakeBellSlot {}
+@Component({ selector: 'app-header-bell', template: '<i data-testid="bell">{{ gamesPlayed() }}</i>' })
+class FakeBell {
+  readonly gamesPlayed = input<number | null>(null);
+}
 @Component({ selector: 'app-sound-link', template: '' })
 class FakeSoundLink {}
 @Component({ selector: 'app-instagram-link', template: '' })
@@ -33,10 +35,6 @@ class FakeInstagramLink {}
 class FakeAnnounce {}
 @Component({ selector: 'app-home-legal-line', template: '<i data-testid="legal"></i>' })
 class FakeLegal {}
-@Component({ selector: 'app-install-line', template: '<i data-testid="install"></i>' })
-class FakeInstall {
-  readonly gamesPlayed = input<number | null>(null);
-}
 
 const hasLeadingEntry = signal(false);
 @Component({ selector: 'app-home-mode-entries', template: '<i [attr.data-testid]="\'entries-\' + placement()"></i>' })
@@ -62,7 +60,7 @@ function render(initial: HomePhase) {
     ],
   });
   TestBed.overrideComponent(HomePage, {
-    set: { imports: [NgComponentOutlet, FakeBrand, FakeDecor, FakeAccountLink, FakeBellSlot, FakeSoundLink, FakeInstagramLink, FakeAnnounce, FakeLegal, FakeInstall, FakeEntries, FakeTile] },
+    set: { imports: [NgComponentOutlet, FakeBrand, FakeDecor, FakeAccountLink, FakeBell, FakeSoundLink, FakeInstagramLink, FakeAnnounce, FakeLegal, FakeEntries, FakeTile] },
   });
   const fixture = TestBed.createComponent(HomePage);
   fixture.detectChanges();
@@ -104,15 +102,19 @@ describe('HomePage', () => {
   });
 
   it('défi à jouer : liens, annonce, la carte du défi, puis toutes les cartes des modes', () => {
-    expect(ids(render('play').el)).toEqual(['home', 'account-link', 'announce', 'fake-card', 'entries-all', 'legal']);
+    expect(ids(render('play').el)).toEqual(['home', 'bell', 'account-link', 'announce', 'fake-card', 'entries-all', 'legal']);
   });
 
-  it('défi fait : les cartes de tête, le résultat, les autres cartes puis la ligne d\'installation', () => {
-    expect(ids(render('done').el)).toEqual(['home', 'account-link', 'announce', 'entries-lead', 'fake-card', 'entries-rest', 'install', 'legal']);
+  it('défi fait : les cartes de tête, le résultat, puis les autres cartes', () => {
+    expect(ids(render('done').el)).toEqual(['home', 'bell', 'account-link', 'announce', 'entries-lead', 'fake-card', 'entries-rest', 'legal']);
   });
 
   it('erreur : la carte d\'erreur seule, avec les liens et le pied', () => {
-    expect(ids(render('error').el)).toEqual(['home', 'account-link', 'fake-card', 'legal']);
+    expect(ids(render('error').el)).toEqual(['home', 'bell', 'account-link', 'fake-card', 'legal']);
+  });
+
+  it('la cloche reçoit le nombre de parties, pour son invitation', () => {
+    expect(render('done').el.querySelector('[data-testid="bell"]')?.textContent).toBe('3');
   });
 
   it('la carte du défi garde la même instance quand la phase change (ses effets ne repartent pas)', () => {
@@ -136,7 +138,7 @@ describe('HomePage', () => {
     const { fixture, el } = render('play');
     gamesPlayed.set(0);
     fixture.detectChanges();
-    expect(ids(el)).toEqual(['home', 'account-link', 'announce', 'fake-card', 'tile', 'entries-all', 'legal']);
+    expect(ids(el)).toEqual(['home', 'bell', 'account-link', 'announce', 'fake-card', 'tile', 'entries-all', 'legal']);
   });
 
   it('une partie terminée, ou l\'état du joueur pas encore lu : pas de tuile', () => {

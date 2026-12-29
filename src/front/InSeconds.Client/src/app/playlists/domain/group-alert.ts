@@ -82,25 +82,24 @@ export function pendingAlerts(alerts: readonly GroupAlert[]): readonly GroupAler
   return alerts.filter(isToPlay);
 }
 
-/** Combien de temps un défi envoyé et terminé reste dans la cloche. */
-export const BELL_ENDED_DAYS = 7;
+/** Combien de temps un défi terminé reste dans la cloche, lu ou non ; ensuite, il se retrouve dans l'Historique. */
+export const BELL_ENDED_DAYS = 30;
+
+/** Passé ce délai après sa fin, un défi jamais lu ne compte plus comme du neuf : une cloche neuve (autre appareil) ne sonne pas pour de l'ancien. */
+export const BELL_NEW_DAYS = 7;
 
 /**
- * Ce que la cloche de l'accueil liste : d'abord les défis reçus à jouer, puis les défis envoyés qu'au moins un autre membre a terminés (encore ouverts, ou terminés depuis moins de
- * `BELL_ENDED_DAYS` jours), puis les défis reçus déjà joués et encore ouverts (leur détail se rouvre d'ici).
+ * Ce que la cloche de l'accueil liste : d'abord les défis reçus à jouer, puis, du plus récent au plus ancien, les défis envoyés qu'au moins un autre membre a terminés et
+ * les défis reçus déjà joués, encore ouverts ou terminés depuis moins de `BELL_ENDED_DAYS` jours.
  */
 export function bellAlerts(alerts: readonly GroupAlert[], now: Date = new Date()): readonly GroupAlert[] {
-  const recent = (alert: GroupAlert) => alert.isActive || now.getTime() - endOf(alert, now).getTime() < BELL_ENDED_DAYS * 86_400_000;
-  return [
-    ...alerts.filter(isToPlay),
-    ...alerts.filter(alert => alert.isMine && alert.playedBy.length > 0 && recent(alert)),
-    ...playedReceived(alerts),
-  ];
+  const rest = alerts.filter(alert => (alert.isMine ? alert.playedBy.length > 0 : alert.myScore !== null) && endedSince(alert, now) < BELL_ENDED_DAYS);
+  return [...alerts.filter(isToPlay), ...rest.sort((a, b) => endedSince(a, now) - endedSince(b, now))];
 }
 
-/** Les défis reçus, joués et encore ouverts. */
-function playedReceived(alerts: readonly GroupAlert[]): readonly GroupAlert[] {
-  return alerts.filter(alert => !alert.isMine && alert.isActive && alert.myScore !== null);
+/** Depuis combien de jours le défi est terminé ; 0 tant qu'il est ouvert. */
+function endedSince(alert: GroupAlert, now: Date): number {
+  return alert.isActive ? 0 : Math.max(0, (now.getTime() - endOf(alert, now).getTime()) / 86_400_000);
 }
 
 /** La date de fin d'un défi terminé ; terminé d'office (tout le groupe a joué avant l'échéance), il n'en a pas : `now`. */
@@ -108,19 +107,23 @@ function endOf(alert: GroupAlert, now: Date): Date {
   return alert.endedAt ?? (alert.expiresAt < now ? alert.expiresAt : now);
 }
 
-/** Les défis que la cloche a déjà montrés, par `code:groupe` : combien d'autres les avaient joués à sa dernière ouverture (0 pour un défi reçu). Gardé dans le navigateur, jamais envoyé. */
+/** Les défis lus dans la cloche, par `code:groupe` : combien d'autres les avaient joués alors (0 pour un défi reçu). Gardé dans le navigateur, jamais envoyé. */
 export type BellSeen = Readonly<Record<string, number>>;
 
-/** Du neuf dans la cloche : un défi reçu à jouer jamais montré, ou un défi envoyé que quelqu'un de plus a joué depuis sa dernière ouverture. Un défi reçu déjà joué n'est jamais du neuf. */
-export function isUnread(alert: GroupAlert, seen: BellSeen): boolean {
+/** Du neuf dans la cloche : un défi reçu à jouer pas encore lu, ou un défi envoyé que quelqu'un de plus a joué depuis. Un défi reçu déjà joué n'est jamais du neuf, un défi terminé depuis `BELL_NEW_DAYS` jours non plus. */
+export function isUnread(alert: GroupAlert, seen: BellSeen, now: Date = new Date()): boolean {
   const count = seen[alertKey(alert)];
-  if (!alert.isMine) return alert.myScore === null && count === undefined;
-  return count === undefined || alert.playedBy.length > count;
+  if (!alert.isMine) return isToPlay(alert) && count === undefined;
+  return (count === undefined || alert.playedBy.length > count) && endedSince(alert, now) < BELL_NEW_DAYS;
 }
 
-/** La cloche vient d'être ouverte : tout ce qu'elle liste est lu, ce qu'elle ne liste plus est oublié. */
-export function withBellRead(alerts: readonly GroupAlert[]): BellSeen {
-  return Object.fromEntries(bellAlerts(alerts).map(alert => [alertKey(alert), alert.playedBy.length]));
+/** Le joueur a lu `read` : ce qui est retenu, sans ce que la cloche ne liste plus (`listed`). */
+export function withBellRead(seen: BellSeen, read: readonly GroupAlert[], listed: readonly GroupAlert[]): BellSeen {
+  const keys = new Set(listed.map(alertKey));
+  return Object.fromEntries([
+    ...Object.entries(seen).filter(([key]) => keys.has(key)),
+    ...read.map(alert => [alertKey(alert), alert.playedBy.length] as const),
+  ]);
 }
 
 /** Lit ce que le navigateur a retenu de la cloche ; tout ce qui est illisible donne une cloche jamais ouverte. */
