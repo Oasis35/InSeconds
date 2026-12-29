@@ -77,7 +77,12 @@ export const VoterStore = signalStore(
           return await api.votePreviewUrl(track.candidateId);
         } catch (error) {
           const appError = await toAppError(error);
-          if (appError.status === 404) sync(store.tracks().filter(item => item.candidateId !== track.candidateId));
+          if (appError.status === 404) {
+            sync(store.tracks().filter(item => item.candidateId !== track.candidateId));
+            // Le morceau retiré était rouvert ou annulable : sans cela, plus de carte du tout.
+            if (store.editingId() === track.candidateId) patchState(store, { editingId: null });
+            if (store.undoId() === track.candidateId) patchState(store, { undoId: null });
+          }
           return null;
         }
       },
@@ -85,7 +90,7 @@ export const VoterStore = signalStore(
       async vote(track: VoteTrack, choice: VoteChoice): Promise<void> {
         if (store.sending()) return;
         clearTimeout(undoTimer);
-        patchState(store, { sending: true, voteError: null });
+        patchState(store, { sending: true, voteError: null, undoId: null });
         try {
           await api.castVote(track.candidateId, choice);
           sync(store.tracks().map(item => (item.candidateId === track.candidateId ? { ...item, myChoice: choice } : item)));

@@ -25,7 +25,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     }
     .contrib-play.is-large { width: 7rem; height: 7rem; border-width: 2px; }
     .contrib-play.is-large svg { width: 2.5rem; height: 2.5rem; }
-    .contrib-play:disabled { opacity: 0.4; }
+    .contrib-play:disabled { opacity: 0.45; cursor: not-allowed; }
     .contrib-play:focus-visible { outline: 2px solid var(--color-accent-3); outline-offset: 2px; }
   `,
 })

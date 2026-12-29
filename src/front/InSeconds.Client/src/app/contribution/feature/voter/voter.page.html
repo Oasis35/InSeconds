@@ -43,7 +43,7 @@
       @if (store.undoId() !== null) {
         <output class="flex items-center justify-between gap-3" data-testid="voter-undo-bar">
           <span class="text-sm text-(--text-light)">{{ 'contribution.vote.saved' | translate }}</span>
-          <button appButton type="button" variant="neutral" size="sm" data-testid="voter-undo" [disabled]="store.sending()" (click)="store.undo()">{{ 'contribution.vote.undo' | translate }}</button>
+          <button appButton type="button" variant="neutral" size="sm" data-testid="voter-undo" (click)="undo()">{{ 'contribution.vote.undo' | translate }}</button>
         </output>
       }
 
