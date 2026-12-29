@@ -1938,6 +1938,7 @@
       "changeLabel": "{{ choice }}, changer mon vote pour {{ title }}",
       "saved": "Vote enregistré.",
       "undo": "Annuler",
+      "gone": "« {{ title }} » n'est plus à voter.",
       "done": "Tu as tout voté.",
       "empty": "Aucun morceau à voter pour l'instant."
     },

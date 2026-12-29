@@ -141,13 +141,14 @@ describe('VoterPage', () => {
     expect(TestBed.inject(VoteCountService).toVote()).toBe(3);
   });
 
-  it('un morceau qui n\'est plus au vote (404) sort de la liste sans message', async () => {
+  it('un morceau qui n\'est plus au vote (404) sort de la liste : l\'écran dit son titre, sans erreur', async () => {
     api.castError = apiProblem(404, 'catalogue.candidate_not_found');
     const { q, click } = await render();
 
     await click('vote-yes');
 
     expect(q('voter-vote-error')).toBeNull();
+    expect(q('voter-gone')!.textContent).toContain('contribution.vote.gone');
     expect(q('voter-title')!.textContent).toContain('Sexy Boy');
     expect(TestBed.inject(VoteCountService).toVote()).toBe(2);
   });
@@ -161,12 +162,69 @@ describe('VoterPage', () => {
     expect(played.at(-1)!.url).toBe('https://cdn.example/vote-21.mp3');
   });
 
-  it('un extrait introuvable (404) retire le morceau de la liste', async () => {
+  it('un extrait introuvable (404) retire le morceau et le dit, jusqu\'à la prochaine action', async () => {
     api.previewError = apiProblem(404, 'catalogue.candidate_not_found');
     const { q, click } = await render();
 
     await click('voter-play');
 
     expect(q('voter-title')!.textContent).toContain('Sexy Boy');
+    expect(q('voter-gone')).not.toBeNull();
+
+    api.previewError = null;
+    await click('voter-play');
+    expect(q('voter-gone')).toBeNull();
+  });
+  it('pendant l\'envoi d\'une voix, ni ▶ ni « Tes votes » ne répondent et « Annuler » disparaît : la carte va changer', async () => {
+    const { fixture, q, click } = await render();
+    await click('vote-yes');
+    let send!: () => void;
+    api.castVote = () => new Promise<void>(resolve => { send = resolve; });
+
+    await click('vote-no');
+    expect(q('voter-undo')).toBeNull();
+    for (const id of ['voter-play', 'voter-change']) expect((q(id) as HTMLButtonElement).disabled).toBe(true);
+    await click('voter-play');
+    expect(api.calls.filter(call => call.startsWith('votePreview'))).toEqual([]);
+
+    send();
+    await settle(fixture);
+    await click('voter-play');
+    expect(q('voter-title')!.textContent).toContain('Lisztomania');
+    expect(api.calls).toContain(`votePreview:${VOTE_C.candidateId}`);
+  });
+  it('« Annuler » coupe l\'extrait de la carte suivante', async () => {
+    const { click } = await render();
+    await click('vote-yes');
+    await click('voter-play');
+    const audio = played.at(-1)!;
+    const pause = vi.spyOn(audio, 'pause');
+
+    await click('voter-undo');
+
+    expect(pause).toHaveBeenCalled();
+  });
+
+  it('un 404 à l\'écoute d\'un morceau rouvert revient au morceau sans voix, pas à « tout voté »', async () => {
+    api.votes = [{ ...VOTE_A, myChoice: 'yes' }, VOTE_B];
+    const { q, click } = await render();
+    await click('voter-change');
+    api.previewError = apiProblem(404, 'catalogue.candidate_not_found');
+
+    await click('voter-play');
+
+    expect(q('voter-done')).toBeNull();
+    expect(q('voter-title')!.textContent).toContain('Sexy Boy');
+  });
+
+  it('le dernier morceau disparu se dit aussi, au-dessus de la liste vide', async () => {
+    api.votes = [VOTE_A];
+    api.previewError = apiProblem(404, 'catalogue.candidate_not_found');
+    const { q, click } = await render();
+
+    await click('voter-play');
+
+    expect(q('voter-gone')).not.toBeNull();
+    expect(q('voter-empty')).not.toBeNull();
   });
 });

@@ -27,6 +27,7 @@ import { ContribHeaderComponent } from '../contrib-tabs/contrib-header.component
       min-height: 2.75rem; max-width: 7.5rem; flex-shrink: 0; border: 0; background: transparent; cursor: pointer; text-align: right; touch-action: manipulation;
       font-size: 0.875rem; color: var(--color-accent-3);
     }
+    .voter-change:disabled { opacity: 0.45; cursor: not-allowed; }
   `,
 })
 export class VoterPage implements OnInit {
@@ -49,6 +50,12 @@ export class VoterPage implements OnInit {
   protected answer(track: VoteTrack, choice: VoteChoice): void {
     this.player.stop();
     void this.store.vote(track, choice);
+  }
+
+  /** « Annuler » change de morceau : l'extrait en cours (celui de la carte suivante) se coupe. */
+  protected undo(): void {
+    this.player.stop();
+    this.store.undo();
   }
 
   /** Rouvre un morceau déjà voté, et remonte à lui : la liste des votes peut être longue. */
