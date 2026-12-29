@@ -24,7 +24,7 @@ import { ContribHeaderComponent } from '../contrib-tabs/contrib-header.component
   styles: `
     .voter-card { display: flex; flex-direction: column; align-items: center; gap: 0.875rem; text-align: center; }
     .voter-change {
-      min-height: 2.75rem; flex-shrink: 0; border: 0; background: transparent; cursor: pointer; white-space: nowrap; touch-action: manipulation;
+      min-height: 2.75rem; max-width: 7.5rem; flex-shrink: 0; border: 0; background: transparent; cursor: pointer; text-align: right; touch-action: manipulation;
       font-size: 0.875rem; color: var(--color-accent-3);
     }
   `,

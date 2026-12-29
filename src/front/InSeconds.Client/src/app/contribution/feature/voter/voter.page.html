@@ -29,7 +29,7 @@
           }
           <div class="grid grid-cols-3 gap-2 w-full" data-testid="voter-choices">
             @for (choice of choices; track choice) {
-              <button appButton type="button" variant="accent" size="lg" class="px-1! text-sm! leading-tight! normal-case! tracking-normal! max-[360px]:text-xs!" [attr.data-testid]="'vote-' + choice" [disabled]="store.sending()" (click)="answer(track, choice)">{{ choiceKey(choice) | translate }}</button>
+              <button appButton type="button" variant="accent" size="lg" class="px-1! text-balance text-sm! leading-tight! normal-case! tracking-normal! max-[360px]:text-xs!" [attr.data-testid]="'vote-' + choice" [disabled]="store.sending()" (click)="answer(track, choice)">{{ choiceKey(choice) | translate }}</button>
             }
           </div>
           @if (store.voteError(); as error) {
