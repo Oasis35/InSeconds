@@ -1539,7 +1539,7 @@
       "filterPriority": "Priorité",
       "select": "Sélectionner",
       "inVote": "Au vote",
-      "voteShort": "{{ yes }} oui, {{ no }} non",
+      "voteShort": "{{ yes }} oui, {{ no }} non, {{ unknown }} jamais entendu",
       "figuresHelp": {
         "label": "Ce que disent les chiffres",
         "rank": "# : rang Deezer du morceau, plus il est haut plus il est écouté",

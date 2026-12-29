@@ -1539,7 +1539,7 @@
       "filterPriority": "Priority",
       "select": "Select",
       "inVote": "Voting",
-      "voteShort": "{{ yes }} yes, {{ no }} no",
+      "voteShort": "{{ yes }} yes, {{ no }} no, {{ unknown }} never heard",
       "figuresHelp": {
         "label": "What the figures mean",
         "rank": "#: Deezer rank of the track, the higher the more it is played",
