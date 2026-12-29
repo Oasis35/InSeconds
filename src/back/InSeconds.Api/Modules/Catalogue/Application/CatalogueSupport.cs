@@ -276,6 +276,9 @@ public interface ICatalogueQueries
     /// <summary>Les candidats du sas (écartés compris), dans l'ordre d'import, chacun avec son état : déjà au pool ou non.</summary>
     Task<IReadOnlyList<CandidateItem>> ListCandidatesAsync(CancellationToken ct);
 
+    /// <summary>Les voix données sur les candidats du sas, les plus anciennes d'abord : qui a voté quoi, pour l'admin seulement.</summary>
+    Task<IReadOnlyList<CandidateBallot>> ListCandidateBallotsAsync(CancellationToken ct);
+
     /// <summary>Les candidats lus, pas écartés, dont les fans de l'artiste ne sont pas connus : le décompte de la tuile « Fans des artistes » (même règle que <see cref="ICandidateStore.ListMissingFansCandidateIdsAsync"/>).</summary>
     Task<int> CountCandidatesWithoutFansAsync(CancellationToken ct);
 
@@ -347,6 +350,7 @@ public sealed record VoteHistoryItem(long DeezerTrackId, string Artist, string T
 /// <param name="VotesYes">Les voix « oui » (aussi pour un candidat retiré du vote : ses voix sont gardées). Ne sortent que vers l'admin.</param>
 /// <param name="VotesNo">Les voix « non ».</param>
 /// <param name="VotesUnknown">Les voix « ne connaît pas ».</param>
+/// <param name="Voters">Qui a voté quoi, pour un morceau au vote ; vide : pas au vote, ou personne n'a voté.</param>
 /// <param name="VoteResultReady">Le total des voix atteint le minimum réglé (<c>Catalogue:Votes:MinVotes</c>) : le résultat est assez solide pour être montré.</param>
 /// <param name="ArtistFans">Les fans de l'artiste chez Deezer ; vide : pas encore lus, ou Deezer n'a pas répondu (jamais zéro faute de réponse).</param>
 /// <param name="PlaylistCount">Dans combien de playlists suivies la tâche de suggestion l'a trouvé ; vide pour un morceau manuel ou d'un contributeur.</param>
@@ -361,7 +365,13 @@ public sealed record CandidateItem(
     bool InCatalogue, bool IsDismissed, bool IsAdding, string Source, int ProposalCount = 0, string? ProposedBy = null, bool InVote = false,
     int VotesYes = 0, int VotesNo = 0, int VotesUnknown = 0, bool VoteResultReady = false, int? ArtistFans = null, int? PlaylistCount = null,
     int? ArtistFoundPercent = null, int ArtistAnswerCount = 0, int ArtistPoolTrackCount = 0, DateTimeOffset? AddedAt = null,
-    string? YoutubeVideoId = null, string? YoutubeState = null, CandidateRecording? MusicBrainz = null);
+    string? YoutubeVideoId = null, string? YoutubeState = null, CandidateRecording? MusicBrainz = null, CandidateVoters? Voters = null);
+
+/// <summary>Une voix sur un candidat du sas.</summary>
+public sealed record CandidateBallot(int CandidateId, Guid PlayerId, VoteChoice Choice);
+
+/// <summary>Les pseudos des votants d'un candidat, par réponse, dans l'ordre des voix. Ne sortent que vers l'admin.</summary>
+public sealed record CandidateVoters(IReadOnlyList<string> Yes, IReadOnlyList<string> No, IReadOnlyList<string> Unknown);
 
 /// <summary>La fiche MusicBrainz d'un candidat.</summary>
 /// <param name="RecordingId">L'identifiant de l'enregistrement, pour ouvrir sa fiche sur musicbrainz.org.</param>

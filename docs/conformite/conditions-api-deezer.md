@@ -63,6 +63,10 @@ Le dépôt est public : une capture de l'app qui montrerait une pochette y stock
 
 **Image d'en-tête des README** (`docs/screenshot-fr.jpg`, `docs/screenshot-en.jpg`) : l'écran de réponse montre en vignette la pochette d'un seul morceau (Justice, « Neverender »), fournie par Clément et choisie par lui, pas récupérée chez Deezer.
 
+### 7. Aperçu d'un lien partagé : zone grise assumée
+
+**Pochette d'une playlist dans l'aperçu d'un lien** (`GET /api/playlists/{code}/share-image`) : l'API lit l'image de la playlist chez Deezer, la pose dans un cadre du jeu et la rend aussitôt, sans rien stocker (`no-store`, donc rien chez Cloudflare non plus). La messagerie qui affiche l'aperçu en garde, elle, une copie, comme pour tout lien : **zone grise** assumée. L'image est petite (280 px) et une pastille en couvre un coin. Si Deezer le demandait, retirer la route suffit : l'image fixe la remplace.
+
 ## Ce que les pages publiques disent
 
 | Exigence | Texte | Où |

@@ -7,7 +7,7 @@ import { InstallPromptService } from '../../pwa/install-prompt.service';
 import { BellSettings } from './bell-parts';
 
 export interface BellBubbleData {
-  readonly list: Signal<Type<unknown> | null>;
+  readonly lists: Signal<readonly Type<unknown>[]>;
   readonly settings: Signal<BellSettings | null>;
 }
 
@@ -18,11 +18,14 @@ export interface BellBubbleData {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex min-h-0 flex-col', 'data-testid': 'bell-bubble' },
   template: `
-    @if (data.list(); as list) {
+    @for (list of data.lists(); track list) {
+      @if (!$first) {
+        <div class="shrink-0 border-t" style="border-color:var(--border-medium)"></div>
+      }
       <ng-container *ngComponentOutlet="list" />
     }
     @if (data.settings()?.available() || install.mode()) {
-      <div class="flex shrink-0 flex-col px-4 py-1" [class.border-t]="data.list()" [style.background]="data.list() ? 'var(--bg-bubble-foot)' : null" style="border-color:var(--border-medium)">
+      <div class="flex shrink-0 flex-col px-4 py-1" [class.border-t]="data.lists().length > 0" [style.background]="data.lists().length > 0 ? 'var(--bg-bubble-foot)' : null" style="border-color:var(--border-medium)">
         @if (data.settings(); as settings) {
           <ng-container *ngComponentOutlet="settings.row" />
         }

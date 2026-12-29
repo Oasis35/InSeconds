@@ -67,6 +67,9 @@ public static class RateLimitPolicies
     /// <summary>Lecture du lien d'invitation d'un groupe (public, sans authentification) : par IP, contre l'énumération des codes.</summary>
     public const string SocialInvitation = "social-invitation";
 
+    /// <summary>Titre et image de l'aperçu d'un lien partagé (public, lu par nginx) : par IP, à part pour ne rien prendre à l'ouverture du lien lui-même.</summary>
+    public const string SharePreview = "share-preview";
+
     /// <summary>Recherche d'un contributeur chez Deezer (quota partagé) : par joueur.</summary>
     public const string ContributionSearch = "contribution-search";
 

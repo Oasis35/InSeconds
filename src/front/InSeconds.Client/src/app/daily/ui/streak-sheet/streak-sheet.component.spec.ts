@@ -79,6 +79,7 @@ describe('StreakSheetComponent', () => {
     const { el, buttons, close } = render({ streak: { ...ACTIVE, status: 'protected', missedDays: 1, lastPlayedDate: '2026-10-05' } });
     expect(el.textContent).toContain('✓');
     expect(el.querySelectorAll('app-streak-icon').length).toBeGreaterThan(2);
+    expect(el.textContent?.match(/✓/g)).toHaveLength(1);
     buttons()[0].click();
     expect(close).toHaveBeenCalledWith('playNow');
   });

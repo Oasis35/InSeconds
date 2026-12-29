@@ -209,6 +209,35 @@ public class DailyStreakTests
         Assert.Equal(expected, DailyStreak.IsAtRisk(streak, today.AddDays(lastPlayedOffset), freezes, today));
     }
 
+    // Le gel offert, hier manqué : ce soir est la dernière chance, même si la série n'a pas été jouée la veille.
+    [Theory]
+    [InlineData(5, -2, 1, true)]
+    [InlineData(5, -3, 2, true)]
+    [InlineData(5, -2, 2, false)]
+    [InlineData(5, -3, 1, false)]
+    [InlineData(5, 0, 0, false)]
+    public void EnDanger_TousLesGelsSontEngages(int streak, int lastPlayedOffset, int freezes, bool expected) =>
+        Assert.Equal(expected, DailyStreak.IsAtRisk(streak, Day.AddDays(lastPlayedOffset), freezes, Day));
+
+    [Theory]
+    [InlineData(5, -2, 1, true)]
+    [InlineData(5, -1, 1, false)]
+    [InlineData(5, -3, 1, false)]
+    [InlineData(2, -2, 1, false)]
+    public void TenueParUnGel_UnJourManqueCouvert(int streak, int lastPlayedOffset, int freezes, bool expected) =>
+        Assert.Equal(expected, DailyStreak.IsHeldByFreeze(streak, Day.AddDays(lastPlayedOffset), freezes, Day));
+
+    [Theory]
+    [InlineData(6, -1, 0, 7)]
+    [InlineData(29, -2, 1, 30)]
+    [InlineData(729, -1, 0, 730)]
+    [InlineData(7, -1, 0, null)]
+    [InlineData(6, -2, 0, null)]
+    [InlineData(6, 0, 0, null)]
+    [InlineData(0, -1, 0, null)]
+    public void JalonDuJour_SeulementSiLaPartieLAtteindrait(int streak, int lastPlayedOffset, int freezes, int? expected) =>
+        Assert.Equal(expected, DailyStreak.MilestoneToday(streak, Day.AddDays(lastPlayedOffset), freezes, Day));
+
     // --- les bornes ---
 
     [Fact]

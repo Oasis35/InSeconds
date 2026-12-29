@@ -8,7 +8,7 @@ namespace InSeconds.Api.Infrastructure.Hosting;
 /// </summary>
 public static class LinkSecrets
 {
-    public static readonly SecretPaths Paths = new(["/api/social/invitations", "/ranking/join", "/api/playlists", "/p"])
+    public static readonly SecretPaths Paths = new(["/api/social/invitations", "/ranking/join", "/api/playlists", "/p", "/share/playlist"])
     {
         // « /api/playlists/sessions/12/answers » : une partie, pas un code de défi.
         Keep = new HashSet<string>(["sessions"], StringComparer.OrdinalIgnoreCase),

@@ -8,7 +8,7 @@ import { ClipPresentation, VideoDetail, VideoFlow, clipPresentation } from '../.
 import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candidate-youtube-panel.component';
 
 /**
- * Le détail déplié d'une ligne du sas (les chiffres de la ligne sont dans `CandidateFiguresComponent`) : barre et totaux du vote, proposant,
+ * Le détail déplié d'une ligne du sas (les chiffres de la ligne sont dans `CandidateFiguresComponent`) : barre du vote et noms des votants par réponse, proposant,
  * réponses derrière le taux « Trouvé » des morceaux de l'artiste, rang Deezer, fans et playlists suivies, fiche MusicBrainz et clip YouTube,
  * avec le nom de chaque source, en trois colonnes sur PC.
  */
@@ -32,8 +32,15 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
                     <span [style.flex-grow]="candidate().votes.unknown" style="background:var(--text-slate)"></span>
                   </span>
                 }
-                <span class="text-xs tabular-nums" [style.color]="candidate().voteResultReady ? 'var(--text-hi)' : 'var(--text-muted)'" data-testid="candidate-vote-totals">{{
-                  'admin.candidates.voteTotals' | translate: { yes: candidate().votes.yes, no: candidate().votes.no, unknown: candidate().votes.unknown } }}</span>
+                <span class="flex flex-col gap-1 pt-1" data-testid="candidate-vote-totals">
+                  @for (answer of answers(); track answer.key) {
+                    <span class="flex items-baseline gap-2 text-xs" [attr.data-testid]="'candidate-vote-' + answer.key">
+                      <span class="w-2 h-2 rounded-full shrink-0 self-start mt-1" [style.background]="answer.color" aria-hidden="true"></span>
+                      <span class="w-28 shrink-0 tabular-nums text-(--text-muted)">{{ 'admin.candidates.voteAnswer.' + answer.key | translate: { count: answer.count } }}</span>
+                      <span class="min-w-0 break-words" [style.color]="candidate().voteResultReady ? 'var(--text-hi)' : 'var(--text-muted)'" data-testid="candidate-vote-names">{{ answer.names }}</span>
+                    </span>
+                  }
+                </span>
                 @if (!candidate().voteResultReady) {
                   <span class="text-xs text-(--text-muted)" data-testid="candidate-vote-few">{{ 'admin.candidates.voteTooFew' | translate: { count: total() } }}</span>
                 }
@@ -131,6 +138,17 @@ export class CandidateIndicatorsComponent {
   protected readonly tags = computed(() => recordingTags(this.candidate()));
   protected readonly recordingLink = recordingUrl;
   protected readonly total = computed(() => voteTotal(this.candidate().votes));
+  /** Les réponses qui ont au moins une voix, avec les pseudos de ceux qui l'ont donnée. */
+  protected readonly answers = computed(() => {
+    const { votes, voters } = this.candidate();
+    return ([
+      ['yes', 'var(--color-success)'],
+      ['no', 'var(--color-fail)'],
+      ['unknown', 'var(--text-slate)'],
+    ] as const)
+      .map(([key, color]) => ({ key, color, count: votes[key], names: voters[key].join(', ') }))
+      .filter((answer) => answer.count > 0);
+  });
   /** Un détail existe (une ligne dépliée pour voter seulement n'en a pas). */
   protected readonly expandable = computed(() => hasIndicatorDetail(this.candidate(), this.videosConfigured()));
   protected readonly inVote = computed(() => isInVote(this.candidate()));

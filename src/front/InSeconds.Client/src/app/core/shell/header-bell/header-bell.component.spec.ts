@@ -13,13 +13,24 @@ class FakeListComponent {}
 @Component({ selector: 'app-fake-row', template: '<p data-testid="fake-row"></p>', changeDetection: ChangeDetectionStrategy.OnPush })
 class FakeRowComponent {}
 
+@Component({ selector: 'app-fake-week', template: '<p data-testid="fake-week"></p>', changeDetection: ChangeDetectionStrategy.OnPush })
+class FakeWeekComponent {}
+
 const unread = signal(0);
 const available = signal(true);
 const opened = vi.fn();
 const refresh = vi.fn();
 class FakeNews {
   readonly unread = unread;
+  readonly count = unread;
+  readonly showsEmpty = true;
   readonly list = FakeListComponent;
+}
+class FakeWeekNews {
+  readonly unread = signal(1);
+  readonly count = signal(1);
+  readonly showsEmpty = false;
+  readonly list = FakeWeekComponent;
 }
 class FakeSettings {
   readonly available = available;
@@ -43,13 +54,19 @@ describe('HeaderBellComponent', () => {
 
   afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach(el => (el.innerHTML = '')));
 
-  async function render(options: { permissions?: string[]; install?: InstallMode | null; games?: number; visitor?: boolean } = {}) {
+  async function render(options: { permissions?: string[]; install?: InstallMode | null; games?: number; visitor?: boolean; week?: boolean } = {}) {
     const promptNative = vi.fn(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
-        FakeNews, FakeSettings,
-        { provide: BELL_NEWS, useValue: { permission: 'playlists.access', load } },
+        FakeNews, FakeWeekNews, FakeSettings,
+        {
+          provide: BELL_NEWS,
+          useValue: [
+            { permission: 'playlists.access', load },
+            ...(options.week ? [{ permission: null, load: () => Promise.resolve(FakeWeekNews) }] : []),
+          ],
+        },
         { provide: BELL_SETTINGS, useValue: { permission: null, load: () => Promise.resolve(FakeSettings) } },
         { provide: InstallPromptService, useValue: { mode: signal(options.install ?? null), promptNative } },
       ],
@@ -99,6 +116,25 @@ describe('HeaderBellComponent', () => {
     expect(inBubble('fake-list')).not.toBeNull();
     expect(inBubble('fake-row')).not.toBeNull();
     expect(inBubble('bell-install')).not.toBeNull();
+  });
+
+  it('une partie sans ligne s\'efface devant celle qui en a, et leurs nouvelles pas lues s\'additionnent', async () => {
+    const { get, inBubble, open } = await render({ permissions: ['playlists.access'], week: true });
+    expect(get('home-bell-count')?.textContent?.trim()).toBe('1');
+    await open();
+
+    expect(inBubble('fake-week')).not.toBeNull();
+    expect(inBubble('fake-list')).toBeNull();
+  });
+
+  it('les deux parties avec des lignes s\'affichent ensemble', async () => {
+    unread.set(2);
+    const { get, inBubble, open } = await render({ permissions: ['playlists.access'], week: true });
+    expect(get('home-bell-count')?.textContent?.trim()).toBe('3');
+    await open();
+
+    expect(inBubble('fake-week')).not.toBeNull();
+    expect(inBubble('fake-list')).not.toBeNull();
   });
 
   it('un joueur sans compte y trouve l\'interrupteur et l\'installation, sans nouvelles', async () => {

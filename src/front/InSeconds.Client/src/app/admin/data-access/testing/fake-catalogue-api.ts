@@ -23,7 +23,7 @@ export function candidate(overrides: Partial<Candidate> = {}): Candidate {
   return {
     id: 1, deezerTrackId: 1001, priority: null, source: 'manual', status: 'ready', artist: 'Artiste', title: 'Titre', releaseYear: 2024, rank: 500_000,
     preview: 'available', inCatalogue: false, isDismissed: false, isAdding: false, proposalCount: 0, proposedBy: null,
-    inVote: false, votes: { yes: 0, no: 0, unknown: 0 }, voteResultReady: false,
+    inVote: false, votes: { yes: 0, no: 0, unknown: 0 }, voters: { yes: [], no: [], unknown: [] }, voteResultReady: false,
     artistFans: null, playlistCount: null, artistFoundPercent: null, artistAnswerCount: 0, artistPoolTrackCount: 0,
     youtubeVideoId: null, youtubeState: null, musicBrainz: null, ...overrides,
   };

@@ -61,9 +61,32 @@ public sealed class DailyStreak
     /// <summary>En dessous, une série ne vaut pas qu'on dérange.</summary>
     private const int MinStreakWorthWarning = 3;
 
-    /// <summary>La série se perd si le défi d'aujourd'hui n'est pas terminé : jouée hier, assez longue, sans gel pour la couvrir (piège 18).</summary>
+    /// <summary>
+    /// La série se perd si le défi d'aujourd'hui n'est pas terminé : assez longue, et autant de jours manqués que de gels en stock (joué
+    /// hier sans gel, ou tous les gels déjà engagés sur les jours manqués) (piège 18).
+    /// </summary>
     public static bool IsAtRisk(int currentStreak, DateOnly? lastPlayedDate, int freezes, DateOnly today) =>
-        currentStreak >= MinStreakWorthWarning && freezes == 0 && lastPlayedDate == today.AddDays(-1);
+        currentStreak >= MinStreakWorthWarning && MissedDaysSince(lastPlayedDate, today) == freezes;
+
+    /// <summary>Des jours ont été manqués, tous couverts par le stock : la série tient grâce à un gel.</summary>
+    public static bool IsHeldByFreeze(int currentStreak, DateOnly? lastPlayedDate, int freezes, DateOnly today) =>
+        currentStreak >= MinStreakWorthWarning && MissedDaysSince(lastPlayedDate, today) is { } missed and > 0 && missed <= freezes;
+
+    /// <summary>
+    /// Le jalon que la partie d'aujourd'hui ferait atteindre (la série monte d'un jour, gelée ou non), sinon rien : déjà jouée aujourd'hui,
+    /// série cassée, ou jour ordinaire.
+    /// </summary>
+    public static int? MilestoneToday(int currentStreak, DateOnly? lastPlayedDate, int freezes, DateOnly today) =>
+        currentStreak > 0 && MissedDaysSince(lastPlayedDate, today) is { } missed && missed <= freezes && IsMilestone(currentStreak + 1)
+            ? currentStreak + 1
+            : null;
+
+    /// <summary>Les jalons fêtés : 7, 14, 30, 60, 90, 180 et 365 jours, puis chaque année (les mêmes que la pastille du front).</summary>
+    public static bool IsMilestone(int days) => days is 7 or 14 or 30 or 60 or 90 or 180 or 365 || (days > 365 && days % 365 == 0);
+
+    // Vide : jamais joué, ou déjà joué aujourd'hui (plus rien ne dépend du défi du jour).
+    private static int? MissedDaysSince(DateOnly? lastPlayedDate, DateOnly today) =>
+        lastPlayedDate is { } last && last < today ? today.DayNumber - last.DayNumber - 1 : null;
 
     public static DailyStreak Create(Guid playerId) => new() { PlayerId = playerId };
 

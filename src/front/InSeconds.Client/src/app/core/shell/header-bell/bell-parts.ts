@@ -9,12 +9,18 @@ export interface BellPart<T> {
   readonly load: () => Promise<Type<T>>;
 }
 
-/** Les nouvelles, en haut de la bulle (les défis de groupe). */
+/** Des nouvelles, en haut de la bulle (les défis de groupe, la semaine des groupes) : un domaine par partie. */
 export interface BellNews {
   /** Combien ne sont pas lues : la pastille de la cloche, qui s'agite tant qu'il en reste. */
   readonly unread: Signal<number>;
   /** La liste, posée dans la bulle. */
   readonly list: Type<unknown>;
+  /** Combien de lignes elle a à montrer. */
+  readonly count: Signal<number>;
+  /** Elle sait dire « rien de neuf » : la cloche existe alors même sans ligne, et cette liste s'affiche quand aucune partie n'a rien. */
+  readonly showsEmpty: boolean;
+  /** Relit les nouvelles à l'arrivée sur l'accueil ; absent pour une partie qui se rafraîchit seule. */
+  readonly refresh?: () => void;
 }
 
 /** Les notifications du téléphone, au pied de la bulle. */
@@ -31,5 +37,6 @@ export interface BellSettings {
   readonly row: Type<unknown>;
 }
 
-export const BELL_NEWS = new InjectionToken<BellPart<BellNews> | null>('BELL_NEWS', { factory: () => null });
+/** Les parties de nouvelles, dans l'ordre où la bulle les empile (`multi`). */
+export const BELL_NEWS = new InjectionToken<readonly BellPart<BellNews>[]>('BELL_NEWS', { factory: () => [] });
 export const BELL_SETTINGS = new InjectionToken<BellPart<BellSettings> | null>('BELL_SETTINGS', { factory: () => null });

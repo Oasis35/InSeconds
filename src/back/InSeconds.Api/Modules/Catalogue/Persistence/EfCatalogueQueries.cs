@@ -60,9 +60,6 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
                 IsDismissed = c.DismissedAt != null,
                 AddRequestedAt = c.AddRequestedAt,
                 InVote = c.VoteOpenedAt != null,
-                VotesYes = db.Set<CandidateVote>().Count(v => v.CandidateId == c.Id && v.Choice == VoteChoice.Yes),
-                VotesNo = db.Set<CandidateVote>().Count(v => v.CandidateId == c.Id && v.Choice == VoteChoice.No),
-                VotesUnknown = db.Set<CandidateVote>().Count(v => v.CandidateId == c.Id && v.Choice == VoteChoice.DoesNotKnow),
             })
             .ToListAsync(ct);
         var now = time.GetUtcNow();
@@ -71,7 +68,7 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
             .. rows.Select(r => new CandidateItem(
                 r.Id, r.DeezerTrackId, r.Priority, CandidateStatusName(r.Status), r.Artist, r.Title, r.ReleaseYear, r.Rank,
                 TrackMapping.Name(r.PreviewStatus), r.InCatalogue, r.IsDismissed, Candidate.IsAddingAt(r.AddRequestedAt, now), CandidateSourceName(r.Source),
-                InVote: r.InVote, VotesYes: r.VotesYes, VotesNo: r.VotesNo, VotesUnknown: r.VotesUnknown,
+                InVote: r.InVote,
                 ArtistFans: r.ArtistFans, PlaylistCount: r.PlaylistCount, AddedAt: r.CreatedAt,
                 YoutubeVideoId: r.YoutubeVideoId, YoutubeState: ClipStateName(r.YoutubeState),
                 MusicBrainz: r.MusicBrainzRecordingId is { } recordingId
@@ -79,6 +76,12 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
                     : null)),
         ];
     }
+
+    public async Task<IReadOnlyList<CandidateBallot>> ListCandidateBallotsAsync(CancellationToken ct) =>
+        await db.Set<CandidateVote>().AsNoTracking()
+            .OrderBy(v => v.VotedAt).ThenBy(v => v.PlayerId)
+            .Select(v => new CandidateBallot(v.CandidateId, v.PlayerId, v.Choice))
+            .ToListAsync(ct);
 
     public Task<int> CountCandidatesWithoutFansAsync(CancellationToken ct) =>
         db.Set<Candidate>().CountAsync(c => c.Status == CandidateStatus.Ready && c.ArtistFans == null && c.DismissedAt == null, ct);

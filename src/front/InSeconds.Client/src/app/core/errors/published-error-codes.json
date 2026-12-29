@@ -110,6 +110,7 @@
   "playlists.refresh_too_soon",
   "playlists.report_failed",
   "playlists.session_not_found",
+  "playlists.share_image_unavailable",
   "playlists.spotify_unavailable",
   "playlists.too_many_imports",
   "playlists.track_lock_not_released",

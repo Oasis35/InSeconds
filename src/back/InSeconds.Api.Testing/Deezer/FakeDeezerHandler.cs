@@ -75,6 +75,9 @@ public sealed partial class FakeDeezerHandler(FakeDeezerState state) : HttpMessa
     private static readonly string PreviewUrl =
         $"http://localhost:{Environment.GetEnvironmentVariable("E2E_FRONT_PORT") ?? "5176"}/test-audio.mp3";
 
+    private static readonly byte[] PlaylistImage =
+        Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
+
     private static class SyntheticPreview
     {
         public static readonly byte[] Value = Load();
@@ -101,6 +104,10 @@ public sealed partial class FakeDeezerHandler(FakeDeezerState state) : HttpMessa
         // Le fichier d'extrait que PreviewUrl désigne : un MP3 synthétique (jamais d'audio de Deezer), lu par le calcul de la forme.
         if (path.Equals("/test-audio.mp3", StringComparison.OrdinalIgnoreCase))
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(SyntheticPreview.Value) { Headers = { { "Content-Type", "audio/mpeg" } } } };
+
+        // L'image d'une playlist : un pixel (jamais une image de Deezer).
+        if (path.StartsWith("/images/playlist/", StringComparison.OrdinalIgnoreCase))
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(PlaylistImage) { Headers = { { "Content-Type", "image/png" } } } };
 
         if (path.StartsWith("/track/", StringComparison.OrdinalIgnoreCase) && long.TryParse(path["/track/".Length..], out var id))
             return TrackResponse(id);

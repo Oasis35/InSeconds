@@ -14,6 +14,7 @@ import { provideContribution } from './contribution/feature/provide-contribution
 import { provideLive } from './live/feature/provide-live';
 import { providePlaylists } from './playlists/feature/provide-playlists';
 import { provideDailyStatus } from './daily/feature/provide-daily-status';
+import { provideDailyBell } from './daily/feature/provide-daily-bell';
 import { provideSocial } from './social/feature/provide-social';
 import { routes } from './app.routes';
 import { provideViewportReporting } from './core/diagnostics/viewport-reporter';
@@ -44,6 +45,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => inject(InstallPromptService).init()),
     provideAccount(),
     provideDailyStatus(),
+    provideDailyBell(),
     provideSocial(),
     provideContribution(),
     providePlaylists(),

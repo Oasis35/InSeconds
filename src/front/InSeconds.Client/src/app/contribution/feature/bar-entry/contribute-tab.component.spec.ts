@@ -58,15 +58,16 @@ describe('ContributeTabComponent', () => {
     expect(link.classList).not.toContain('bar-tab--active');
   });
 
-  it('montre le nombre de morceaux à voter dans une pastille', async () => {
-    const fixture = await render();
+  it('montre un point, sans nombre, quand des morceaux sont à voter', async () => {
+    const element = (await render()).nativeElement as HTMLElement;
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="tab-contribute-count"]')?.textContent?.trim()).toBe('3');
+    expect(element.querySelector('[data-testid="tab-contribute-dot"]')?.textContent).toBe('');
+    expect(element.querySelector('.sr-only')?.textContent).toContain('contribution.tabToVote');
   });
 
-  it('n\'a pas de pastille quand rien n\'est à voter ou que la lecture échoue', async () => {
+  it('n\'a pas de point quand rien n\'est à voter ou que la lecture échoue', async () => {
     api.votes = [];
-    expect((await render()).nativeElement.querySelector('[data-testid="tab-contribute-count"]')).toBeNull();
+    expect((await render()).nativeElement.querySelector('[data-testid="tab-contribute-dot"]')).toBeNull();
   });
 
   it('un échec de lecture du nombre ne casse pas l\'onglet', async () => {
@@ -74,7 +75,7 @@ describe('ContributeTabComponent', () => {
     const fixture = await render();
 
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="tab-contribute"]')).not.toBeNull();
-    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="tab-contribute-count"]')).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="tab-contribute-dot"]')).toBeNull();
   });
 
   it('sur « À voter », ne lit rien et n\'écrase pas le nombre que l\'écran tient, même par une lecture partie avant', async () => {

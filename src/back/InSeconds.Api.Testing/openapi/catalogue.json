@@ -2983,6 +2983,16 @@
                 "$ref": "#/components/schemas/CandidateRecording"
               }
             ]
+          },
+          "voters": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CandidateVoters"
+              }
+            ]
           }
         }
       },
@@ -3110,6 +3120,34 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CandidateVideoDetail"
+            }
+          }
+        }
+      },
+      "CandidateVoters": {
+        "required": [
+          "yes",
+          "no",
+          "unknown"
+        ],
+        "type": "object",
+        "properties": {
+          "yes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "no": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unknown": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }

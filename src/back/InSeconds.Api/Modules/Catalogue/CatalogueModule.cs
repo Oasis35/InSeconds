@@ -67,6 +67,7 @@ public static class CatalogueModule
         services.AddScoped<ICatalogueQueries, EfCatalogueQueries>();
         services.AddScoped<ITrackDirectory, EfTrackDirectory>();
         services.AddScoped<ITrackPreviews, DeezerTrackPreviews>();
+        services.AddScoped<IPlaylistCovers, DeezerPlaylistCovers>();
         services.AddScoped<DeezerPlaylistSource>();
         services.AddHttpClient<ISpotifyPlaylists, SpotifyEmbedClient>((provider, client) =>
         {

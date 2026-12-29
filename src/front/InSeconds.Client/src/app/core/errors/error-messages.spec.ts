@@ -7,6 +7,7 @@ import publishedErrorCodes from './published-error-codes.json';
  */
 const CODES_SANS_MESSAGE: Readonly<Record<string, string>> = {
   'daily.archive_not_available': "le front lit ce 404 comme « jour non publié » (daily.api.ts) et affiche la page introuvable, jamais un message d'erreur",
+  'playlists.share_image_unavailable': "image de l'aperçu d'un lien : seul nginx la demande, et il sert l'image fixe à la place",
   'admin.close_day_failed': "code d'échec de la tâche daily-close-day : l'admin n'en lit que l'état de la tâche, pas un message",
   'players.purge_failed': "code d'échec de la tâche players-purge-expired-tokens : l'admin n'en lit que l'état de la tâche, pas un message",
 };

@@ -47,6 +47,7 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `IPlayerDataContributor` | Players | `DailyPlayerData`, `SocialPlayerData`, `CataloguePlayerData` (les propositions et votes des contributeurs), `PlaylistsPlayerData`, `NotificationsPlayerData`, `LivePlayerData`, enregistrés en un seul endroit (`ApiComposition.AddPlayerDataContributors`, partagé par l'API et les commandes de secours) | Players (`PlayerDataExporter`, `AccountErasure` : export et effacement d'un compte), commandes `--export-player` / `--delete-player` |
 | `ITrackDirectory` | Catalogue | `EfTrackDirectory` | Daily, commande `--export-player`, Live (tirer et corriger un morceau) |
 | `ITrackPreviews` | Catalogue | `DeezerTrackPreviews` | Daily (adresse de l'extrait), Live (au départ d'un morceau) |
+| `IPlaylistCovers` | Catalogue | `DeezerPlaylistCovers` | Playlists (l'image de l'aperçu d'un lien) |
 | `ITrackSubstitutions` | Catalogue | `TrackSubstitutions` | Playlists (le pool stocké, l'écran de l'admin, les titres indisponibles, le réalignement des défis déjà tirés sur les couples refusés) |
 | `ISubstitutionUsage` | Catalogue | `PlaylistSubstitutionUsage` **dans Playlists** (les titres d'origine qu'une playlist utilise, les playlists qui utilisent un titre ; lecture seule, rien d'appelé chez Deezer ni Spotify, ni pseudo ni code de lien) | Catalogue, la revue des remplacements de l'admin (`?playlist=`, « Utilisé dans »), par `SubstitutionPlaylistLinks`, qui réunit les modes |
 | `ITrackFeedback` | Catalogue | `EfLiveVoteStore` **dans Live** (les votes « Encore » et « Moins souvent » par morceau : des totaux, jamais un joueur) | Catalogue, la liste des morceaux de l'admin, par `TrackFeedbackTotals`, qui additionne les modes |
@@ -61,7 +62,7 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `TrackRound`, `RoundOutcome`, port de correction | Gameplay | Gameplay | Daily, Playlists, Live |
 | `IRoundRules` | Gameplay | `DailyRules` **dans Daily** (les réglages du défi du jour) | Playlists, Live (mêmes paliers et même barème) |
 | `IAccountCreationHook` | Players | `DailyStreakGrants` **dans Daily** (le gel offert) | Players, à la création d'un compte (`AccountSignIn`), dans sa transaction |
-| `IGroupMemberships` | Social | `GroupMemberships` **dans Social** | Playlists (un défi proposé à un groupe : seul un membre voit le groupe), Live (reconnaître les amis de groupe d'un joueur, classer son groupe en fin de partie) |
+| `IGroupMemberships` | Social | `GroupMemberships` **dans Social** | Playlists (un défi proposé à un groupe : seul un membre voit le groupe), Live (reconnaître les amis de groupe d'un joueur, classer son groupe en fin de partie), Daily (résultat du lundi des groupes) |
 | `IMemberScoreSource` | Social | `DailyMemberScores` **dans Daily** | Social (le classement d'un groupe par score, jour, semaine et jour passé, un par mode) |
 | `ISitemapContributor` | `Infrastructure/Seo` | `DailySitemapContributor` **dans Daily** (les jours passés publiés) | `/sitemap.xml` (pages fixes, puis celles de chaque module) |
 

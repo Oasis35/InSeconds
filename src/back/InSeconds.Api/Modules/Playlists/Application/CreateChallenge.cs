@@ -158,7 +158,7 @@ public static class ChallengeCreationFlow
                 playlist.PlaylistId, playlist.AnnouncedTrackCount, playlist.Checksum, playlist.Partial || (playlist.Silent is null && playlist.LostTracks is null) ? null : playlist.Tracks.Count,
                 playlist.Partial ? null : playlist.Silent?.Count ?? playlist.LostTracks?.Count, time.GetUtcNow(), time.GetUtcNow() + (playlist.Origin is null ? rules.RefreshAfter : rules.SpotifyRefreshMinInterval), ct);
         PlaylistsLog.ChallengeCreated(logger, challenge.Id, creation.PlayerId);
-        var shown = ShownPlaylist.Of(challenge.PlaylistTitle, challenge.PlaylistCoverUrl, (await masks.AmongAsync([challenge.PlaylistId], ct)).Count > 0);
+        var shown = await ShownPlaylist.OfAsync(challenge, masks, ct);
         return new PlaylistChallengeResponse(
             challenge.Code, shown.Title, shown.CoverUrl, playlist.Tracks.Count, ChallengeDraw.CountSeen(playlist.Tracks, lastDrawn, tracks),
             // Petite : à juger avec les titres sans extrait dont on cherche encore une version jouable, sinon une playlist jamais lue (on n'attend pas la recherche) le serait à tort.

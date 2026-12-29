@@ -91,14 +91,16 @@ describe('VoterPage', () => {
     expect(q('voter-title')!.textContent).toContain('Sexy Boy');
   });
 
-  it('le « ? » dit ce que veut dire chaque réponse', async () => {
-    const { el, fixture } = await render();
+  it('les trois réponses ont le même poids : même style, dans l\'ordre oui, non, jamais entendu, sans « ? » d\'aide', async () => {
+    const { el, q } = await render();
 
-    el.querySelector<HTMLButtonElement>('[data-testid="help-toggle"]')!.click();
-    await settle(fixture);
-
-    const bubble = el.querySelector('[data-testid="help-bubble"]')!;
-    for (const key of ['help.yes', 'help.no', 'help.unknown']) expect(bubble.textContent).toContain(`contribution.vote.${key}`);
+    const buttons = [...q('voter-choices')!.querySelectorAll('button')];
+    expect(buttons.map(button => button.dataset['testid'])).toEqual(['vote-yes', 'vote-no', 'vote-unknown']);
+    expect(buttons.map(button => button.textContent!.trim())).toEqual(['yes', 'no', 'unknown'].map(choice => `contribution.vote.choice.${choice}`));
+    expect(new Set(buttons.map(button => button.className)).size).toBe(1);
+    expect(buttons[0].classList).toContain('app-button--accent');
+    expect(q('help-toggle')).toBeNull();
+    expect(el.querySelector('.app-button--primary')).toBeNull();
   });
 
   it('quand tout est voté : « Tu as tout voté, merci »', async () => {

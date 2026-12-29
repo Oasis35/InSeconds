@@ -37,8 +37,10 @@ export interface Candidate {
   readonly proposedBy: string | null;
   /** Soumis au vote des contributeurs (il reste dans le sas : le vote n'est qu'un indice, le dernier clic est celui de l'admin). */
   readonly inVote: boolean;
-  /** Les voix reçues (jamais le détail par pseudo : l'API n'en donne pas). */
+  /** Les voix reçues, en totaux (les pseudos sont dans `voters`). */
   readonly votes: VoteTotals;
+  /** Qui a voté quoi ; des listes vides : personne n'a voté. */
+  readonly voters: VoteVoters;
   /** Le total des voix atteint le minimum réglé : le résultat est assez solide pour être lu. */
   readonly voteResultReady: boolean;
   /** Les fans de l'artiste chez Deezer ; `null` : pas encore lus, ou Deezer n'a pas répondu (jamais zéro faute de réponse). */
@@ -130,6 +132,13 @@ export function hasDeezerPill(candidate: Candidate): boolean {
 /** La ligne a un détail à déplier : au moins une source avec une donnée. */
 export function hasIndicatorDetail(candidate: Candidate, videosConfigured = false): boolean {
   return sourcesWithData(candidate, videosConfigured).length > 0;
+}
+
+/** Les pseudos des votants d'un candidat, par réponse. */
+export interface VoteVoters {
+  readonly yes: readonly string[];
+  readonly no: readonly string[];
+  readonly unknown: readonly string[];
 }
 
 /** Les voix d'un candidat au vote : oui, non, « ne connaît pas ». */

@@ -11,6 +11,7 @@ import {
 } from '../domain/daily';
 import { RoundHint, HintFactKind, HintOutcome } from '../../gameplay/domain/hint';
 import { Streak } from '../domain/streak';
+import { GroupWeek } from '../domain/group-week';
 import { ArchiveDay, ArchiveMe } from '../domain/archive';
 import { DailyHistory, HistoryDayState, emptyHistory } from '../domain/history';
 import { ReplayFilter, ReplayPage } from '../domain/replay';
@@ -157,6 +158,17 @@ export class DailyApi {
   async weekReview(): Promise<WeekReview | null> {
     try {
       return toWeekReview(await firstValueFrom(this.client.getWeekReview()));
+    } catch (error) {
+      if ((await toAppError(error)).status === 401) return null;
+      throw error;
+    }
+  }
+
+  /** Ses rangs de la semaine passée dans ses groupes ; 401 : `null`. */
+  async groupWeek(): Promise<GroupWeek | null> {
+    try {
+      const response = await firstValueFrom(this.client.getGroupWeek());
+      return { weekStart: toDateText(response.weekStart) ?? '', groups: response.groups.map(g => ({ group: g.group, winners: g.winners, tied: g.tied, rank: g.rank })) };
     } catch (error) {
       if ((await toAppError(error)).status === 401) return null;
       throw error;

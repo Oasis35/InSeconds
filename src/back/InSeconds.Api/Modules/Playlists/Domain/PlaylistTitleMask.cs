@@ -19,6 +19,9 @@ public sealed class PlaylistTitleMask
 public sealed record ShownPlaylist(string Title, string? CoverUrl)
 {
     public static ShownPlaylist Of(string title, string? coverUrl, bool masked) => masked ? new(Challenge.GenericTitle, null) : new(title, coverUrl);
+
+    public static async Task<ShownPlaylist> OfAsync(Challenge challenge, IPlaylistTitleMasks masks, CancellationToken ct) =>
+        Of(challenge.PlaylistTitle, challenge.PlaylistCoverUrl, (await masks.AmongAsync([challenge.PlaylistId], ct)).Count > 0);
 }
 
 /// <summary>Les titres masqués par l'admin. Chaque écriture est une instruction SQL qui part tout de suite, dans la transaction de l'appelant.</summary>

@@ -1,3 +1,5 @@
+using InSeconds.Api.Modules.Social.Contracts;
+
 namespace InSeconds.Api.Modules.Social.Domain;
 
 /// <summary>Un membre à classer sur une période : son score, vide s'il n'en a pas (pas joué, ou score que le joueur qui regarde ne voit pas encore).</summary>
@@ -22,7 +24,7 @@ public static class ScoreRankingPolicy
         List<ScoreRow> rows = [with(capacity: list.Count)];
         for (var i = 0; i < scored.Count; i++)
         {
-            var rank = i > 0 && scored[i - 1].Score == scored[i].Score ? rows[i - 1].Rank : i + 1;
+            var rank = SharedRank.Of(scored[i].Score!.Value, scored.Select(m => m.Score!.Value));
             rows.Add(new ScoreRow(rank, scored[i].PlayerId, scored[i].Pseudo, scored[i].Score));
         }
 

@@ -1,4 +1,5 @@
 using System.Net;
+using InSeconds.Api.Infrastructure.Seo;
 using InSeconds.Api.Modules.Social.Application;
 using InSeconds.IntegrationTests.Daily;
 using Microsoft.AspNetCore.Mvc;
@@ -32,6 +33,18 @@ public class SocialGroupTests(PostgresFixture postgres) : IAsyncLifetime
         var detail = (await alice.Client.GetFromJsonAsync<GroupDetailResponse>($"/api/social/groups/{group.Id}", Ct))!;
         var member = Assert.Single(detail.Members);
         Assert.Equal(("Alice", true, true), (member.Pseudo, member.IsMe, member.IsOwner));
+    }
+
+    [Fact]
+    public async Task TitreDePartage_LeNomDuGroupe_SansCookie_EtCodeInconnu_404()
+    {
+        var alice = await _game.NewPlayerAsync("Alice");
+        var response = await alice.Client.PostAsJsonAsync("/api/social/groups", new CreateGroup("Les copains"), Ct);
+        var group = (await response.Content.ReadFromJsonAsync<GroupSummaryResponse>(Ct))!;
+        var anonymous = _game.Api.CreateClient();
+
+        Assert.Equal(ShareTitle.Tags("Rejoins « Les copains »"), await anonymous.GetStringAsync($"/api/social/invitations/{group.InviteCode}/share-title", Ct));
+        Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync("/api/social/invitations/ZZZZZZZZ/share-title", Ct)).StatusCode);
     }
 
     [Fact]

@@ -36,7 +36,7 @@ Les deux dernières (`PlayerDataCommand`) enregistrent les contributeurs par `Ap
 ## Structure
 
 - `InSeconds.Api` : `Program.cs`, `Infrastructure/` (transverse : `Persistence`, `Settings`, `Time`, `Errors`, `Health`, `Auth`, `Messaging`, `Jobs`, `Operations`, `Hosting`), `Modules/<Module>/` (`Players`, `Catalogue`, `Gameplay`, `Daily`, `Social`, `Playlists`, `Live`, `Notifications`), `Internal/Generated/` (code Wolverine, commité).
-- `InSeconds.Infrastructure` (email, observabilité, proxies, rate limiting, en-têtes, CORS), `InSeconds.Deezer`, `InSeconds.MusicBrainz`, `InSeconds.Waveform`, `InSeconds.YouTube` : ne connaissent ni l'API ni les modules (`ProjectDependencyTests`).
+- `InSeconds.Infrastructure` (email, observabilité, proxies, rate limiting, en-têtes, CORS), `InSeconds.Deezer`, `InSeconds.MusicBrainz`, `InSeconds.ShareImages`, `InSeconds.Waveform`, `InSeconds.YouTube` : ne connaissent ni l'API ni les modules (`ProjectDependencyTests`).
 - `InSeconds.Api.Testing` : hôte de test, jamais dans l'image de prod (S9).
 - `tests/` : `InSeconds.UnitTests`, `InSeconds.ArchitectureTests`, `InSeconds.IntegrationTests` (un dossier par module, plus `Security/`, `Jobs/`, `Messaging/`, `Operations/`, `Testing/`), `InSeconds.MigrationTests` (scripts de `deploy/vps` et `deploy/infra`).
 - `scripts/integration-durations.mjs` : durée des tests d'intégration par dossier (répartition des jobs CI).
@@ -155,7 +155,7 @@ Dans `.claude/rules/back/`, chargées quand Claude lit un fichier qui correspond
 | `playlists.md` | module Playlists : accès, tables, création, nouveau tirage, purge, suppression |
 | `playlists-sources.md` | Spotify, playlist à la main, extraits muets et remplacés, préparation en file |
 | `playlists-suivi.md` | « Tes playlists », vérifications, écran de l'admin, signalement, journal |
-| `playlists-jeu.md` | jouer un défi sur playlist, défi de groupe |
+| `playlists-jeu.md` | jouer un défi sur playlist, défi de groupe, aperçu du lien (`InSeconds.ShareImages`) |
 | `daily.md` | module Daily |
 | `social.md` | module Social (groupes, classement) |
 | `gameplay.md` | module Gameplay |

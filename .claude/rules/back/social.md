@@ -26,7 +26,7 @@ Toute écriture prend des verrous consultatifs de transaction : **celui du joueu
 
 ## Confidentialité
 
-- **Un non-membre reçoit 404, jamais 403** : l'existence d'un groupe ne se devine pas (`NonMembre_404_SurLeDetail_JamaisUnPseudo`, `NonMembre_404_JamaisUnPseudo`). Seuls les membres voient les pseudos d'un groupe (et l'admin qui le modère, un groupe à la fois) ; l'aperçu d'une invitation n'en montre aucun.
+- **Un non-membre reçoit 404, jamais 403** : l'existence d'un groupe ne se devine pas (`NonMembre_404_SurLeDetail_JamaisUnPseudo`, `NonMembre_404_JamaisUnPseudo`). Seuls les membres voient les pseudos d'un groupe (et l'admin qui le modère, un groupe à la fois) ; l'aperçu d'une invitation n'en montre aucun, ni son titre dans une messagerie (`GET /api/social/invitations/{code}/share-title`, `InvitationShareTitle.cs`, lu par nginx : le nom du groupe seul).
 - Un invité n'a jamais de groupe : 403 `social.account_required` pour créer ou rejoindre, liste vide en lecture.
 - Codes d'invitation et de playlist hors des traces : `LinkSecrets` (`Infrastructure/Hosting`) remplace le code par `{code}` dans le chemin des spans, le scope `RequestPath` des journaux et les URL des erreurs du front (`Invitation_LeCodeNEntrePasDansLaTrace`). Une nouvelle route qui porte un secret dans son chemin s'y ajoute.
 - Journaux (`SocialLog`, 1800 à 1812) : identifiants seulement, **jamais un nom de groupe, un pseudo ni un alias**. Métriques `SocialMetrics` (meter `InSeconds.Social`) sans identifiant.

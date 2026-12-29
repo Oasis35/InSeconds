@@ -38,6 +38,7 @@ public partial class LogParameterRulesTests
     [InlineData("InSeconds.Api")]
     [InlineData("InSeconds.Infrastructure")]
     [InlineData("InSeconds.Deezer")]
+    [InlineData("InSeconds.ShareImages")]
     [InlineData("InSeconds.Waveform")]
     [InlineData("InSeconds.YouTube")]
     [InlineData("InSeconds.MusicBrainz")]

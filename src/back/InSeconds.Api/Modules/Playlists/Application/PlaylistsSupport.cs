@@ -234,6 +234,9 @@ public static class PlaylistsErrorCodes
     /// <summary>Créer un défi est réservé aux comptes qui ont l'accès au mode (un invité n'en a jamais).</summary>
     public const string NotAllowed = "playlists.not_allowed";
 
+    /// <summary>Le défi existe, mais il n'y a pas d'image à montrer dans l'aperçu de son lien (playlist sans image Deezer, titre masqué, Deezer en panne).</summary>
+    public const string ShareImageUnavailable = "playlists.share_image_unavailable";
+
     /// <summary>Le texte collé n'est ni un identifiant ni un lien de playlist Deezer.</summary>
     public const string InvalidPlaylist = "playlists.invalid_playlist";
 
@@ -364,6 +367,9 @@ internal static class PlaylistsProblems
 
     public static ProblemDetails ChallengeNotFound() =>
         ApiProblem.Of(StatusCodes.Status404NotFound, PlaylistsErrorCodes.ChallengeNotFound, "Ce défi n'existe pas ou n'existe plus.");
+
+    public static ProblemDetails ShareImageUnavailable() =>
+        ApiProblem.Of(StatusCodes.Status404NotFound, PlaylistsErrorCodes.ShareImageUnavailable, "Pas d'image pour l'aperçu de ce défi.");
 
     public static ProblemDetails InvalidAnswer() =>
         ApiProblem.Of(StatusCodes.Status400BadRequest, PlaylistsErrorCodes.InvalidAnswer, "Ce morceau n'est pas dans le défi, ou cette durée n'est pas un palier.");

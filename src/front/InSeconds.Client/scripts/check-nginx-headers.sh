@@ -13,9 +13,18 @@ CONTAINER_NAME="inseconds-front-nginx-headers-check"
 PORT="${NGINX_HEADERS_CHECK_PORT:-8098}"
 BASE="http://localhost:$PORT"
 NO_CACHE="no-cache"
+# Image de l'aperçu d'un défi sur playlist.
+SHARE_IMAGE="/share/playlist/ABCD2345"
+
+# Titre des liens partagés : le même front, sur un réseau où une fausse API répond sous le nom du conteneur de prod.
+SHARE_NETWORK="$CONTAINER_NAME-share"
+SHARE_FRONT="$CONTAINER_NAME-share-front"
+SHARE_API="inseconds.api"
+SHARE_PORT="${NGINX_SHARE_CHECK_PORT:-8099}"
 
 cleanup() {
-  docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
+  docker rm -f "$CONTAINER_NAME" "$SHARE_FRONT" "$CONTAINER_NAME-share-api" >/dev/null 2>&1 || true
+  docker network rm "$SHARE_NETWORK" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
@@ -248,14 +257,21 @@ for entry in "/daily?utm_source=share|Tu fais mieux ?" "/ranking/join/ABCD2345?u
   else
     echo "OK   $path -> $title"
   fi
-  # Le défi du jour s'affiche sans image, les autres liens la gardent.
-  if [[ "$path" == /daily* ]]; then
-    if grep -q 'og:image\|twitter:image' <<<"$page"; then
-      echo "FAIL $path: aperçu sans image attendu"
-      fail=1
-    fi
-  elif ! grep -q 'property="og:image"' <<<"$page"; then
-    echo "FAIL $path: image de l'aperçu absente"
+  # Le défi du jour s'affiche sans image, le groupe et la playlist ont chacun la leur ; aucune directive SSI ne reste dans la page.
+  case "$path" in
+    /ranking/*) image="/share/group.png" ;;
+    /p/*) image="$SHARE_IMAGE" ;;
+    *) image="" ;;
+  esac
+  if [[ -z "$image" ]] && grep -q 'og:image\|twitter:image' <<<"$page"; then
+    echo "FAIL $path: aperçu sans image attendu"
+    fail=1
+  elif [[ -n "$image" ]] && ! grep -q "property=\"og:image\" content=\"https://inseconds.cc$image\"" <<<"$page"; then
+    echo "FAIL $path: image $image attendue dans l'aperçu"
+    fail=1
+  fi
+  if grep -q '<!--#' <<<"$page"; then
+    echo "FAIL $path: directive SSI servie telle quelle"
     fail=1
   fi
   if [[ "$(header "$path" x-content-type-options)" != "nosniff" || -z "$(header "$path" content-security-policy-report-only)" ]]; then
@@ -263,6 +279,71 @@ for entry in "/daily?utm_source=share|Tu fais mieux ?" "/ranking/join/ABCD2345?u
     fail=1
   fi
 done
+
+check_content_type "/share/group.png" "image/png"
+check_content_type "/share/playlist.png" "image/png"
+# Sans API : l'image fixe à la place de la pochette encadrée.
+check_status "$SHARE_IMAGE" 200
+check_content_type "$SHARE_IMAGE" "image/png"
+
+# Titre propre au lien : demandé à l'API par nginx (share-links.conf.template). Les vérifications ci-dessus tournent sans API : elles couvrent
+# déjà le titre de secours quand elle est absente. Ici une fausse API répond, sauf pour les codes qui la font échouer.
+docker network create "$SHARE_NETWORK" >/dev/null
+docker run -d --rm --name "$CONTAINER_NAME-share-api" --network "$SHARE_NETWORK" --network-alias "$SHARE_API" node:24-alpine node -e '
+  require("node:http").createServer((req, res) => {
+    if (req.url.includes("HANGS222")) return;
+    if (req.url === "/api/playlists/ABCD2345/share-image") return res.writeHead(200, { "content-type": "image/jpeg", "cache-control": "no-store" }).end("image");
+    const status = req.url.includes("UNKNOWN2") ? 404 : req.url.includes("BROKEN22") ? 500 : 200;
+    const body = status !== 200 ? "{\"code\":\"erreur\"}" : req.url.includes("MASKED22") ? "" : `<meta property="og:title" content="${req.url}|${req.headers.cookie ?? "sans cookie"}">`;
+    res.writeHead(status, { "content-type": "text/plain" }).end(body);
+  }).listen(8080);' >/dev/null
+docker run -d --rm --name "$SHARE_FRONT" --network "$SHARE_NETWORK" -p "$SHARE_PORT:8080" "$IMAGE_TAG" >/dev/null
+
+share_title() {
+  local path="$1"
+  curl -sS -m 10 -H 'Cookie: secret=1' "http://localhost:$SHARE_PORT$path" | grep -o '<meta property="og:title" content="[^"]*">' | cut -d'"' -f4 || true
+}
+
+check_share_title() {
+  local path="$1" expected="$2" actual
+  actual=$(share_title "$path")
+  if [[ "$actual" != "$expected" ]]; then
+    echo "FAIL $path: titre d'aperçu attendu \"$expected\", reçu \"$actual\""
+    fail=1
+  else
+    echo "OK   $path -> $actual"
+  fi
+}
+
+for i in $(seq 1 30); do
+  if [[ "$(share_title /p/ABCD2345)" == /api/* ]]; then break; fi
+  sleep 1
+done
+check_share_title "/p/ABCD2345?utm_source=share" "/api/playlists/ABCD2345/share-title|sans cookie"
+check_share_title "/ranking/join/ABCD2345?utm_source=share" "/api/social/invitations/ABCD2345/share-title|sans cookie"
+# Code inconnu, API en panne, titre masqué, API muette, code mal formé : la page garde son titre fixe, jamais le corps d'une erreur.
+for code in UNKNOWN2 BROKEN22 MASKED22 HANGS222; do
+  check_share_title "/p/$code" "Tu les reconnais ?"
+done
+check_share_title "/ranking/join/UNKNOWN2" "Viens jouer avec nous"
+if curl -sS "http://localhost:$SHARE_PORT/p/UNKNOWN2" | grep -q '"code"'; then
+  echo "FAIL /p/UNKNOWN2: corps de l'erreur de l'API dans la page"
+  fail=1
+fi
+# Image d'un défi sur playlist : celle de l'API, jamais gardée ; l'image fixe pour un code sans pochette ou une API en panne.
+BASE="http://localhost:$SHARE_PORT"
+check_content_type "$SHARE_IMAGE" "image/jpeg"
+check_header "$SHARE_IMAGE" "no-store"
+for code in UNKNOWN2 BROKEN22; do
+  check_status "/share/playlist/$code" 200
+  check_content_type "/share/playlist/$code" "image/png"
+done
+BASE="http://localhost:$PORT"
+# Les adresses de titre relayées à l'API ne s'ouvrent pas de l'extérieur : réponse vide.
+if [[ "$(curl -sS -o /dev/null -w '%{http_code}' "http://localhost:$SHARE_PORT/share-title/group")" != "204" ]]; then
+  echo "FAIL /share-title/group: adresse interne ouverte"
+  fail=1
+fi
 
 # robots.txt / sitemap.xml servis tels quels, pas l'index.html du fallback SPA.
 check_content_type "/robots.txt" "text/plain"
