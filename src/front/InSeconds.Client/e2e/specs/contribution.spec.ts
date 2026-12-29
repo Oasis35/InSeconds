@@ -65,6 +65,7 @@ test.describe('Contributeurs', () => {
 
     await page.goto('/');
     await expect(page.getByTestId('tab-contribute-dot')).toBeVisible();
+    await expect(page.getByTestId('tab-contribute')).toHaveAccessibleName(/2 (à voter|to vote on)/);
     await page.getByTestId('tab-contribute').click();
     await page.getByTestId('welcome-propose').click();
     await page.getByTestId('tab-voter').click();
