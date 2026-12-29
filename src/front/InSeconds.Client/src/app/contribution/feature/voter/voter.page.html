@@ -5,7 +5,7 @@
     <app-contrib-header />
 
     @if (store.goneTitle(); as title) {
-      <output class="block text-center text-sm text-(--text-muted)" data-testid="voter-gone">{{ 'contribution.vote.gone' | translate: { title } }}</output>
+      <output class="block text-center wrap-anywhere text-sm text-(--text-muted)" data-testid="voter-gone">{{ 'contribution.vote.gone' | translate: { title } }}</output>
     }
 
     @if (store.loadError(); as error) {

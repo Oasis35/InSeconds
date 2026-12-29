@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { FakeContributionApi, VOTE_A, VOTE_B, apiProblem, provideFakeContributionApi } from './testing/fake-contribution-api';
+import { FakeContributionApi, VOTE_A, VOTE_B, VOTE_C, apiProblem, provideFakeContributionApi } from './testing/fake-contribution-api';
 import { VoteCountService } from './vote-count.service';
 import { UNDO_WINDOW_MS, VoterStore } from './voter.store';
 
@@ -71,5 +71,36 @@ describe('VoterStore', () => {
     expect(await store.previewUrlOf(VOTE_B)).toBeNull();
     expect(store.goneTitle()).toBe(VOTE_B.title);
     expect(store.tracks().map(track => track.candidateId)).not.toContain(VOTE_B.candidateId);
+  });
+
+  it('« n\'est plus à voter » s\'efface à la voix suivante et quand on rouvre un morceau', async () => {
+    const store = TestBed.inject(VoterStore);
+    await store.load();
+    api.previewError = apiProblem(404, 'catalogue.candidate_not_found');
+
+    await store.previewUrlOf(VOTE_A);
+    await store.vote(VOTE_B, 'yes');
+    expect(store.goneTitle()).toBeNull();
+
+    await store.previewUrlOf(VOTE_C);
+    expect(store.goneTitle()).toBe(VOTE_C.title);
+    store.edit(VOTE_B.candidateId);
+    expect(store.goneTitle()).toBeNull();
+  });
+
+  it('un morceau retiré pendant l\'envoi de sa voix n\'offre pas « Annuler »', async () => {
+    const store = TestBed.inject(VoterStore);
+    await store.load();
+    let send!: () => void;
+    api.castVote = () => new Promise<void>(resolve => { send = resolve; });
+    api.previewError = apiProblem(404, 'catalogue.candidate_not_found');
+
+    const voting = store.vote(VOTE_A, 'yes');
+    await store.previewUrlOf(VOTE_A);
+    send();
+    await voting;
+
+    expect(store.undoId()).toBeNull();
+    expect(store.current()?.candidateId).toBe(VOTE_B.candidateId);
   });
 });

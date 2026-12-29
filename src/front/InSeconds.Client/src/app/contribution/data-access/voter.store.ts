@@ -102,7 +102,7 @@ export const VoterStore = signalStore(
         try {
           await api.castVote(track.candidateId, choice);
           sync(store.tracks().map(item => (item.candidateId === track.candidateId ? { ...item, myChoice: choice } : item)));
-          patchState(store, { sending: false, editingId: null, undoId: track.candidateId });
+          patchState(store, { sending: false, editingId: null, undoId: store.tracks().some(item => item.candidateId === track.candidateId) ? track.candidateId : null });
           undoTimer = setTimeout(() => patchState(store, { undoId: null }), UNDO_WINDOW_MS);
         } catch (error) {
           const appError = await toAppError(error);
