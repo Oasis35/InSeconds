@@ -1091,6 +1091,62 @@ export class DailyClient {
     }
 
     /**
+     * @return OK
+     */
+    getGroupWeek(): Observable<GroupWeekResponse> {
+        let url_ = this.baseUrl + "/api/daily/group-week";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetGroupWeek(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetGroupWeek(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<GroupWeekResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<GroupWeekResponse>;
+        }));
+    }
+
+    protected processGetGroupWeek(response: HttpResponseBase): Observable<GroupWeekResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as GroupWeekResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * @param filter (optional) 
      * @param before (optional) 
      * @return OK
@@ -2234,6 +2290,22 @@ export interface ForcedTracksResponse {
     generated: boolean;
     trackIds: number[];
     replacedToday: number;
+
+    [key: string]: any;
+}
+
+export interface GroupWeekLine {
+    group: string;
+    winners: string[];
+    tied: boolean;
+    rank: number;
+
+    [key: string]: any;
+}
+
+export interface GroupWeekResponse {
+    weekStart: Date;
+    groups: GroupWeekLine[];
 
     [key: string]: any;
 }

@@ -8,7 +8,7 @@ import { PLAYLISTS_ACCESS } from '../domain/access';
 export function providePlaylists(): EnvironmentProviders {
   return makeEnvironmentProviders([
     { provide: HOME_MODE_ENTRIES, multi: true, useValue: { order: HOME_ENTRY_ORDER.challenges, load: () => import('./challenges-entry/challenges-entry.component').then(m => m.ChallengesEntryComponent) } },
-    { provide: BELL_NEWS, useValue: { permission: PLAYLISTS_ACCESS, load: () => import('./bell-news/challenge-bell-news').then(m => m.ChallengeBellNews) } },
+    { provide: BELL_NEWS, useValue: { permission: PLAYLISTS_ACCESS, load: () => import('./bell-news/challenge-bell-news').then(m => m.ChallengeBellNews) }, multi: true },
     { provide: HOME_MODE_ENTRIES, multi: true, useValue: { order: HOME_ENTRY_ORDER.playlists, load: () => import('./home-entry/playlists-home-entry.component').then(m => m.PlaylistsHomeEntryComponent) } },
     { provide: HISTORY_ENTRIES, multi: true, useValue: { order: 20, load: () => import('./history-entry/group-history-entry.component').then(m => m.GroupHistoryEntryComponent) } },
   ]);

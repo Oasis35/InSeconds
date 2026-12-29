@@ -52,12 +52,19 @@ export class HeaderBellComponent {
   /** Les parties terminées, celle du jour comprise ; `null` tant qu'on ne sait pas. */
   readonly gamesPlayed = input<number | null>(null);
 
-  private readonly news = this.part(inject(BELL_NEWS));
+  private readonly news = inject(BELL_NEWS).map(source => this.part(source));
   private readonly settings = this.part(inject(BELL_SETTINGS));
 
-  protected readonly unread = computed(() => this.news()?.unread() ?? 0);
+  private readonly loadedNews = computed(() => this.news.map(part => part()).filter(part => part !== null));
+  /** Les listes à montrer : celles qui ont des lignes, sinon celle qui sait dire qu'il n'y en a pas. */
+  private readonly lists = computed(() => {
+    const parts = this.loadedNews();
+    const filled = parts.filter(part => part.count() > 0);
+    return (filled.length > 0 ? filled : parts.filter(part => part.showsEmpty)).map(part => part.list);
+  });
+  protected readonly unread = computed(() => this.loadedNews().reduce((sum, part) => sum + part.unread(), 0));
   protected readonly invites = computed(() => this.settings()?.invites(this.gamesPlayed() ?? 0) ?? false);
-  protected readonly visible = computed(() => this.news() !== null || this.settings()?.available() === true || (this.install.mode() !== null && (this.gamesPlayed() ?? 0) >= INSTALL_MIN_GAMES));
+  protected readonly visible = computed(() => this.lists().length > 0 || this.settings()?.available() === true || (this.install.mode() !== null && (this.gamesPlayed() ?? 0) >= INSTALL_MIN_GAMES));
 
   constructor() {
     effect(() => {
@@ -70,7 +77,7 @@ export class HeaderBellComponent {
     const anchor = this.bell()?.nativeElement;
     if (!anchor) return;
     this.settings()?.opened();
-    const data: BellBubbleData = { list: computed(() => this.news()?.list ?? null), settings: this.settings };
+    const data: BellBubbleData = { lists: this.lists, settings: this.settings };
     this.modal.openAnchored<void, BellBubbleData>(BellBubbleComponent, anchor, { data, ariaLabel: this.translate.instant('shell.bell.title') });
   }
 

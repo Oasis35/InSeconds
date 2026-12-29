@@ -19,6 +19,14 @@ public sealed class EfDailyQueries(InSecondsDbContext db) : IDailyQueries
             .Select(s => new PlayerStreakRow(s.PlayerId, s.CurrentStreak, s.LastPlayedDate, s.Freezes))
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<FinishedGame>> ListFinishedGamesAsync(
+        IReadOnlyCollection<Guid> playerIds, DateOnly first, DateOnly last, CancellationToken ct) =>
+        await (from session in db.Set<DailySession>().AsNoTracking()
+               join challenge in db.Set<DailyChallenge>().AsNoTracking() on session.ChallengeId equals challenge.Id
+               where playerIds.Contains(session.PlayerId) && session.Status == SessionStatus.Completed
+                     && challenge.Date >= first && challenge.Date <= last
+               select new FinishedGame(session.PlayerId, challenge.Date, session.TotalScore)).ToListAsync(ct);
+
     public async Task<TodayRow?> GetTodayAsync(DateOnly day, Guid? playerId, CancellationToken ct)
     {
         var challenge = await db.Set<DailyChallenge>().AsNoTracking()

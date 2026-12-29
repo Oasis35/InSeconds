@@ -666,6 +666,36 @@
         }
       }
     },
+    "/api/daily/group-week": {
+      "get": {
+        "tags": [
+          "Daily"
+        ],
+        "operationId": "getGroupWeek",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupWeekResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/daily/replay": {
       "get": {
         "tags": [
@@ -2520,6 +2550,52 @@
           }
         }
       },
+      "GroupWeekLine": {
+        "required": [
+          "group",
+          "winners",
+          "tied",
+          "rank"
+        ],
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "string"
+          },
+          "winners": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tied": {
+            "type": "boolean"
+          },
+          "rank": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "GroupWeekResponse": {
+        "required": [
+          "weekStart",
+          "groups"
+        ],
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupWeekLine"
+            }
+          }
+        }
+      },
       "GuessBucketResponse": {
         "required": [
           "durationSeconds",
@@ -3694,6 +3770,9 @@
     },
     {
       "name": "GetForcedTracksEndpoint"
+    },
+    {
+      "name": "GetGroupWeekEndpoint"
     },
     {
       "name": "GetMyArchiveDayEndpoint"
