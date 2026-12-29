@@ -348,7 +348,10 @@ h1, h2, h3, .font-display {
 
 /* Onglets de la barre du bas (`BottomBarComponent`, et l'onglet « Contribuer » qu'un domaine y pose).
    L'onglet allumé : cœur clair, trait au-dessus (le seul tube de la barre), les autres à 65 %. */
-.bar-tab { color: rgb(var(--rgb-text) / 0.65); }
+.bar-tab {
+  position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.125rem;
+  min-height: 2.75rem; padding-block: 0.5rem; font-size: 0.75rem; line-height: 1rem; touch-action: manipulation; color: rgb(var(--rgb-text) / 0.65);
+}
 .bar-tab--active { color: var(--core-orange); text-shadow: 0 0 6px rgb(var(--rgb-accent-3) / 0.8); }
 .bar-tab--active::before {
   content: ''; position: absolute; top: -1px; left: 24%; right: 24%; height: 2.5px; border-radius: 0 0 2px 2px;

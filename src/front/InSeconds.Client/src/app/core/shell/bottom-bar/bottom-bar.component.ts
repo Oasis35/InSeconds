@@ -25,7 +25,7 @@ import { ShellChromeStore } from '../shell-chrome.store';
           @for (tab of tabs(); track tab.link) {
             @if (tab.id === 'account') { <app-bar-contribute-slot /> }
             <a [routerLink]="tab.link" [attr.data-testid]="'tab-' + tab.id" [attr.aria-current]="tab.active ? 'page' : null"
-               class="bar-tab relative flex-1 flex flex-col items-center gap-0.5 py-2 text-xs touch-manipulation min-h-11"
+               class="bar-tab"
                [class.bar-tab--active]="tab.active">
               <span class="relative" aria-hidden="true">
                 @if (tab.id === 'daily') {

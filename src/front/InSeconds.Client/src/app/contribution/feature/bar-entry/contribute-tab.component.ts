@@ -22,14 +22,15 @@ import { WelcomeFlow } from '../welcome/welcome.flow';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a href="/contribuer" (click)="follow($event)" data-testid="tab-contribute" [attr.aria-current]="active() ? 'page' : null"
-       class="bar-tab relative flex-1 flex flex-col items-center gap-0.5 py-2 text-xs touch-manipulation min-h-11" [class.bar-tab--active]="active()">
-      <span class="relative">
-        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l8-2v7"/><circle cx="6" cy="18" r="3"/><path d="M15 17h6M18 14v6"/></svg>
+       class="bar-tab" [class.bar-tab--active]="active()">
+      <span class="relative" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l8-2v7"/><circle cx="6" cy="18" r="3"/><path d="M15 17h6M18 14v6"/></svg>
         @if (count.toVote() > 0) {
           <span class="absolute -top-1.5 left-4 min-w-4 rounded-full bg-(--color-accent-3) px-1 text-center text-xs font-bold leading-4 text-(--text-on-orange)" data-testid="tab-contribute-count">{{ count.toVote() }}</span>
         }
       </span>
       <span>{{ 'contribution.tab' | translate }}</span>
+      @if (count.toVote() > 0) { <span class="sr-only">{{ 'contribution.tabToVote' | translate: { count: count.toVote() } }}</span> }
     </a>
   `,
   styles: ':host { display: contents; }',
@@ -49,14 +50,19 @@ export class ContributeTabComponent implements OnInit {
   /** Les propositions sont-elles ouvertes ? Lu à l'affichage ; illisible vaut non, on ne promet alors rien. */
   private proposalsOpen: Promise<boolean> = Promise.resolve(false);
   private following = false;
+  private latest = 0;
 
   ngOnInit(): void {
     void this.refresh();
     if (!this.welcome.welcomeSeen()) this.proposalsOpen = this.api.proposalsOpen().catch(() => false);
     // Les voix posées sur l'écran « À voter » tiennent déjà le nombre à jour ; une navigation ailleurs le relit (un morceau a pu entrer au vote).
-    const subscription = this.router.events.pipe(filter(event => event instanceof NavigationEnd && !event.urlAfterRedirects.startsWith('/contribuer/voter')))
+    const subscription = this.router.events.pipe(filter(event => event instanceof NavigationEnd))
       .subscribe(() => void this.refresh());
     this.destroyRef.onDestroy(() => subscription.unsubscribe());
+  }
+
+  private voting(): boolean {
+    return this.router.url.startsWith('/contribuer/voter');
   }
 
   protected follow(event: MouseEvent): void {
@@ -82,9 +88,13 @@ export class ContributeTabComponent implements OnInit {
     }
   }
 
+  /** Sur « À voter », l'écran tient le nombre : on n'y lit rien, et une lecture partie avant d'y arriver ou dépassée par une autre est ignorée. */
   private async refresh(): Promise<void> {
+    if (this.voting()) return;
+    const latest = ++this.latest;
     try {
-      this.count.set(await this.api.countVotes());
+      const toVote = await this.api.countVotes();
+      if (latest === this.latest && !this.voting()) this.count.set(toVote);
     } catch {
       // Sans le nombre, l'onglet reste simplement sans pastille.
     }

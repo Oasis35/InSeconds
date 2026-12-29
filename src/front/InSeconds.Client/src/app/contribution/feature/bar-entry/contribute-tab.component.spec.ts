@@ -4,6 +4,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { Router } from '@angular/router';
 import { MemoryStoragePort, StoragePort } from '../../../core/storage/storage.port';
 import { flushMicrotasks } from '../../../core/testing/settle';
+import { VoteCountService } from '../../data-access/vote-count.service';
 import { ContributionWelcomeService } from '../../data-access/contribution-welcome.service';
 import { FakeContributionApi, apiProblem, provideFakeContributionApi } from '../../data-access/testing/fake-contribution-api';
 import { WelcomeFlow } from '../welcome/welcome.flow';
@@ -74,6 +75,21 @@ describe('ContributeTabComponent', () => {
 
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="tab-contribute"]')).not.toBeNull();
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="tab-contribute-count"]')).toBeNull();
+  });
+
+  it('sur « À voter », ne lit rien et n\'écrase pas le nombre que l\'écran tient, même par une lecture partie avant', async () => {
+    let answer!: (count: number) => void;
+    api.countVotes = vi.fn(() => new Promise<number>(resolve => (answer = resolve)));
+    const count = TestBed.inject(VoteCountService);
+    await render();
+
+    await TestBed.inject(Router).navigateByUrl('/contribuer/voter');
+    count.set(1);
+    answer(3);
+    await flushMicrotasks();
+
+    expect(count.toVote()).toBe(1);
+    expect(api.countVotes).toHaveBeenCalledTimes(1);
   });
 
   async function click() {

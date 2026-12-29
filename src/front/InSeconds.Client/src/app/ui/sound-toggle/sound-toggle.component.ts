@@ -63,7 +63,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 })
 export class SoundToggleComponent {
   readonly enabled = input.required<boolean>();
-  /** Un rond à contour neutre, comme le rond Instagram de l'en-tête de l'accueil. */
+  /** Un rond à contour neutre, pour l'en-tête. */
   readonly ringed = input(false);
   /** Montre l'onde et la bulle d'invitation à couper les bruitages (la page décide quand, et pour combien de temps). */
   readonly hint = input(false);

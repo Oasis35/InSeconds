@@ -1914,6 +1914,7 @@
       "hide": "Hide"
     },
     "tab": "Contribute",
+    "tabToVote": "{{ count }} to vote on",
     "tabs": {
       "label": "Contributor area",
       "proposer": "Suggest",
