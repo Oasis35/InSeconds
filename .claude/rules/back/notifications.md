@@ -7,7 +7,7 @@ paths:
 
 Les notifications sur l'écran du téléphone (web push), appli fermée. Point d'entrée `NotificationsModule.AddNotifications()`. Un noyau : il ne connaît aucun mode.
 
-- **Droit testeur** (`players.tester`) pour s'abonner et lire les réglages ; pas de réglage d'ouverture. Ouvrir à tous = retirer `[Authorize(PlayerPermissionKeys.TesterPolicy)]`. Le désabonnement reste ouvert à tout joueur connecté.
+- **Ouvertes à tout joueur, invité compris** : les routes demandent seulement une identité (`[Authorize]`), sans droit ni réglage d'ouverture, et l'envoi part à tous les abonnements d'un appareil encore connecté. Le navigateur exige que le joueur les active lui-même.
 - **Un nouveau mode** ajoute ses notifications en implémentant `Contracts/INotificationSource` (clé `mode.nom`, créneau) : rien à toucher dans ce module : elles partent à tous les abonnés, sans ligne à l'écran.
 - **Tout ou rien** : un abonnement reçoit toutes les notifications déclarées, le joueur ne choisit pas lesquelles. L'éteindre efface la ligne (`DELETE`).
 - **Envoi** : une seule tâche, `notifications-send` (`Europe/Paris`, 9 h et 20 h ; staging 9 h 30 et 20 h 30), le créneau se déduit de l'heure du passage (`Domain/NotificationSchedule`). Chaque mode compose ses messages (`INotificationSource.ComposeAsync`) et un joueur absent de sa réponse n'est pas prévenu. Un envoi = une commande ; `notifications.deliveries` (7 jours) interdit d'envoyer deux fois le même jour ; un abonnement que le service dit disparu (404, 410) est supprimé.
@@ -19,5 +19,5 @@ Les notifications sur l'écran du téléphone (web push), appli fermée. Point d
 - **Durée de vie d'un envoi** : 6 h au plus, jamais au-delà de minuit UTC du jour de jeu (`PushPayload.TimeToLive`). Le message porte `renotify`, sinon un remplacement arrive sans son.
 - **Actions de l'admin** : `POST /api/admin/notifications/{playerId}/test` (essai immédiat, issue par appareil, rien dans `deliveries`) et `DELETE /api/admin/notifications/{playerId}` (oublie ses abonnements ; l'appli en reprend un à l'ouverture là où le compte les avait activées).
 - **Compteurs** (sans joueur) : envois, cloche ouverte une première fois avec les notifications éteintes (`shown`) / activées (`accepted`) / demande du navigateur fermée ou refusée (`later`) (`POST /api/notifications/prompt`), appareils qui activent ou coupent tout.
-- **Suivi dans l'admin** : `GET /api/admin/notifications` (joueur, appareils abonnés encore connectés), montré sur Joueurs et Audience.
+- **Suivi dans l'admin** : `GET /api/admin/notifications` (joueur, invité ou non, appareils abonnés encore connectés). Joueurs ne liste que les comptes ; Audience compte tout le monde, invités à part.
 - Tests : `SendingTests`, `WebPushSenderTests`, `NotificationScheduleTests`, `SubscriptionTests`, `PushEndpointTests`, `StagingAnonymizeTests`, `PlayerDataExportCoverageTests` (piège 48).

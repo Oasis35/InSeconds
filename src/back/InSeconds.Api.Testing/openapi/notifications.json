@@ -253,6 +253,7 @@
       "AdminSubscriber": {
         "required": [
           "playerId",
+          "isGuest",
           "devices"
         ],
         "type": "object",
@@ -260,6 +261,9 @@
           "playerId": {
             "type": "string",
             "format": "uuid"
+          },
+          "isGuest": {
+            "type": "boolean"
           },
           "devices": {
             "type": "array",

@@ -57,7 +57,7 @@ import { StatsPeriodComponent } from '../../ui/stats/stats-period/stats-period.c
 
       @if (notified() !== null) {
         <p class="lg:col-span-2 rounded-(--radius-card) p-4 text-sm bg-(--bg-surface)" data-testid="audience-notifications">
-          {{ 'admin.audience.notified' | translate: { count: notified() } }}
+          {{ 'admin.audience.notified' | translate: { count: notified(), guests: notifiedGuests() } }}
         </p>
       }
     </section>
@@ -68,14 +68,18 @@ export class AudiencePage {
   protected readonly language = inject(LanguageService);
   protected readonly errorMessageKey = errorMessageKey;
 
-  /** Les comptes qui reçoivent des notifications aujourd'hui (pas sur la période) ; `null` : pas encore lu, ou la lecture a échoué. */
+  /** Les joueurs, invités compris, qui reçoivent des notifications aujourd'hui (pas sur la période) ; `null` : pas encore lu, ou la lecture a échoué. */
   protected readonly notified = signal<number | null>(null);
+  protected readonly notifiedGuests = signal(0);
 
   constructor() {
     void this.store.reload();
     void inject(AdminNotificationsApi)
       .subscribers()
-      .then(subscribers => this.notified.set(subscribers.size))
+      .then(subscribers => {
+        this.notifiedGuests.set([...subscribers.values()].filter(s => s.guest).length);
+        this.notified.set(subscribers.size);
+      })
       .catch(() => undefined);
   }
 }

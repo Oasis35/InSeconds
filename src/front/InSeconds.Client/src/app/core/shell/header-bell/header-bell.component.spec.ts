@@ -43,18 +43,18 @@ describe('HeaderBellComponent', () => {
 
   afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach(el => (el.innerHTML = '')));
 
-  async function render(options: { permissions?: string[]; install?: InstallMode | null; games?: number } = {}) {
+  async function render(options: { permissions?: string[]; install?: InstallMode | null; games?: number; visitor?: boolean } = {}) {
     const promptNative = vi.fn(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
         FakeNews, FakeSettings,
         { provide: BELL_NEWS, useValue: { permission: 'playlists.access', load } },
-        { provide: BELL_SETTINGS, useValue: { permission: 'players.tester', load: () => Promise.resolve(FakeSettings) } },
+        { provide: BELL_SETTINGS, useValue: { permission: null, load: () => Promise.resolve(FakeSettings) } },
         { provide: InstallPromptService, useValue: { mode: signal(options.install ?? null), promptNative } },
       ],
     });
-    TestBed.inject(SessionStore).signedIn(player(options.permissions ?? []));
+    if (!options.visitor) TestBed.inject(SessionStore).signedIn(player(options.permissions ?? []));
     const fixture = TestBed.createComponent(HeaderBellComponent);
     fixture.componentRef.setInput('gamesPlayed', options.games ?? 2);
     const el = fixture.nativeElement as HTMLElement;
@@ -67,7 +67,7 @@ describe('HeaderBellComponent', () => {
   }
 
   it('n\'existe pas quand il n\'y a rien à y mettre, et ne charge rien sans le droit', async () => {
-    const { get } = await render();
+    const { get } = await render({ visitor: true });
 
     expect(get('home-bell')).toBeNull();
     expect(load).not.toHaveBeenCalled();
@@ -99,16 +99,17 @@ describe('HeaderBellComponent', () => {
     expect(inBubble('bell-install')).not.toBeNull();
   });
 
-  it('un invité sur téléphone n\'y trouve que l\'installation', async () => {
+  it('un joueur sans compte y trouve l\'interrupteur et l\'installation, sans nouvelles', async () => {
     const { inBubble, open } = await render({ install: 'native' });
     await open();
 
     expect(inBubble('fake-list')).toBeNull();
-    expect(inBubble('fake-row')).toBeNull();
+    expect(inBubble('fake-row')).not.toBeNull();
     expect(inBubble('bell-install')).not.toBeNull();
   });
 
   it('l\'installation seule ne la montre pas à un nouveau joueur', async () => {
+    available.set(false);
     expect((await render({ install: 'native', games: 1 })).get('home-bell')).toBeNull();
   });
 

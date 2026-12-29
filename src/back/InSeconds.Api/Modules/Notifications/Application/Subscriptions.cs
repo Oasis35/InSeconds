@@ -14,8 +14,8 @@ public sealed record NotificationSettingsResponse(string PublicKey, bool Subscri
 
 public static class GetNotificationSettingsEndpoint
 {
-    /// <summary><c>GET /api/notifications</c> : de quoi afficher les réglages de cet appareil (testeurs).</summary>
-    [Authorize(PlayerPermissionKeys.TesterPolicy)]
+    /// <summary><c>GET /api/notifications</c> : de quoi afficher les réglages de cet appareil (tout joueur, invité compris).</summary>
+    [Authorize]
     [WolverineGet("/api/notifications", OperationId = "getNotificationSettings")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
@@ -50,8 +50,8 @@ public sealed class SaveSubscriptionValidator : AbstractValidator<SaveSubscripti
 
 public static class SaveSubscriptionEndpoint
 {
-    /// <summary><c>PUT /api/notifications/subscription</c> (testeurs) : un abonnement par appareil, une adresse pour un seul appareil.</summary>
-    [Authorize(PlayerPermissionKeys.TesterPolicy)]
+    /// <summary><c>PUT /api/notifications/subscription</c> : un abonnement par appareil, une adresse pour un seul appareil.</summary>
+    [Authorize]
     [EmptyResponse]
     [WolverinePut("/api/notifications/subscription", OperationId = "saveNotificationSubscription")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
@@ -95,8 +95,7 @@ public static class SaveSubscriptionEndpoint
 public static class DeleteSubscriptionEndpoint
 {
     /// <summary>
-    /// <c>DELETE /api/notifications/subscription</c> : désabonne cet appareil. Ouvert à tout joueur connecté, pour qu'un testeur à qui le droit
-    /// a été retiré puisse quand même effacer son abonnement.
+    /// <c>DELETE /api/notifications/subscription</c> : désabonne cet appareil.
     /// </summary>
     [Authorize]
     [EmptyResponse]
@@ -125,8 +124,8 @@ public sealed class ReportNotificationPromptValidator : AbstractValidator<Report
 
 public static class ReportNotificationPromptEndpoint
 {
-    /// <summary><c>POST /api/notifications/prompt</c> (testeurs) : un compteur, rien n'est gardé sur le joueur.</summary>
-    [Authorize(PlayerPermissionKeys.TesterPolicy)]
+    /// <summary><c>POST /api/notifications/prompt</c> : un compteur, rien n'est gardé sur le joueur.</summary>
+    [Authorize]
     [EmptyResponse]
     [WolverinePost("/api/notifications/prompt", OperationId = "reportNotificationPrompt")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]

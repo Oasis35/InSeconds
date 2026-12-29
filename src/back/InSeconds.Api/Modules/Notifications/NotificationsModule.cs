@@ -10,7 +10,7 @@ namespace InSeconds.Api.Modules.Notifications;
 /// <summary>
 /// Module Notifications : les notifications sur l'écran du téléphone (web push). Il garde les abonnements des appareils et la paire de
 /// clés qui signe les envois (schéma <c>notifications</c>). Un noyau : il ne connaît aucun mode ; chaque mode déclare ses notifications
-/// par <see cref="Contracts.INotificationSource"/>. Pendant le test, tout est réservé au droit testeur.
+/// par <see cref="Contracts.INotificationSource"/>. Ouvert à tout joueur, invité compris.
 /// </summary>
 public static class NotificationsModule
 {

@@ -2,10 +2,10 @@ import { InjectionToken, Signal, Type } from '@angular/core';
 
 /**
  * Ce que les domaines posent dans la cloche de l'accueil. `core` ne connaît aucun domaine : chaque partie est un service de la racine, chargé à la demande et
- * seulement pour un compte qui a le droit `permission`.
+ * seulement pour un compte qui a le droit `permission` (`null` : pour tout joueur connu, invité compris).
  */
 export interface BellPart<T> {
-  readonly permission: string;
+  readonly permission: string | null;
   readonly load: () => Promise<Type<T>>;
 }
 

@@ -29,11 +29,11 @@ public static class NotificationSendingHandler
         store.DeleteDeliveriesBeforeAsync(calendar.Today.AddDays(-DeliveryRetentionDays), ct);
 
     public static async Task<DueNotifications> Handle(
-        ListDueNotifications query, INotificationStore store, NotificationCatalogue catalogue, IPlayerPermissions permissions,
+        ListDueNotifications query, INotificationStore store, NotificationCatalogue catalogue,
         IPlayerDevices devices, IGameCalendar calendar, CancellationToken ct)
     {
         var today = calendar.Today;
-        var subscriptions = (await Recipients.ListAsync(store, permissions, devices, ct)).Select(r => r.Subscription).ToList();
+        var subscriptions = (await Recipients.ListAsync(store, devices, ct)).Select(r => r.Subscription).ToList();
 
         var due = new List<SendNotification>();
         foreach (var source in catalogue.Sources)

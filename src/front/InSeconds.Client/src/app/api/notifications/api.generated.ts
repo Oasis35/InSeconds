@@ -436,6 +436,7 @@ export class NotificationsClient {
 
 export interface AdminSubscriber {
     playerId: string;
+    isGuest: boolean;
     devices: string[];
 
     [key: string]: any;
