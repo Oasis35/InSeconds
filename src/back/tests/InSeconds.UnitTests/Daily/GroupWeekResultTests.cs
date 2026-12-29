@@ -17,7 +17,7 @@ public class GroupWeekResultTests
         var stranger = Guid.NewGuid();
         FinishedGame[] games = [Game(Alice, 100), Game(Alice, 100, 1), Game(Bob, 150), Game(stranger, 9000)];
 
-        var result = GroupWeekResult.Of(Bob, [Alice, Bob, Carol], games)!;
+        var result = GroupWeekResult.Of(Bob, [Alice, Bob, Carol], games, Day.AddDays(6))!;
 
         Assert.Equal(Alice, Assert.Single(result.Winners));
         Assert.Equal(2, result.Rank);
@@ -26,7 +26,7 @@ public class GroupWeekResultTests
     [Fact]
     public void ExAequo_PartagentLePremierRang()
     {
-        var result = GroupWeekResult.Of(Carol, [Alice, Bob, Carol], [Game(Alice, 100), Game(Bob, 100), Game(Carol, 50)])!;
+        var result = GroupWeekResult.Of(Carol, [Alice, Bob, Carol], [Game(Alice, 100), Game(Bob, 100), Game(Carol, 50)], Day.AddDays(6))!;
 
         Assert.Equal(3, result.Rank);
         Assert.Equal(new[] { Alice, Bob }.Order(), result.Winners.Order());
@@ -35,7 +35,7 @@ public class GroupWeekResultTests
     [Fact]
     public void RienSansAvoirJoue_NiSeul()
     {
-        Assert.Null(GroupWeekResult.Of(Carol, [Alice, Bob, Carol], [Game(Alice, 100), Game(Bob, 100)]));
-        Assert.Null(GroupWeekResult.Of(Alice, [Alice, Bob], [Game(Alice, 100)]));
+        Assert.Null(GroupWeekResult.Of(Carol, [Alice, Bob, Carol], [Game(Alice, 100), Game(Bob, 100)], Day.AddDays(6)));
+        Assert.Null(GroupWeekResult.Of(Alice, [Alice, Bob], [Game(Alice, 100)], Day.AddDays(6)));
     }
 }

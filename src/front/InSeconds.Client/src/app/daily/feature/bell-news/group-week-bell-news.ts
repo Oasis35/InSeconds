@@ -11,4 +11,8 @@ export class GroupWeekBellNews implements BellNews {
   readonly count = computed(() => ((this.news.week()?.groups.length ?? 0) > 0 ? 1 : 0));
   readonly showsEmpty = false;
   readonly list = GroupWeekNewsComponent;
+
+  refresh(): void {
+    this.news.refresh();
+  }
 }

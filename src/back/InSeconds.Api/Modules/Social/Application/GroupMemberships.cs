@@ -11,5 +11,10 @@ public sealed class GroupMemberships(ISocialQueries queries) : IGroupMemberships
     public async Task<IReadOnlyList<MemberGroup>> ListOfAsync(Guid playerId, CancellationToken ct) =>
         [.. (await queries.ListGroupsOfAsync(playerId, ct)).Select(Of)];
 
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<MemberGroup>>> ListOfManyAsync(
+        IReadOnlyCollection<Guid> playerIds, CancellationToken ct) =>
+        (await queries.ListGroupsOfManyAsync(playerIds, ct))
+            .ToDictionary(p => p.Key, p => (IReadOnlyList<MemberGroup>)[.. p.Value.Select(Of)]);
+
     private static MemberGroup Of(GroupView group) => new(group.Id, group.Name, [.. group.Members.Select(m => m.PlayerId)]);
 }

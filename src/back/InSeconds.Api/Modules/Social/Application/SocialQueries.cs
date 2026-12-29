@@ -24,6 +24,9 @@ public interface ISocialQueries
     /// <summary>Les groupes de ce joueur (le plus ancien d'abord), chacun avec ses membres.</summary>
     Task<IReadOnlyList<GroupView>> ListGroupsOfAsync(Guid playerId, CancellationToken ct);
 
+    /// <summary>Les groupes de chacun de ces joueurs, le plus ancien d'abord ; un joueur sans groupe est absent.</summary>
+    Task<IReadOnlyDictionary<Guid, IReadOnlyList<GroupView>>> ListGroupsOfManyAsync(IReadOnlyCollection<Guid> playerIds, CancellationToken ct);
+
     /// <summary>Le groupe, **seulement** si ce joueur en est membre : un non-membre n'apprend rien (rien rendu).</summary>
     Task<GroupView?> FindGroupForMemberAsync(int groupId, Guid playerId, CancellationToken ct);
 

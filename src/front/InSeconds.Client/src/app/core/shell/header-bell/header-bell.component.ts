@@ -67,6 +67,11 @@ export class HeaderBellComponent {
   protected readonly visible = computed(() => this.lists().length > 0 || this.settings()?.available() === true || (this.install.mode() !== null && (this.gamesPlayed() ?? 0) >= INSTALL_MIN_GAMES));
 
   constructor() {
+    // Une partie chargée pour la première fois ou déjà là à l'arrivée sur l'accueil relit ses nouvelles.
+    effect(() => {
+      const parts = this.loadedNews();
+      untracked(() => parts.forEach(part => part.refresh?.()));
+    });
     effect(() => {
       const settings = this.settings();
       if (settings) untracked(() => settings.refresh());

@@ -19,6 +19,9 @@ export interface BellBubbleData {
   host: { class: 'flex min-h-0 flex-col', 'data-testid': 'bell-bubble' },
   template: `
     @for (list of data.lists(); track list) {
+      @if (!$first) {
+        <div class="shrink-0 border-t" style="border-color:var(--border-medium)"></div>
+      }
       <ng-container *ngComponentOutlet="list" />
     }
     @if (data.settings()?.available() || install.mode()) {

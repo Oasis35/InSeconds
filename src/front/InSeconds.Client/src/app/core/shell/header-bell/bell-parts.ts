@@ -19,6 +19,8 @@ export interface BellNews {
   readonly count: Signal<number>;
   /** Elle sait dire « rien de neuf » : la cloche existe alors même sans ligne, et cette liste s'affiche quand aucune partie n'a rien. */
   readonly showsEmpty: boolean;
+  /** Relit les nouvelles à l'arrivée sur l'accueil ; absent pour une partie qui se rafraîchit seule. */
+  readonly refresh?: () => void;
 }
 
 /** Les notifications du téléphone, au pied de la bulle. */

@@ -23,9 +23,7 @@ public sealed class GroupWeekResults(IDailyQueries queries, IGameCalendar calend
     /// </summary>
     public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<GroupWeekLine>>> GetAsync(IReadOnlyCollection<Guid> playerIds, CancellationToken ct)
     {
-        var memberships = new Dictionary<Guid, IReadOnlyList<MemberGroup>>();
-        foreach (var playerId in playerIds)
-            memberships[playerId] = await groups.ListOfAsync(playerId, ct);
+        var memberships = await groups.ListOfManyAsync(playerIds, ct);
 
         var results = new Dictionary<Guid, IReadOnlyList<GroupWeekLine>>();
         var members = memberships.Values.SelectMany(g => g).SelectMany(g => g.MemberIds).Distinct().ToList();
@@ -40,7 +38,7 @@ public sealed class GroupWeekResults(IDailyQueries queries, IGameCalendar calend
             var lines = new List<GroupWeekLine>();
             foreach (var group in own)
             {
-                if (GroupWeekResult.Of(playerId, group.MemberIds, games) is not { } result)
+                if (GroupWeekResult.Of(playerId, group.MemberIds, games, weekStart.AddDays(WeekReview.DaysInWeek - 1)) is not { } result)
                     continue;
                 var winners = result.Winners.Where(id => id != playerId).Select(id => pseudos.GetValueOrDefault(id, "?"))
                     .Order(StringComparer.OrdinalIgnoreCase).ToList();

@@ -1,3 +1,5 @@
+using InSeconds.Api.Modules.Social.Contracts;
+
 namespace InSeconds.Api.Modules.Daily.Domain;
 
 /// <summary>Le résultat d'un groupe sur une semaine, vu par un de ses membres.</summary>
@@ -6,19 +8,18 @@ namespace InSeconds.Api.Modules.Daily.Domain;
 public sealed record GroupWeekResult(IReadOnlyList<Guid> Winners, int Rank)
 {
     /// <summary>
-    /// Le classement des membres sur la somme de leurs scores des parties données. Rien si ce membre n'a pas joué, ou s'il a joué seul
-    /// (pas de classement à annoncer).
+    /// Le classement des membres sur la somme de leurs scores de la semaine qui finit <paramref name="weekEnd"/>. Rien si ce membre n'a pas
+    /// joué, ou s'il a joué seul (pas de classement à annoncer).
     /// </summary>
-    public static GroupWeekResult? Of(Guid playerId, IReadOnlyCollection<Guid> memberIds, IReadOnlyCollection<FinishedGame> games)
+    public static GroupWeekResult? Of(Guid playerId, IReadOnlyCollection<Guid> memberIds, IReadOnlyCollection<FinishedGame> games, DateOnly weekEnd)
     {
         var members = memberIds.ToHashSet();
-        var totals = games.Where(g => members.Contains(g.PlayerId))
-            .GroupBy(g => g.PlayerId)
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.Score));
+        var totals = DailyPeriodScores.Compute(games.Where(g => members.Contains(g.PlayerId)), weekEnd, WeekReview.DaysInWeek, new HashSet<DateOnly>())
+            .ToDictionary(p => p.Key, p => p.Value.WeekPoints);
         if (totals.Count < 2 || !totals.TryGetValue(playerId, out var own))
             return null;
 
         var best = totals.Values.Max();
-        return new GroupWeekResult([.. totals.Where(t => t.Value == best).Select(t => t.Key)], 1 + totals.Values.Count(v => v > own));
+        return new GroupWeekResult([.. totals.Where(t => t.Value == best).Select(t => t.Key)], SharedRank.Of(own, totals.Values));
     }
 }

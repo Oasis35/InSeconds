@@ -19,21 +19,28 @@ export class GroupWeekNews {
   private readonly _week = signal<GroupWeek | null>(null);
   private readonly seen = signal(this.storage.get(GROUP_WEEK_SEEN_KEY));
 
-  readonly week = this._week.asReadonly();
+  private readonly session = inject(SessionStore);
+  private loading = false;
+
+  readonly week = computed(() => (this.session.isLinked() ? this._week() : null));
   readonly unread = computed(() => {
-    const week = this._week();
+    const week = this.week();
     return week !== null && week.groups.length > 0 && week.weekStart !== this.seen();
   });
 
   constructor() {
-    const session = inject(SessionStore);
     effect(() => {
-      const linked = session.isLinked();
+      const linked = this.session.isLinked();
       untracked(() => {
         if (linked) void this.load();
         else this._week.set(null);
       });
     });
+  }
+
+  /** À chaque arrivée sur l'accueil : une appli restée ouverte jusqu'au lundi doit voir la nouvelle semaine. */
+  refresh(): void {
+    if (this.session.isLinked()) void this.load();
   }
 
   markRead(): void {
@@ -44,10 +51,14 @@ export class GroupWeekNews {
   }
 
   private async load(): Promise<void> {
+    if (this.loading) return;
+    this.loading = true;
     try {
       this._week.set(await this.api.groupWeek());
     } catch {
-      // La cloche s'en passe : la nouvelle reviendra à la prochaine ouverture de l'appli.
+      // La cloche s'en passe : la nouvelle reviendra à la prochaine arrivée sur l'accueil.
+    } finally {
+      this.loading = false;
     }
   }
 }
