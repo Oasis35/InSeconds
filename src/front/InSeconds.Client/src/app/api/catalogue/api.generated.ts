@@ -3710,6 +3710,7 @@ export interface CandidateItem {
     youtubeVideoId?: string | undefined;
     youtubeState?: string | undefined;
     musicBrainz?: CandidateRecording | undefined;
+    voters?: CandidateVoters | undefined;
 
     [key: string]: any;
 }
@@ -3749,6 +3750,14 @@ export interface CandidateVideosResponse {
     configured: boolean;
     unavailable: boolean;
     items: CandidateVideoDetail[];
+
+    [key: string]: any;
+}
+
+export interface CandidateVoters {
+    yes: string[];
+    no: string[];
+    unknown: string[];
 
     [key: string]: any;
 }

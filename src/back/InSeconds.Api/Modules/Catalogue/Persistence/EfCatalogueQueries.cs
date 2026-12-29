@@ -80,6 +80,12 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
         ];
     }
 
+    public async Task<IReadOnlyList<CandidateBallot>> ListCandidateBallotsAsync(CancellationToken ct) =>
+        await db.Set<CandidateVote>().AsNoTracking()
+            .OrderBy(v => v.VotedAt).ThenBy(v => v.PlayerId)
+            .Select(v => new CandidateBallot(v.CandidateId, v.PlayerId, v.Choice))
+            .ToListAsync(ct);
+
     public Task<int> CountCandidatesWithoutFansAsync(CancellationToken ct) =>
         db.Set<Candidate>().CountAsync(c => c.Status == CandidateStatus.Ready && c.ArtistFans == null && c.DismissedAt == null, ct);
 

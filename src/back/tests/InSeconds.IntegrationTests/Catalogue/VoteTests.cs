@@ -371,6 +371,13 @@ public class VoteTests(PostgresFixture postgres) : IAsyncLifetime
         var three = (await AdminItemAsync(101))!;
         Assert.Equal((1, 1, 1, true), (three.VotesYes, three.VotesNo, three.VotesUnknown, three.VoteResultReady));
 
+        // L'admin lit aussi qui a voté quoi : un pseudo par voix, rangé sous sa réponse.
+        Assert.NotNull(three.Voters);
+        Assert.Single(three.Voters.Yes);
+        Assert.Single(three.Voters.No);
+        Assert.Single(three.Voters.Unknown);
+        Assert.Equal(3, three.Voters.Yes.Concat(three.Voters.No).Concat(three.Voters.Unknown).Distinct().Count());
+
         // Ce que le contributeur reçoit : le morceau et sa propre voix, aucun compteur ni pseudo.
         foreach (var url in new[] { Votes, $"{Votes}/count" })
         {

@@ -43,7 +43,8 @@ public static class ListCandidatesEndpoint
     /// <c>GET /api/admin/catalogue/candidates?sort=default|rank|fans|rate|added</c> : tout le sas (écartés compris), dans l'ordre d'import, ou trié par
     /// l'indicateur demandé (du plus fort au plus faible, les valeurs vides à la fin : <see cref="CandidateSort"/>). L'écran le relit tant que des candidats
     /// sont <c>pending</c> ou en cours d'ajout. Un candidat proposé par des contributeurs porte le nombre de propositions et le pseudo du premier
-    /// proposant (absent si son compte a été effacé : ses propositions ont disparu avec lui). Chaque candidat porte aussi les fans de son artiste, le
+    /// proposant (absent si son compte a été effacé : ses propositions ont disparu avec lui). Un candidat qui a des voix porte les pseudos des votants
+    /// par réponse. Chaque candidat porte aussi les fans de son artiste, le
     /// nombre de playlists suivies qui le contenaient et le taux « Trouvé » des morceaux de son artiste déjà au pool (calculé ici, rien de stocké).
     /// 400 <c>catalogue.invalid_candidate_sort</c> pour un tri inconnu.
     /// </summary>
@@ -65,6 +66,7 @@ public static class ListCandidatesEndpoint
                 ? i with { ArtistFoundPercent = rate.Percent, ArtistAnswerCount = rate.AnswerCount, ArtistPoolTrackCount = rate.PoolTrackCount }
                 : i),
         ];
+        items = await WithVotersAsync(items, queries, directory, ct);
         var summaries = await queries.SummarizeProposalsAsync([.. items.Where(i => i.Source == "contributor").Select(i => i.DeezerTrackId)], ct);
         if (summaries.Count == 0)
             return CandidateSort.Apply(items, sort);
@@ -76,6 +78,24 @@ public static class ListCandidatesEndpoint
                     : i),
             ],
             sort);
+    }
+
+    private static async Task<List<CandidateItem>> WithVotersAsync(
+        List<CandidateItem> items, ICatalogueQueries queries, IPlayerDirectory directory, CancellationToken ct)
+    {
+        var ballots = await queries.ListCandidateBallotsAsync(ct);
+        if (ballots.Count == 0)
+            return items;
+        var pseudos = await directory.GetPseudosAsync([.. ballots.Select(b => b.PlayerId).Distinct()], ct);
+        var byCandidate = ballots.ToLookup(b => b.CandidateId);
+        IReadOnlyList<string> Names(IEnumerable<CandidateBallot> votes, VoteChoice choice) =>
+            [.. votes.Where(b => b.Choice == choice && pseudos.ContainsKey(b.PlayerId)).Select(b => pseudos[b.PlayerId])];
+        return
+        [
+            .. items.Select(i => byCandidate[i.Id].ToList() is { Count: > 0 } votes
+                ? i with { Voters = new CandidateVoters(Names(votes, VoteChoice.Yes), Names(votes, VoteChoice.No), Names(votes, VoteChoice.DoesNotKnow)) }
+                : i),
+        ];
     }
 }
 

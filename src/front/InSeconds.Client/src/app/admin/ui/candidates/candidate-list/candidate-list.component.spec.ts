@@ -66,8 +66,19 @@ describe('CandidateListComponent', () => {
     const votes = rows()[0].querySelector('[data-testid="candidate-votes"]')!;
 
     expect(votes.getAttribute('data-ready')).toBe('true');
-    expect(votes.querySelector('[data-testid="candidate-vote-totals"]')!.textContent).toContain('admin.candidates.voteTotals');
+    expect(votes.querySelector('[data-testid="candidate-vote-totals"]')!.textContent).toContain('admin.candidates.voteAnswer.yes');
     expect(votes.querySelector('[data-testid="candidate-vote-few"]')).toBeNull();
+  });
+
+  it('écrit les pseudos à côté de chaque réponse, sans ligne pour une réponse sans voix', () => {
+    const { rows, fixture } = render([candidate({ id: 1, inVote: true, votes: { yes: 2, no: 0, unknown: 1 }, voters: { yes: ['Marie', 'Lucas'], no: [], unknown: ['Jules'] } })]);
+
+    toggleRow(rows()[0], fixture);
+    const votes = rows()[0].querySelector('[data-testid="candidate-votes"]')!;
+
+    expect(votes.querySelector('[data-testid="candidate-vote-yes"]')!.textContent).toContain('Marie, Lucas');
+    expect(votes.querySelector('[data-testid="candidate-vote-unknown"]')!.textContent).toContain('Jules');
+    expect(votes.querySelector('[data-testid="candidate-vote-no"]')).toBeNull();
   });
 
   it('grise les totaux sous le minimum de votes et le dit', () => {
