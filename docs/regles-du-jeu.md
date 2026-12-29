@@ -185,7 +185,7 @@ Un groupe réunit des amis autour d'un classement du Défi du jour. Il exige un 
 - **Matin** : rappel si le défi du jour n'est pas commencé. Si un gel tient la série (au moins un jour manqué que les gels couvrent), le rappel le dit et précise quand c'est la dernière chance. **[Back]**
 - **Lundi matin** : le résultat de la semaine passée (lundi à dimanche) dans ses groupes remplace le rappel, même si le défi du jour est déjà commencé. Il faut avoir joué cette semaine-là, ainsi qu'au moins un autre membre du groupe ; avec plusieurs groupes, une seule notification avec une ligne par groupe. **[Back]**
 - **Soir**, quand le défi n'est ni terminé ni abandonné : « ce soir ta série passe à N jours » la veille d'un jalon (7, 14, 30, 60, 90, 180, 365, puis chaque année), sinon « série en danger » pour une série d'au moins 3 jours que les gels ne sauveront plus. **[Back]**
-- Le résultat du lundi se relit aussi dans la cloche de l'accueil, pour tout compte, notifications activées ou non ; il mène aux groupes. **[Back + Front]**
+- Le résultat du lundi se relit aussi dans la cloche de l'accueil, pour tout compte, notifications activées ou non ; il mène aux groupes. La cloche ne le signale que du lundi au mercredi (UTC), jusqu'à sa première ouverture ; la ligne reste lisible jusqu'au dimanche. **[Back + Front]**
 
 ## Contribuer (proposer des morceaux et voter)
 

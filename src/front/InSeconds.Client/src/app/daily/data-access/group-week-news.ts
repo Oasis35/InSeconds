@@ -1,11 +1,11 @@
 import { EnvironmentInjector, Injectable, computed, createEnvironmentInjector, effect, inject, signal, untracked } from '@angular/core';
 import { SessionStore } from '../../core/session/session.store';
 import { StoragePort } from '../../core/storage/storage.port';
-import { GroupWeek } from '../domain/group-week';
+import { GroupWeek, groupWeekSignals } from '../domain/group-week';
 import { DailyApi } from './daily.api';
 import { provideDailyApi } from './daily.providers';
 
-/** Clé du stockage local : le lundi de la dernière semaine dont le joueur a ouvert le résultat. */
+/** Clé du stockage local : le lundi de la dernière semaine dont le joueur a vu le résultat dans la cloche. */
 export const GROUP_WEEK_SEEN_KEY = 'inseconds.groupWeekSeen';
 
 /**
@@ -25,7 +25,7 @@ export class GroupWeekNews {
   readonly week = computed(() => (this.session.isLinked() ? this._week() : null));
   readonly unread = computed(() => {
     const week = this.week();
-    return week !== null && week.groups.length > 0 && week.weekStart !== this.seen();
+    return week !== null && week.groups.length > 0 && week.weekStart !== this.seen() && groupWeekSignals(week.weekStart, new Date());
   });
 
   constructor() {
