@@ -7,7 +7,7 @@ import { AudiencePage } from './audience.page';
 
 describe('AudiencePage', () => {
   async function setup(api = fakeStatsApi()) {
-    TestBed.configureTestingModule({ imports: [AudiencePage], providers: [provideStatsApiFake(api), provideTranslateService(), { provide: AdminNotificationsApi, useValue: { subscribers: () => Promise.resolve(new Map()) } }] });
+    TestBed.configureTestingModule({ imports: [AudiencePage], providers: [provideStatsApiFake(api), provideTranslateService(), { provide: AdminNotificationsApi, useValue: { overview: () => Promise.resolve({ accounts: new Map([['a', { devices: [] }]]), guestCount: 2 }) } }] });
     const fixture = TestBed.createComponent(AudiencePage);
     await settle(fixture);
     return { api, fixture, element: fixture.nativeElement as HTMLElement };

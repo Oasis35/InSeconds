@@ -33,6 +33,13 @@ public sealed class PushSubscription
     public static PushSubscription Open(Guid playerId, int deviceSessionId, DateTimeOffset now) =>
         new() { PlayerId = playerId, DeviceSessionId = deviceSessionId, CreatedAt = now };
 
+    /// <summary>
+    /// Un renvoi automatique de l'appli peut-il faire passer cet abonnement à <paramref name="playerId"/> ? Toujours pour le même joueur ;
+    /// vers un autre seulement si le propriétaire est un invité (il se connecte à son compte). Sur un navigateur partagé, l'abonnement d'un compte
+    /// ne change jamais de mains sans que l'autre joueur l'active.
+    /// </summary>
+    public bool CanFollowAutomatically(Guid playerId, bool ownerHasAccount) => PlayerId == playerId || !ownerHasAccount;
+
     /// <summary>Ce que le navigateur envoie, à chaque fois : il peut changer d'adresse ou de joueur (reconnexion).</summary>
     public void Update(Guid playerId, int deviceSessionId, string endpoint, string p256dh, string auth, string language)
     {

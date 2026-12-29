@@ -4,7 +4,7 @@ import { waitForServiceWorker } from './service-worker';
 
 // Les notifications de bout en bout, sauf le trajet chez Google ou Apple : un navigateur de test ne peut pas s'abonner à leur service,
 // l'abonnement est donc simulé ; le contenu écrit par le serveur est ensuite remis au vrai service worker, qui doit l'afficher.
-test('un testeur active les notifications, et le message du serveur s\'affiche par le service worker', async ({ page, context, api }) => {
+test('un joueur active les notifications, et le message du serveur s\'affiche par le service worker', async ({ page, context, api }) => {
   await api.reseed();
   await context.grantPermissions(['notifications']);
   await page.addInitScript(() => {
@@ -21,14 +21,14 @@ test('un testeur active les notifications, et le message du serveur s\'affiche p
     };
   });
 
-  // Un compte testeur, connecté dans ce navigateur.
+  // Un compte, connecté dans ce navigateur (l'admin, pour pouvoir envoyer l'essai).
   await page.goto('/');
   expect((await page.request.post('/api/e2e/login-as-admin')).ok()).toBe(true);
   const me = (await (await page.request.get('/api/players/me')).json()) as { playerId: string };
-  await api.grantPermission(me.playerId, 'players.tester');
 
-  await page.goto('/account/profile');
+  await page.goto('/');
   await waitForServiceWorker(page);
+  await page.getByTestId('home-bell').click();
   const toggle = page.getByTestId('notifications-switch');
   const saved = page.waitForResponse(r => r.url().endsWith('/api/notifications/subscription') && r.request().method() === 'PUT');
   await toggle.click();

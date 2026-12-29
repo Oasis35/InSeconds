@@ -1,7 +1,7 @@
 import { test, expect } from '../fixtures/test';
 import { loginAsPlayer } from '../fixtures/player-login';
 
-// Les contributeurs (droit `catalogue.contribute`, donné par l'admin) : le bouton « Contribuer » de l'en-tête de l'accueil, l'écran « Proposer »
+// Les contributeurs (droit `catalogue.contribute`, donné par l'admin) : l'onglet « Contribuer » de la barre du bas, l'écran « Proposer »
 // (recherche Deezer, ▶, « + » qui devient une coche) et la porte fermée aux autres comptes. L'interrupteur des propositions est ouvert dans
 // `appsettings.Testing.json` de l'hôte de test.
 
@@ -16,7 +16,7 @@ test.describe('Contributeurs', () => {
 
     await page.goto('/');
     // Premier toucher : la popup dit pourquoi cet écran, son bouton y mène. Elle ne revient pas.
-    await page.getByTestId('header-contribute').click();
+    await page.getByTestId('tab-contribute').click();
     await expect(page.getByRole('dialog')).toContainText('Et si ta chanson passait au défi ?');
     await page.getByTestId('welcome-propose').click();
     await expect(page).toHaveURL(/\/contribuer$/);
@@ -31,7 +31,9 @@ test.describe('Contributeurs', () => {
     await expect(row.getByTestId('proposer-received')).toBeVisible();
     await expect(row.getByTestId('proposer-submit')).toHaveCount(0);
 
-    // « Tes envois » : l'envoi y est, sans statut ; la croix demande confirmation puis annule.
+    // « Tes envois » laisse la place aux résultats pendant la recherche : on l'efface pour le revoir. L'envoi y est, sans statut ; la croix demande
+    // confirmation puis annule.
+    await page.getByTestId('proposer-query').fill('');
     const proposals = page.getByTestId('proposals-list').locator('li');
     await expect(proposals).toHaveCount(1);
     await proposals.first().getByTestId('proposal-cancel').click();
@@ -40,15 +42,16 @@ test.describe('Contributeurs', () => {
     await proposals.first().getByTestId('proposal-cancel').click();
     await page.getByRole('button', { name: "Annuler l'envoi" }).click();
     await expect(page.getByTestId('proposals')).toHaveCount(0);
+    await page.getByTestId('proposer-query').fill('E2E');
     await expect(row.getByTestId('proposer-submit')).toBeVisible();
   });
 
-  test("un compte sans le droit ne voit ni le bouton ni l'écran : /contribuer le renvoie à l'accueil", async ({ page }) => {
+  test("un compte sans le droit ne voit ni l'onglet ni l'écran : /contribuer le renvoie à l'accueil", async ({ page }) => {
     await loginAsPlayer(page, 'ordinaire@e2e.test', 'Ordinaire');
 
     await page.goto('/');
     await expect(page.getByTestId('home')).toBeVisible();
-    await expect(page.getByTestId('header-contribute')).toHaveCount(0);
+    await expect(page.getByTestId('tab-contribute')).toHaveCount(0);
 
     await page.goto('/contribuer');
     await expect(page).toHaveURL(/\/$/);
@@ -61,8 +64,8 @@ test.describe('Contributeurs', () => {
     await api.openVote([6000001, 6000002]);
 
     await page.goto('/');
-    await expect(page.getByTestId('header-contribute-count')).toHaveText('2');
-    await page.getByTestId('header-contribute').click();
+    await expect(page.getByTestId('tab-contribute-count')).toHaveText('2');
+    await page.getByTestId('tab-contribute').click();
     await page.getByTestId('welcome-propose').click();
     await page.getByTestId('tab-voter').click();
     await expect(page).toHaveURL(/\/contribuer\/voter$/);
@@ -92,6 +95,6 @@ test.describe('Contributeurs', () => {
     await page.goto('/contribuer/voter');
 
     await expect(page.getByTestId('voter-empty')).toBeVisible();
-    await expect(page.getByTestId('header-contribute-count')).toHaveCount(0);
+    await expect(page.getByTestId('tab-contribute-count')).toHaveCount(0);
   });
 });

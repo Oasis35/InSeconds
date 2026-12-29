@@ -2,8 +2,10 @@ using System.Buffers.Text;
 using FluentValidation;
 using InSeconds.Api.Modules.Notifications.Domain;
 using InSeconds.Api.Modules.Players.Contracts;
+using InSeconds.Infrastructure.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Wolverine.Http;
 
 namespace InSeconds.Api.Modules.Notifications.Application;
@@ -14,8 +16,8 @@ public sealed record NotificationSettingsResponse(string PublicKey, bool Subscri
 
 public static class GetNotificationSettingsEndpoint
 {
-    /// <summary><c>GET /api/notifications</c> : de quoi afficher les réglages de cet appareil (testeurs).</summary>
-    [Authorize(PlayerPermissionKeys.TesterPolicy)]
+    /// <summary><c>GET /api/notifications</c> : de quoi afficher les réglages de cet appareil (tout joueur, invité compris).</summary>
+    [Authorize]
     [WolverineGet("/api/notifications", OperationId = "getNotificationSettings")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
@@ -50,14 +52,15 @@ public sealed class SaveSubscriptionValidator : AbstractValidator<SaveSubscripti
 
 public static class SaveSubscriptionEndpoint
 {
-    /// <summary><c>PUT /api/notifications/subscription</c> (testeurs) : un abonnement par appareil, une adresse pour un seul appareil.</summary>
-    [Authorize(PlayerPermissionKeys.TesterPolicy)]
+    /// <summary><c>PUT /api/notifications/subscription</c> : un abonnement par appareil, une adresse pour un seul appareil.</summary>
+    [Authorize]
     [EmptyResponse]
+    [EnableRateLimiting(RateLimitPolicies.NotificationsWrite)]
     [WolverinePut("/api/notifications/subscription", OperationId = "saveNotificationSubscription")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     public static async Task Put(
-        SaveSubscription request, [NotBody] ICurrentPlayer current, [NotBody] INotificationStore store, [NotBody] NotificationsMetrics metrics, [NotBody] TimeProvider time, CancellationToken ct)
+        SaveSubscription request, [NotBody] ICurrentPlayer current, [NotBody] INotificationStore store, [NotBody] IPlayerDirectory directory, [NotBody] NotificationsMetrics metrics, [NotBody] TimeProvider time, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
         var deviceSessionId = current.DeviceSessionId!.Value;
@@ -66,7 +69,8 @@ public static class SaveSubscriptionEndpoint
         if (!request.Enable)
         {
             // Sur un navigateur partagé, l'envoi automatique n'inscrit pas l'adresse au nom d'un autre compte : il la retire.
-            if (byEndpoint is not null && byEndpoint.PlayerId != playerId)
+            if (byEndpoint is not null && byEndpoint.PlayerId != playerId
+                && !byEndpoint.CanFollowAutomatically(playerId, await directory.HasAccountAsync(byEndpoint.PlayerId, ct)))
             {
                 store.Remove(byEndpoint);
                 return;
@@ -95,8 +99,7 @@ public static class SaveSubscriptionEndpoint
 public static class DeleteSubscriptionEndpoint
 {
     /// <summary>
-    /// <c>DELETE /api/notifications/subscription</c> : désabonne cet appareil. Ouvert à tout joueur connecté, pour qu'un testeur à qui le droit
-    /// a été retiré puisse quand même effacer son abonnement.
+    /// <c>DELETE /api/notifications/subscription</c> : désabonne cet appareil.
     /// </summary>
     [Authorize]
     [EmptyResponse]
@@ -113,7 +116,7 @@ public static class DeleteSubscriptionEndpoint
     }
 }
 
-/// <summary>Ce que le joueur a fait du panneau qui propose les notifications.</summary>
+/// <summary>Ce que le joueur a fait de l'invitation à activer les notifications (la cloche de l'accueil).</summary>
 /// <param name="Event"><c>shown</c>, <c>accepted</c> ou <c>later</c>.</param>
 public sealed record ReportNotificationPrompt(string Event);
 
@@ -125,9 +128,10 @@ public sealed class ReportNotificationPromptValidator : AbstractValidator<Report
 
 public static class ReportNotificationPromptEndpoint
 {
-    /// <summary><c>POST /api/notifications/prompt</c> (testeurs) : un compteur, rien n'est gardé sur le joueur.</summary>
-    [Authorize(PlayerPermissionKeys.TesterPolicy)]
+    /// <summary><c>POST /api/notifications/prompt</c> : un compteur, rien n'est gardé sur le joueur.</summary>
+    [Authorize]
     [EmptyResponse]
+    [EnableRateLimiting(RateLimitPolicies.NotificationsWrite)]
     [WolverinePost("/api/notifications/prompt", OperationId = "reportNotificationPrompt")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]

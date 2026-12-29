@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { SoundToggleComponent } from '../../../ui/sound-toggle/sound-toggle.component';
 import { SoundService } from '../../sound/sound.service';
 
-/** Le rond « Bruitages » de l'en-tête de l'accueil, à côté des accès du compte et du rond Instagram. */
+/** Le rond « Bruitages » de l'en-tête de l'accueil, à gauche du bouclier de l'admin et de la cloche. */
 @Component({
   selector: 'app-sound-link',
   imports: [SoundToggleComponent],

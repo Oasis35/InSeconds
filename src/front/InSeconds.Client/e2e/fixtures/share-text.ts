@@ -4,7 +4,7 @@
  *   2 410 pts · InSeconds 05/11
  *   ✅❌ 3 s                     (une ligne par morceau)
  *   À toi.
- *   https://…/?utm_source=share
+ *   https://…/daily?utm_source=share
  */
 
 /** Première ligne : le score (milliers séparés par une espace fine insécable), le nom et la date. */
@@ -17,7 +17,7 @@ export const SHARE_TRACK_LINE = /^[✅❌]{2} \d+(,\d)?\ss$/u;
 const SHARE_CHALLENGE_LINE = 'À toi.';
 
 /** Dernière ligne : le lien, marqué `utm_source=share`. */
-const SHARE_LINK_LINE = /^https?:\/\/[^/]+\/\?utm_source=share$/;
+const SHARE_LINK_LINE = /^https?:\/\/[^/]+\/daily\?utm_source=share$/;
 
 /** Ce qui ne va pas dans un texte partagé pour une partie de `trackCount` morceaux ; vide s'il est conforme. */
 export function shareTextProblems(text: string, trackCount: number): string[] {

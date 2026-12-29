@@ -11,45 +11,59 @@ import { CandidatesStore } from '../../data-access/candidates.store';
 import { Candidate, CANDIDATE_PRIORITIES, CANDIDATE_SORTS, CANDIDATE_SOURCES, CandidateSource, PriorityFilter } from '../../domain/candidates';
 import { CandidateListComponent } from '../../ui/candidates/candidate-list/candidate-list.component';
 import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
+import { HelpBubbleComponent } from '../../../ui/help-bubble/help-bubble.component';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { CandidateVideoDialogComponent, CandidateVideoDialogData } from './candidate-video-dialog/candidate-video-dialog.component';
 
 /**
  * `/admin/a-valider` (onglet « Contenu », page « À valider ») : le sas des morceaux candidats. Les candidats sont lus chez Deezer en
- * arrière-plan et par lots espacés (la liste se rafraîchit seule) ; l'admin écoute chaque extrait (▶ à côté), puis ajoute ou écarte **depuis la ligne** (« Ajouter », « Écarter » toujours là), ou coche
- * ce qu'il garde et clique « Ajouter la sélection » : rien n'entre dans le pool sans un clic. Ce qu'il ne veut pas est écarté, et peut être remis. Plus aucun écran
- * n'y dépose de morceaux : le sas se remplit par le passage de suggestion (bouton « Lancer maintenant » de Sources). Les filtres (origine, priorité) sont repliés derrière un bouton.
+ * arrière-plan et par lots espacés (la liste se rafraîchit seule) ; l'admin écoute chaque extrait (▶ à côté), puis ajoute ou écarte **depuis la ligne** (+ et ✕), ou passe en mode sélection, coche
+ * ce qu'il garde et clique « Ajouter » : rien n'entre dans le pool sans un clic. Ce qu'il ne veut pas est écarté, et peut être remis. Plus aucun écran
+ * n'y dépose de morceaux : le sas se remplit par le passage de suggestion (bouton « Lancer maintenant » de Sources). Les filtres (origine, priorité) sont repliés derrière un bouton ; un « ? » dit ce que sont les chiffres.
  */
 @Component({
   selector: 'app-candidates-page',
-  imports: [AdminEmptyStateComponent, TranslatePipe, AdminLoadErrorComponent, CandidateListComponent],
+  imports: [AdminEmptyStateComponent, TranslatePipe, AdminLoadErrorComponent, CandidateListComponent, HelpBubbleComponent],
   providers: [CandidatesStore, CandidateVideoFlowStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block w-full min-w-0' },
   template: `
     <h1 class="sr-only">{{ 'admin.nav.candidates' | translate }}</h1>
-    <div class="flex flex-col gap-4 w-full max-w-2xl lg:max-w-none">
-      <p class="text-sm text-(--text-muted)">{{ 'admin.candidates.help' | translate }}</p>
-
+    <div class="flex flex-col gap-2.5 w-full max-w-2xl lg:max-w-none">
       @if (store.error(); as error) {
         <app-admin-load-error [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" (retry)="store.load()" />
       }
 
-      <div class="flex flex-wrap items-center gap-2" role="group">
-        <button type="button" class="text-sm px-3 min-h-11 rounded-full" data-testid="candidates-filters-toggle" [attr.aria-expanded]="filtersOpen()"
-          aria-controls="candidates-filters" [style.color]="store.activeFilterCount() > 0 ? 'var(--text-hi)' : 'var(--text-muted)'"
-          style="border:1px solid var(--border-neutral)" (click)="filtersOpen.set(!filtersOpen())">
-          {{ 'admin.candidates.filters' | translate: { count: store.activeFilterCount() } }} {{ filtersOpen() ? '▴' : '▾' }}
+      <div class="relative flex flex-wrap items-center justify-end gap-x-0.5 gap-y-2 lg:gap-x-1 lg:justify-start">
+        <div class="flex flex-1 min-w-48 p-0.5 rounded-full lg:flex-none" role="group" style="border:1px solid var(--border-neutral)">
+          <button type="button" class="flex-1 min-h-10 px-1.5 lg:px-4 text-xs lg:text-sm rounded-full whitespace-nowrap cursor-pointer" data-testid="candidates-view-todo" [attr.aria-pressed]="store.view() === 'todo'"
+            [style.color]="store.view() === 'todo' ? 'var(--text-hi)' : 'var(--text-muted)'" [style.background]="store.view() === 'todo' ? 'var(--text-sep)' : 'transparent'"
+            (click)="store.setView('todo')">{{ 'admin.candidates.viewTodo' | translate: { count: store.todoCount() } }}</button>
+          <button type="button" class="flex-1 min-h-10 px-1.5 lg:px-4 text-xs lg:text-sm rounded-full whitespace-nowrap cursor-pointer" data-testid="candidates-view-vote" [attr.aria-pressed]="store.view() === 'vote'"
+            [style.color]="store.view() === 'vote' ? 'var(--text-hi)' : 'var(--text-muted)'" [style.background]="store.view() === 'vote' ? 'var(--text-sep)' : 'transparent'"
+            (click)="store.setView('vote')">{{ 'admin.candidates.viewVote' | translate: { count: store.voteCount() } }}</button>
+          <button type="button" class="flex-1 min-h-10 px-1.5 lg:px-4 text-xs lg:text-sm rounded-full whitespace-nowrap cursor-pointer" data-testid="candidates-view-dismissed" [attr.aria-pressed]="store.view() === 'dismissed'"
+            [style.color]="store.view() === 'dismissed' ? 'var(--text-hi)' : 'var(--text-muted)'" [style.background]="store.view() === 'dismissed' ? 'var(--text-sep)' : 'transparent'"
+            (click)="store.setView('dismissed')">{{ 'admin.candidates.viewDismissed' | translate: { count: store.dismissedCount() } }}</button>
+        </div>
+        <button type="button" class="relative w-11 min-h-11 inline-flex items-center justify-center cursor-pointer" data-testid="candidates-filters-toggle" [attr.aria-expanded]="filtersOpen()"
+          aria-controls="candidates-filters" [attr.aria-label]="'admin.candidates.filters' | translate: { count: store.activeFilterCount() }"
+          [style.color]="filtersOpen() || store.activeFilterCount() > 0 ? 'var(--text-hi)' : 'var(--text-muted)'" (click)="filtersOpen.set(!filtersOpen())">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+          @if (store.activeFilterCount() > 0) {
+            <span class="absolute top-0.5 right-0 min-w-4 h-4 px-1 rounded-full text-xs leading-4" style="background:var(--text-sep)" aria-hidden="true" data-testid="candidates-filters-count">{{ store.activeFilterCount() }}</span>
+          }
         </button>
-        <button type="button" class="text-sm px-3 min-h-11 rounded-full" data-testid="candidates-view-todo" [attr.aria-pressed]="store.view() === 'todo'"
-          [style.color]="store.view() === 'todo' ? 'var(--text-hi)' : 'var(--text-muted)'" [style.background]="store.view() === 'todo' ? 'var(--text-sep)' : 'transparent'"
-          style="border:1px solid var(--border-neutral)" (click)="store.setView('todo')">{{ 'admin.candidates.viewTodo' | translate: { count: store.todoCount() } }}</button>
-        <button type="button" class="text-sm px-3 min-h-11 rounded-full" data-testid="candidates-view-vote" [attr.aria-pressed]="store.view() === 'vote'"
-          [style.color]="store.view() === 'vote' ? 'var(--text-hi)' : 'var(--text-muted)'" [style.background]="store.view() === 'vote' ? 'var(--text-sep)' : 'transparent'"
-          style="border:1px solid var(--border-neutral)" (click)="store.setView('vote')">{{ 'admin.candidates.viewVote' | translate: { count: store.voteCount() } }}</button>
-        <button type="button" class="text-sm px-3 min-h-11 rounded-full" data-testid="candidates-view-dismissed" [attr.aria-pressed]="store.view() === 'dismissed'"
-          [style.color]="store.view() === 'dismissed' ? 'var(--text-hi)' : 'var(--text-muted)'" [style.background]="store.view() === 'dismissed' ? 'var(--text-sep)' : 'transparent'"
-          style="border:1px solid var(--border-neutral)" (click)="store.setView('dismissed')">{{ 'admin.candidates.viewDismissed' | translate: { count: store.dismissedCount() } }}</button>
+        <button type="button" class="w-11 min-h-11 inline-flex items-center justify-center rounded-(--radius-button) cursor-pointer" data-testid="candidates-select-toggle" [attr.aria-pressed]="selecting()"
+          [attr.aria-label]="'admin.candidates.select' | translate" [title]="'admin.candidates.select' | translate"
+          [style.color]="selecting() ? 'var(--text-hi)' : 'var(--text-muted)'" [style.background]="selecting() ? 'var(--text-sep)' : 'transparent'" (click)="toggleSelecting()">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 12l3 3 5-6" /></svg>
+        </button>
+        <app-help-bubble placement="below" [label]="'admin.candidates.figuresHelp.label' | translate">
+          @for (line of helpLines; track line) {
+            <p>{{ 'admin.candidates.figuresHelp.' + line | translate }}</p>
+          }
+        </app-help-bubble>
       </div>
 
       @if (filtersOpen()) {
@@ -95,15 +109,12 @@ import { CandidateVideoDialogComponent, CandidateVideoDialogData } from './candi
         </p>
       }
 
-      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <button type="button" class="text-sm underline min-h-11 px-1 text-(--text-muted)" (click)="store.toggleAllShown()" data-testid="candidates-toggle-all"
+      @if (selecting()) {
+        <button type="button" class="self-start text-sm underline min-h-11 px-1 text-(--text-muted)" (click)="store.toggleAllShown()" data-testid="candidates-toggle-all"
           [disabled]="store.view() !== 'dismissed' && store.addableShownIds().length === 0">
           {{ (store.selectedIds().length > 0 ? 'admin.candidates.clearAll' : 'admin.candidates.selectAll') | translate }}
         </button>
-        @if (hasPriority()) {
-          <p class="text-xs text-(--text-muted)" data-testid="candidates-legend">{{ 'admin.candidates.legend' | translate }}</p>
-        }
-      </div>
+      }
 
       @if (store.lastAdd(); as result) {
         <p role="status" class="text-sm text-(--text-hi)" data-testid="candidates-add-result">{{ 'admin.candidates.addDone' | translate: result }}</p>
@@ -116,7 +127,7 @@ import { CandidateVideoDialogComponent, CandidateVideoDialogData } from './candi
         <p role="alert" class="text-xs text-(--text-error)" data-testid="candidates-action-error">{{ key | translate }}</p>
       }
 
-      <app-candidate-list [candidates]="store.shown()" [selectedIds]="store.selectedIds()" [dismissedView]="store.view() === 'dismissed'"
+      <app-candidate-list [candidates]="store.shown()" [selecting]="selecting()" [selectedIds]="store.selectedIds()" [dismissedView]="store.view() === 'dismissed'"
         [activeId]="activeId()" [playing]="player.playing()" [loading]="loadingPreview()" [failedId]="failedId()" [busy]="store.busy()" [videos]="store.videoDetails()" [videosConfigured]="store.videosConfigured()" [videosLoading]="store.videosPending()" [videosUnavailable]="store.videosUnavailable()"
         (selectionToggle)="store.toggleSelection($event)" (listen)="listen($event)" (add)="addOne($event)" (dismiss)="dismissOne($event)" (restore)="restoreOne($event)" (vote)="voteOne($event)" (withdraw)="withdrawOne($event)"
         [videoFlows]="flows.flows()" (watchVideo)="watchVideo($event)" (videoPreviewRequested)="flows.preview($event.id, $event.value)"
@@ -139,6 +150,9 @@ export class CandidatesPage {
   protected readonly sources: readonly CandidateSource[] = CANDIDATE_SOURCES;
   protected readonly sorts = CANDIDATE_SORTS;
   protected readonly filtersOpen = signal(false);
+  /** Le mode sélection : les cases à cocher et « Tout cocher ». En sortir décoche tout. */
+  protected readonly selecting = signal(false);
+  protected readonly helpLines = ['rank', 'fans', 'views', 'priority'] as const;
   protected readonly actionErrorKey = signal<string | null>(null);
   /** La ligne ouverte : celle dont le lecteur a la clé (l'identifiant du candidat). */
   protected readonly activeId = computed(() => {
@@ -154,8 +168,6 @@ export class CandidatesPage {
     if (view === 'todo') return 'admin.candidates.empty';
     return view === 'vote' ? 'admin.candidates.emptyVote' : 'admin.candidates.emptyDismissed';
   });
-  /** Un candidat de la liste montrée a une priorité : la légende des lettres a un sens. */
-  protected readonly hasPriority = computed(() => this.store.shown().some(c => c.priority !== null));
 
   constructor() {
     void this.store.load();
@@ -180,7 +192,10 @@ export class CandidatesPage {
         }
         this.actionBar.set({
           count,
-          clear: () => this.store.clearSelection(),
+          clear: () => {
+            this.store.clearSelection();
+            this.selecting.set(false);
+          },
           actions: todo
             ? [
               { id: 'add', labelKey: 'admin.candidates.addBar', labelParams: { count: addable }, variant: 'primary', disabled: busy || addable === 0, run: () => void this.addSelected() },
@@ -199,16 +214,29 @@ export class CandidatesPage {
     });
   }
 
+  protected toggleSelecting(): void {
+    if (this.selecting()) this.store.clearSelection();
+    this.selecting.update(value => !value);
+  }
+
+  /** Une action groupée qui a tout traité sort du mode sélection : les boutons des lignes reviennent. */
+  private leaveSelectionWhenDone(): void {
+    if (this.store.selectedIds().length === 0) this.selecting.set(false);
+  }
+
   protected async addSelected(): Promise<void> {
     this.actionErrorKey.set(this.keyOf(await this.store.addSelected()));
+    this.leaveSelectionWhenDone();
   }
 
   protected async voteSelected(): Promise<void> {
     this.actionErrorKey.set(this.keyOf(await this.store.voteSelected()));
+    this.leaveSelectionWhenDone();
   }
 
   protected async withdrawSelected(): Promise<void> {
     this.actionErrorKey.set(this.keyOf(await this.store.withdrawSelected()));
+    this.leaveSelectionWhenDone();
   }
 
   protected async voteOne(id: number): Promise<void> {
@@ -223,10 +251,12 @@ export class CandidatesPage {
 
   protected async dismiss(): Promise<void> {
     this.actionErrorKey.set(this.keyOf(await this.store.dismissSelected()));
+    this.leaveSelectionWhenDone();
   }
 
   protected async restore(): Promise<void> {
     this.actionErrorKey.set(this.keyOf(await this.store.restoreSelected()));
+    this.leaveSelectionWhenDone();
   }
 
   protected async addOne(id: number): Promise<void> {

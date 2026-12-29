@@ -5,7 +5,6 @@ using System.Text.Json;
 using InSeconds.Api.Modules.Notifications;
 using InSeconds.Api.Modules.Notifications.Application;
 using InSeconds.Api.Modules.Players.Application;
-using InSeconds.Api.Modules.Players.Auth;
 using InSeconds.IntegrationTests.Players;
 using InSeconds.IntegrationTests;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,26 +38,15 @@ public class SendingTests(PostgresFixture postgres) : IAsyncLifetime
 
     public ValueTask DisposeAsync() => _app.DisposeAsync();
 
-    private async Task<Guid> SubscriberAsync(string endpoint, string language = "fr", bool tester = true)
+    private async Task<Guid> SubscriberAsync(string endpoint, string language = "fr")
     {
         var name = $"Joueur{++_players}";
         var device = await _app.SignInDeviceAsync($"{name.ToLowerInvariant()}@example.com", name);
-        await GrantAsync(device.PlayerId, true);
         var response = await device.Client.PutAsJsonAsync("/api/notifications/subscription", new SaveSubscription(
             $"https://fcm.googleapis.com/send/{endpoint}", Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(65)),
             Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(16)), language, true), Ct);
         response.EnsureSuccessStatusCode();
-        if (!tester)
-            await GrantAsync(device.PlayerId, false);
         return device.PlayerId;
-    }
-
-    private async Task GrantAsync(Guid playerId, bool granted)
-    {
-        await _app.Api.ExecuteAsync(granted
-            ? $"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{playerId}', 'players.tester', now())"
-            : $"DELETE FROM players.account_permissions WHERE player_id = '{playerId}'");
-        _app.Api.Services.GetRequiredService<IDeviceSessionValidationCache>().ForgetPlayer(playerId);
     }
 
     private async Task<NotificationsRun> RunAsync()
@@ -68,11 +56,10 @@ public class SendingTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task LeMatin_LesTesteursQuiNOntPasJoueSontPrevenus_UneSeuleFois()
+    public async Task LeMatin_CeuxQuiNOntPasJoueSontPrevenus_UneSeuleFois()
     {
         await SubscriberAsync("fr");
         await SubscriberAsync("en", "en");
-        await SubscriberAsync("visiteur", tester: false);
         var played = await SubscriberAsync("joue");
         await _app.Api.ExecuteAsync(
             $"INSERT INTO daily.sessions (id, player_id, challenge_id, status, started_at, total_score, total_listened_seconds, freezes_used, freeze_earned) VALUES (1, '{played}', 1, 0, now(), 0, 0, 0, false)");
@@ -81,6 +68,18 @@ public class SendingTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(new NotificationsRun(0, 0, 0), await RunAsync());
 
         Assert.Equal(["Le défi du jour est là", "Today's challenge is up"], _push.Sent.Select(Title).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task LeMatin_UnInviteEstPrevenu()
+    {
+        var browser = _app.Browser();
+        (await browser.PostAsJsonAsync("/api/players/guest", new { }, Ct)).EnsureSuccessStatusCode();
+        (await browser.PutAsJsonAsync("/api/notifications/subscription", new SaveSubscription(
+            "https://fcm.googleapis.com/send/invite", Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(65)),
+            Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(16)), "fr", true), Ct)).EnsureSuccessStatusCode();
+
+        Assert.Equal(new NotificationsRun(1, 0, 0), await RunAsync());
     }
 
     [Fact]

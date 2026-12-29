@@ -83,6 +83,29 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
     public Task<int> CountCandidatesWithoutFansAsync(CancellationToken ct) =>
         db.Set<Candidate>().CountAsync(c => c.Status == CandidateStatus.Ready && c.ArtistFans == null && c.DismissedAt == null, ct);
 
+    public async Task<MusicBrainzCoverage> GetMusicBrainzCoverageAsync(CancellationToken ct)
+    {
+        // Comme le contrôle nocturne : sans les morceaux désactivés ; comme la reprise du sas : candidats lus et non écartés.
+        var pool = db.Set<Track>().AsNoTracking().Where(t => t.DisabledAt == null);
+        var candidates = db.Set<Candidate>().AsNoTracking().Where(c => c.Status == CandidateStatus.Ready && c.DismissedAt == null);
+        var last = await pool.MaxAsync(t => t.MusicBrainzCheckedAt, ct);
+        var lastCount = 0;
+        if (last is { } at)
+        {
+            var day = new DateTimeOffset(at.UtcDateTime.Date, TimeSpan.Zero);
+            lastCount = await pool.CountAsync(t => t.MusicBrainzCheckedAt >= day, ct);
+        }
+
+        var waiting = await pool.Where(t => t.MusicBrainzCheckedAt == null)
+            .OrderBy(t => t.Artist).ThenBy(t => t.Title).ThenBy(t => t.Id)
+            .Select(t => new UncheckedTrack(t.Id, t.Artist, t.Title, t.Isrc != null))
+            .ToListAsync(ct);
+        var total = await pool.CountAsync(ct);
+        return new MusicBrainzCoverage(
+            total, total - waiting.Count, await candidates.CountAsync(ct), await candidates.CountAsync(c => c.MusicBrainzCheckedAt != null, ct),
+            last, lastCount, waiting);
+    }
+
     public async Task<IReadOnlyList<PoolTrackArtist>> ListPoolTrackArtistsAsync(CancellationToken ct) =>
         await db.Set<Track>().AsNoTracking().Select(t => new PoolTrackArtist(t.Id, t.Artist)).ToListAsync(ct);
 

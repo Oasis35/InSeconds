@@ -16,7 +16,7 @@ describe('DailyStoryShare', () => {
     const result = TestBed.inject(DailyStoryShare).share(new File([], 'a.png'));
 
     expect(calls).toEqual([STORY_LINK, 'share']);
-    expect(STORY_LINK).toContain('utm_source=story');
+    expect(STORY_LINK).toContain('/daily?utm_source=story');
     copied(true);
     expect(await result).toEqual({ outcome: 'shared', linkCopied: true });
   });

@@ -76,6 +76,8 @@ public static class RateLimitingServiceCollectionExtensions
             [RateLimitPolicies.PlaylistsPlay] = (150, TimeSpan.FromMinutes(5), PartitionBy.Player),
             [RateLimitPolicies.PlaylistsPreview] = (40, TimeSpan.FromMinutes(5), PartitionBy.Ip),
             [RateLimitPolicies.ContributionPropose] = (30, TimeSpan.FromMinutes(10), PartitionBy.Player),
+            // L'appli renvoie l'abonnement à chaque ouverture et changement de langue : large pour cet usage, borne les écritures en rafale.
+            [RateLimitPolicies.NotificationsWrite] = (60, TimeSpan.FromMinutes(10), PartitionBy.Player),
             // Une lecture toutes les 2 s, c'est 150 en 5 minutes par écran ouvert ; le reste laisse un second onglet, l'écoute et les réponses.
             [RateLimitPolicies.LivePlay] = (400, TimeSpan.FromMinutes(5), PartitionBy.Player),
         };

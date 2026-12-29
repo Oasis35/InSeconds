@@ -124,7 +124,7 @@ Un client par module dans `src/app/api/<module>/api.generated.ts` (fichier gén�
 - `direction-artistique.md` : tokens, couleurs, tuile de focus, boutons, champs, modales, animations.
 - `gameplay-audio.md` : la manche, le lecteur audio, la forme d'onde, la fenêtre d'écoute.
 - `daily.md` : le jeu du jour, sa coque, la série, le partage, les jours passés.
-- `contribution.md` : les contributeurs, l'écran « Proposer » et le bouton « Contribuer ».
+- `contribution.md` : les contributeurs, l'écran « Proposer » et l'onglet « Contribuer ».
 - `social.md` : les groupes et leurs classements, la coque de l'interface.
 - `home.md` : l'accueil et ses emplacements.
 - `playlists.md` : le Blind test maison : la tuile, la création, le jeu par le lien, les défis de groupe.

@@ -20,11 +20,11 @@ public static class SendTestNotificationEndpoint
     /// </summary>
     [WolverinePost("/api/admin/notifications/{playerId}/test", OperationId = "sendAdminTestNotification")]
     public static async Task<AdminTestResponse> Post(
-        Guid playerId, [NotBody] INotificationStore store, [NotBody] IPlayerPermissions permissions, [NotBody] IPlayerDevices devices,
+        Guid playerId, [NotBody] INotificationStore store, [NotBody] IPlayerDevices devices,
         [NotBody] VapidKeys keys, [NotBody] IPushSender sender, CancellationToken ct)
     {
         var results = new List<AdminTestResult>();
-        foreach (var (subscription, device) in (await Recipients.ListAsync(store, permissions, devices, ct)).Where(r => r.Subscription.PlayerId == playerId))
+        foreach (var (subscription, device) in (await Recipients.ListAsync(store, devices, ct)).Where(r => r.Subscription.PlayerId == playerId))
         {
             var english = subscription.Language == "en";
             var payload = PushPayload.Of(

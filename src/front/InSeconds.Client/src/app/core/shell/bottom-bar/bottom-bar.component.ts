@@ -5,25 +5,27 @@ import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { filter, map } from 'rxjs';
 import { SessionStore } from '../../session/session.store';
+import { BarContributeSlotComponent } from '../bar-contribute-slot/bar-contribute-slot.component';
 import { CHALLENGE_STATUS_SOURCES } from '../challenge-status';
 import { ShellChromeStore } from '../shell-chrome.store';
 
 /**
- * La barre du bas : Jouer (l’accueil : le jeu du jour), Groupes (`/ranking`), Historique et Profil (« Connexion » pour un invité).
- * Pour tous les joueurs, sur l'accueil, sur le classement, l'historique et le profil, et jamais pendant une manche.
+ * La barre du bas : Jouer (l’accueil : le jeu du jour), Groupes (`/ranking`), Historique et Profil (« Connexion » pour un invité),
+ * avec « Contribuer » avant Profil pour un compte qui en a le droit (`BAR_CONTRIBUTE`). Pour tous les joueurs, sur l'accueil, le classement, l'historique, le profil et l'espace contributeur, et jamais pendant une manche.
  * « Jouer » respire en cyan tant que le défi du jour n'est pas joué. « Groupes » porte un point violet tant que l'annonce des groupes n'est pas passée par là (`ShellChromeStore.groupsNew`), et tant qu'un défi de groupe attend le joueur (`groupChallengePending`). Les liens légaux ne sont plus dans la barre : ils vivent sous la carte du défi.
  */
 @Component({
   selector: 'app-bottom-bar',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, BarContributeSlotComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (visible()) {
       <div class="fixed inset-x-0 bottom-0 z-30" data-testid="bottom-bar" style="background:var(--bg-bar);backdrop-filter:var(--blur-tile);-webkit-backdrop-filter:var(--blur-tile);border-top:1px solid rgb(var(--rgb-text) / 0.14)">
         <nav class="flex w-full max-w-lg mx-auto" style="padding-bottom:env(safe-area-inset-bottom)" [attr.aria-label]="'shell.bar.label' | translate">
           @for (tab of tabs(); track tab.link) {
+            @if (tab.id === 'account') { <app-bar-contribute-slot /> }
             <a [routerLink]="tab.link" [attr.data-testid]="'tab-' + tab.id" [attr.aria-current]="tab.active ? 'page' : null"
-               class="bar-tab relative flex-1 flex flex-col items-center gap-0.5 py-2 text-xs touch-manipulation min-h-11"
+               class="bar-tab"
                [class.bar-tab--active]="tab.active">
               <span class="relative" aria-hidden="true">
                 @if (tab.id === 'daily') {
@@ -51,14 +53,6 @@ import { ShellChromeStore } from '../shell-chrome.store';
     }
   `,
   styles: `
-    /* L'onglet allumé : cœur clair, trait au-dessus (le seul tube de la barre), les autres à 65 %. */
-    .bar-tab { color: rgb(var(--rgb-text) / 0.65); }
-    .bar-tab--active { color: var(--core-orange); text-shadow: 0 0 6px rgb(var(--rgb-accent-3) / 0.8); }
-    .bar-tab--active::before {
-      content: ''; position: absolute; top: -1px; left: 24%; right: 24%; height: 2.5px; border-radius: 0 0 2px 2px;
-      background: var(--core-orange); box-shadow: 0 0 6px rgb(var(--rgb-accent-3)), 0 0 12px rgb(var(--rgb-accent-3) / 0.5);
-    }
-    .bar-tab--active svg { filter: drop-shadow(0 0 3px rgb(var(--rgb-accent-3) / 0.9)); }
     .bar-pulse { animation: bar-pulse 2.4s ease-in-out infinite; }
     @keyframes bar-pulse { 50% { opacity: .35; transform: scale(1.4); } }
     @media (prefers-reduced-motion: reduce) { .bar-pulse { animation: none; } }
@@ -75,12 +69,14 @@ export class BottomBarComponent {
     { initialValue: this.router.url },
   );
 
-  private readonly section = computed<'daily' | 'ranking' | 'history' | 'account' | null>(() => {
+  private readonly section = computed<'daily' | 'ranking' | 'history' | 'contribute' | 'account' | null>(() => {
     const path = this.url().split(/[?#]/)[0];
     // L'historique est la page du défi (`/history/daily`).
     if (/^\/history(\/|$)/.test(path)) return 'history';
     // Le classement entre amis ; la création d'un groupe et le lien d'invitation sont des écrans pleins, sans barre.
     if (path === '/ranking') return 'ranking';
+    // L'espace contributeur : son onglet, qui s'allume seul, est fourni par le domaine.
+    if (/^\/contribuer(\/|$)/.test(path)) return 'contribute';
     // Profil : l’écran du profil existant ; la connexion et le reste du compte sont des écrans pleins, sans barre.
     if (path === '/account/profile') return 'account';
     // L'accueil est la racine ; le défi (`/daily`) lui appartient.
@@ -90,7 +86,7 @@ export class BottomBarComponent {
 
   protected readonly visible = computed(() => !this.chrome.immersive() && this.section() !== null);
 
-  /** Quatre entrées. */
+  /** Quatre entrées pour tous ; « Contribuer » s'y ajoute par son emplacement. */
   protected readonly tabs = computed(() => [
     { id: 'daily', link: '/', labelKey: 'shell.bar.daily', active: this.section() === 'daily' },
     { id: 'ranking', link: '/ranking', labelKey: 'shell.bar.ranking', active: this.section() === 'ranking' },

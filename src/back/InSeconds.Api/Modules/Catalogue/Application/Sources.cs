@@ -55,7 +55,7 @@ public sealed record FollowedPlaylistItem(long PlaylistId, string Title, int Tra
 /// <param name="Youtube">L'état de la recherche des clips YouTube des candidats (aucun appel à YouTube pour le lire).</param>
 public sealed record SourcesResponse(
     bool Enabled, int PerRun, int MaxPlaylists, IReadOnlyList<FollowedPlaylistItem> Playlists, PoolBalanceResponse Pool, int CandidatesWithoutFans,
-    YoutubeSourceStatus Youtube);
+    YoutubeSourceStatus Youtube, MusicBrainzSourceStatus MusicBrainz);
 
 /// <param name="Configured">Une clé d'API est présente.</param>
 /// <param name="Enabled">L'interrupteur général (<c>Catalogue:Youtube:Enabled</c>).</param>
@@ -70,7 +70,8 @@ public static class GetSourcesEndpoint
     [WolverineGet("/api/admin/catalogue/sources", OperationId = "getSources")]
     public static async Task<SourcesResponse> Get(
         IFollowedPlaylistStore playlists, ICatalogueQueries queries, ICandidateStore candidates, IOptionsMonitor<SuggestionOptions> options,
-        IOptionsMonitor<ClipSearchOptions> youtubeOptions, IVideoDetailsSource videoSource, SearchQuotaGate quota, CancellationToken ct)
+        IOptionsMonitor<ClipSearchOptions> youtubeOptions, IVideoDetailsSource videoSource, SearchQuotaGate quota,
+        IOptionsMonitor<MusicBrainzOptions> musicBrainzOptions, CancellationToken ct)
     {
         var settings = options.CurrentValue;
         var followed = await playlists.ListAsync(ct);
@@ -79,8 +80,9 @@ public static class GetSourcesEndpoint
         var youtube = youtubeOptions.CurrentValue;
         var status = new YoutubeSourceStatus(
             videoSource.IsConfigured, youtube.Enabled, youtube.FindClipsEnabled, quota.SearchesToday, await candidates.CountClipTargetsAsync(ct));
+        var musicBrainz = (await queries.GetMusicBrainzCoverageAsync(ct)).ToStatus(musicBrainzOptions.CurrentValue.Enabled);
         return new SourcesResponse(
-            settings.Enabled, settings.EffectivePerRun, FollowedPlaylist.MaxFollowed, [.. followed.Select(FollowedPlaylistItem.Of)], pool, withoutFans, status);
+            settings.Enabled, settings.EffectivePerRun, FollowedPlaylist.MaxFollowed, [.. followed.Select(FollowedPlaylistItem.Of)], pool, withoutFans, status, musicBrainz);
     }
 }
 

@@ -443,6 +443,7 @@ export interface AdminSubscriber {
 
 export interface AdminSubscribersResponse {
     subscribers: AdminSubscriber[];
+    guestCount: number;
 
     [key: string]: any;
 }

@@ -17,7 +17,7 @@ export interface NotificationSettings {
   readonly subscribed: boolean;
 }
 
-/** Ce que l'écran montre : rien, le bouton, « Activées » ou « Bloquées ». */
+/** Ce que la cloche montre : rien, l'interrupteur (éteint, allumé, ou qui mène à l'installation) ou « Notifications bloquées ». */
 export type NotificationStatus = 'unavailable' | 'needs-install' | 'off' | 'on' | 'blocked';
 
 export function notificationStatus(state: {

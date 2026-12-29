@@ -8,7 +8,7 @@ using Wolverine.Attributes;
 namespace InSeconds.Api.Modules.Catalogue.Application;
 
 // La fiche MusicBrainz des candidats du sas : reprise ou live, première sortie, pays de l'artiste, et l'identifiant pour ouvrir la fiche. Un
-// indice pour l'admin, jamais une décision. Seul le code ISRC part. Une requête par seconde (tenue par la bibliothèque), donc par petits lots.
+// indice pour l'admin, jamais une décision. Seul le code ISRC part. Requêtes espacées par la bibliothèque, donc par petits lots.
 
 /// <summary>Demander à MusicBrainz la fiche de ces candidats (ceux qui ne l'ont pas encore).</summary>
 /// <param name="FetchMissingIsrc">Redemander à Deezer le code d'un candidat qui n'en a pas : au contrôle de nuit seulement, une première lecture venant de le demander.</param>

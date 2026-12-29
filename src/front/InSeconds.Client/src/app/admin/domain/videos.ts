@@ -41,7 +41,7 @@ export interface VideoFlow {
 /** Où en est la recherche du clip : une vidéo retenue, plusieurs correspondances (provisoire), introuvable, ou retirée par l'admin. */
 export type ClipState = 'found' | 'ambiguous' | 'missing' | 'cleared';
 
-/** Ce que le sas sait du clip d'un candidat : de quoi décider ce que YouTube montre (pastille, bloc, bande). */
+/** Ce que le sas sait du clip d'un candidat : de quoi décider ce que YouTube montre (chiffres de la ligne, bloc, détail). */
 export interface ClipInputs {
   /** Où en est la lecture chez Deezer : un clip ne se montre que sur un morceau lu (sauf s'il en a déjà un). */
   readonly status: 'pending' | 'ready' | 'not_found';
@@ -62,10 +62,10 @@ export interface ClipContext {
 }
 
 /**
- * Ce que montre YouTube pour un candidat : le seul endroit qui le décide, la pastille, le bloc du panneau et la bande le lisent tous.
+ * Ce que montre YouTube pour un candidat : le seul endroit qui le décide, les chiffres de la ligne, le bloc du panneau et le détail le lisent tous.
  * `found` : une vidéo lue ; `loading` : ses détails arrivent ; `unavailable` : YouTube ne répond pas et les relectures sont épuisées (la vidéo n'est pas pour autant
  * disparue) ; `ambiguous` : plusieurs correspondances, une vidéo provisoire ; `missing` : introuvable ; `gone` : la vidéo notée n'est plus chez YouTube ;
- * `none` : aucune vidéo retenue (jamais cherchée, ou retirée) sur un morceau lu : le bloc existe pour coller un lien, sans pastille. `null` : rien de YouTube
+ * `none` : aucune vidéo retenue (jamais cherchée, ou retirée) sur un morceau lu : le bloc existe pour coller un lien, sans rien sur la ligne. `null` : rien de YouTube
  * (pas branché, ou morceau pas encore lu et sans clip).
  */
 export type ClipPresentation = 'found' | 'loading' | 'unavailable' | 'ambiguous' | 'missing' | 'gone' | 'none';

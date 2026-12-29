@@ -39,7 +39,6 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efPlayerDevices = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDevices(inSecondsDbContext);
-            var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
             var efNotificationStore = new InSeconds.Api.Modules.Notifications.Persistence.EfNotificationStore(inSecondsDbContext);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var pushSender = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Notifications.Application.IPushSender>(serviceScope.ServiceProvider);
@@ -70,7 +69,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var adminTestResponse_response = await InSeconds.Api.Modules.Notifications.Application.SendTestNotificationEndpoint.Post(playerId, efNotificationStore, efPlayerPermissions, efPlayerDevices, _vapidKeys, pushSender, httpContext.RequestAborted).ConfigureAwait(false);
+                var adminTestResponse_response = await InSeconds.Api.Modules.Notifications.Application.SendTestNotificationEndpoint.Post(playerId, efNotificationStore, efPlayerDevices, _vapidKeys, pushSender, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

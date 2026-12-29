@@ -26,6 +26,8 @@ interface SourcesState {
   clipsFound: number | null;
   /** Le refus attendu du dernier « Chercher les clips » (quota épuisé, clé absente) ; `null` : aucun. */
   clipsRefusal: VideoRefusal | null;
+  /** Les morceaux mis en file par le dernier « Vérifier ». */
+  verifyQueued: number | null;
 }
 
 /**
@@ -34,7 +36,7 @@ interface SourcesState {
  */
 export const SourcesStore = signalStore(
   withRequestStatus(),
-  withState<SourcesState>({ sources: null, contributions: null, votes: null, checked: null, busy: false, lastRun: null, fansQueued: null, clipsFound: null, clipsRefusal: null }),
+  withState<SourcesState>({ sources: null, contributions: null, votes: null, checked: null, busy: false, lastRun: null, fansQueued: null, clipsFound: null, clipsRefusal: null, verifyQueued: null }),
   withMethods((store, api = inject(CatalogueApi), counts = inject(AdminCounts)) => {
     let latest = 0;
 
@@ -74,7 +76,7 @@ export const SourcesStore = signalStore(
     return {
       /** Lit l'écran. Une lecture demandée (ouverture, « Réessayer ») oublie le dernier « Chercher les clips » : un quota épuisé la veille ne doit pas rester affiché. */
       load: () => {
-        patchState(store, { clipsFound: null, clipsRefusal: null });
+        patchState(store, { clipsFound: null, clipsRefusal: null, verifyQueued: null });
         return load();
       },
 
@@ -107,6 +109,11 @@ export const SourcesStore = signalStore(
           const outcome = await api.findClips();
           patchState(store, outcome.ok ? { clipsFound: outcome.value, clipsRefusal: null } : { clipsFound: null, clipsRefusal: outcome.refusal });
         });
+      },
+
+      verifyMusicBrainz(): Promise<AppError | null> {
+        patchState(store, { verifyQueued: null });
+        return act(async () => patchState(store, { verifyQueued: await api.verifyMusicBrainz() }));
       },
 
       async run(): Promise<AppError | null> {

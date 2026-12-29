@@ -19,17 +19,19 @@ namespace Internal.Generated.WolverineHandlers
         private readonly InSeconds.Api.Modules.Catalogue.Application.SearchQuotaGate _searchQuotaGate;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
         private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ClipSearchOptions> _optionsMonitorOfClipSearchOptions;
+        private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.MusicBrainzOptions> _optionsMonitorOfMusicBrainzOptions;
         private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SuggestionOptions> _optionsMonitorOfSuggestionOptions;
         private readonly System.TimeProvider _timeProvider1;
         private readonly System.TimeProvider _timeProvider2;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public GET_api_admin_catalogue_sources(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Modules.Catalogue.Application.SearchQuotaGate searchQuotaGate, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ClipSearchOptions> optionsMonitorOfClipSearchOptions, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SuggestionOptions> optionsMonitorOfSuggestionOptions, System.TimeProvider __timeProvider1, System.TimeProvider __timeProvider2, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public GET_api_admin_catalogue_sources(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Modules.Catalogue.Application.SearchQuotaGate searchQuotaGate, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ClipSearchOptions> optionsMonitorOfClipSearchOptions, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.MusicBrainzOptions> optionsMonitorOfMusicBrainzOptions, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SuggestionOptions> optionsMonitorOfSuggestionOptions, System.TimeProvider __timeProvider1, System.TimeProvider __timeProvider2, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _searchQuotaGate = searchQuotaGate;
             _serviceScopeFactory = serviceScopeFactory;
             _optionsMonitorOfClipSearchOptions = optionsMonitorOfClipSearchOptions;
+            _optionsMonitorOfMusicBrainzOptions = optionsMonitorOfMusicBrainzOptions;
             _optionsMonitorOfSuggestionOptions = optionsMonitorOfSuggestionOptions;
             _timeProvider1 = __timeProvider1;
             _timeProvider2 = __timeProvider2;
@@ -52,7 +54,7 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.GetSourcesEndpoint").SetTag("http.route", "/api/admin/catalogue/sources").SetTag("http.request.method", "GET");
             
             // The actual HTTP request handler execution
-            var sourcesResponse_response = await InSeconds.Api.Modules.Catalogue.Application.GetSourcesEndpoint.Get(efFollowedPlaylistStore, efCatalogueQueries, efCandidateStore, _optionsMonitorOfSuggestionOptions, _optionsMonitorOfClipSearchOptions, videoDetailsSource, _searchQuotaGate, httpContext.RequestAborted).ConfigureAwait(false);
+            var sourcesResponse_response = await InSeconds.Api.Modules.Catalogue.Application.GetSourcesEndpoint.Get(efFollowedPlaylistStore, efCatalogueQueries, efCandidateStore, _optionsMonitorOfSuggestionOptions, _optionsMonitorOfClipSearchOptions, videoDetailsSource, _searchQuotaGate, _optionsMonitorOfMusicBrainzOptions, httpContext.RequestAborted).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, sourcesResponse_response, 404);

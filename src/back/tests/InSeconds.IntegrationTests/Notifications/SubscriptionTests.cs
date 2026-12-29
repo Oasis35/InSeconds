@@ -4,13 +4,12 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using InSeconds.Api.Modules.Notifications.Application;
 using InSeconds.Api.Modules.Players.Application;
-using InSeconds.Api.Modules.Players.Auth;
 using InSeconds.IntegrationTests.Players;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace InSeconds.IntegrationTests.Notifications;
 
-/// <summary>Les abonnements par HTTP, avec de vrais cookies : réservés aux testeurs, un par appareil, effacés avec le joueur.</summary>
+/// <summary>Les abonnements par HTTP, avec de vrais cookies : ouverts à tout joueur, invité compris, un par appareil, effacés avec le joueur.</summary>
 public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private MagicLinkApi _app = null!;
@@ -25,17 +24,12 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
     public ValueTask DisposeAsync() => _app.DisposeAsync();
 
     /// <summary>Un compte connecté avec son vrai cookie (les droits suivent l'appareil, comme en production).</summary>
-    private async Task<Gamer> NewPlayerAsync(bool tester = true)
+    private async Task<Gamer> NewPlayerAsync()
     {
         var name = $"Joueur{++_players}";
         var device = await _app.SignInDeviceAsync($"{name.ToLowerInvariant()}@example.com", name);
-        if (tester)
-            await _app.Api.ExecuteAsync($"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{device.PlayerId}', 'players.tester', now())");
-        Forget(device.PlayerId);
         return new Gamer(device.PlayerId, device.Client, name);
     }
-
-    private void Forget(Guid playerId) => _app.Api.Services.GetRequiredService<IDeviceSessionValidationCache>().ForgetPlayer(playerId);
 
     private sealed record Gamer(Guid Id, HttpClient Client, string Pseudo);
 
@@ -52,18 +46,22 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
     private Task<long> CountAsync() => _app.Api.ScalarAsync<long>("SELECT count(*) FROM notifications.subscriptions");
 
     [Fact]
-    public async Task SansLeDroitTesteur_RienNEstOuvert()
+    public async Task SansIdentite_RienNEstOuvert_UnInvite_SAbonne()
     {
-        var player = await NewPlayerAsync(tester: false);
+        var client = _app.Browser();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/notifications", Ct)).StatusCode);
 
-        Assert.Equal(HttpStatusCode.Forbidden, (await player.Client.GetAsync("/api/notifications", Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await SaveAsync(player, Subscription("a"))).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await _app.Api.CreateClient().GetAsync("/api/notifications", Ct)).StatusCode);
-        Assert.Equal(0, await CountAsync());
+        (await client.PostAsJsonAsync("/api/players/guest", new { }, Ct)).EnsureSuccessStatusCode();
+        var guest = new Gamer(Guid.Empty, client, "");
+
+        Assert.False((await SettingsAsync(guest)).Subscribed);
+        Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(guest, Subscription("invite"))).StatusCode);
+        Assert.True((await SettingsAsync(guest)).Subscribed);
+        Assert.Equal(1, await CountAsync());
     }
 
     [Fact]
-    public async Task UnTesteur_SAbonne_EtLaCleNeChangePas()
+    public async Task UnCompte_SAbonne_EtLaCleNeChangePas()
     {
         var gamer = await NewPlayerAsync();
         var before = await SettingsAsync(gamer);
@@ -133,6 +131,19 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UnEnvoiAutomatique_SuitLInviteQuiSeConnecteASonCompte()
+    {
+        var visitor = _app.Browser();
+        (await visitor.PostAsJsonAsync("/api/players/guest", new { }, Ct)).EnsureSuccessStatusCode();
+        await SaveAsync(new Gamer(Guid.Empty, visitor, ""), Subscription("navigateur"));
+        var account = await NewPlayerAsync();
+
+        Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(account, Subscription("navigateur", enable: false))).StatusCode);
+
+        Assert.Equal(account.Id, await _app.Api.ScalarAsync<Guid>("SELECT player_id FROM notifications.subscriptions"));
+    }
+
+    [Fact]
     public async Task UnEnvoiAutomatique_NeRecreePasCeQueLeJoueurAEteint()
     {
         var gamer = await NewPlayerAsync();
@@ -141,20 +152,6 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(gamer, Subscription("a", enable: false))).StatusCode);
 
-        Assert.Equal(0, await CountAsync());
-    }
-
-    [Fact]
-    public async Task SeDesabonner_ResteOuvertSansLeDroit()
-    {
-        var gamer = await NewPlayerAsync();
-        await SaveAsync(gamer, Subscription("a"));
-        await _app.Api.ExecuteAsync($"DELETE FROM players.account_permissions WHERE player_id = '{gamer.Id}'");
-        Forget(gamer.Id);
-
-        var response = await gamer.Client.DeleteAsync("/api/notifications/subscription", Ct);
-
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.Equal(0, await CountAsync());
     }
 
@@ -185,10 +182,15 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
         await SaveAsync(gone, Subscription("gone"));
         (await gone.Client.PostAsync("/api/players/auth/logout", null, Ct)).EnsureSuccessStatusCode();
 
+        var visitor = _app.Browser();
+        (await visitor.PostAsJsonAsync("/api/players/guest", new { }, Ct)).EnsureSuccessStatusCode();
+        await SaveAsync(new Gamer(Guid.Empty, visitor, ""), Subscription("invite"));
+
         var response = await _app.Api.CreateClient(TestUser.Admin).GetFromJsonAsync<AdminSubscribersResponse>("/api/admin/notifications", Ct);
 
         var subscriber = Assert.Single(response!.Subscribers);
         Assert.Equal(on.Id, subscriber.PlayerId);
+        Assert.Equal(1, response.GuestCount);
         Assert.Equal(HttpStatusCode.Forbidden, (await on.Client.GetAsync("/api/admin/notifications", Ct)).StatusCode);
     }
 

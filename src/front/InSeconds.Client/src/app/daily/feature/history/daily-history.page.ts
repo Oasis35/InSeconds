@@ -8,7 +8,6 @@ import { scoreVerdict } from '../../../gameplay/domain/verdict';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { AccountLinkComponent } from '../../../core/shell/account-link/account-link.component';
 import { HistoryEntriesComponent } from '../../../core/shell/history-entries/history-entries.component';
-import { InstagramLinkComponent } from '../../../core/shell/instagram-link/instagram-link.component';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
@@ -33,7 +32,7 @@ import { DAILY_CHALLENGE_ID } from '../provide-daily-status';
 @Component({
   selector: 'app-daily-history-page',
   imports: [
-    HomeLegalLineComponent, TranslatePipe, RouterLink, PointsPipe, DecorBackgroundComponent, BrandComponent, InstagramLinkComponent, AccountLinkComponent,
+    HomeLegalLineComponent, TranslatePipe, RouterLink, PointsPipe, DecorBackgroundComponent, BrandComponent, AccountLinkComponent,
     HistoryCalendarComponent, EarProfileCardComponent, StatusScreenComponent, WeekReviewCardComponent, HistoryEntriesComponent, BlockTileComponent,
   ],
   providers: [DailyHistoryStore, EarProfileStore, WeekReviewStore, ReplayStore],

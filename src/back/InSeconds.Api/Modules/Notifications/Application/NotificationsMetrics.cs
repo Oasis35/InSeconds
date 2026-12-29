@@ -23,7 +23,7 @@ public sealed class NotificationsMetrics
     public NotificationsMetrics(IMeterFactory meterFactory)
     {
         var meter = meterFactory.Create(MeterName);
-        _prompts = meter.CreateCounter<long>(PromptsName, description: "Le panneau « Activer les notifications ? » : shown, accepted, later.");
+        _prompts = meter.CreateCounter<long>(PromptsName, description: "La cloche ouverte avec les notifications éteintes (shown), puis activées (accepted) ou non (later).");
         _changes = meter.CreateCounter<long>(ChangesName, description: "Appareils qui activent (activated) ou coupent tout (deactivated).");
         foreach (var name in PromptEvents)
             _prompts.Add(0, new KeyValuePair<string, object?>("event", name));
@@ -35,7 +35,7 @@ public sealed class NotificationsMetrics
             _sent.Add(0, new KeyValuePair<string, object?>("outcome", outcome));
     }
 
-    /// <summary>Les suites possibles du panneau.</summary>
+    /// <summary>L'invitation à activer les notifications (la cloche de l'accueil) et ses suites.</summary>
     public static readonly IReadOnlyList<string> PromptEvents = ["shown", "accepted", "later"];
 
     public void Prompt(string name) => _prompts.Add(1, new KeyValuePair<string, object?>("event", name));

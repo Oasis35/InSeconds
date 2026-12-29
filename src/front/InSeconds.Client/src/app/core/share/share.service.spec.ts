@@ -82,8 +82,8 @@ describe('ShareService', () => {
     expect(await service.share('texte')).toBe('copied');
   });
 
-  it("le lien partagé est l'adresse du site marquée utm_source=share", () => {
-    expect(SHARE_LINK).toMatch(/^https?:\/\/[^/]+\/\?utm_source=share$/);
+  it("le lien partagé est l'adresse du défi (/daily) marquée utm_source=share", () => {
+    expect(SHARE_LINK).toMatch(/^https?:\/\/[^/]+\/daily\?utm_source=share$/);
   });
 
   describe('un fichier', () => {

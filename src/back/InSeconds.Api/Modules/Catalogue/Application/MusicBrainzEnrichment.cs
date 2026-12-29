@@ -13,7 +13,7 @@ public sealed class MusicBrainzOptions
     [NotHotSetting("coupe-circuit du rattrapage, réglé en SQL")]
     public bool Enabled { get; set; } = true;
 
-    /// <summary>Morceaux demandés par passage au plus (une requête par seconde : 500 font environ dix minutes).</summary>
+    /// <summary>Morceaux demandés par passage au plus (une requête toutes les 1,2 s au mieux : l'arrêt à 15 minutes peut couper avant 500).</summary>
     [NotHotSetting("durée du contrôle nocturne, réglée en SQL")]
     public int MaxTracksPerRun { get; set; } = 500;
 }
@@ -34,16 +34,16 @@ internal static class MusicBrainzEnrichment
     /// enregistrée tout de suite. Sans réponse, le morceau reste à demander. Un morceau d'un défi en cours attend le passage suivant : son année
     /// (indice « décennie », réponses) ne change pas pendant qu'on le joue.
     /// </summary>
-    public static async Task<(int Corrected, int Unanswered)> UpdateAsync(
+    public static async Task<(int Asked, int Corrected, int Unanswered)> UpdateAsync(
         IReadOnlyList<Track> tracks, ICatalogueStore store, ITrackPoolUsage usage, IRecordingLookup musicBrainz, TimeProvider time, MusicBrainzOptions options,
         ILogger logger, CancellationToken ct)
     {
         if (!options.Enabled)
-            return (0, 0);
+            return (0, 0, 0);
 
         var due = tracks.Where(t => t.NeedsMusicBrainz(time.GetUtcNow(), RecheckAfter)).ToList();
         if (due.Count == 0)
-            return (0, 0);
+            return (0, 0, 0);
 
         var used = await usage.GetAsync([.. due.Select(t => t.Id)], ct);
         // Les jamais vérifiés dans le désordre : des codes qui échouent à chaque fois ne restent pas en tête à arrêter l'étape.
@@ -87,6 +87,6 @@ internal static class MusicBrainzEnrichment
 
         if (asked > 0)
             CatalogueLog.MusicBrainzCompleted(logger, asked, corrected, unanswered);
-        return (corrected, unanswered);
+        return (asked, corrected, unanswered);
     }
 }

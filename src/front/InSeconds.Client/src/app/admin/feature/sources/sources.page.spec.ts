@@ -32,7 +32,7 @@ describe('SourcesPage', () => {
     const { el, q } = await render();
 
     const rows = Array.from(el.querySelectorAll('[data-testid="sources-table"] [data-testid^="sources-group-"]')).filter(g => g.tagName === 'APP-SOURCE-ROW').map(g => g.getAttribute('data-testid'));
-    expect(rows).toEqual(['sources-group-deezer', 'sources-group-youtube', 'sources-group-contributors']);
+    expect(rows).toEqual(['sources-group-deezer', 'sources-group-youtube', 'sources-group-contributors', 'sources-group-musicbrainz']);
     expect(q('sources-group-deezer-title').querySelector('img')!.getAttribute('src')).toBe('logos/deezer.svg');
     expect(q('sources-group-youtube-title').querySelector('img')!.getAttribute('src')).toBe('logos/youtube-logo.png');
     expect(q('sources-group-deezer').contains(q('sources-fans'))).toBe(true);
@@ -428,6 +428,37 @@ describe('SourcesPage', () => {
       const { q } = await render({ getVotesSummary: vi.fn(async () => votesSummary({ open: 4 })) });
 
       expect(q('votes-open').textContent).toBe('4');
+    });
+  });
+
+  describe('MusicBrainz', () => {
+    const musicBrainz = {
+      enabled: true, poolTotal: 100, poolChecked: 98, candidatesTotal: 5, candidatesChecked: 5, lastCheckedAt: new Date('2026-12-27T23:00:00Z'), lastCheckedCount: 12,
+      waiting: [{ id: 1, artist: 'A', title: 'T', hasIsrc: true }, { id: 2, artist: 'B', title: 'U', hasIsrc: false }],
+    };
+
+    it('dit ce qui est vérifié et liste ce qui attend', async () => {
+      const { q, el } = await render({ getSources: vi.fn(async () => sources({ musicBrainz })) });
+
+      expect(q('musicbrainz-waiting').textContent).toContain('musicBrainz.waiting');
+      expect(el.querySelectorAll('[data-testid="musicbrainz-track"]')).toHaveLength(2);
+      expect(q('source-logo-musicbrainz').getAttribute('src')).toBe('logos/musicbrainz-logo.svg');
+    });
+
+    it('lance la vérification et dit ce qui est parti', async () => {
+      const { q, settle } = await render({ getSources: vi.fn(async () => sources({ musicBrainz })), verifyMusicBrainz: vi.fn(async () => 2) });
+
+      q('musicbrainz-verify').click();
+      await settle();
+
+      expect(api.verifyMusicBrainz).toHaveBeenCalledTimes(1);
+      expect(q('musicbrainz-queued').textContent).toContain('musicBrainz.queued');
+    });
+
+    it('grise « Vérifier » quand la vérification est fermée', async () => {
+      const { q } = await render({ getSources: vi.fn(async () => sources({ musicBrainz: { ...musicBrainz, enabled: false } })) });
+
+      expect(q<HTMLButtonElement>('musicbrainz-verify').disabled).toBe(true);
     });
   });
 });

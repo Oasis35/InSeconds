@@ -11,8 +11,11 @@ export type ShareOutcome = 'shared' | 'copied' | 'cancelled' | 'failed';
 /** Issue de l'envoi d'un fichier : par le menu du téléphone, enregistré sur l'appareil, menu fermé par le joueur, ou rien n'a marché. */
 export type FileShareOutcome = 'shared' | 'downloaded' | 'cancelled' | 'failed';
 
-/** Le lien mis dans un texte partagé : l'adresse du site (celle du staging au staging), marquée `utm_source=share`. */
-export const SHARE_LINK = `${environment.appUrl}/?utm_source=share`;
+/**
+ * Le lien du défi du jour, mis dans le texte partagé : `/daily` sur le site de l'environnement, marqué `utm_source=share`. Une adresse à part
+ * de l'accueil, avec son propre aperçu (`scripts/share-previews.mjs`) ; sans clic sur « Commencer », elle mène à l'accueil (`startIntentGuard`).
+ */
+export const SHARE_LINK = `${environment.appUrl}/daily?utm_source=share`;
 
 @Injectable({ providedIn: 'root' })
 export class ShareService {

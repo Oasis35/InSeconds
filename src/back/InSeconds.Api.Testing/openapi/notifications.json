@@ -271,7 +271,8 @@
       },
       "AdminSubscribersResponse": {
         "required": [
-          "subscribers"
+          "subscribers",
+          "guestCount"
         ],
         "type": "object",
         "properties": {
@@ -280,6 +281,10 @@
             "items": {
               "$ref": "#/components/schemas/AdminSubscriber"
             }
+          },
+          "guestCount": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

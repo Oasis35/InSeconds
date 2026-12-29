@@ -1,30 +1,33 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { errorMessageKey } from '../../../core/errors/error-messages';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
+import { HelpBubbleComponent } from '../../../ui/help-bubble/help-bubble.component';
 import { VoterStore } from '../../data-access/voter.store';
 import { VoteChoice, VoteTrack, voteSubtitle } from '../../domain/vote';
 import { ContribPlayButtonComponent } from '../contrib-tabs/contrib-play-button.component';
 import { ContribHeaderComponent } from '../contrib-tabs/contrib-header.component';
 
 /**
- * « À voter » (`/contribuer/voter`) : une carte « Tu le reconnais ? » avec ▶, trois réponses (« Oui, je le reconnais », « Non », « Je ne connais
- * pas ») ; un tap enregistre et passe au suivant, « Annuler » rouvre le morceau quelques secondes, « Changer mon vote » rouvre un morceau déjà
- * voté. Aucune pochette (piège 47) ; on ne voit jamais les voix des autres (piège 54).
+ * « À voter » (`/contribuer/voter`) : un morceau à la fois (« 1 sur 3 », grand ▶, « Tu le reconnais ? » avec son « ? » d'aide), trois réponses
+ * (« Non », « Connais pas », « Oui ») ; un tap enregistre et passe au suivant, « Annuler » rouvre le morceau quelques secondes, toucher sa
+ * réponse dans « Tes votes » rouvre un morceau déjà voté. Aucune pochette (piège 47) ; on ne voit jamais les voix des autres (piège 54).
  */
 @Component({
   selector: 'app-voter-page',
-  imports: [TranslatePipe, ButtonComponent, DecorBackgroundComponent, ErrorMessageComponent, ContribHeaderComponent, ContribPlayButtonComponent],
+  imports: [TranslatePipe, ButtonComponent, DecorBackgroundComponent, ErrorMessageComponent, ContribHeaderComponent, ContribPlayButtonComponent, HelpBubbleComponent],
   providers: [VoterStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './voter.page.html',
   styles: `
-    .voter-card { display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem; border-radius: var(--radius-card); border: 1px solid var(--border-subtle); }
-    .voter-progress { height: 4px; border-radius: 9999px; background: var(--border-subtle); overflow: hidden; }
-    .voter-progress > span { display: block; height: 100%; background: var(--color-accent-2); }
+    .voter-card { display: flex; flex-direction: column; align-items: center; gap: 0.875rem; text-align: center; }
+    .voter-change {
+      min-height: 2.75rem; flex-shrink: 0; border: 0; background: transparent; cursor: pointer; white-space: nowrap; touch-action: manipulation;
+      font-size: 0.875rem; color: var(--color-accent-3);
+    }
   `,
 })
 export class VoterPage implements OnInit {
@@ -32,6 +35,9 @@ export class VoterPage implements OnInit {
   protected readonly player = inject(AudioPreviewPlayer);
   protected readonly errorMessageKey = errorMessageKey;
   protected readonly subtitle = voteSubtitle;
+  protected readonly choices: readonly VoteChoice[] = ['yes', 'no', 'unknown'];
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   ngOnInit(): void {
     void this.store.load();
@@ -44,6 +50,15 @@ export class VoterPage implements OnInit {
   protected answer(track: VoteTrack, choice: VoteChoice): void {
     this.player.stop();
     void this.store.vote(track, choice);
+  }
+
+  /** Rouvre un morceau déjà voté, et remonte à lui : la liste des votes peut être longue. */
+  protected change(track: VoteTrack): void {
+    this.player.stop();
+    this.store.edit(track.candidateId);
+    window.scrollTo({ top: 0 });
+    // La ligne touchée quitte la liste : le focus va au ▶ du morceau rouvert.
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('[data-testid="voter-play"]')?.focus(), { injector: this.injector });
   }
 
   protected choiceKey(choice: VoteChoice | null): string {
