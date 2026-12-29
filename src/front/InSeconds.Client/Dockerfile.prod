@@ -21,7 +21,7 @@ RUN if [ -n "$BUILD_TIME" ]; then \
       npm run build -- --configuration "$BUILD_CONFIGURATION"; \
     fi
 
-# Aperçus des liens partagés (invitation de groupe, défi sur playlist), tirés de la coquille construite.
+# Aperçus des liens partagés (défi du jour, invitation de groupe, défi sur playlist), tirés de la coquille construite.
 RUN node scripts/share-previews.mjs
 
 # Content-Security-Policy (G3) : en observation (Report-Only) par défaut ; CSP_MODE=enforce la rend bloquante.
