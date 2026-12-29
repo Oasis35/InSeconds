@@ -1922,21 +1922,12 @@
     },
     "vote": {
       "question": "Do you recognise it?",
-      "yes": "Yes",
-      "no": "No",
-      "unknown": "Never heard it",
       "position": "{{ index }} of {{ total }}",
       "votedTitle": "Your votes · {{ count }}",
-      "help": {
-        "label": "What the answers mean",
-        "yes": "you recognise it from the clip",
-        "no": "you know it, but not from this",
-        "unknown": "never heard it"
-      },
       "yourVote": "Your vote: {{ choice }}",
       "choice": {
         "yes": "Yes",
-        "no": "No",
+        "no": "No, but I know it",
         "unknown": "Never heard it"
       },
       "change": "Change my vote",

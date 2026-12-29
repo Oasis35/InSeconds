@@ -5,20 +5,19 @@ import { errorMessageKey } from '../../../core/errors/error-messages';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
-import { HelpBubbleComponent } from '../../../ui/help-bubble/help-bubble.component';
 import { VoterStore } from '../../data-access/voter.store';
 import { VoteChoice, VoteTrack, voteSubtitle } from '../../domain/vote';
 import { ContribPlayButtonComponent } from '../contrib-tabs/contrib-play-button.component';
 import { ContribHeaderComponent } from '../contrib-tabs/contrib-header.component';
 
 /**
- * « À voter » (`/contribuer/voter`) : un morceau à la fois (« 1 sur 3 », grand ▶, « Tu le reconnais ? » avec son « ? » d'aide), trois réponses
- * (« Non », « Connais pas », « Oui ») ; un tap enregistre et passe au suivant, « Annuler » rouvre le morceau quelques secondes, toucher sa
+ * « À voter » (`/contribuer/voter`) : un morceau à la fois (« 1 sur 3 », grand ▶, « Tu le reconnais ? »), trois réponses de même poids
+ * (« Oui », « Non, mais je le connais », « Jamais entendu ») ; un tap enregistre et passe au suivant, « Annuler » rouvre le morceau quelques secondes, toucher sa
  * réponse dans « Tes votes » rouvre un morceau déjà voté. Aucune pochette (piège 47) ; on ne voit jamais les voix des autres (piège 54).
  */
 @Component({
   selector: 'app-voter-page',
-  imports: [TranslatePipe, ButtonComponent, DecorBackgroundComponent, ErrorMessageComponent, ContribHeaderComponent, ContribPlayButtonComponent, HelpBubbleComponent],
+  imports: [TranslatePipe, ButtonComponent, DecorBackgroundComponent, ErrorMessageComponent, ContribHeaderComponent, ContribPlayButtonComponent],
   providers: [VoterStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './voter.page.html',
