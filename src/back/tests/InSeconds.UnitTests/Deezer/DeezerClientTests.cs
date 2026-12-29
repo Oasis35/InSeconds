@@ -5,7 +5,7 @@ using InSeconds.UnitTests.Support;
 
 namespace InSeconds.UnitTests.Deezer;
 
-/// <summary>Le client Deezer : ses sept ports, ses erreurs renvoyées en HTTP 200 (piège 16) et le téléchargement d'extrait (piège 50).</summary>
+/// <summary>Le client Deezer : ses ports, ses erreurs renvoyées en HTTP 200 (piège 16) et le téléchargement d'extrait (piège 50).</summary>
 public class DeezerClientTests
 {
     private const string Quota = """{"error":{"type":"Exception","message":"Quota limit exceeded","code":4}}""";
