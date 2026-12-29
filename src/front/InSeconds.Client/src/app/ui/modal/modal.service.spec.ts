@@ -150,8 +150,19 @@ describe('ModalService', () => {
       const pane = document.querySelector<HTMLElement>('.app-bubble-panel')!;
       expect(dialogElement()!.getAttribute('aria-label')).toBe('Notifications');
       expect(pane.getBoundingClientRect().left).toBeGreaterThanOrEqual(0);
-      expect(pane.getBoundingClientRect().left + Number.parseFloat(pane.style.getPropertyValue('--bubble-tip'))).toBeCloseTo(42);
+      expect(Number.parseFloat(pane.style.getPropertyValue('--bubble-tip'))).toBeCloseTo(42);
       expect(document.querySelector<HTMLElement>('.app-bubble-backdrop')!.style.getPropertyValue('--anchor-x')).toBe('42px');
+    });
+
+    it.each([[412, 344], [320, 256], [360, 330]])('reste dans un écran de %i px', async (screen, right) => {
+      vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(screen);
+      opener.style.cssText = `position:fixed;top:10px;left:${right - 44}px;width:44px;height:44px`;
+      open();
+      await settle();
+
+      const box = document.querySelector<HTMLElement>('.app-bubble-panel')!.getBoundingClientRect();
+      expect(box.left).toBeGreaterThanOrEqual(12);
+      expect(box.right).toBeCloseTo(screen - 12);
     });
 
     it('se ferme au fond, et par le geste retour d\'Android (CloseWatcher)', async () => {

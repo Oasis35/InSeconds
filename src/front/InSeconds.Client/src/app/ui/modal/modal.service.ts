@@ -1,6 +1,6 @@
 import { Injectable, Injector, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ComponentType, createFlexibleConnectedPositionStrategy, createGlobalPositionStrategy, createNoopScrollStrategy } from '@angular/cdk/overlay';
+import { ComponentType, createGlobalPositionStrategy, createNoopScrollStrategy } from '@angular/cdk/overlay';
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { firstValueFrom, fromEvent, merge, startWith, takeUntil } from 'rxjs';
 import { ConfirmDialogComponent, ConfirmDialogData } from './confirm-dialog.component';
@@ -24,6 +24,7 @@ export interface ModalOptions<D> {
 /** Entre le bouton et sa bulle, et entre la bulle et les bords de l'écran (px). */
 const BUBBLE_GAP = 8;
 const BUBBLE_MARGIN = 12;
+const BUBBLE_WIDTH = 360;
 /** De combien la bulle dépasse au plus à droite de son bouton, pour finir près du bord de la colonne. */
 const BUBBLE_OVERHANG = 56;
 
@@ -95,19 +96,14 @@ export class ModalService {
    * ferme la bulle, et le geste « retour » d'Android aussi (`CloseWatcher`) au lieu de quitter la page.
    */
   openAnchored<R, D = unknown, C = unknown>(component: ComponentType<C>, anchor: HTMLElement, options: ModalOptions<D> & { ariaLabel: string }): DialogRef<R, C> {
-    const offsetX = Math.max(0, Math.min(BUBBLE_OVERHANG, document.documentElement.clientWidth - BUBBLE_MARGIN - anchor.getBoundingClientRect().right));
+    const position = createGlobalPositionStrategy(this.injector);
     const ref = this.dialog.open<R, D, C>(component, {
       data: options.data,
       injector: options.injector,
       ariaLabel: options.ariaLabel,
-      width: 'min(360px, calc(100vw - 24px))',
       panelClass: 'app-bubble-panel',
       backdropClass: 'app-bubble-backdrop',
-      positionStrategy: createFlexibleConnectedPositionStrategy(this.injector, anchor)
-        .withPositions([{ originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetX, offsetY: BUBBLE_GAP }])
-        .withFlexibleDimensions(false)
-        .withPush(true)
-        .withViewportMargin(BUBBLE_MARGIN),
+      positionStrategy: position,
       // La page derrière garde sa place : bloquer son défilement ferait sortir l'en-tête, collant, et le bouton avec lui. Le fond ne laisse défiler ni au doigt (styles) ni à la molette (plus bas).
       scrollStrategy: createNoopScrollStrategy(),
       autoFocus: 'dialog',
@@ -118,9 +114,14 @@ export class ModalService {
     fromEvent(window, 'resize').pipe(startWith(null), takeUntil(ref.closed)).subscribe(() => {
       const box = anchor.getBoundingClientRect();
       const center = box.left + box.width / 2;
-      overlayElement.style.setProperty('--bubble-top', `${box.bottom + BUBBLE_GAP}px`);
+      const screen = document.documentElement.clientWidth;
+      const width = Math.min(BUBBLE_WIDTH, screen - 2 * BUBBLE_MARGIN);
+      const left = Math.max(BUBBLE_MARGIN, Math.min(screen - BUBBLE_MARGIN, box.right + BUBBLE_OVERHANG) - width);
+      position.top(`${box.bottom + BUBBLE_GAP}px`).left(`${left}px`);
+      ref.overlayRef.updateSize({ width });
       ref.overlayRef.updatePosition();
-      overlayElement.style.setProperty('--bubble-tip', `${center - overlayElement.getBoundingClientRect().left}px`);
+      overlayElement.style.setProperty('--bubble-top', `${box.bottom + BUBBLE_GAP}px`);
+      overlayElement.style.setProperty('--bubble-tip', `${center}px`);
       backdropElement?.style.setProperty('--anchor-x', `${center}px`);
       backdropElement?.style.setProperty('--anchor-y', `${box.top + box.height / 2}px`);
     });
