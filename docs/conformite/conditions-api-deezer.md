@@ -30,6 +30,8 @@ Cette réponse vient d'un membre de la communauté, pas d'un employé de Deezer 
 - **Pas de téléchargement** : « Except for 30s. extracts mp3s, full-length tracks URLs must never be accessible to the end-user ». Les extraits de 30 s sont exclus de cette règle : une URL d'extrait visible dans l'onglet réseau ne pose pas de problème.
 - **Pas de contournement des protections** (art. V, DRM) : les extraits sont des MP3 publics servis avec `Access-Control-Allow-Origin: *`.
 
+- **Pochette d'une playlist dans l'aperçu d'un lien** (`GET /api/playlists/{code}/share-image`) : l'API lit l'image de la playlist chez Deezer, la pose dans un cadre du jeu et la rend aussitôt, sans rien stocker (`no-store`, donc rien chez Cloudflare non plus). La messagerie qui affiche l'aperçu en garde, elle, une copie, comme pour tout lien : **zone grise** assumée. L'image est petite (280 px) et une pastille en couvre un coin. Si Deezer le demandait, retirer la route suffit : l'image fixe la remplace.
+
 ### 3. Attribution : conforme
 
 - Le badge officiel « À écouter sur Deezer » et le lien vers la page Deezer de chaque morceau répondent à la demande de mentionner Deezer. Utiliser le badge tel quel, sans le modifier (les conditions intègrent les « Trademark Guidelines », art. II).

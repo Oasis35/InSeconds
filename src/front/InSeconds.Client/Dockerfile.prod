@@ -48,10 +48,16 @@ RUN case "$CSP_MODE" in \
 # l'empreinte de la CSP (donc le service worker) ne change pas.
 RUN sed -e "s|__CSP_API_ORIGIN__|$CSP_API_ORIGIN|g" nginx/preconnect.conf.template > /tmp/preconnect.conf
 
+# Conteneur de l'API, joint par nginx pour le titre des liens partagés (le staging passe le sien : les deux stacks partagent un réseau).
+ARG API_UPSTREAM=inseconds.api:8080
+RUN sed -e "s|__API_UPSTREAM__|$API_UPSTREAM|g" nginx/share-links.conf.template > /tmp/share-links.conf
+
 FROM nginxinc/nginx-unprivileged:alpine AS runtime
 COPY --from=build /app/dist/InSeconds.Client/browser /usr/share/nginx/html
 COPY nginx/nginx.conf /etc/nginx/conf.d/default.conf
 COPY nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
+COPY nginx/share-links-proxy.conf /etc/nginx/snippets/share-links-proxy.conf
+COPY --from=build /tmp/share-links.conf /etc/nginx/snippets/share-links.conf
 COPY --from=build /tmp/csp.conf /etc/nginx/snippets/csp.conf
 COPY --from=build /tmp/preconnect.conf /etc/nginx/snippets/preconnect.conf
 

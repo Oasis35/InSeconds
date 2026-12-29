@@ -61,6 +61,8 @@ services:
         # CSP du front (G3) : en observation, comme en prod (report-only, rien n'est bloqué) ; enforce la rend bloquante (#300).
         CSP_MODE: report-only
         CSP_API_ORIGIN: https://api-dev.inseconds.cc
+        # Titre des liens partagés : l'API de ce staging, par le nom de son conteneur (`api` seul désignerait aussi celle de la prod sur caddy-net).
+        API_UPSTREAM: inseconds-staging.api:8080
         # Heure du déploiement affichée en admin (piège 25) : exportée par deploy/vps/deploy.sh ; vide hors déploiement.
         BUILD_TIME: ${BUILD_TIME:-}
         GIT_COMMIT: ${GIT_COMMIT:-}

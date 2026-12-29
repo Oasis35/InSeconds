@@ -11,6 +11,7 @@ public partial class ClockUsageTests
     [Theory]
     [InlineData("InSeconds.Api")]
     [InlineData("InSeconds.Deezer")]
+    [InlineData("InSeconds.ShareImages")]
     [InlineData("InSeconds.Waveform")]
     [InlineData("InSeconds.YouTube")]
     [InlineData("InSeconds.MusicBrainz")]

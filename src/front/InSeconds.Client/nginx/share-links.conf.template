@@ -1,0 +1,40 @@
+# Titre et image d'un lien partagé. Titre (« Rejoins « Les copains » ») : la page d'une invitation ou d'un défi sur playlist demande ces deux adresses
+# pendant qu'elle est servie (inclusion SSI posée par scripts/share-previews.mjs), et nginx y relaie l'API par le réseau Docker.
+# Modèle : Dockerfile.prod remplace __API_UPSTREAM__ (conteneur de l'API de l'environnement).
+# L'aperçu ne doit jamais empêcher la page de s'ouvrir : API absente, lente ou en erreur, la réponse est vide et la page garde son titre fixe.
+
+# DNS de Docker. L'adresse passe par une variable : nginx démarre même si l'API n'est pas encore là, et suit son conteneur quand il est remplacé.
+resolver 127.0.0.11 valid=10s ipv6=off;
+resolver_timeout 1s;
+set $share_api __API_UPSTREAM__;
+
+location = /share-title/group {
+    internal;
+    proxy_pass http://$share_api/api/social/invitations/$share_code/share-title;
+    include /etc/nginx/snippets/share-links-proxy.conf;
+    proxy_read_timeout 2s;
+    error_page 400 401 403 404 405 429 500 502 503 504 = /share-title/none;
+}
+
+location = /share-title/playlist {
+    internal;
+    proxy_pass http://$share_api/api/playlists/$share_code/share-title;
+    include /etc/nginx/snippets/share-links-proxy.conf;
+    proxy_read_timeout 2s;
+    error_page 400 401 403 404 405 429 500 502 503 504 = /share-title/none;
+}
+
+location = /share-title/none {
+    internal;
+    return 204;
+}
+
+# Image d'un défi sur playlist : sa pochette dans le cadre du jeu, fabriquée par l'API à chaque demande et gardée nulle part (`no-store`, piège 47 ;
+# l'adresse n'a pas d'extension pour que Cloudflare ne la mette pas non plus en cache d'office). Sans pochette, ou si l'API ne répond pas :
+# l'image fixe, le disque.
+location ~ "^/share/playlist/(?<share_image_code>[A-Za-z0-9]{1,32})$" {
+    proxy_pass http://$share_api/api/playlists/$share_image_code/share-image;
+    include /etc/nginx/snippets/share-links-proxy.conf;
+    proxy_read_timeout 5s;
+    error_page 400 401 403 404 405 429 500 502 503 504 =200 /share/playlist.png;
+}

@@ -1,6 +1,7 @@
 // Aperçus des liens partagés. Les robots des messageries ne jouent pas le JavaScript : le défi du jour, une invitation de
-// groupe et un défi sur playlist reçoivent chacun une copie de la coquille (index.csr.html) avec leur titre et leur description, servie par
-// nginx (nginx/nginx.conf). Textes fixes, sans donnée de joueur. Appelé après le build par Dockerfile.prod :
+// groupe et un défi sur playlist reçoivent chacun une copie de la coquille (index.csr.html) avec leur titre, leur description et leur
+// petite image, servie par nginx (nginx/nginx.conf). Pour un groupe et une playlist, le titre écrit ici est celui de secours : nginx le
+// remplace au passage par celui du lien (`titleFrom`, nginx/share-links.conf.template). Appelé après le build par Dockerfile.prod :
 //   node scripts/share-previews.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -10,45 +11,64 @@ export const PREVIEWS = [
     file: 'share-daily.html',
     title: 'Tu fais mieux ?',
     description: 'Le blind test du jour, le même pour tout le monde.',
-    image: false,
   },
   {
     file: 'share-group.html',
     title: 'Viens jouer avec nous',
-    description: 'Un blind test par jour, et on compare les scores.',
+    titleFrom: '/share-title/group',
+    description: 'Un blind test par jour, et on compare.',
+    image: { path: '/share/group.png', alt: 'Un podium dont la première place est libre' },
   },
   {
     file: 'share-playlist.html',
     title: 'Tu les reconnais ?',
-    description: 'Un blind test sur une playlist.',
+    titleFrom: '/share-title/playlist',
+    description: "Quelques secondes pour trouver l'artiste et le titre.",
+    // L'image du lien (nginx met le code à la place de l'instruction SSI) : la pochette dans le cadre du jeu, ou `/share/playlist.png` sans pochette.
+    image: { path: '/share/playlist/<!--# echo var="share_code" -->', alt: "La playlist à deviner, avec un point d'interrogation" },
   },
 ];
 
-const TAGS = [
-  ['property="og:title"', 'title'],
-  ['name="twitter:title"', 'title'],
-  ['property="og:description"', 'description'],
-  ['name="twitter:description"', 'description'],
-];
+/** Côté des images, en pixels (`public/share/` et `PlaylistShareImage.Size` côté API) : assez petit pour que les messageries gardent une vignette. */
+export const IMAGE_SIZE = 280;
 
-/** Les balises de l'image de l'aperçu (`og:image`, ses dimensions et son texte, `twitter:image`). */
-const IMAGE_TAGS = /<meta (?:property="og:image(?::\w+)?"|name="twitter:image") content="[^"]*">/g;
-const LARGE_CARD = '<meta name="twitter:card" content="summary_large_image">';
+/** Les balises que l'aperçu remplace : titre, description, image (ses dimensions et son texte), carte de X. */
+const PREVIEW_TAGS = /<meta (?:property="og:(?:title|description|image(?::\w+)?)"|name="twitter:(?:card|title|description|image)") content="[^"]*">/g;
+const REQUIRED = ['property="og:title"', 'name="twitter:title"', 'property="og:description"', 'name="twitter:description"', 'property="og:image"', 'name="twitter:card"'];
 
-/** Sans image : les balises retirées, et la carte de X en petit format. */
-function withoutImage(html) {
-  if (!html.includes(LARGE_CARD)) throw new Error('share-previews : balise <meta name="twitter:card"> absente');
-  return html.replace(IMAGE_TAGS, '').replace(LARGE_CARD, '<meta name="twitter:card" content="summary">');
+const property = (name, content) => `<meta property="${name}" content="${content}">`;
+const named = (name, content) => `<meta name="${name}" content="${content}">`;
+
+/** Le titre, ou le titre du lien demandé par nginx (inclusion SSI) avec celui-ci en secours si l'API ne répond rien. */
+function titleTags({ title, titleFrom }) {
+  const tags = property('og:title', title) + named('twitter:title', title);
+  return titleFrom ? `<!--# block name="title" -->${tags}<!--# endblock --><!--# include virtual="${titleFrom}" stub="title" -->` : tags;
+}
+
+function imageTags({ image }, origin) {
+  if (!image) return '';
+  const url = origin + image.path;
+  return (
+    property('og:image', url) +
+    property('og:image:width', IMAGE_SIZE) +
+    property('og:image:height', IMAGE_SIZE) +
+    property('og:image:alt', image.alt) +
+    named('twitter:image', url)
+  );
 }
 
 /** La coquille avec l'aperçu demandé ; une balise absente est une erreur (le build s'arrête plutôt que de livrer l'aperçu de l'accueil). */
 export function withPreview(html, preview) {
-  const shell = preview.image === false ? withoutImage(html) : html;
-  return TAGS.reduce((page, [selector, key]) => {
-    const tag = new RegExp(`(<meta ${selector} content=")[^"]*(")`);
-    if (!tag.test(page)) throw new Error(`share-previews : balise <meta ${selector}> absente`);
-    return page.replace(tag, (_, before, after) => `${before}${preview[key]}${after}`);
-  }, shell);
+  for (const tag of REQUIRED) if (!html.includes(`<meta ${tag} content="`)) throw new Error(`share-previews : balise <meta ${tag}> absente`);
+  // L'image d'un aperçu vient du même site que celle de l'accueil.
+  const origin = new URL(/property="og:image" content="([^"]*)"/.exec(html)[1]).origin;
+  const tags =
+    titleTags(preview) +
+    property('og:description', preview.description) +
+    named('twitter:description', preview.description) +
+    imageTags(preview, origin) +
+    named('twitter:card', 'summary');
+  return html.replace(PREVIEW_TAGS, '').replace('</head>', () => `${tags}</head>`);
 }
 
 // Dossier fixe (celui d'angular.json), pas un argument : aucun chemin venu de l'extérieur.

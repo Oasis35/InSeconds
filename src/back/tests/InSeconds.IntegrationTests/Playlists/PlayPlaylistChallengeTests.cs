@@ -1,4 +1,5 @@
 using System.Net;
+using InSeconds.Api.Infrastructure.Seo;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Playlists.Application;
 using InSeconds.Api.Modules.Playlists.Domain;
@@ -16,6 +17,7 @@ namespace InSeconds.IntegrationTests.Playlists;
 public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private readonly ScriptedPlaylistSource _deezer = new();
+    private readonly ScriptedCovers _covers = new();
     private GameApi _game = null!;
     private HttpClient _anonymous = null!;
     private Gamer _player = null!;
@@ -30,6 +32,8 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
             {
                 services.RemoveAll<IPlaylistSource>();
                 services.AddSingleton<IPlaylistSource>(_deezer);
+                services.RemoveAll<IPlaylistCovers>();
+                services.AddSingleton<IPlaylistCovers>(_covers);
             });
         _anonymous = _game.Api.CreateClient();
         _player = await _game.NewPlayerAsync();
@@ -96,6 +100,57 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
         // Les règles du défi du jour : seconde tentative et indices (le front en tire les points en jeu et la rangée d'indices).
         Assert.Equal((70, 2), (view.RetryScorePercent, view.HintsPerChallenge));
         Assert.Equal([1m, 3m, 5m, 10m], view.HintUnlockSeconds);
+    }
+
+    [Fact]
+    public async Task TitreDePartage_LeNomDeLaPlaylist_SansCookie()
+    {
+        var tags = await _anonymous.GetStringAsync($"/api/playlists/{_code}/share-title", Ct);
+
+        Assert.Equal(ShareTitle.Tags("Soirée 90s : tu les reconnais ?"), tags);
+    }
+
+    [Fact]
+    public async Task TitreDePartage_TitreMasque_Vide_EtCodeInconnu_404()
+    {
+        await _game.Api.ExecuteAsync("INSERT INTO playlists.title_masks (playlist_id, masked_at) VALUES (42, now())");
+
+        Assert.Equal("", await _anonymous.GetStringAsync($"/api/playlists/{_code}/share-title", Ct));
+        Assert.Equal(HttpStatusCode.NotFound, (await _anonymous.GetAsync("/api/playlists/ZZZZZZZZ/share-title", Ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task ImageDePartage_LaPochetteDansLeCadre_JamaisGardee()
+    {
+        await _game.Api.ExecuteAsync($"UPDATE playlists.playlist_challenges SET playlist_cover_url = '{ScriptedCovers.Url}'");
+
+        var response = await _anonymous.GetAsync($"/api/playlists/{_code}/share-image", Ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("image/jpeg", response.Content.Headers.ContentType?.MediaType);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        Assert.Equal([0xFF, 0xD8], (await response.Content.ReadAsByteArrayAsync(Ct))[..2]);
+    }
+
+    [Fact]
+    public async Task ImageDePartage_SansPochette_TitreMasque_OuCodeInconnu_404()
+    {
+        Assert.Equal(HttpStatusCode.NotFound, (await _anonymous.GetAsync($"/api/playlists/{_code}/share-image", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _anonymous.GetAsync("/api/playlists/ZZZZZZZZ/share-image", Ct)).StatusCode);
+
+        await _game.Api.ExecuteAsync($"UPDATE playlists.playlist_challenges SET playlist_cover_url = '{ScriptedCovers.Url}'");
+        await _game.Api.ExecuteAsync("INSERT INTO playlists.title_masks (playlist_id, masked_at) VALUES (42, now())");
+        Assert.Equal(HttpStatusCode.NotFound, (await _anonymous.GetAsync($"/api/playlists/{_code}/share-image", Ct)).StatusCode);
+    }
+
+    /// <summary>Une pochette d'un pixel pour la seule adresse connue.</summary>
+    private sealed class ScriptedCovers : IPlaylistCovers
+    {
+        public const string Url = "https://cdn-images.dzcdn.net/images/playlist/x/250x250.jpg";
+
+        private static readonly byte[] Pixel = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
+
+        public Task<byte[]?> ReadAsync(string? coverUrl, CancellationToken ct) => Task.FromResult(coverUrl == Url ? Pixel : null);
     }
 
     [Fact]
