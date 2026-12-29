@@ -46,7 +46,7 @@ describe('ProposerPage', () => {
 
     expect(el.querySelector('[data-testid="proposer-closed"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="proposer-query"]')).toBeNull();
-    expect(api.calls).toEqual(['proposalsOpen', 'listProposals']);
+    expect(api.calls.filter(call => call !== 'countVotes')).toEqual(['proposalsOpen', 'listProposals']);
   });
 
   it("statut illisible : l'écran reste utilisable", async () => {
@@ -66,6 +66,18 @@ describe('ProposerPage', () => {
     expect(rows()[0].textContent).toContain('Moi... Lolita');
     expect(rows()[0].textContent).toContain('Alizée · 2000');
     expect(el.querySelector('img')).toBeNull();
+  });
+
+  it('pendant une recherche, « Tes envois » laisse la place aux résultats', async () => {
+    api.proposals = [{ deezerTrackId: 31, artist: 'Alizée', title: 'Moi... Lolita', proposedAt: new Date() }];
+    const { el, type } = await render();
+    expect(el.querySelector('[data-testid="proposals"]')).not.toBeNull();
+
+    await type('alizée');
+    expect(el.querySelector('[data-testid="proposals"]')).toBeNull();
+
+    await type('');
+    expect(el.querySelector('[data-testid="proposals"]')).not.toBeNull();
   });
 
   it('« + » devient une coche sans rien dire du pool', async () => {

@@ -10,7 +10,7 @@ import { formatClipDuration, formatReadTime, youtubeSearchUrl, youtubeWatchUrl }
  * Le bloc YouTube du panneau déplié d'un candidat du sas, dans la carte du clip (filet rouge) sous les tuiles : le titre du bloc est le logo (le bouton play seul sous `lg`, le logo complet dès `lg`), puis la vidéo retenue (titre, chaîne, durée,
  * vues **en entier**, heure de lecture, « valeur de la veille » quand elle est périmée), « Voir la vidéo » et « Changer la vidéo » en contour neutre,
  * « Ouvrir sur YouTube » et « Chercher sur YouTube » en liens, et « Retirer la vidéo » en bouton discret (sans rouge : retirer n'est pas une erreur).
- * Ce que dit le bloc est `presentation` (`clipPresentation`, le même état que la pastille) ; `none` (aucune vidéo retenue : jamais cherchée ou retirée) n'a que « Changer » et « Chercher ».
+ * Ce que dit le bloc est `presentation` (`clipPresentation`, le même état que les chiffres de la ligne) ; `none` (aucune vidéo retenue : jamais cherchée ou retirée) n'a que « Changer » et « Chercher ».
  * Les actions qui ne dépendent pas du détail (changer, chercher, retirer) restent là pendant la lecture et quand YouTube ne répond pas.
  * Une vidéo ambiguë n'a aucun bouton pour la valider : on colle un lien. « Changer la vidéo » remplace les actions par un champ : « Vérifier » (aussi à
  * Entrée et au collage) montre la vidéo du lien **avant** de rien enregistrer, « C'est le bon » l'enregistre. Présentation seule : la page appelle le
@@ -140,7 +140,7 @@ export class CandidateYoutubePanelComponent {
   /** Un retrait demandé attend sa fin : le bouton disparaît avec la vidéo, le focus revient à « Changer la vidéo » (le bloc, lui, reste). */
   private removing = false;
 
-  /** Ce que dit le bloc : le même état que la pastille (`clipPresentation`). */
+  /** Ce que dit le bloc : le même état que les chiffres de la ligne (`clipPresentation`). */
   readonly presentation = input.required<ClipPresentation>();
   /** L'identifiant noté ; `null` : aucune vidéo retenue. */
   readonly videoId = input<string | null>(null);
@@ -171,12 +171,11 @@ export class CandidateYoutubePanelComponent {
   protected readonly searchUrl = computed(() => youtubeSearchUrl(this.artist() ?? '', this.title() ?? ''));
 
   constructor() {
-    // Un retrait peut faire disparaître le bloc entier (morceau pas encore lu, sans clip : plus rien de YouTube) : le focus ne reste pas dans le vide, il va au bouton de la ligne.
+    // Un retrait peut faire disparaître le bloc entier (morceau pas encore lu, sans clip : plus rien de YouTube) : le focus ne reste pas dans le vide, il va au titre de la ligne (à défaut, à son ▶).
     const row = this.host.nativeElement.closest('[data-testid="candidate"]');
     inject(DestroyRef).onDestroy(() => {
       if (!this.removing) return;
-      const toggles = Array.from(row?.querySelectorAll<HTMLElement>('[data-testid="candidate-indicators"], [data-testid="candidate-pills-row"]') ?? []);
-      toggles.find(t => t.offsetParent !== null)?.focus();
+      (row?.querySelector<HTMLElement>('[data-testid="candidate-title-toggle"]') ?? row?.querySelector<HTMLElement>('[data-testid="candidate-listen"]'))?.focus();
     });
     // Un enregistrement demandé qui s'achève sans rien laisser (la page a effacé l'étape : ni erreur ni aperçu) referme le champ.
     effect(() => {

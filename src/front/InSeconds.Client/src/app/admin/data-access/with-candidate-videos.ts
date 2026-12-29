@@ -26,7 +26,7 @@ interface VideosState {
  * La lecture des vidéos du sas, à part de celle de la liste : `videosConfigured` est faux tant qu'aucune lecture n'a réussi, y compris quand la **première** lecture échoue
  * (erreur HTTP ou réseau) : YouTube est alors caché, et on réessaie (au plus `CANDIDATES_VIDEOS_GRACE_POLLS` fois, le budget ne se remet qu'à `resetVideoRetries`, c'est-à-dire à
  * l'ouverture) : si la panne dure, YouTube reste caché jusqu'à la réouverture de l'écran. Quand YouTube est fermé (`configured` faux), aucune relecture de plus. Une réponse 200
- * `configured` et `unavailable` garde YouTube visible : les pastilles viennent de l'état du candidat, les détails se montrent en chargement, puis (budget épuisé) indisponibles.
+ * `configured` et `unavailable` garde YouTube visible : les chiffres viennent de l'état du candidat, les détails se montrent en chargement, puis (budget épuisé) indisponibles.
  *
  * Elle ne programme aucun sondage : c'est la liste qui sonde (`videosComing`, `startDueRetry`), et `readVideos` dit si la lecture vient d'échouer pour que l'appelant reprogramme.
  */

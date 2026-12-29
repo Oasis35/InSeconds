@@ -105,16 +105,15 @@ export function isInVote(candidate: Candidate): boolean {
 }
 
 /**
- * Les sources qui ont quelque chose à dire de ce candidat, dans l'ordre de la carte : une source sans donnée n'a pas de ligne (pas de tiret, pas de « 0 »).
- * Repliée, une ligne ne montre que ses indicateurs principaux (le vote, le taux, le rang et les fans) ; dépliée (`open`), elle ajoute ses détails (voix,
- * proposants, réponses derrière le taux, année et playlists), qui peuvent à eux seuls faire exister la ligne de Deezer ou celle des contributeurs.
+ * Les sources qui ont quelque chose à dire de ce candidat dans le détail déplié, dans l'ordre : une source sans donnée n'a pas de bloc (pas de tiret,
+ * pas de « 0 »). L'année est sur la ligne de l'artiste et les fans à côté du rang : l'année ne fait exister aucun bloc.
  */
-export function sourcesWithData(candidate: Candidate, open: boolean, videosConfigured = false): readonly DataSource[] {
+export function sourcesWithData(candidate: Candidate, videosConfigured = false): readonly DataSource[] {
   const result: DataSource[] = [];
-  // Un candidat proposé par des contributeurs mais pas au vote garde sa ligne dépliée : c'est là que se lisent les proposants.
-  if (isInVote(candidate) || (open && candidate.proposalCount > 0)) result.push('contributors');
+  // Un candidat proposé par des contributeurs mais pas au vote garde son bloc : c'est là que se lisent les proposants.
+  if (isInVote(candidate) || candidate.proposalCount > 0) result.push('contributors');
   if (candidate.artistFoundPercent !== null) result.push('players');
-  if (candidate.rank !== null || candidate.artistFans !== null || (open && candidate.playlistCount !== null))
+  if (candidate.rank !== null || candidate.artistFans !== null || candidate.playlistCount !== null)
     result.push('deezer');
   if (candidate.musicBrainz !== null) result.push('musicbrainz');
   // YouTube vient en dernier, et seulement quand les vidéos sont configurées (sans clé ou interrupteur fermé : aucun bloc YouTube nulle part). Un morceau lu
@@ -123,34 +122,14 @@ export function sourcesWithData(candidate: Candidate, open: boolean, videosConfi
   return result;
 }
 
-/**
- * La bande a de quoi se déplier : un détail que la ligne ne montre pas (voix du vote, proposants, réponses derrière le taux, rang Deezer, playlists).
- * Quand les vidéos sont configurées (`videosConfigured`), toute carte lue (`ready`) se déplie : le panneau sert aussi à coller un lien et à chercher sur YouTube.
- * Les fans de Deezer se lisent déjà sous le titre au téléphone, et l'année est sur la ligne de l'artiste : ils ne suffisent pas. Le rang n'est plus sur la ligne : il suffit.
- */
-export function isExpandable(candidate: Candidate, videosConfigured = false): boolean {
-  return (videosConfigured && candidate.status === 'ready') || isInVote(candidate) || candidate.proposalCount > 0 || candidate.artistFoundPercent !== null || candidate.rank !== null || candidate.playlistCount !== null
-    || candidate.musicBrainz !== null;
-}
-
-/**
- * Le dépliage passe par le titre quand la ligne n'a aucune pastille (YouTube ni Deezer) à toucher : la bande est cachée sur PC comme sur téléphone sans elle (aucune vidéo retenue ou YouTube fermé, et ni rang ni fans Deezer). Sans cela rien ne déplierait une carte qui a un détail (vote, taux, rang, proposants, bloc YouTube pour coller un lien). Le titre devient le bouton,
- * sans ligne ni colonne de plus.
- */
-export function togglesFromTitle(candidate: Candidate, videosConfigured = false): boolean {
-  if (candidate.status !== 'ready' || !isExpandable(candidate, videosConfigured) || hasDeezerPill(candidate)) return false;
-  const pill = clipPresentation(candidate, { configured: videosConfigured, video: null, pending: false, unavailable: false });
-  return pill === null || pill === 'none';
-}
-
-/** La ligne a une gélule Deezer : le rang ou les fans de l'artiste sont connus. */
+/** La ligne a des chiffres Deezer : le rang ou les fans de l'artiste sont connus. */
 export function hasDeezerPill(candidate: Candidate): boolean {
   return candidate.rank !== null || candidate.artistFans !== null;
 }
 
-/** La carte a de quoi montrer une bande : au moins une source avec une donnée. */
+/** La ligne a un détail à déplier : au moins une source avec une donnée. */
 export function hasIndicatorDetail(candidate: Candidate, videosConfigured = false): boolean {
-  return sourcesWithData(candidate, true, videosConfigured).length > 0 || candidate.proposalCount > 0;
+  return sourcesWithData(candidate, videosConfigured).length > 0;
 }
 
 /** Les voix d'un candidat au vote : oui, non, « ne connaît pas ». */
@@ -167,6 +146,11 @@ export function voteTotal(votes: VoteTotals): number {
 /** Ce qu'on peut soumettre au vote : un candidat qu'on pourrait ajouter, pas déjà au vote ni écarté (la même règle que l'API). */
 export function isVotable(candidate: Candidate): boolean {
   return isAddable(candidate) && !candidate.isDismissed && !candidate.inVote;
+}
+
+/** Il y a un vote à donner ou à reprendre : « Au vote » ou « Retirer du vote » (jamais sur un écarté). */
+export function hasVoteAction(candidate: Candidate, dismissedView: boolean): boolean {
+  return !dismissedView && (candidate.inVote || isVotable(candidate));
 }
 
 /** Ceux qui sont au vote en ce moment (écartés exclus : un écarté n'est plus au vote) : le chiffre de la pastille « Au vote ». */

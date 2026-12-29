@@ -31,7 +31,9 @@ test.describe('Contributeurs', () => {
     await expect(row.getByTestId('proposer-received')).toBeVisible();
     await expect(row.getByTestId('proposer-submit')).toHaveCount(0);
 
-    // « Tes envois » : l'envoi y est, sans statut ; la croix demande confirmation puis annule.
+    // « Tes envois » laisse la place aux résultats pendant la recherche : on l'efface pour le revoir. L'envoi y est, sans statut ; la croix demande
+    // confirmation puis annule.
+    await page.getByTestId('proposer-query').fill('');
     const proposals = page.getByTestId('proposals-list').locator('li');
     await expect(proposals).toHaveCount(1);
     await proposals.first().getByTestId('proposal-cancel').click();
@@ -40,6 +42,7 @@ test.describe('Contributeurs', () => {
     await proposals.first().getByTestId('proposal-cancel').click();
     await page.getByRole('button', { name: "Annuler l'envoi" }).click();
     await expect(page.getByTestId('proposals')).toHaveCount(0);
+    await page.getByTestId('proposer-query').fill('E2E');
     await expect(row.getByTestId('proposer-submit')).toBeVisible();
   });
 

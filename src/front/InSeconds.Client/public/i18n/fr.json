@@ -1516,13 +1516,12 @@
     },
     "candidates": {
       "title": "À valider",
-      "help": "Les morceaux candidats sont lus chez Deezer ; rien n'entre dans le pool sans ton clic.",
       "addDone": "{{ queued }} en cours d'ajout au pool, {{ skipped }} ignoré(s).",
       "readingCount": "{{ count }} en cours de lecture chez Deezer…",
       "reread": "Relancer la lecture",
-      "viewTodo": "À traiter · {{ count }}",
-      "viewDismissed": "Écartés · {{ count }}",
-      "viewVote": "Au vote · {{ count }}",
+      "viewTodo": "À traiter {{ count }}",
+      "viewDismissed": "Écartés",
+      "viewVote": "Au vote {{ count }}",
       "priorityAll": "Toutes",
       "priorityNone": "Sans priorité",
       "filters": "Filtres · {{ count }}",
@@ -1534,6 +1533,16 @@
         "manual": "Manuel"
       },
       "filterPriority": "Priorité",
+      "select": "Sélectionner",
+      "inVote": "Au vote",
+      "voteShort": "{{ yes }} oui, {{ no }} non",
+      "figuresHelp": {
+        "label": "Ce que disent les chiffres",
+        "rank": "# : rang Deezer du morceau, plus il est haut plus il est écouté",
+        "fans": "Silhouette : fans de l’artiste chez Deezer",
+        "views": "YouTube : vues du clip",
+        "priority": "Ordre : priorité A, puis B, puis C, puis le reste"
+      },
       "selectAll": "Tout cocher",
       "clearAll": "Tout décocher",
       "addBar": "Ajouter ({{ count }})",
@@ -1541,8 +1550,6 @@
       "restoreOne": "Remettre",
       "pauseTitle": "Mettre en pause",
       "listenFailed": "Extrait illisible, réessaie",
-      "priorityLabel": "Priorité {{ priority }}",
-      "legend": "Priorité : A d'abord, puis B, puis C ; sans lettre, en dernier.",
       "dismiss": "Écarter",
       "restore": "Remettre dans la liste",
       "reading": "Lecture chez Deezer…",
@@ -1555,14 +1562,13 @@
       "emptyDismissed": "Aucun morceau écarté.",
       "emptyVote": "Aucun morceau au vote.",
       "voteOne": "Au vote",
-      "withdrawOne": "Retirer",
+      "withdrawOne": "Retirer du vote",
       "voteBar": "Vote ({{ count }})",
       "withdrawBar": "Retirer ({{ count }})",
       "voteDone": "{{ changed }} soumis au vote, {{ skipped }} ignoré(s) (plafond atteint, pas lu, sans extrait ou déjà au vote).",
       "withdrawDone": "{{ changed }} retiré(s) du vote, {{ skipped }} ignoré(s).",
       "voteTotals": "{{ yes }} oui · {{ no }} non · {{ unknown }} ne connaît pas",
       "voteTooFew": "Trop peu de votes pour conclure.",
-      "moreActions": "Autres actions du morceau",
       "sortBy": "Trier par",
       "sort": {
         "default": "Priorité, puis rang",
@@ -1572,10 +1578,8 @@
         "added": "Date d'ajout"
       },
       "origin": {
-        "suggestion": "via Deezer",
-        "manual": "ajout manuel",
-        "contributor": "proposé par un contributeur",
-        "contributorBy": "proposé par {{ pseudo }}"
+        "contributor": "Proposé par un contributeur",
+        "contributorBy": "Proposé par {{ pseudo }}"
       },
       "youtube": {
         "readAt": "lues à {{ time }}",
@@ -1915,17 +1919,25 @@
     },
     "vote": {
       "question": "Tu le reconnais ?",
-      "yes": "Oui, je le reconnais",
+      "yes": "Oui",
       "no": "Non",
-      "unknown": "Je ne connais pas",
-      "remaining": "{{ count }} autres morceaux à voter après celui-ci.",
+      "unknown": "Connais pas",
+      "position": "{{ index }} sur {{ total }}",
+      "votedTitle": "Tes votes · {{ count }}",
+      "help": {
+        "label": "Ce que veulent dire les réponses",
+        "yes": "tu le reconnais à l’extrait",
+        "no": "tu connais, mais là rien",
+        "unknown": "jamais entendu"
+      },
       "yourVote": "Ton vote : {{ choice }}",
       "choice": {
         "yes": "Oui",
         "no": "Non",
-        "unknown": "Je ne connais pas"
+        "unknown": "Connais pas"
       },
       "change": "Changer mon vote",
+      "changeLabel": "{{ choice }}, changer mon vote pour {{ title }}",
       "saved": "Vote enregistré.",
       "undo": "Annuler",
       "done": "Tu as tout voté.",
@@ -1941,7 +1953,7 @@
       "closedTitle": "Les propositions sont fermées pour le moment.",
       "closedText": "Repasse un peu plus tard, on rouvre bientôt !",
       "received": "Envoyé",
-      "inCatalogue": "Déjà dans le catalogue, inutile de le proposer",
+      "inCatalogue": "Déjà au catalogue",
       "empty": "Deezer ne trouve rien pour cette recherche."
     },
     "proposals": {

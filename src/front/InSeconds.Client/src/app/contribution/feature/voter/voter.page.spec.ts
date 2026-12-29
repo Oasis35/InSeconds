@@ -33,7 +33,7 @@ describe('VoterPage', () => {
     return { fixture, el, q, click };
   }
 
-  it('montre le premier morceau sans voix, sa question, ses trois réponses et ce qui reste, sans pochette', async () => {
+  it('montre le premier morceau sans voix, sa question, ses trois réponses et sa place, sans pochette', async () => {
     const { el, q } = await render();
 
     expect(q('voter-title')!.textContent).toContain('One More Time');
@@ -41,7 +41,7 @@ describe('VoterPage', () => {
     expect(el.textContent).toContain('contribution.vote.question');
     expect(['vote-yes', 'vote-no', 'vote-unknown'].every(id => q(id) !== null)).toBe(true);
     expect(el.querySelector('img')).toBeNull();
-    expect(q('voter-remaining')!.textContent).toContain('contribution.vote.remaining');
+    expect(q('voter-position')!.textContent).toContain('contribution.vote.position');
   });
 
   it('un tap enregistre la voix et passe au morceau suivant, et le nombre à voter baisse', async () => {
@@ -77,7 +77,7 @@ describe('VoterPage', () => {
     expect(q('voter-undo')).toBeNull();
   });
 
-  it('« Changer mon vote » rouvre un morceau déjà voté et la nouvelle voix remplace l\'ancienne', async () => {
+  it('toucher sa réponse rouvre un morceau déjà voté et la nouvelle voix remplace l\'ancienne', async () => {
     api.votes = [{ ...VOTE_A, myChoice: 'yes' }, VOTE_B];
     const { q, click } = await render();
     expect(q('voter-title')!.textContent).toContain('Sexy Boy');
@@ -89,6 +89,16 @@ describe('VoterPage', () => {
     await click('vote-no');
     expect(api.calls).toContain(`castVote:${VOTE_A.candidateId}:no`);
     expect(q('voter-title')!.textContent).toContain('Sexy Boy');
+  });
+
+  it('le « ? » dit ce que veut dire chaque réponse', async () => {
+    const { el, fixture } = await render();
+
+    el.querySelector<HTMLButtonElement>('[data-testid="help-toggle"]')!.click();
+    await settle(fixture);
+
+    const bubble = el.querySelector('[data-testid="help-bubble"]')!;
+    for (const key of ['help.yes', 'help.no', 'help.unknown']) expect(bubble.textContent).toContain(`contribution.vote.${key}`);
   });
 
   it('quand tout est voté : « Tu as tout voté, merci »', async () => {

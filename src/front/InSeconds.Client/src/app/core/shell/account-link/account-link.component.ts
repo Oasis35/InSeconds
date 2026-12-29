@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SessionStore } from '../../session/session.store';
@@ -30,7 +30,9 @@ import { ShellChromeStore } from '../shell-chrome.store';
         }
       </a>
     }
-    <app-header-contribute-slot />
+    @if (contribute()) {
+      <app-header-contribute-slot />
+    }
   `,
   styles: `
     :host { display: contents; }
@@ -48,6 +50,8 @@ import { ShellChromeStore } from '../shell-chrome.store';
   `,
 })
 export class AccountLinkComponent {
+  /** Faux sur les écrans de l'espace contributeur : le bouton y ferait doublon avec les onglets. */
+  readonly contribute = input(true);
   protected readonly session = inject(SessionStore);
   /** Le nombre d'alertes de l'admin, `null` tant qu'il n'est pas lu : pas de point. */
   protected readonly alerts = inject(ShellChromeStore).adminAlerts;

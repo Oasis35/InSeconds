@@ -4,7 +4,7 @@ import { InstagramLinkComponent } from '../../../core/shell/instagram-link/insta
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ContribTabsComponent } from './contrib-tabs.component';
 
-/** Le haut des écrans de l'espace contributeur : la marque, le compte, Instagram, puis les onglets « Proposer » et « À voter ». */
+/** Le haut des écrans de l'espace contributeur : la marque, l'admin, Instagram (sans le bouton « Contribuer »), puis les onglets « Proposer » et « À voter ». */
 @Component({
   selector: 'app-contrib-header',
   imports: [BrandComponent, AccountLinkComponent, InstagramLinkComponent, ContribTabsComponent],
@@ -12,7 +12,7 @@ import { ContribTabsComponent } from './contrib-tabs.component';
   template: `
     <app-brand [homeLink]="true">
       <div brandRight class="flex items-center gap-2">
-        <app-account-link />
+        <app-account-link [contribute]="false" />
         <app-instagram-link />
       </div>
     </app-brand>

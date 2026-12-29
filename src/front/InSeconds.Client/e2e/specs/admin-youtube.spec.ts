@@ -13,7 +13,8 @@ const FOUND = 6000001;
 const AMBIGUOUS = 6100001;
 const MISSING = 6200001;
 const TITLE = (id: number) => `E2E Track ${id}`;
-// Les vues du faux YouTube (1 000 000), en entier, quel que soit le séparateur de milliers de la langue.
+// Les vues du faux YouTube (1 000 000) : abrégées sur la ligne, en entier dans le panneau, quel que soit le séparateur de la langue.
+const SHORT_VIEWS = /^1\s?M$/;
 const FULL_VIEWS = /^1\D000\D000$/;
 
 const PHONE = { name: 'téléphone', width: 375, height: 812 } as const;
@@ -49,14 +50,10 @@ async function openSasWithClips(page: Page, api: ApiTestClient, size: { width: n
   await expect(rows(page)).toHaveCount(ids.length, { timeout: 30_000 });
 }
 
-/** Dès 1024 px (`lg`) la pastille est dans la bande de la ligne (testid sans suffixe) ; dessous, sur une seconde rangée (suffixe `-row`). */
-const suffixAt = (width: number) => (width >= 1024 ? '' : '-row');
-
-/** Le panneau déplié d'une ligne, par la pastille : la bande dès `lg`, la seconde rangée dessous. */
+/** Le panneau déplié d'une ligne, par son titre. */
 async function openPanel(page: Page, id: number) {
   const row = rowOf(page, id);
-  const toggle = suffixAt(page.viewportSize()!.width) === '' ? 'candidate-indicators' : 'candidate-pills-row';
-  await row.getByTestId(toggle).click();
+  await row.getByTestId('candidate-title-toggle').click();
   const panel = row.getByTestId('candidate-youtube-panel');
   await expect(panel).toBeVisible();
   return panel;
@@ -80,20 +77,19 @@ test.describe('Admin - clips YouTube du sas', () => {
 
   for (const size of [PHONE, DESKTOP]) {
     test.describe(size.name, () => {
-      test('la pastille dit trouvé, plusieurs vidéos ou introuvable, et le panneau en entier', async ({ page, api }) => {
+      test('la ligne dit trouvé, plusieurs vidéos ou introuvable, et le panneau en entier', async ({ page, api }) => {
         test.slow();
         await openSasWithClips(page, api, size, [FOUND, AMBIGUOUS, MISSING]);
 
-        // Trouvé : le logo, les vues en entier ; la pastille est dans la bande dès 1024 px, sur la seconde rangée dessous.
-        const sfx = suffixAt(size.width);
+        // Trouvé : l'icône et les vues abrégées, sur la ligne.
         const foundRow = rowOf(page, FOUND);
-        await expect(foundRow.getByTestId(`candidate-data-youtube${sfx}`)).toHaveAttribute('data-state', 'found');
-        await expect(foundRow.getByTestId(`candidate-youtube-views${sfx}`)).toHaveText(FULL_VIEWS);
-        // Plusieurs vidéos : un repère ambre, mais une vidéo provisoire est tout de même lue.
-        await expect(rowOf(page, AMBIGUOUS).getByTestId(`candidate-youtube-ambiguous${sfx}`)).toHaveAttribute('data-state', 'ambiguous');
+        await expect(foundRow.getByTestId('candidate-data-youtube')).toHaveAttribute('data-state', 'found');
+        await expect(foundRow.getByTestId('candidate-youtube-views')).toHaveText(SHORT_VIEWS);
+        // Plusieurs vidéos : l'état dans l'infobulle, mais une vidéo provisoire est tout de même lue.
+        await expect(rowOf(page, AMBIGUOUS).getByTestId('candidate-youtube-ambiguous')).toHaveAttribute('data-state', 'ambiguous');
         // Introuvable : gris, sans vue.
-        await expect(rowOf(page, MISSING).getByTestId(`candidate-youtube-missing${sfx}`)).toHaveAttribute('data-state', 'missing');
-        await expect(rowOf(page, MISSING).getByTestId(`candidate-youtube-views${sfx}`)).toHaveCount(0);
+        await expect(rowOf(page, MISSING).getByTestId('candidate-youtube-missing')).toHaveAttribute('data-state', 'missing');
+        await expect(rowOf(page, MISSING).getByTestId('candidate-youtube-views')).toHaveCount(0);
         await noHorizontalOverflow(page);
 
         // Trouvé : la vidéo, ses vues en entier, « Voir la vidéo » et « Changer la vidéo », « Retirer la vidéo ».
@@ -150,9 +146,9 @@ test.describe('Admin - clips YouTube du sas', () => {
 
         // Le choix de l'admin tient après rechargement.
         await page.reload();
-        await expect(rowOf(page, MISSING).getByTestId(`candidate-data-youtube${suffixAt(page.viewportSize()!.width)}`)).toHaveAttribute('data-state', 'found');
+        await expect(rowOf(page, MISSING).getByTestId('candidate-data-youtube')).toHaveAttribute('data-state', 'found');
 
-        // Retirer : la pastille disparaît, mais le bloc reste (variante « aucune vidéo ») : le lien se recolle.
+        // Retirer : les vues disparaissent, mais le bloc reste (variante « aucune vidéo ») : le lien se recolle.
         const again = await openPanel(page, MISSING);
         await again.getByTestId('candidate-youtube-remove').click();
         await expect(rowOf(page, MISSING).locator('[data-testid^="candidate-data-youtube"]')).toHaveCount(0);
@@ -238,34 +234,32 @@ test.describe('Admin - clips YouTube du sas', () => {
     });
   }
 
-  test('bureau large (1600 px) : la pastille prend son emplacement fixe dans la bande, sans seconde rangée', async ({ page, api }) => {
+  test('bureau large (1600 px) : les chiffres YouTube ont leur colonne sur la ligne', async ({ page, api }) => {
     test.slow();
     await openSasWithClips(page, api, { width: 1600, height: 900 }, [FOUND, MISSING]);
 
     const row = rowOf(page, FOUND);
     await expect(row.getByTestId('candidate-data-youtube')).toHaveAttribute('data-state', 'found');
-    await expect(row.getByTestId('candidate-youtube-views')).toHaveText(FULL_VIEWS);
-    await expect(row.getByTestId('candidate-pills-row')).toBeHidden();
+    await expect(row.getByTestId('candidate-youtube-views')).toHaveText(SHORT_VIEWS);
     await expect(rowOf(page, MISSING).getByTestId('candidate-youtube-missing')).toBeVisible();
-    // La bande ouvre le panneau, comme la seconde rangée plus bas.
-    await row.getByTestId('candidate-indicators').click();
+    await row.getByTestId('candidate-title-toggle').click();
     await expect(row.getByTestId('candidate-youtube-panel')).toBeVisible();
   });
 
-  test('YouTube fermé : aucune pastille, aucun bloc, aucune seconde rangée, et la ligne reste utilisable', async ({ page, api }) => {
+  test('YouTube fermé : aucun chiffre, aucun bloc, et la ligne reste utilisable', async ({ page, api }) => {
     test.slow();
     // Les clips sont cherchés ouverts, puis YouTube se ferme : le sas ne doit plus rien en montrer (la fonction est cachée, pas seulement vide).
     await openSasWithClips(page, api, DESKTOP, [FOUND, MISSING]);
-    await expect(rowOf(page, FOUND).getByTestId(`candidate-data-youtube${suffixAt(page.viewportSize()!.width)}`)).toBeVisible();
+    await expect(rowOf(page, FOUND).getByTestId('candidate-data-youtube')).toBeVisible();
     await api.setYoutube(false);
 
     await page.reload();
     await expect(rows(page)).toHaveCount(2, { timeout: 30_000 });
     // Un repère qui existe ailleurs dans le parcours : la bande de la ligne se déplie encore.
-    await expect(rowOf(page, FOUND).getByTestId('candidate-indicators')).toBeVisible();
+    await expect(rowOf(page, FOUND).getByTestId('candidate-title-toggle')).toBeVisible();
     await expect(page.locator('[data-testid^="candidate-data-youtube"]')).toHaveCount(0);
     await expect(page.locator('[data-testid^="candidate-data-youtube"], [data-testid^="candidate-youtube-"]')).toHaveCount(0);
-    await rowOf(page, FOUND).getByTestId('candidate-indicators').click();
+    await rowOf(page, FOUND).getByTestId('candidate-title-toggle').click();
     await expect(rowOf(page, FOUND).getByTestId('candidate-details')).toBeVisible();
     await expect(rowOf(page, FOUND).getByTestId('candidate-youtube-panel')).toHaveCount(0);
   });

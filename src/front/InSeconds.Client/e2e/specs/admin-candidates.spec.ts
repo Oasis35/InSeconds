@@ -22,6 +22,8 @@ async function openCandidates(page: Page, api: ApiTestClient, seeds: readonly Se
 
 const rows = (page: Page) => page.getByTestId('candidate');
 const rowOf = (page: Page, text: string) => rows(page).filter({ hasText: text });
+/** Les cases à cocher n'apparaissent qu'en mode sélection. */
+const selectMode = (page: Page) => page.getByTestId('candidates-select-toggle').click();
 
 test.describe('Admin - sas À valider', () => {
   test.beforeEach(async ({ api }) => {
@@ -37,29 +39,28 @@ test.describe('Admin - sas À valider', () => {
     // A d'abord, B ensuite, sans priorité à la fin.
     await expect(rows(page).first()).toContainText('E2E Track 6000001');
     await expect(rows(page).last()).toContainText('E2E Track 6000003');
-    await expect(rowOf(page, 'E2E Track 6000001').getByTestId('candidate-priority')).toHaveText('A');
     const after = ((await (await page.request.get('/api/admin/catalogue/tracks')).json()) as unknown[]).length;
     expect(after).toBe(before);
   });
 
-  test('montre les indicateurs par source : le rang et les fans de l\'artiste sur la pastille Deezer, l\'origine sur la ligne de l\'artiste', async ({ page, api }) => {
+  test('montre les indicateurs par source : le rang et les fans de l\'artiste sur la pastille Deezer, rien de l\'origine hors contributeur', async ({ page, api }) => {
     // Les fans arrivent après la lecture du morceau (une pause d'un lot, puis la relecture de la liste) : plus que les 30 s d'un test ordinaire.
     test.slow();
     await openCandidates(page, api, [{ deezerTrackId: 6000001 }]);
     const row = rowOf(page, 'E2E Track 6000001');
 
-    await expect(row.getByTestId('candidate-source')).toBeVisible();
-    // La gélule Deezer (rang, fans) est sur la ligne repliée ; rien de « nos joueurs » : c'est dans le détail.
+    await expect(row.getByTestId('candidate-source')).toHaveCount(0);
+    // Les chiffres Deezer (rang, fans) sont sur la ligne repliée ; rien de « nos joueurs » : c'est dans le détail.
     await expect(row.getByTestId('candidate-data-deezer')).toBeVisible({ timeout: 30_000 });
     await expect(row.getByTestId('candidate-rank')).toBeVisible();
     await expect(row.getByTestId('candidate-fans')).toBeVisible();
     // Aucun joueur n'a répondu sur les morceaux de cet artiste au pool : ni taux, ni vote.
     await expect(row.getByTestId('candidate-found')).toHaveCount(0);
-    await expect(row.getByTestId('candidate-vote-summary')).toHaveCount(0);
+    await expect(row.getByTestId('candidate-vote-short')).toHaveCount(0);
 
-    // Le détail se déplie au toucher de la bande, la gélule Deezer s'efface et la tuile du détail dit le rang.
+    // Le détail se déplie au toucher du titre : les chiffres de la ligne laissent la place à la tuile du détail.
     await expect(row.getByTestId('candidate-details')).toHaveCount(0);
-    await row.getByTestId('candidate-indicators').click();
+    await row.getByTestId('candidate-title-toggle').click();
     await expect(row.getByTestId('candidate-data-deezer')).toHaveCount(0);
     await expect(row.getByTestId('candidate-rank')).toBeVisible();
   });
@@ -77,13 +78,13 @@ test.describe('Admin - sas À valider', () => {
     // Le rang du faux Deezer grandit avec l'identifiant : le plus connu d'abord.
     await expect(rows(page).first()).toContainText('E2E Track 6000003');
     await expect(rows(page).last()).toContainText('E2E Track 6000001');
-    await expect(page.getByTestId('candidates-filters-toggle')).toContainText('1');
+    await expect(page.getByTestId('candidates-filters-count')).toHaveText('1');
 
     await page.getByTestId('candidates-sort-default').click();
     await expect(rows(page).first()).toContainText('E2E Track 6000001');
   });
 
-  test('téléphone : la ligne tient à 320 px, sans défilement horizontal, avec les fans sous le titre et le menu « ⋯ »', async ({ page, api }) => {
+  test('téléphone : la ligne tient à 320 px, sans défilement horizontal, avec le vote dans la ligne dépliée', async ({ page, api }) => {
     test.slow();
     await api.seedCandidates([{ deezerTrackId: 6000001 }]);
     const admin = new AdminPage(page);
@@ -93,14 +94,13 @@ test.describe('Admin - sas À valider', () => {
     await page.goto('/admin/a-valider');
     await expect(page.getByTestId('candidates-view-todo')).toBeVisible({ timeout: 30_000 });
     const row = rowOf(page, 'E2E Track 6000001');
-    // Sous lg, la gélule Deezer est sur la seconde rangée (suffixe -row), plus de fans sous le titre, et Au vote / Écarter sont dans le menu « ⋯ ».
-    await expect(row.getByTestId('candidate-data-deezer-row')).toBeVisible({ timeout: 30_000 });
-    await expect(row.getByTestId('candidate-fans-row')).toBeVisible();
-    await expect(row.getByTestId('candidate-fans-line')).toHaveCount(0);
-    await expect(row.getByTestId('candidate-dismiss')).toBeHidden();
-    await row.getByTestId('candidate-more').click();
-    await expect(row.getByTestId('candidate-menu-vote')).toBeVisible();
-    await expect(row.getByTestId('candidate-menu-dismiss')).toBeVisible();
+    await expect(row.getByTestId('candidate-data-deezer')).toBeVisible({ timeout: 30_000 });
+    await expect(row.getByTestId('candidate-fans')).toBeVisible();
+    // Écarter et Ajouter sont sur la ligne ; « Au vote » s'ouvre avec le détail.
+    await expect(row.getByTestId('candidate-dismiss')).toBeVisible();
+    await expect(row.getByTestId('candidate-vote')).toBeHidden();
+    await row.getByTestId('candidate-title-toggle').click();
+    await expect(row.getByTestId('candidate-detail-vote')).toBeVisible();
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
@@ -111,13 +111,18 @@ test.describe('Admin - sas À valider', () => {
     await expect(rows(page)).toHaveCount(3);
     await expect(rowOf(page, '9000000101')).toContainText('Pas d\'extrait');
     await expect(rowOf(page, '8000000001')).toContainText('Introuvable');
+    await selectMode(page);
     await expect(rowOf(page, '9000000101').getByTestId('candidate-check')).toBeDisabled();
   });
 
   test('écoute un candidat dans sa ligne, sans fenêtre, puis l\'ajoute au pool sur place : il quitte le sas', async ({ page, api }) => {
     await openCandidates(page, api, [{ deezerTrackId: 6000001, priority: 'A' }, { deezerTrackId: 6000002, priority: 'B' }]);
     await expect(rows(page)).toHaveCount(2);
-    await expect(page.getByTestId('candidates-legend')).toBeVisible();
+    // Le « ? » dit ce que sont les chiffres et l'ordre de la liste.
+    await page.getByTestId('help-toggle').click();
+    await expect(page.getByTestId('help-bubble')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('help-bubble')).toHaveCount(0);
 
     // Le ▶ est à gauche de la ligne : elle est marquée (le son), sans fenêtre ni barre de lecture.
     await rowOf(page, 'E2E Track 6000001').getByTestId('candidate-listen').click();
@@ -152,6 +157,7 @@ test.describe('Admin - sas À valider', () => {
     await expect(rows(page)).toHaveCount(3);
     await expect(page.getByTestId('admin-action-bar')).toHaveCount(0);
 
+    await selectMode(page);
     await rowOf(page, 'E2E Track 6000001').getByTestId('candidate-check').check();
     await rowOf(page, 'E2E Track 6000002').getByTestId('candidate-check').check();
     await expect(page.getByTestId('admin-action-bar-count')).toContainText('2');
@@ -172,6 +178,7 @@ test.describe('Admin - sas À valider', () => {
     await page.getByTestId('candidates-view-dismissed').click();
     await expect(rows(page)).toHaveCount(1);
     // Remis par la barre contextuelle (case cochée), puis la liste à traiter a de nouveau les deux.
+    await selectMode(page);
     await rowOf(page, 'E2E Track 6000002').getByTestId('candidate-check').check();
     await page.getByTestId('admin-action-restore').click();
     await expect(page.getByTestId('candidates-empty')).toBeVisible();
@@ -200,6 +207,7 @@ test.describe('Admin - sas À valider', () => {
     await expect(page.getByTestId('candidates-view-todo')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId('admin-segments')).toBeVisible();
 
+    await selectMode(page);
     await rowOf(page, 'E2E Track 6000001').getByTestId('candidate-check').check();
 
     await expect(page.getByTestId('admin-action-bar')).toBeVisible();

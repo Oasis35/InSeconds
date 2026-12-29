@@ -1516,13 +1516,12 @@
     },
     "candidates": {
       "title": "To review",
-      "help": "Candidate tracks are read from Deezer; nothing enters the pool without your click.",
       "addDone": "{{ queued }} being added to the pool, {{ skipped }} skipped.",
       "readingCount": "{{ count }} being read from Deezer…",
       "reread": "Read again",
-      "viewTodo": "To review · {{ count }}",
-      "viewDismissed": "Dismissed · {{ count }}",
-      "viewVote": "In vote · {{ count }}",
+      "viewTodo": "To do {{ count }}",
+      "viewDismissed": "Dismissed",
+      "viewVote": "Voting {{ count }}",
       "priorityAll": "All",
       "priorityNone": "No priority",
       "filters": "Filters · {{ count }}",
@@ -1534,6 +1533,16 @@
         "manual": "Manual"
       },
       "filterPriority": "Priority",
+      "select": "Select",
+      "inVote": "Voting",
+      "voteShort": "{{ yes }} yes, {{ no }} no",
+      "figuresHelp": {
+        "label": "What the figures mean",
+        "rank": "#: Deezer rank of the track, the higher the more it is played",
+        "fans": "Person icon: fans of the artist on Deezer",
+        "views": "YouTube: views of the video",
+        "priority": "Order: priority A, then B, then C, then the rest"
+      },
       "selectAll": "Check all",
       "clearAll": "Uncheck all",
       "addBar": "Add ({{ count }})",
@@ -1541,8 +1550,6 @@
       "restoreOne": "Put back",
       "pauseTitle": "Pause",
       "listenFailed": "Preview unreadable, try again",
-      "priorityLabel": "Priority {{ priority }}",
-      "legend": "Priority: A first, then B, then C; no letter comes last.",
       "dismiss": "Dismiss",
       "restore": "Put back in the list",
       "reading": "Reading from Deezer…",
@@ -1555,14 +1562,13 @@
       "emptyDismissed": "No dismissed track.",
       "emptyVote": "No track in the vote.",
       "voteOne": "To vote",
-      "withdrawOne": "Withdraw",
+      "withdrawOne": "Withdraw from vote",
       "voteBar": "Vote ({{ count }})",
       "withdrawBar": "Withdraw ({{ count }})",
       "voteDone": "{{ changed }} sent to the vote, {{ skipped }} skipped (cap reached, not read, no preview or already in the vote).",
       "withdrawDone": "{{ changed }} withdrawn from the vote, {{ skipped }} skipped.",
       "voteTotals": "{{ yes }} yes · {{ no }} no · {{ unknown }} don't know it",
       "voteTooFew": "Too few votes to conclude.",
-      "moreActions": "More actions for this track",
       "sortBy": "Sort by",
       "sort": {
         "default": "Priority, then rank",
@@ -1572,10 +1578,8 @@
         "added": "Date added"
       },
       "origin": {
-        "suggestion": "via Deezer",
-        "manual": "added by hand",
-        "contributor": "proposed by a contributor",
-        "contributorBy": "proposed by {{ pseudo }}"
+        "contributor": "Proposed by a contributor",
+        "contributorBy": "Proposed by {{ pseudo }}"
       },
       "youtube": {
         "readAt": "read at {{ time }}",
@@ -1915,17 +1919,25 @@
     },
     "vote": {
       "question": "Do you recognise it?",
-      "yes": "Yes, I recognise it",
+      "yes": "Yes",
       "no": "No",
-      "unknown": "I don't know it",
-      "remaining": "{{ count }} more tracks to vote on after this one.",
+      "unknown": "Never heard it",
+      "position": "{{ index }} of {{ total }}",
+      "votedTitle": "Your votes · {{ count }}",
+      "help": {
+        "label": "What the answers mean",
+        "yes": "you recognise it from the clip",
+        "no": "you know it, but not from this",
+        "unknown": "never heard it"
+      },
       "yourVote": "Your vote: {{ choice }}",
       "choice": {
         "yes": "Yes",
         "no": "No",
-        "unknown": "I don't know it"
+        "unknown": "Never heard it"
       },
       "change": "Change my vote",
+      "changeLabel": "{{ choice }}, change my vote for {{ title }}",
       "saved": "Vote saved.",
       "undo": "Undo",
       "done": "You've voted on everything.",
@@ -1941,7 +1953,7 @@
       "closedTitle": "Suggestions are closed for now.",
       "closedText": "Come back a little later, we'll reopen soon!",
       "received": "Sent",
-      "inCatalogue": "Already in the catalogue, no need to propose it",
+      "inCatalogue": "Already in the catalogue",
       "empty": "Deezer finds nothing for this search."
     },
     "proposals": {
