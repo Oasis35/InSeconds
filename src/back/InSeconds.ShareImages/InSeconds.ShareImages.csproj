@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Images des liens partagés : pose la pochette d'une playlist dans le cadre du jeu (SkiaSharp). Une bibliothèque pure, des octets entrent et sortent :
+       ne connaît ni l'API, ni Deezer, ni aucun module, n'écrit et ne garde rien. -->
+  <PropertyGroup>
+    <RootNamespace>InSeconds.ShareImages</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Le décor, dessiné d'avance avec un trou transparent à la place de la pochette : aucune police à installer dans l'image de l'API. -->
+    <EmbeddedResource Include="playlist-frame.png" LogicalName="playlist-frame.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+  </ItemGroup>
+
+</Project>

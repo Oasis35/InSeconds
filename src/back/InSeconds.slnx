@@ -10,6 +10,7 @@
   <Project Path="InSeconds.Deezer/InSeconds.Deezer.csproj" />
   <Project Path="InSeconds.Infrastructure/InSeconds.Infrastructure.csproj" />
   <Project Path="InSeconds.MusicBrainz/InSeconds.MusicBrainz.csproj" />
+  <Project Path="InSeconds.ShareImages/InSeconds.ShareImages.csproj" />
   <Project Path="InSeconds.Waveform/InSeconds.Waveform.csproj" />
   <Project Path="InSeconds.YouTube/InSeconds.YouTube.csproj" />
 </Solution>

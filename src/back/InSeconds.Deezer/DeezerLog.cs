@@ -42,19 +42,19 @@ internal static partial class DeezerLog
 
     // Jamais l'adresse de l'extrait dans le journal : elle est signée (piège 14), seulement son hôte et le code HTTP.
     [LoggerMessage(EventId = 1218, Level = LogLevel.Warning,
-        Message = "Téléchargement de l'extrait refusé : hôte {Host} non autorisé.")]
+        Message = "Téléchargement d'un fichier de Deezer refusé : hôte {Host} non autorisé.")]
     public static partial void PreviewHostRefused(ILogger logger, string host);
 
     [LoggerMessage(EventId = 1219, Level = LogLevel.Warning,
-        Message = "Téléchargement de l'extrait impossible : HTTP {HttpStatus} depuis {Host}.")]
+        Message = "Téléchargement d'un fichier de Deezer impossible : HTTP {HttpStatus} depuis {Host}.")]
     public static partial void PreviewDownloadStatus(ILogger logger, int httpStatus, string host);
 
     [LoggerMessage(EventId = 1220, Level = LogLevel.Warning,
-        Message = "Téléchargement de l'extrait impossible : fichier de plus de {MaxBytes} octets.")]
+        Message = "Téléchargement d'un fichier de Deezer impossible : fichier de plus de {MaxBytes} octets.")]
     public static partial void PreviewTooLarge(ILogger logger, int maxBytes);
 
     [LoggerMessage(EventId = 1221, Level = LogLevel.Warning,
-        Message = "Échec du téléchargement de l'extrait depuis {Host}.")]
+        Message = "Échec du téléchargement d'un fichier depuis {Host}.")]
     public static partial void PreviewDownloadFailed(ILogger logger, Exception exception, string host);
 
     [LoggerMessage(EventId = 1222, Level = LogLevel.Warning,

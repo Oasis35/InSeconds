@@ -100,7 +100,7 @@ public class ModuleDependencyTests
             .ShouldNot().HaveDependencyOnAny(
             [
                 "Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore", "Npgsql", "Wolverine", "Hangfire",
-                "InSeconds.Api.Infrastructure", "InSeconds.Infrastructure", "InSeconds.Deezer", "InSeconds.MusicBrainz", "InSeconds.Waveform", "InSeconds.YouTube",
+                "InSeconds.Api.Infrastructure", "InSeconds.Infrastructure", "InSeconds.Deezer", "InSeconds.MusicBrainz", "InSeconds.ShareImages", "InSeconds.Waveform", "InSeconds.YouTube",
                 $"{ModulesNamespace}.Players", .. ModuleRules.Modes.Select(ModuleRules.Namespace),
                 $"{ModulesNamespace}.Catalogue.Domain", $"{ModulesNamespace}.Catalogue.Application", $"{ModulesNamespace}.Catalogue.Persistence",
             ])
@@ -178,7 +178,7 @@ public class ModuleDependencyTests
 
         var result = social
             .ShouldNot().HaveDependencyOnAny(
-                "InSeconds.Deezer", "InSeconds.MusicBrainz", "InSeconds.Waveform", "InSeconds.YouTube", $"{ModulesNamespace}.Daily",
+                "InSeconds.Deezer", "InSeconds.MusicBrainz", "InSeconds.ShareImages", "InSeconds.Waveform", "InSeconds.YouTube", $"{ModulesNamespace}.Daily",
                 $"{ModulesNamespace}.Catalogue", $"{ModulesNamespace}.Gameplay",
                 $"{ModulesNamespace}.Players.Domain", $"{ModulesNamespace}.Players.Application", $"{ModulesNamespace}.Players.Persistence",
                 $"{ModulesNamespace}.Players.Auth")
@@ -229,7 +229,7 @@ public class ModuleDependencyTests
 
         var result = daily
             .ShouldNot().HaveDependencyOnAny(
-                "InSeconds.Deezer", "InSeconds.MusicBrainz", "InSeconds.Waveform", "InSeconds.YouTube", $"{ModulesNamespace}.Players.Domain", $"{ModulesNamespace}.Players.Application", $"{ModulesNamespace}.Players.Persistence",
+                "InSeconds.Deezer", "InSeconds.MusicBrainz", "InSeconds.ShareImages", "InSeconds.Waveform", "InSeconds.YouTube", $"{ModulesNamespace}.Players.Domain", $"{ModulesNamespace}.Players.Application", $"{ModulesNamespace}.Players.Persistence",
                 $"{ModulesNamespace}.Catalogue.Domain", $"{ModulesNamespace}.Catalogue.Application", $"{ModulesNamespace}.Catalogue.Persistence",
                 $"{ModulesNamespace}.Gameplay.Domain")
             .GetResult();

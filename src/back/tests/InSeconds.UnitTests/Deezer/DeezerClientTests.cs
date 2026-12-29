@@ -5,7 +5,7 @@ using InSeconds.UnitTests.Support;
 
 namespace InSeconds.UnitTests.Deezer;
 
-/// <summary>Le client Deezer : ses sept ports, ses erreurs renvoyées en HTTP 200 (piège 16) et le téléchargement d'extrait (piège 50).</summary>
+/// <summary>Le client Deezer : ses ports, ses erreurs renvoyées en HTTP 200 (piège 16) et le téléchargement d'extrait (piège 50).</summary>
 public class DeezerClientTests
 {
     private const string Quota = """{"error":{"type":"Exception","message":"Quota limit exceeded","code":4}}""";
@@ -580,6 +580,36 @@ public class DeezerClientTests
         var entry = Assert.Single(logger.Entries);
         Assert.Equal(Microsoft.Extensions.Logging.LogLevel.Warning, entry.Level);
         Assert.Contains(entry.Properties, p => p.Key == "DeezerCode" && Equals(p.Value, 4));
+    }
+
+    // ---------- Image d'une playlist (IPlaylistImageSource) ----------
+
+    private const string PlaylistImageUrl = "https://cdn-images.dzcdn.net/images/playlist/x/250x250.jpg";
+
+    [Fact]
+    public async Task ImagePlaylist_DuCdn_Telechargee() =>
+        Assert.Equal([1, 2], await CreateDownloader(Audio([1, 2])).DownloadImageAsync(PlaylistImageUrl, Ct));
+
+    [Theory]
+    [InlineData("http://cdn-images.dzcdn.net/x.jpg")]
+    [InlineData("https://i.scdn.co/image/x")]
+    [InlineData("https://dzcdn.net.evil.example/x.jpg")]
+    [InlineData("https://127.0.0.1/x.jpg")]
+    [InlineData("")]
+    public async Task ImagePlaylist_UneAutreAdresse_AucuneRequete(string url)
+    {
+        var handler = Audio([1]);
+
+        Assert.Null(await CreateDownloader(handler).DownloadImageAsync(url, Ct));
+        Assert.Null(handler.LastRequest);
+    }
+
+    [Fact]
+    public async Task ImagePlaylist_TropGrosseOuRedirection_Refusee()
+    {
+        Assert.Null(await CreateDownloader(Audio(new byte[1024 * 1024 + 1])).DownloadImageAsync(PlaylistImageUrl, Ct));
+        var redirect = new StubHttpHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Found)));
+        Assert.Null(await CreateDownloader(redirect).DownloadImageAsync(PlaylistImageUrl, Ct));
     }
 
     // ---------- Téléchargement de l'extrait (IPreviewAudioSource) : garde-fous du piège 50 ----------

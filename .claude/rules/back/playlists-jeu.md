@@ -1,6 +1,7 @@
 ---
 paths:
-  - "src/back/InSeconds.Api/Modules/Playlists/Application/{PlayChallenge,PlaySessions,PlaylistPlayQueries,GroupChallenges}.cs"
+  - "src/back/InSeconds.Api/Modules/Playlists/Application/{PlayChallenge,PlaySessions,PlaylistPlayQueries,GroupChallenges,ChallengeShareTitle,ChallengeShareImage}.cs"
+  - "src/back/InSeconds.ShareImages/**"
   - "src/back/InSeconds.Api/Modules/Playlists/Domain/{PlaySession,GroupChallenge}.cs"
   - "src/back/tests/**/Playlists/{PlayPlaylistChallenge,PlaySession,GroupChallenge,PlaylistsData}*.cs"
 ---
@@ -33,3 +34,12 @@ Un créateur propose son défi à **un groupe dont il est membre** (`Application
 - `GET /api/playlists/{code}/groups/{groupId}` (`getPlaylistGroupChallengeDetail`, débit `PlaylistsPlay`, accès au mode) : **le suivi d'un défi de groupe, pour tout membre du groupe** (`GroupChallengeDetail` : groupe, `expiresAt`, `endedAt`, `isActive`, `isMine` (créateur : seul à pouvoir annuler), `memberCount`, `playedCount`, `members`). `members` (pseudo, `played`, `score`, `isMe` ; jamais « en cours » : on ne dit pas qu'un ami joue en ce moment) n'est rendu **qu'une fois la propre partie du lecteur terminée**, comme le classement d'un membre (piège 31) ; avant, `null` et seul le nombre de joueurs se lit. Défi inconnu : 404 `playlists.challenge_not_found` ; groupe inconnu ou dont le lecteur n'est pas membre (même réponse : un groupe reste privé) : 404 `playlists.group_not_found` ; défi jamais proposé à ce groupe : 404 `playlists.group_challenge_not_found`. Lecture seule. L'annulation est `POST …/end` (voir plus haut). Test : `GroupChallengeDetailTests`.
 - **Vue selon le spectateur** : `GET /api/playlists/{code}` lit le cookie s'il y en a un (`ICurrentPlayer`) et rend `groupChallenge` (`GroupChallengeViewer`) **seulement** à un membre d'un groupe à qui ce défi est proposé et encore actif : nom du groupe, fin, `memberCount`, `playedCount` et le `ranking` avec les pseudos **une fois sa propre partie terminée** (`null` avant). Invité, déconnecté, compte hors du groupe : le lien ordinaire, aucune trace du groupe. Plusieurs groupes du joueur : le plus récemment proposé. Lectures : `IGroupMemberships.ListOfAsync` (Social), `IGroupChallengeStore.ListActiveAsync`, `IPlaylistPlayQueries.FinishedScoresAsync`.
 - Tests : `GroupChallengeTests` (`UnGroupeResteprive_…`), `GroupChallengeViewTests` (`UnGroupeResteprive_LeLienOrdinaire…`).
+
+## Aperçu du lien dans une messagerie
+
+Deux routes publiques lues par nginx, hors du document OpenAPI (`[ExcludeFromDescription]`), débit `SharePreview` (par IP, à part pour ne rien prendre à l'ouverture du lien) ; côté front : `.claude/rules/front/core-pwa.md`, « Aperçus des liens ».
+
+- `GET /api/playlists/{code}/share-title` (`ChallengeShareTitle.cs`) : les balises de titre (« Soirée 90s : tu les reconnais ? »), le nom toujours échappé (`Infrastructure/Seo/ShareTitle`). Vide pour un titre masqué ou réservé (`Challenge.GenericTitle`), 404 pour un code inconnu : la page garde son titre fixe. Le lien d'un groupe a la même route (`InvitationShareTitle.cs`, « Rejoins « Les copains » »).
+- `GET /api/playlists/{code}/share-image` (`ChallengeShareImage.cs`) : la pochette de la **playlist** (jamais celle d'un morceau, piège 31) dans le cadre du jeu, avec la pastille « ? ». Lue chez Deezer en mémoire par `IPlaylistCovers` (contrat de Catalogue, `DeezerPlaylistCovers` : https et `*.dzcdn.net` seulement, sans redirection, 3 s, 1 Mo), dessinée par `InSeconds.ShareImages` (`PlaylistShareImage`, SkiaSharp ; le décor est un PNG troué, aucune police), rendue en `no-store` : rien n'est écrit ni mis en cache (piège 47). 404 `playlists.share_image_unavailable` sans image à montrer (titre masqué, playlist sans image, Deezer en panne) : nginx sert l'image fixe. **Une playlist Spotify garde l'image fixe** : son image ne passe jamais par le serveur.
+
+Tests : `PlayPlaylistChallengeTests`, `SocialGroupTests`, `DeezerPlaylistCoversTests`, `PlaylistShareImageTests`, `ShareTitleTests`, `check-nginx-headers.sh`.
