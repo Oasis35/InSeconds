@@ -49,6 +49,7 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
             var efNotificationStore = new InSeconds.Api.Modules.Notifications.Persistence.EfNotificationStore(inSecondsDbContext);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Notifications.Application.SaveSubscriptionEndpoint").SetTag("http.route", "/api/notifications/subscription").SetTag("http.request.method", "PUT");
@@ -80,7 +81,7 @@ namespace Internal.Generated.WolverineHandlers
             {
                 
                 // The actual HTTP request handler execution
-                await InSeconds.Api.Modules.Notifications.Application.SaveSubscriptionEndpoint.Put(request, claimsCurrentPlayer, efNotificationStore, _notificationsMetrics, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
+                await InSeconds.Api.Modules.Notifications.Application.SaveSubscriptionEndpoint.Put(request, claimsCurrentPlayer, efNotificationStore, efPlayerDirectory, _notificationsMetrics, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

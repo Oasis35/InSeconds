@@ -1,5 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
-import { EnvironmentProviders, Injector, PLATFORM_ID, effect, inject, makeEnvironmentProviders, provideAppInitializer, untracked } from '@angular/core';
+import { EnvironmentProviders, Injector, PLATFORM_ID, computed, effect, inject, makeEnvironmentProviders, provideAppInitializer, untracked } from '@angular/core';
 import { LanguageService } from '../../core/i18n/language.service';
 import { SessionStore } from '../../core/session/session.store';
 import { BELL_SETTINGS } from '../../core/shell/header-bell/bell-parts';
@@ -34,8 +34,10 @@ export function provideAccount(): EnvironmentProviders {
 function syncNotifications(): void {
   const session = inject(SessionStore);
   const injector = inject(Injector);
+  // Aussi quand un invité devient un compte : son appareil change, l'abonnement doit le suivre.
+  const identity = computed(() => session.isKnown() ? `${session.player()!.id}:${session.isLinked()}` : null);
   effect(() => {
-    if (!session.isKnown()) return;
+    if (identity() === null) return;
     const language = injector.get(LanguageService).current();
     untracked(() => void import('../data-access/notification-sync').then(({ NotificationSync }) => injector.get(NotificationSync).sync(language)));
   });

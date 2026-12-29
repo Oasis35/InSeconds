@@ -2,8 +2,10 @@ using System.Buffers.Text;
 using FluentValidation;
 using InSeconds.Api.Modules.Notifications.Domain;
 using InSeconds.Api.Modules.Players.Contracts;
+using InSeconds.Infrastructure.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Wolverine.Http;
 
 namespace InSeconds.Api.Modules.Notifications.Application;
@@ -53,11 +55,12 @@ public static class SaveSubscriptionEndpoint
     /// <summary><c>PUT /api/notifications/subscription</c> : un abonnement par appareil, une adresse pour un seul appareil.</summary>
     [Authorize]
     [EmptyResponse]
+    [EnableRateLimiting(RateLimitPolicies.NotificationsWrite)]
     [WolverinePut("/api/notifications/subscription", OperationId = "saveNotificationSubscription")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     public static async Task Put(
-        SaveSubscription request, [NotBody] ICurrentPlayer current, [NotBody] INotificationStore store, [NotBody] NotificationsMetrics metrics, [NotBody] TimeProvider time, CancellationToken ct)
+        SaveSubscription request, [NotBody] ICurrentPlayer current, [NotBody] INotificationStore store, [NotBody] IPlayerDirectory directory, [NotBody] NotificationsMetrics metrics, [NotBody] TimeProvider time, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
         var deviceSessionId = current.DeviceSessionId!.Value;
@@ -66,7 +69,8 @@ public static class SaveSubscriptionEndpoint
         if (!request.Enable)
         {
             // Sur un navigateur partagé, l'envoi automatique n'inscrit pas l'adresse au nom d'un autre compte : il la retire.
-            if (byEndpoint is not null && byEndpoint.PlayerId != playerId)
+            // Exception : l'abonnement d'un invité suit ce navigateur quand il se connecte à son compte.
+            if (byEndpoint is not null && byEndpoint.PlayerId != playerId && await directory.HasAccountAsync(byEndpoint.PlayerId, ct))
             {
                 store.Remove(byEndpoint);
                 return;
@@ -127,6 +131,7 @@ public static class ReportNotificationPromptEndpoint
     /// <summary><c>POST /api/notifications/prompt</c> : un compteur, rien n'est gardé sur le joueur.</summary>
     [Authorize]
     [EmptyResponse]
+    [EnableRateLimiting(RateLimitPolicies.NotificationsWrite)]
     [WolverinePost("/api/notifications/prompt", OperationId = "reportNotificationPrompt")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]

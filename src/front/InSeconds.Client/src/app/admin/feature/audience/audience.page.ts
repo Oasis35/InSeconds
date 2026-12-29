@@ -75,10 +75,10 @@ export class AudiencePage {
   constructor() {
     void this.store.reload();
     void inject(AdminNotificationsApi)
-      .subscribers()
-      .then(subscribers => {
-        this.notifiedGuests.set([...subscribers.values()].filter(s => s.guest).length);
-        this.notified.set(subscribers.size);
+      .overview()
+      .then(({ accounts, guestCount }) => {
+        this.notifiedGuests.set(guestCount);
+        this.notified.set(accounts.size + guestCount);
       })
       .catch(() => undefined);
   }

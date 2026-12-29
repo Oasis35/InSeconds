@@ -71,6 +71,18 @@ public class SendingTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task LeMatin_UnInviteEstPrevenu()
+    {
+        var browser = _app.Browser();
+        (await browser.PostAsJsonAsync("/api/players/guest", new { }, Ct)).EnsureSuccessStatusCode();
+        (await browser.PutAsJsonAsync("/api/notifications/subscription", new SaveSubscription(
+            "https://fcm.googleapis.com/send/invite", Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(65)),
+            Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(16)), "fr", true), Ct)).EnsureSuccessStatusCode();
+
+        Assert.Equal(new NotificationsRun(1, 0, 0), await RunAsync());
+    }
+
+    [Fact]
     public async Task UnAbonnementDisparu_EstSupprime_UnePanneLeGarde()
     {
         await SubscriberAsync("parti");

@@ -108,7 +108,7 @@ export const NotificationsStore = signalStore(
     onInit(store) {
       const push = inject(PushPort);
       // Un joueur qui débloque les notifications revient sur l'appli restée ouverte : sans relecture, elle dirait encore « Bloquées ».
-      // Rien tant que rien n'est chargé (non testeur), ni pendant une écriture, qui relit elle-même l'autorisation à la fin.
+      // Rien tant que rien n'est chargé (cloche jamais chargée), ni pendant une écriture, qui relit elle-même l'autorisation à la fin.
       push.watchPermission(() => {
         if (store.settings() && !store.busy() && push.permission() !== store.permission()) void store.load();
       });

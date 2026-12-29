@@ -9,8 +9,13 @@ export class AdminNotificationsApi {
   private readonly client = inject(NotificationsClient);
 
   async subscribers(): Promise<ReadonlyMap<string, PlayerNotifications>> {
-    const { subscribers } = await firstValueFrom(this.client.getAdminNotificationSubscribers());
-    return new Map(subscribers.map(s => [s.playerId, { devices: s.devices, guest: s.isGuest }]));
+    return (await this.overview()).accounts;
+  }
+
+  /** Les comptes abonnés, et le nombre d'invités abonnés (jamais nommés). */
+  async overview(): Promise<{ readonly accounts: ReadonlyMap<string, PlayerNotifications>; readonly guestCount: number }> {
+    const { subscribers, guestCount } = await firstValueFrom(this.client.getAdminNotificationSubscribers());
+    return { accounts: new Map(subscribers.map(s => [s.playerId, { devices: s.devices }])), guestCount };
   }
 
   async sendTest(playerId: string): Promise<readonly NotificationTestResult[]> {

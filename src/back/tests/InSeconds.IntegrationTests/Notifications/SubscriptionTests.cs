@@ -131,6 +131,19 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UnEnvoiAutomatique_SuitLInviteQuiSeConnecteASonCompte()
+    {
+        var visitor = _app.Browser();
+        (await visitor.PostAsJsonAsync("/api/players/guest", new { }, Ct)).EnsureSuccessStatusCode();
+        await SaveAsync(new Gamer(Guid.Empty, visitor, ""), Subscription("navigateur"));
+        var account = await NewPlayerAsync();
+
+        Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(account, Subscription("navigateur", enable: false))).StatusCode);
+
+        Assert.Equal(account.Id, await _app.Api.ScalarAsync<Guid>("SELECT player_id FROM notifications.subscriptions"));
+    }
+
+    [Fact]
     public async Task UnEnvoiAutomatique_NeRecreePasCeQueLeJoueurAEteint()
     {
         var gamer = await NewPlayerAsync();
@@ -175,9 +188,9 @@ public class SubscriptionTests(PostgresFixture postgres) : IAsyncLifetime
 
         var response = await _app.Api.CreateClient(TestUser.Admin).GetFromJsonAsync<AdminSubscribersResponse>("/api/admin/notifications", Ct);
 
-        Assert.Equal(2, response!.Subscribers.Count);
-        Assert.False(response.Subscribers.Single(s => s.PlayerId == on.Id).IsGuest);
-        Assert.True(response.Subscribers.Single(s => s.PlayerId != on.Id).IsGuest);
+        var subscriber = Assert.Single(response!.Subscribers);
+        Assert.Equal(on.Id, subscriber.PlayerId);
+        Assert.Equal(1, response.GuestCount);
         Assert.Equal(HttpStatusCode.Forbidden, (await on.Client.GetAsync("/api/admin/notifications", Ct)).StatusCode);
     }
 

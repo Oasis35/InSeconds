@@ -29,8 +29,6 @@ export interface NotificationTestResult {
 /** Ce qu'un joueur reçoit : ses appareils abonnés et connectés. */
 export interface PlayerNotifications {
   readonly devices: readonly string[];
-  /** Sans compte : absent de la liste des joueurs. */
-  readonly guest?: boolean;
 }
 
 /** Une partie de l'historique (30 derniers jours) ; `date` est le jour du défi (`aaaa-mm-jj`). */
