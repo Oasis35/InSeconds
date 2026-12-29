@@ -7,7 +7,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button type="button" class="contrib-play" [class.is-large]="large()" [attr.data-testid]="testId()"
+    <button type="button" class="contrib-play" [class.is-large]="large()" [attr.data-testid]="testId()" [disabled]="disabled()"
             [attr.aria-label]="(playing() ? 'contribution.proposer.pause' : 'contribution.proposer.listen') | translate"
             [attr.aria-pressed]="playing()" (click)="pressed.emit()">
       @if (playing()) {
@@ -25,6 +25,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     }
     .contrib-play.is-large { width: 7rem; height: 7rem; border-width: 2px; }
     .contrib-play.is-large svg { width: 2.5rem; height: 2.5rem; }
+    .contrib-play:disabled { opacity: 0.45; cursor: not-allowed; }
     .contrib-play:focus-visible { outline: 2px solid var(--color-accent-3); outline-offset: 2px; }
   `,
 })
@@ -32,5 +33,6 @@ export class ContribPlayButtonComponent {
   readonly playing = input(false);
   readonly large = input(false);
   readonly testId = input('');
+  readonly disabled = input(false);
   readonly pressed = output<void>();
 }

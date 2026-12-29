@@ -129,7 +129,7 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
             @if (c.source === 'contributor') {<span>{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span>}
             @if (c.inVote) {
               @if (c.source === 'contributor') {<span aria-hidden="true"> · </span>}
-              <span data-testid="candidate-vote-short">{{ (voted(c) ? 'admin.candidates.voteShort' : 'admin.candidates.inVote') | translate: { yes: c.votes.yes, no: c.votes.no } }}</span>
+              <span data-testid="candidate-vote-short">{{ (voted(c) ? 'admin.candidates.voteShort' : 'admin.candidates.inVote') | translate: { yes: c.votes.yes, no: c.votes.no, unknown: c.votes.unknown } }}</span>
             }
           </span>
         }
