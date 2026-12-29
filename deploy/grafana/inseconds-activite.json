@@ -1243,7 +1243,7 @@
     },
     {
       "type": "stat",
-      "title": "Panneau notifications montré",
+      "title": "Cloche ouverte, notifications éteintes",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS_PROM}"

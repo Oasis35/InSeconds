@@ -1,6 +1,5 @@
 import { DOCUMENT } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
-import { MemoryStoragePort, StoragePort } from '../storage/storage.port';
 import { InstallPromptService } from './install-prompt.service';
 
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36';
@@ -17,12 +16,12 @@ function fakeView(options: { touch?: boolean; standalone?: boolean } = {}): Fake
   return { listeners, view };
 }
 
-function setup(options: { touch?: boolean; standalone?: boolean } = {}, storage = new MemoryStoragePort()) {
+function setup(options: { touch?: boolean; standalone?: boolean } = {}) {
   const fake = fakeView(options);
-  TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: { defaultView: fake.view } }, { provide: StoragePort, useValue: storage }] });
+  TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: { defaultView: fake.view } }] });
   const service = TestBed.inject(InstallPromptService);
   service.init();
-  return { service, fake, storage };
+  return { service, fake };
 }
 
 function promptEvent(outcome: 'accepted' | 'dismissed') {
@@ -83,15 +82,5 @@ describe('InstallPromptService', () => {
       fake.listeners.get('beforeinstallprompt')?.(promptEvent('accepted'));
       expect(service.mode()).toBeNull();
     }
-  });
-
-  it('retient la fermeture de la ligne dans le navigateur, sans rien envoyer ailleurs', () => {
-    const { service, storage } = setup();
-    expect(service.lineDismissed()).toBe(false);
-    service.dismissLine();
-    expect(service.lineDismissed()).toBe(true);
-    TestBed.resetTestingModule();
-    const again = setup({}, storage);
-    expect(again.service.lineDismissed()).toBe(true);
   });
 });

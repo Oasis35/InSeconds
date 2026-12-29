@@ -179,7 +179,7 @@ Un groupe réunit des amis autour d'un classement du Défi du jour. Il exige un 
 
 ## Les notifications (en test)
 
-- Réservées aux testeurs, activées sur le téléphone sous le compte à rebours ou au profil. **[Back + Front]**
+- Réservées aux testeurs, activées sur le téléphone dans la cloche de l'accueil. **[Back + Front]**
 - **9 h** (heure de Paris) : rappel si le défi du jour n'est pas commencé. **20 h** : « série en danger », pour une série d'au moins 3 jours jouée la veille, sans gel en réserve, quand le défi n'est ni terminé ni abandonné. **[Back]**
 
 ## Contribuer (proposer des morceaux et voter)

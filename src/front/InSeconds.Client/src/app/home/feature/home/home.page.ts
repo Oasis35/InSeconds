@@ -1,12 +1,11 @@
 import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, viewChild } from '@angular/core';
 import { AccountLinkComponent } from '../../../core/shell/account-link/account-link.component';
-import { HeaderBellSlotComponent } from '../../../core/shell/header-bell-slot/header-bell-slot.component';
+import { HeaderBellComponent } from '../../../core/shell/header-bell/header-bell.component';
 import { HomeAnnounceSlotComponent } from '../../../core/shell/home-announce-slot/home-announce-slot.component';
 import { HomeModeEntriesComponent } from '../../../core/shell/home-mode-entries/home-mode-entries.component';
 import { HowItWorksTileComponent } from '../../../core/shell/how-it-works-tile/how-it-works-tile.component';
 import { InstagramLinkComponent } from '../../../core/shell/instagram-link/instagram-link.component';
-import { InstallLineComponent } from '../../../core/shell/install-line/install-line.component';
 import { SoundLinkComponent } from '../../../core/shell/sound-link/sound-link.component';
 import { SoundService } from '../../../core/sound/sound.service';
 import { BrandComponent } from '../../../ui/brand/brand.component';
@@ -24,8 +23,8 @@ import { HOME_CHALLENGE } from '../../data-access/home-challenge';
 @Component({
   selector: 'app-home-page',
   imports: [
-    NgComponentOutlet, BrandComponent, DecorBackgroundComponent, InstagramLinkComponent, SoundLinkComponent, AccountLinkComponent, HeaderBellSlotComponent,
-    HomeAnnounceSlotComponent, HomeModeEntriesComponent, InstallLineComponent, HomeLegalLineComponent, HowItWorksTileComponent,
+    NgComponentOutlet, BrandComponent, DecorBackgroundComponent, InstagramLinkComponent, SoundLinkComponent, AccountLinkComponent, HeaderBellComponent,
+    HomeAnnounceSlotComponent, HomeModeEntriesComponent, HomeLegalLineComponent, HowItWorksTileComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -36,7 +35,9 @@ import { HOME_CHALLENGE } from '../../data-access/home-challenge';
         <app-brand class="mb-6" [lively]="true" [bursts]="newYearBurst">
           @if (phase() !== 'loading') {
             <div brandRight class="flex min-w-0 flex-wrap items-center justify-end gap-2">
-              <app-header-bell-slot />
+              @if (phase() !== 'error') {
+                <app-header-bell [gamesPlayed]="challenge.gamesPlayed()" />
+              }
               <app-account-link />
               @if (sounds.available) {
                 <app-sound-link />
@@ -64,7 +65,6 @@ import { HOME_CHALLENGE } from '../../data-access/home-challenge';
           }
           @case ('done') {
             <app-home-mode-entries placement="rest" />
-            <app-install-line [gamesPlayed]="challenge.gamesPlayed()" />
           }
         }
       </main>

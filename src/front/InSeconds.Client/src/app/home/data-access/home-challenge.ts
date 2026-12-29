@@ -17,7 +17,7 @@ export type HomePhase = 'loading' | 'play' | 'done' | 'error';
 export interface HomeChallenge {
   readonly card: Type<unknown>;
   readonly phase: Signal<HomePhase>;
-  /** Parties jouées par le joueur (`null` : pas encore lu), pour la ligne d'installation de l'appli (proposée après la deuxième). */
+  /** Parties jouées par le joueur (`null` : pas encore lu), pour la cloche (l'installation après la deuxième, l'invitation aux notifications après la troisième). */
   readonly gamesPlayed: Signal<number | null>;
 }
 

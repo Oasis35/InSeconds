@@ -113,7 +113,7 @@ public static class DeleteSubscriptionEndpoint
     }
 }
 
-/// <summary>Ce que le joueur a fait du panneau qui propose les notifications.</summary>
+/// <summary>Ce que le joueur a fait de l'invitation à activer les notifications (la cloche de l'accueil).</summary>
 /// <param name="Event"><c>shown</c>, <c>accepted</c> ou <c>later</c>.</param>
 public sealed record ReportNotificationPrompt(string Event);
 

@@ -27,8 +27,9 @@ test('un testeur active les notifications, et le message du serveur s\'affiche p
   const me = (await (await page.request.get('/api/players/me')).json()) as { playerId: string };
   await api.grantPermission(me.playerId, 'players.tester');
 
-  await page.goto('/account/profile');
+  await page.goto('/');
   await waitForServiceWorker(page);
+  await page.getByTestId('home-bell').click();
   const toggle = page.getByTestId('notifications-switch');
   const saved = page.waitForResponse(r => r.url().endsWith('/api/notifications/subscription') && r.request().method() === 'PUT');
   await toggle.click();

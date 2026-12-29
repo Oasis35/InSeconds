@@ -137,6 +137,58 @@ describe('ModalService', () => {
     expect(document.querySelector('.app-sheet-panel [role="dialog"]')).not.toBeNull();
   });
 
+  describe('bulle accrochée', () => {
+    const open = () => modal.openAnchored(NeedsPageServiceComponent, opener, {
+      ariaLabel: 'Notifications', injector: Injector.create({ providers: [{ provide: PAGE_SERVICE, useValue: 'x' }], parent: TestBed.inject(Injector) }),
+    });
+
+    it('porte son nom, vise le bouton qui l\'ouvre et ne sort pas de l\'écran', async () => {
+      opener.style.cssText = 'position:fixed;top:10px;left:20px;width:44px;height:44px';
+      open();
+      await settle();
+
+      const pane = document.querySelector<HTMLElement>('.app-bubble-panel')!;
+      expect(dialogElement()!.getAttribute('aria-label')).toBe('Notifications');
+      expect(pane.getBoundingClientRect().left).toBeGreaterThanOrEqual(0);
+      expect(Number.parseFloat(pane.style.getPropertyValue('--bubble-tip'))).toBeCloseTo(42);
+      expect(document.querySelector<HTMLElement>('.app-bubble-backdrop')!.style.getPropertyValue('--anchor-x')).toBe('42px');
+    });
+
+    it.each([[412, 344], [320, 256], [360, 330]])('reste dans un écran de %i px', async (screen, right) => {
+      vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(screen);
+      opener.style.cssText = `position:fixed;top:10px;left:${right - 44}px;width:44px;height:44px`;
+      open();
+      await settle();
+
+      const box = document.querySelector<HTMLElement>('.app-bubble-panel')!.getBoundingClientRect();
+      expect(box.left).toBeGreaterThanOrEqual(12);
+      expect(box.right).toBeCloseTo(screen - 12);
+    });
+
+    it('se ferme au fond, et par le geste retour d\'Android (CloseWatcher)', async () => {
+      let watcher: EventTarget | undefined;
+      const destroy = vi.fn();
+      vi.stubGlobal('CloseWatcher', class extends EventTarget {
+        readonly destroy = destroy;
+        constructor() {
+          super();
+          watcher = this;
+        }
+      });
+      open();
+      watcher!.dispatchEvent(new Event('close'));
+      await settle();
+      expect(dialogElement()).toBeNull();
+      expect(destroy).toHaveBeenCalledTimes(1);
+
+      vi.unstubAllGlobals();
+      open();
+      document.querySelector<HTMLElement>('.app-bubble-backdrop')!.click();
+      await settle();
+      expect(dialogElement()).toBeNull();
+    });
+  });
+
   describe('confirm', () => {
     const data = { title: 'Abandonner ?', body: 'La partie sera perdue.', confirmLabel: 'Abandonner', cancelLabel: 'Continuer', tone: 'danger' as const };
 

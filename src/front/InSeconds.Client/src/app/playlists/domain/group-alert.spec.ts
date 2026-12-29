@@ -18,27 +18,42 @@ describe('group-alert', () => {
     const now = new Date('2026-12-18T12:00:00Z');
     const mine = alert('M', 3000, { isMine: true });
 
-    it('liste les défis reçus à jouer, les défis envoyés qu\'un autre a joués, puis les reçus déjà joués', () => {
-      expect(bellAlerts([alert('J', 4000), sent, mine, received], now).map(a => a.code)).toEqual(['P', 'S', 'J']);
+    it('liste les défis reçus à jouer, puis les défis envoyés qu\'un autre a joués et les reçus déjà joués', () => {
+      expect(bellAlerts([alert('J', 4000), sent, mine, received], now).map(a => a.code)).toEqual(['P', 'J', 'S']);
     });
 
-    it('oublie un défi envoyé terminé depuis une semaine, et un défi reçu terminé', () => {
-      const ended = (code: string, date: string) => ({ ...sent, code, isActive: false, endedAt: new Date(date) });
-      const over = alert('O', 1, { isActive: false, endedAt: new Date('2026-12-17T00:00:00Z') });
+    it('garde un défi terminé 30 jours, du plus récent au plus ancien ; un défi reçu jamais joué part avec sa fin', () => {
+      const ended = (code: string, date: string, base = sent) => ({ ...base, code, isActive: false, endedAt: new Date(date) });
       const allPlayed = { ...sent, code: 'T', isActive: false, endedAt: null, expiresAt: new Date('2026-12-19T00:00:00Z') };
 
-      expect(bellAlerts([ended('R', '2026-12-16T00:00:00Z'), ended('V', '2026-12-01T00:00:00Z'), over, allPlayed], now).map(a => a.code)).toEqual(['R', 'T']);
+      const listed = bellAlerts([
+        ended('ancien', '2026-11-18T13:00:00Z'), ended('trop', '2026-11-18T11:00:00Z'), ended('reçu', '2026-12-10T00:00:00Z', alert('x', 4000)),
+        ended('raté', '2026-12-17T00:00:00Z', received), allPlayed, sent,
+      ], now);
+
+      expect(listed.map(a => a.code)).toEqual(['T', 'S', 'reçu', 'ancien']);
     });
 
-    it('un défi à jouer jamais montré est du neuf ; un défi envoyé le redevient quand quelqu\'un de plus a joué', () => {
-      expect(isUnread(sent, {})).toBe(true);
-      expect(isUnread(received, {})).toBe(true);
-      expect(isUnread(alert('J', 4000), {})).toBe(false);
-      const read = withBellRead([sent, received]);
+    it('un défi à jouer pas lu est du neuf ; un défi envoyé le redevient quand quelqu\'un de plus a joué', () => {
+      expect(isUnread(sent, {}, now)).toBe(true);
+      expect(isUnread(received, {}, now)).toBe(true);
+      expect(isUnread(alert('J', 4000), {}, now)).toBe(false);
+      const read = withBellRead({}, [sent, received], [sent, received]);
       expect(read).toEqual({ 'S:1': 1, 'P:1': 0 });
-      expect(isUnread(sent, read)).toBe(false);
-      expect(isUnread(received, read)).toBe(false);
-      expect(isUnread({ ...sent, playedBy: ['Julie', 'Max'] }, read)).toBe(true);
+      expect(isUnread(sent, read, now)).toBe(false);
+      expect(isUnread(received, read, now)).toBe(false);
+      expect(isUnread({ ...sent, playedBy: ['Julie', 'Max'] }, read, now)).toBe(true);
+    });
+
+    it('un défi terminé depuis une semaine se relit, mais n\'est plus du neuf', () => {
+      const ended = (date: string) => ({ ...sent, isActive: false, endedAt: new Date(date) });
+
+      expect(isUnread(ended('2026-12-12T00:00:00Z'), {}, now)).toBe(true);
+      expect(isUnread(ended('2026-12-11T00:00:00Z'), {}, now)).toBe(false);
+    });
+
+    it('lire une ligne garde les autres, et oublie ce que la cloche ne liste plus', () => {
+      expect(withBellRead({ 'P:1': 0, 'Z:9': 3 }, [sent], [sent, received])).toEqual({ 'P:1': 0, 'S:1': 1 });
     });
 
     it('lit ce que le navigateur retient, et tout ce qui est illisible donne une cloche jamais ouverte', () => {

@@ -18,6 +18,6 @@ Les notifications sur l'écran du téléphone (web push), appli fermée. Point d
 - **Clés VAPID** : créées à la première demande, gardées dans `notifications.vapid_keys`, clé privée chiffrée par Data Protection. La changer rend tous les abonnements inutilisables. La copie prod vers staging vide abonnements et clés (`staging-anonymize.sql`).
 - **Durée de vie d'un envoi** : 6 h au plus, jamais au-delà de minuit UTC du jour de jeu (`PushPayload.TimeToLive`). Le message porte `renotify`, sinon un remplacement arrive sans son.
 - **Actions de l'admin** : `POST /api/admin/notifications/{playerId}/test` (essai immédiat, issue par appareil, rien dans `deliveries`) et `DELETE /api/admin/notifications/{playerId}` (oublie ses abonnements ; l'appli en reprend un à l'ouverture là où le compte les avait activées).
-- **Compteurs** (sans joueur) : envois, panneau montré / accepté / « Plus tard » (`POST /api/notifications/prompt`), appareils qui activent ou coupent tout.
+- **Compteurs** (sans joueur) : envois, cloche ouverte une première fois avec les notifications éteintes (`shown`) / activées (`accepted`) / demande du navigateur fermée ou refusée (`later`) (`POST /api/notifications/prompt`), appareils qui activent ou coupent tout.
 - **Suivi dans l'admin** : `GET /api/admin/notifications` (joueur, appareils abonnés encore connectés), montré sur Joueurs et Audience.
 - Tests : `SendingTests`, `WebPushSenderTests`, `NotificationScheduleTests`, `SubscriptionTests`, `PushEndpointTests`, `StagingAnonymizeTests`, `PlayerDataExportCoverageTests` (piège 48).

@@ -61,8 +61,7 @@ export class ChallengesEntryComponent {
   constructor() {
     effect(() => {
       if (this.visible()) untracked(() => void this.load());
-      // Déconnexion : la cloche ne garde pas les défis du compte d'avant.
-      else untracked(() => this.news.publish([]));
+      else untracked(() => this.news.forget());
     });
     effect(() => this.chrome.setGroupChallengePending(this.pending().length > 0));
     startPlaylistsHeartbeat(() => {
