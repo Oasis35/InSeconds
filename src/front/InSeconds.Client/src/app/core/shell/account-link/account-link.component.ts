@@ -30,7 +30,9 @@ import { ShellChromeStore } from '../shell-chrome.store';
         }
       </a>
     }
-    <app-header-contribute-slot [style.display]="contribute() ? null : 'none'" />
+    @if (contribute()) {
+      <app-header-contribute-slot />
+    }
   `,
   styles: `
     :host { display: contents; }
@@ -48,7 +50,7 @@ import { ShellChromeStore } from '../shell-chrome.store';
   `,
 })
 export class AccountLinkComponent {
-  /** Faux sur les écrans de l'espace contributeur : le bouton y ferait doublon avec les onglets (il reste chargé, il tient la pastille à jour). */
+  /** Faux sur les écrans de l'espace contributeur : le bouton y ferait doublon avec les onglets. */
   readonly contribute = input(true);
   protected readonly session = inject(SessionStore);
   /** Le nombre d'alertes de l'admin, `null` tant qu'il n'est pas lu : pas de point. */

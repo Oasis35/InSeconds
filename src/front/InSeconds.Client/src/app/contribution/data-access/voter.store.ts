@@ -1,7 +1,7 @@
 import { DestroyRef, computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { AppError, toAppError } from '../../core/errors/app-error';
-import { VoteChoice, VoteTrack, toVoteCount } from '../domain/vote';
+import { VoteChoice, VoteTrack, seriesPosition, toVoteCount } from '../domain/vote';
 import { ContributionApi } from './contribution.api';
 import { VoteCountService } from './vote-count.service';
 
@@ -38,14 +38,7 @@ export const VoterStore = signalStore(
     return {
       current,
       /** La place de la carte en cours dans la série ; `null` : on corrige une voix, rien à compter. */
-      position: computed(() => {
-        const track = current();
-        if (track === null || track.myChoice !== null) return null;
-        const ids = new Set(store.batch());
-        const series = store.tracks().filter(item => ids.has(item.candidateId));
-        const answered = series.filter(item => item.myChoice !== null).length;
-        return { index: answered + 1, total: series.length };
-      }),
+      position: computed(() => seriesPosition(store.tracks(), store.batch(), current())),
       /** Les morceaux déjà votés (hors carte en cours). */
       voted: computed(() => store.tracks().filter(track => track.myChoice !== null && track.candidateId !== current()?.candidateId)),
       empty: computed(() => !store.loading() && store.loadError() === null && store.tracks().length === 0),

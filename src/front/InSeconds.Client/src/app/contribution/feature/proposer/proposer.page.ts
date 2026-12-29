@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
@@ -47,6 +47,13 @@ export class ProposerPage implements OnInit {
   protected readonly filtersOpen = signal(false);
   private readonly modal = inject(ModalService);
   private readonly translate = inject(TranslateService);
+
+  constructor() {
+    // « Tes envois » s'efface pendant une recherche : l'extrait d'un envoi en cours s'arrête avec lui, plus de bouton pour le couper.
+    effect(() => {
+      if (this.store.open() && this.searchable()) untracked(() => this.player.key()?.startsWith('p') && this.player.stop());
+    });
+  }
 
   ngOnInit(): void {
     void this.store.loadStatus();

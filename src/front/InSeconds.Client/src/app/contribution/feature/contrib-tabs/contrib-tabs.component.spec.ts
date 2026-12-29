@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
+import { FakeContributionApi, provideFakeContributionApi } from '../../data-access/testing/fake-contribution-api';
 import { VoteCountService } from '../../data-access/vote-count.service';
 import { ContribTabsComponent } from './contrib-tabs.component';
 
 describe('ContribTabsComponent', () => {
-  function render() {
-    TestBed.configureTestingModule({ providers: [provideRouter([]), provideTranslateService({ fallbackLang: 'fr' })] });
+  function render(api: FakeContributionApi = Object.assign(new FakeContributionApi(), { votes: [] })) {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideTranslateService({ fallbackLang: 'fr' }), provideFakeContributionApi(api)] });
     const fixture = TestBed.createComponent(ContribTabsComponent);
     fixture.detectChanges();
     return fixture;
@@ -31,5 +32,17 @@ describe('ContribTabsComponent', () => {
     TestBed.inject(VoteCountService).set(0);
     fixture.detectChanges();
     expect(q(fixture, 'tab-voter-count')).toBeNull();
+  });
+
+  it('lit le nombre à voter en arrivant, et garde ce qu\'il a si la lecture échoue', async () => {
+    const fixture = render(new FakeContributionApi());
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(q(fixture, 'tab-voter-count')!.textContent?.trim()).toBe('3');
+
+    TestBed.resetTestingModule();
+    const failing = render(Object.assign(new FakeContributionApi(), { listError: new Error('réseau') }));
+    await failing.whenStable();
+    expect(q(failing, 'tab-voter-count')).toBeNull();
   });
 });

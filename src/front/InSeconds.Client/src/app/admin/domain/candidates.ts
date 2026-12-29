@@ -148,6 +148,11 @@ export function isVotable(candidate: Candidate): boolean {
   return isAddable(candidate) && !candidate.isDismissed && !candidate.inVote;
 }
 
+/** Il y a un vote à donner ou à reprendre : « Au vote » ou « Retirer du vote » (jamais sur un écarté). */
+export function hasVoteAction(candidate: Candidate, dismissedView: boolean): boolean {
+  return !dismissedView && (candidate.inVote || isVotable(candidate));
+}
+
 /** Ceux qui sont au vote en ce moment (écartés exclus : un écarté n'est plus au vote) : le chiffre de la pastille « Au vote ». */
 export function voteCount(candidates: readonly Candidate[]): number {
   return candidates.filter(c => c.inVote && !c.isDismissed).length;

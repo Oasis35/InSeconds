@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, input, output, signal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
-import { Candidate, hasIndicatorDetail, isAddable, isVotable, recordingTags, voteTotal } from '../../../domain/candidates';
+import { Candidate, hasIndicatorDetail, hasVoteAction, isAddable, isVotable, recordingTags, voteTotal } from '../../../domain/candidates';
 import { VideoDetail, VideoFlow } from '../../../domain/videos';
 import { CandidateIndicatorsComponent } from '../candidate-indicators/candidate-indicators.component';
 import { CandidateFiguresComponent } from '../candidate-figures/candidate-figures.component';
@@ -42,7 +42,7 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
               data-testid="candidate-listen">{{ c.id === activeId() && loading() ? '…' : c.id === activeId() && playing() ? '❚❚' : '▶' }}</button>
             @if (toggles(c)) {
               <button type="button" class="flex-1 min-w-0 min-h-11 flex flex-col justify-center text-left cursor-pointer lg:grid lg:grid-cols-[minmax(0,1fr)_12rem_9rem] lg:items-center lg:gap-x-3"
-                [attr.aria-expanded]="isOpen(c.id)" (click)="toggleOpen(c.id)" data-testid="candidate-title-toggle">
+                [class.lg:pointer-events-none]="!hasDetail(c)" [attr.aria-expanded]="isOpen(c.id)" (click)="toggleOpen(c.id)" data-testid="candidate-title-toggle">
                 <ng-container [ngTemplateOutlet]="titleBlock" [ngTemplateOutletContext]="{ c }" />
               </button>
             } @else {
@@ -81,15 +81,15 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
               }
             </span>
             <button type="button" class="hidden lg:inline-flex shrink-0 w-6 min-h-11 items-center justify-center text-(--text-muted) cursor-pointer disabled:invisible" tabindex="-1" aria-hidden="true"
-              [disabled]="!toggles(c)" (click)="toggleOpen(c.id)">{{ isOpen(c.id) ? '▴' : '▾' }}</button>
+              [disabled]="!toggles(c) || !hasDetail(c)" (click)="toggleOpen(c.id)">{{ isOpen(c.id) ? '▴' : '▾' }}</button>
           </div>
-          @if (isOpen(c.id) && c.status === 'ready') {
+          @if (isOpen(c.id) && toggles(c)) {
             <div class="flex flex-col gap-2 pt-2 lg:pl-14">
               <app-candidate-indicators [candidate]="c" [video]="videos().get(c.id) ?? null" [videosConfigured]="videosConfigured()" [videosLoading]="videosLoading()" [videosUnavailable]="videosUnavailable()"
                 [videoFlow]="videoFlows().get(c.id) ?? null"
                 (watchVideo)="watchVideo.emit(c.id)" (videoPreviewRequested)="videoPreviewRequested.emit({ id: c.id, value: $event })" (videoSaveRequested)="videoSaveRequested.emit({ id: c.id, value: $event })"
                 (videoRemoveRequested)="videoRemoveRequested.emit(c.id)" (videoFlowReset)="videoFlowReset.emit(c.id)" />
-              @if (!dismissedView() && (c.inVote || votable(c))) {
+              @if (voteAction(c)) {
                 <span class="lg:hidden" data-testid="candidate-detail-vote">
                   <button type="button" appButton variant="neutral" size="sm" class="w-full" style="min-height:2.75rem" [disabled]="busy()" (click)="press(c.id, c.inVote ? 'withdraw' : 'vote')">
                     {{ (isPressed(c, c.inVote ? 'withdraw' : 'vote') ? 'admin.candidates.working' : c.inVote ? 'admin.candidates.withdrawOne' : 'admin.candidates.voteOne') | translate }}
@@ -150,15 +150,15 @@ export class CandidateListComponent {
   readonly loading = input(false);
   /** Le candidat dont l'extrait n'a pas pu être lu au dernier essai, `null` si aucun. */
   readonly failedId = input<number | null>(null);
-  /** Une action est en cours d'envoi : les boutons attendent. */
   /** Le mode sélection : les cases à cocher sont montrées. */
   readonly selecting = input(false);
+  /** Une action est en cours d'envoi : les boutons attendent. */
   readonly busy = input(false);
   /** Les détails des vidéos YouTube, par candidat. */
   readonly videos = input<ReadonlyMap<number, VideoDetail>>(new Map());
   /** YouTube est branché : sinon la ligne n'a rien de YouTube. */
   readonly videosConfigured = input(false);
-  /** Les détails ne sont pas disponibles pour l'instant (YouTube ne répond pas) : les pastilles attendent en barre grise. */
+  /** Les détails ne sont pas disponibles pour l'instant (YouTube ne répond pas) : les vues attendent en barre grise. */
   readonly videosLoading = input(false);
   /** YouTube n'a pas répondu à la dernière lecture des vidéos. */
   readonly videosUnavailable = input(false);
@@ -183,13 +183,22 @@ export class CandidateListComponent {
   protected tags = recordingTags;
   protected votable = isVotable;
 
-  /** Les cartes dont la bande d'indicateurs est dépliée (plusieurs peuvent l'être : chacune garde la sienne). */
+  /** Les cartes dont la détail est déplié (plusieurs peuvent l'être : chacune garde la sienne). */
   private readonly opened = signal<ReadonlySet<number>>(new Set());
 
   /** Le titre déplie la ligne : quand une source a un détail à montrer, ou pour voter (au téléphone, le vote est dans le détail). */
   protected toggles(candidate: Candidate): boolean {
     if (candidate.status !== 'ready') return false;
-    return hasIndicatorDetail(candidate, this.videosConfigured()) || (!this.dismissedView() && (candidate.inVote || isVotable(candidate)));
+    return this.hasDetail(candidate) || this.voteAction(candidate);
+  }
+
+  /** Une source a un détail à montrer (sur PC, où le vote est sur la ligne, c'est la seule raison de la déplier). */
+  protected hasDetail(candidate: Candidate): boolean {
+    return hasIndicatorDetail(candidate, this.videosConfigured());
+  }
+
+  protected voteAction(candidate: Candidate): boolean {
+    return hasVoteAction(candidate, this.dismissedView());
   }
 
   /** Au moins une voix : la ligne dit le décompte, sinon seulement « Au vote ». */

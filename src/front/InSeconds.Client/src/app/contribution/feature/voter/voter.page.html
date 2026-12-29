@@ -35,8 +35,8 @@
             <p class="text-sm text-(--text-light)" data-testid="voter-current-choice">{{ 'contribution.vote.yourVote' | translate: { choice: (choiceKey(track.myChoice) | translate) } }}</p>
           }
           <div class="grid grid-cols-2 gap-2 w-full">
-            <button appButton type="button" variant="neutral" size="lg" data-testid="vote-no" [disabled]="store.sending()" (click)="answer(track, 'no')">{{ 'contribution.vote.no' | translate }}</button>
-            <button appButton type="button" variant="neutral" size="lg" data-testid="vote-unknown" [disabled]="store.sending()" (click)="answer(track, 'unknown')">{{ 'contribution.vote.unknown' | translate }}</button>
+            <button appButton type="button" variant="neutral" size="lg" class="px-1! whitespace-nowrap max-[360px]:text-xs! max-[360px]:tracking-normal!" data-testid="vote-no" [disabled]="store.sending()" (click)="answer(track, 'no')">{{ 'contribution.vote.no' | translate }}</button>
+            <button appButton type="button" variant="neutral" size="lg" class="px-1! whitespace-nowrap max-[360px]:text-xs! max-[360px]:tracking-normal!" data-testid="vote-unknown" [disabled]="store.sending()" (click)="answer(track, 'unknown')">{{ 'contribution.vote.unknown' | translate }}</button>
             <button appButton type="button" size="lg" class="col-span-2" data-testid="vote-yes" [disabled]="store.sending()" (click)="answer(track, 'yes')">{{ 'contribution.vote.yes' | translate }}</button>
           </div>
           @if (store.voteError(); as error) {
@@ -65,7 +65,7 @@
                   <p class="truncate text-sm text-(--text-light)">{{ subtitle(track) }}</p>
                 </div>
                 <button type="button" class="voter-change" data-testid="voter-change" (click)="change(track)"
-                  [attr.aria-label]="('contribution.vote.change' | translate) + ' : ' + track.title + ', ' + (choiceKey(track.myChoice) | translate)">
+                  [attr.aria-label]="'contribution.vote.changeLabel' | translate: { choice: (choiceKey(track.myChoice) | translate), title: track.title }">
                   {{ choiceKey(track.myChoice) | translate }} <span class="text-(--text-muted)" aria-hidden="true">▾</span>
                 </button>
               </li>

@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ContributionApi } from '../../data-access/contribution.api';
 import { VoteCountService } from '../../data-access/vote-count.service';
 
 /** Les deux onglets de l'espace contributeur : « Proposer » et « À voter » (avec le nombre de morceaux qui attendent une voix). */
@@ -34,6 +35,12 @@ import { VoteCountService } from '../../data-access/vote-count.service';
     }
   `,
 })
-export class ContribTabsComponent {
+export class ContribTabsComponent implements OnInit {
   protected readonly count = inject(VoteCountService);
+  private readonly api = inject(ContributionApi);
+
+  ngOnInit(): void {
+    // Un échec de lecture : la pastille garde ce qu'elle avait.
+    this.api.countVotes().then(count => this.count.set(count), () => undefined);
+  }
 }

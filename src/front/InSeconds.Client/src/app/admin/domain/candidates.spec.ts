@@ -1,5 +1,5 @@
 import { candidate } from '../data-access/testing/fake-catalogue-api';
-import { DATA_SOURCES, candidatesOf, recordingTags, recordingUrl, hasIndicatorDetail, isAddable, isVotable, sortCandidates, sourcesWithData, voteCount, voteTotal } from './candidates';
+import { DATA_SOURCES, candidatesOf, hasVoteAction, recordingTags, recordingUrl, hasIndicatorDetail, isAddable, isVotable, sortCandidates, sourcesWithData, voteCount, voteTotal } from './candidates';
 
 describe('candidats', () => {
   it('trie A, B, C, sans priorité, puis par rang décroissant', () => {
@@ -152,5 +152,12 @@ describe('candidats', () => {
     it('place youtube en dernier de DATA_SOURCES', () => {
       expect(DATA_SOURCES[DATA_SOURCES.length - 1]).toBe('youtube');
     });
+  });
+
+  it('propose le vote à un candidat votable ou déjà au vote, jamais sur un écarté', () => {
+    expect(hasVoteAction(candidate(), false)).toBe(true);
+    expect(hasVoteAction(candidate({ inVote: true, preview: 'missing' }), false)).toBe(true);
+    expect(hasVoteAction(candidate({ inCatalogue: true }), false)).toBe(false);
+    expect(hasVoteAction(candidate(), true)).toBe(false);
   });
 });

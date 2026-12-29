@@ -35,7 +35,7 @@ import { CandidateVideoDialogComponent, CandidateVideoDialogData } from './candi
       }
 
       <div class="relative flex flex-wrap items-center justify-end gap-x-0.5 gap-y-2 lg:gap-x-1 lg:justify-start">
-        <div class="flex flex-1 min-w-52 p-0.5 rounded-full lg:flex-none" role="group" style="border:1px solid var(--border-neutral)">
+        <div class="flex flex-1 min-w-48 p-0.5 rounded-full lg:flex-none" role="group" style="border:1px solid var(--border-neutral)">
           <button type="button" class="flex-1 min-h-10 px-1.5 lg:px-4 text-xs lg:text-sm rounded-full whitespace-nowrap cursor-pointer" data-testid="candidates-view-todo" [attr.aria-pressed]="store.view() === 'todo'"
             [style.color]="store.view() === 'todo' ? 'var(--text-hi)' : 'var(--text-muted)'" [style.background]="store.view() === 'todo' ? 'var(--text-sep)' : 'transparent'"
             (click)="store.setView('todo')">{{ 'admin.candidates.viewTodo' | translate: { count: store.todoCount() } }}</button>
@@ -46,7 +46,7 @@ import { CandidateVideoDialogComponent, CandidateVideoDialogData } from './candi
             [style.color]="store.view() === 'dismissed' ? 'var(--text-hi)' : 'var(--text-muted)'" [style.background]="store.view() === 'dismissed' ? 'var(--text-sep)' : 'transparent'"
             (click)="store.setView('dismissed')">{{ 'admin.candidates.viewDismissed' | translate: { count: store.dismissedCount() } }}</button>
         </div>
-        <button type="button" class="relative w-9 min-h-11 inline-flex items-center justify-center cursor-pointer" data-testid="candidates-filters-toggle" [attr.aria-expanded]="filtersOpen()"
+        <button type="button" class="relative w-11 min-h-11 inline-flex items-center justify-center cursor-pointer" data-testid="candidates-filters-toggle" [attr.aria-expanded]="filtersOpen()"
           aria-controls="candidates-filters" [attr.aria-label]="'admin.candidates.filters' | translate: { count: store.activeFilterCount() }"
           [style.color]="filtersOpen() || store.activeFilterCount() > 0 ? 'var(--text-hi)' : 'var(--text-muted)'" (click)="filtersOpen.set(!filtersOpen())">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
@@ -54,7 +54,7 @@ import { CandidateVideoDialogComponent, CandidateVideoDialogData } from './candi
             <span class="absolute top-0.5 right-0 min-w-4 h-4 px-1 rounded-full text-xs leading-4" style="background:var(--text-sep)" aria-hidden="true" data-testid="candidates-filters-count">{{ store.activeFilterCount() }}</span>
           }
         </button>
-        <button type="button" class="w-9 min-h-11 inline-flex items-center justify-center rounded-(--radius-button) cursor-pointer" data-testid="candidates-select-toggle" [attr.aria-pressed]="selecting()"
+        <button type="button" class="w-11 min-h-11 inline-flex items-center justify-center rounded-(--radius-button) cursor-pointer" data-testid="candidates-select-toggle" [attr.aria-pressed]="selecting()"
           [attr.aria-label]="'admin.candidates.select' | translate" [title]="'admin.candidates.select' | translate"
           [style.color]="selecting() ? 'var(--text-hi)' : 'var(--text-muted)'" [style.background]="selecting() ? 'var(--text-sep)' : 'transparent'" (click)="toggleSelecting()">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 12l3 3 5-6" /></svg>
@@ -219,16 +219,24 @@ export class CandidatesPage {
     this.selecting.update(value => !value);
   }
 
+  /** Une action groupée qui a tout traité sort du mode sélection : les boutons des lignes reviennent. */
+  private leaveSelectionWhenDone(): void {
+    if (this.store.selectedIds().length === 0) this.selecting.set(false);
+  }
+
   protected async addSelected(): Promise<void> {
     this.actionErrorKey.set(this.keyOf(await this.store.addSelected()));
+    this.leaveSelectionWhenDone();
   }
 
   protected async voteSelected(): Promise<void> {
     this.actionErrorKey.set(this.keyOf(await this.store.voteSelected()));
+    this.leaveSelectionWhenDone();
   }
 
   protected async withdrawSelected(): Promise<void> {
     this.actionErrorKey.set(this.keyOf(await this.store.withdrawSelected()));
+    this.leaveSelectionWhenDone();
   }
 
   protected async voteOne(id: number): Promise<void> {
@@ -243,10 +251,12 @@ export class CandidatesPage {
 
   protected async dismiss(): Promise<void> {
     this.actionErrorKey.set(this.keyOf(await this.store.dismissSelected()));
+    this.leaveSelectionWhenDone();
   }
 
   protected async restore(): Promise<void> {
     this.actionErrorKey.set(this.keyOf(await this.store.restoreSelected()));
+    this.leaveSelectionWhenDone();
   }
 
   protected async addOne(id: number): Promise<void> {

@@ -46,7 +46,7 @@ describe('ProposerPage', () => {
 
     expect(el.querySelector('[data-testid="proposer-closed"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="proposer-query"]')).toBeNull();
-    expect(api.calls).toEqual(['proposalsOpen', 'listProposals']);
+    expect(api.calls.filter(call => call !== 'countVotes')).toEqual(['proposalsOpen', 'listProposals']);
   });
 
   it("statut illisible : l'écran reste utilisable", async () => {

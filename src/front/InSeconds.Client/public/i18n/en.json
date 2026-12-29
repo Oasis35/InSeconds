@@ -1539,7 +1539,7 @@
       "figuresHelp": {
         "label": "What the figures mean",
         "rank": "#: Deezer rank of the track, the higher the more it is played",
-        "fans": "Figure: fans of the artist on Deezer",
+        "fans": "Person icon: fans of the artist on Deezer",
         "views": "YouTube: views of the video",
         "priority": "Order: priority A, then B, then C, then the rest"
       },
@@ -1569,7 +1569,6 @@
       "withdrawDone": "{{ changed }} withdrawn from the vote, {{ skipped }} skipped.",
       "voteTotals": "{{ yes }} yes · {{ no }} no · {{ unknown }} don't know it",
       "voteTooFew": "Too few votes to conclude.",
-      "moreActions": "More actions for this track",
       "sortBy": "Sort by",
       "sort": {
         "default": "Priority, then rank",
@@ -1938,6 +1937,7 @@
         "unknown": "Never heard it"
       },
       "change": "Change my vote",
+      "changeLabel": "{{ choice }}, change my vote for {{ title }}",
       "saved": "Vote saved.",
       "undo": "Undo",
       "done": "You've voted on everything.",

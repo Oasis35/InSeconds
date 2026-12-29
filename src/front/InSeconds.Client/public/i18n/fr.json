@@ -1569,7 +1569,6 @@
       "withdrawDone": "{{ changed }} retiré(s) du vote, {{ skipped }} ignoré(s).",
       "voteTotals": "{{ yes }} oui · {{ no }} non · {{ unknown }} ne connaît pas",
       "voteTooFew": "Trop peu de votes pour conclure.",
-      "moreActions": "Autres actions du morceau",
       "sortBy": "Trier par",
       "sort": {
         "default": "Priorité, puis rang",
@@ -1938,6 +1937,7 @@
         "unknown": "Connais pas"
       },
       "change": "Changer mon vote",
+      "changeLabel": "{{ choice }}, changer mon vote pour {{ title }}",
       "saved": "Vote enregistré.",
       "undo": "Annuler",
       "done": "Tu as tout voté.",

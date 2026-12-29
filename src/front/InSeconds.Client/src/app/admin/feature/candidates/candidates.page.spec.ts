@@ -123,8 +123,12 @@ describe('CandidatesPage', () => {
       await settle();
       expect(api.submitCandidatesToVote).toHaveBeenCalledWith([1], true);
 
+      // L'action groupée a tout traité : le mode sélection se referme.
+      expect(q('candidates-select-toggle').getAttribute('aria-pressed')).toBe('false');
+
       q('candidates-view-vote').click();
       await settle();
+      await select();
       rows()[0].querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!.click();
       await settle();
       expect(bar.state()?.actions.map(a => a.id)).toEqual(['add', 'withdraw', 'dismiss']);
@@ -167,6 +171,7 @@ describe('CandidatesPage', () => {
 
     q('candidates-view-dismissed').click();
     await settle();
+    await select();
     rows()[0].querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!.click();
     await settle();
     bar.run('restore');

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { errorMessageKey } from '../../../core/errors/error-messages';
@@ -36,6 +36,8 @@ export class VoterPage implements OnInit {
   protected readonly errorMessageKey = errorMessageKey;
   protected readonly subtitle = voteSubtitle;
   protected readonly choices: readonly VoteChoice[] = ['yes', 'no', 'unknown'];
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   ngOnInit(): void {
     void this.store.load();
@@ -55,6 +57,8 @@ export class VoterPage implements OnInit {
     this.player.stop();
     this.store.edit(track.candidateId);
     window.scrollTo({ top: 0 });
+    // La ligne touchée quitte la liste : le focus va au ▶ du morceau rouvert.
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('[data-testid="voter-play"]')?.focus(), { injector: this.injector });
   }
 
   protected choiceKey(choice: VoteChoice | null): string {
