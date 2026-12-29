@@ -8,6 +8,9 @@ import { GROUP_WEEK_SEEN_KEY, GroupWeekNews } from './group-week-news';
 describe('GroupWeekNews', () => {
   const week = { weekStart: '2027-01-11', groups: [{ group: 'Les potes', winners: ['Léa'], tied: false, rank: 2 }] };
 
+  beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-18T12:00:00Z') }));
+  afterEach(() => vi.useRealTimers());
+
   function create(linked: boolean) {
     const storage = new MemoryStoragePort();
     const groupWeek = vi.spyOn(DailyApi.prototype, 'groupWeek').mockResolvedValue(week);
@@ -27,6 +30,15 @@ describe('GroupWeekNews', () => {
 
     expect(news.unread()).toBe(false);
     expect(storage.get(GROUP_WEEK_SEEN_KEY)).toBe('2027-01-11');
+  });
+
+  it('à partir du jeudi, elle ne fait plus signe', async () => {
+    vi.setSystemTime(new Date('2027-01-21T08:00:00Z'));
+    const { news } = create(true);
+    TestBed.tick();
+    await vi.waitFor(() => expect(news.week()).toEqual(week));
+
+    expect(news.unread()).toBe(false);
   });
 
   it('un invité : rien n\'est demandé', () => {
