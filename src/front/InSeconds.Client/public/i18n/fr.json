@@ -1235,9 +1235,9 @@
         "recent": "Dernières propositions",
         "voted": "Votes donnés · {{ count }}",
         "choice": {
-          "yes": "oui",
-          "no": "non",
-          "unknown": "ne connaît pas"
+          "yes": "Oui",
+          "no": "Non, mais je le connais",
+          "unknown": "Jamais entendu"
         },
         "all": "Tout l'historique",
         "fewer": "Réduire",
@@ -1572,9 +1572,9 @@
       "voteDone": "{{ changed }} soumis au vote, {{ skipped }} ignoré(s) (plafond atteint, pas lu, sans extrait ou déjà au vote).",
       "withdrawDone": "{{ changed }} retiré(s) du vote, {{ skipped }} ignoré(s).",
       "voteAnswer": {
-        "yes": "{{ count }} oui",
-        "no": "{{ count }} non",
-        "unknown": "{{ count }} ne connaît pas"
+        "yes": "Oui · {{ count }}",
+        "no": "Non, mais je le connais · {{ count }}",
+        "unknown": "Jamais entendu · {{ count }}"
       },
       "voteTooFew": "Trop peu de votes pour conclure.",
       "sortBy": "Trier par",

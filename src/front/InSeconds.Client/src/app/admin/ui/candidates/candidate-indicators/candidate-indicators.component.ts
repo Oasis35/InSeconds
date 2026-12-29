@@ -32,11 +32,13 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
                     <span [style.flex-grow]="candidate().votes.unknown" style="background:var(--text-slate)"></span>
                   </span>
                 }
-                <span class="flex flex-col gap-1 pt-1" data-testid="candidate-vote-totals">
+                <span class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 pt-1 text-xs" data-testid="candidate-vote-totals">
                   @for (answer of answers(); track answer.key) {
-                    <span class="flex items-baseline gap-2 text-xs" [attr.data-testid]="'candidate-vote-' + answer.key">
-                      <span class="w-2 h-2 rounded-full shrink-0 self-start mt-1" [style.background]="answer.color" aria-hidden="true"></span>
-                      <span class="w-28 shrink-0 tabular-nums text-(--text-muted)">{{ 'admin.candidates.voteAnswer.' + answer.key | translate: { count: answer.count } }}</span>
+                    <span class="contents" [attr.data-testid]="'candidate-vote-' + answer.key">
+                      <span class="flex items-start gap-2 tabular-nums text-(--text-muted)">
+                        <span class="w-2 h-2 rounded-full shrink-0 mt-1" [style.background]="answer.color" aria-hidden="true"></span>
+                        {{ 'admin.candidates.voteAnswer.' + answer.key | translate: { count: answer.count } }}
+                      </span>
                       <span class="min-w-0 break-words" [style.color]="candidate().voteResultReady ? 'var(--text-hi)' : 'var(--text-muted)'" data-testid="candidate-vote-names">{{ answer.names }}</span>
                     </span>
                   }

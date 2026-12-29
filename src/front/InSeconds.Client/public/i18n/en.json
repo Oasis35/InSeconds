@@ -1235,9 +1235,9 @@
         "recent": "Latest proposals",
         "voted": "Votes given · {{ count }}",
         "choice": {
-          "yes": "yes",
-          "no": "no",
-          "unknown": "does not know it"
+          "yes": "Yes",
+          "no": "No, but I know it",
+          "unknown": "Never heard it"
         },
         "all": "Full history",
         "fewer": "Show less",
@@ -1572,9 +1572,9 @@
       "voteDone": "{{ changed }} sent to the vote, {{ skipped }} skipped (cap reached, not read, no preview or already in the vote).",
       "withdrawDone": "{{ changed }} withdrawn from the vote, {{ skipped }} skipped.",
       "voteAnswer": {
-        "yes": "{{ count }} yes",
-        "no": "{{ count }} no",
-        "unknown": "{{ count }} don't know it"
+        "yes": "Yes · {{ count }}",
+        "no": "No, but I know it · {{ count }}",
+        "unknown": "Never heard it · {{ count }}"
       },
       "voteTooFew": "Too few votes to conclude.",
       "sortBy": "Sort by",
