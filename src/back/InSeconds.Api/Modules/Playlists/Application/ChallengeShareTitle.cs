@@ -18,7 +18,7 @@ public static class GetPlaylistShareTitleEndpoint
     /// sert la page. Vide pour un titre masqué par l'admin ou réservé, 404 pour un code inconnu : la page garde son titre fixe.
     /// </summary>
     [WolverineGet("/api/playlists/{code}/share-title", OperationId = "getPlaylistShareTitle")]
-    [EnableRateLimiting(RateLimitPolicies.PlaylistsPlay)]
+    [EnableRateLimiting(RateLimitPolicies.SharePreview)]
     [ExcludeFromDescription]
     public static async Task<string> Get([NotBody] Challenge challenge, IPlaylistTitleMasks masks, CancellationToken ct)
     {

@@ -14,7 +14,7 @@ public static class PlaylistShareImage
     public const string ContentType = "image/jpeg";
 
     /// <summary>Au-delà, la pochette n'est pas décodée : quelques octets peuvent annoncer une image immense.</summary>
-    public const int MaxCoverSide = 2000;
+    public const int MaxCoverSide = 1000;
 
     private const int Quality = 88;
 

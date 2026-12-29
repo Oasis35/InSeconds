@@ -582,6 +582,36 @@ public class DeezerClientTests
         Assert.Contains(entry.Properties, p => p.Key == "DeezerCode" && Equals(p.Value, 4));
     }
 
+    // ---------- Image d'une playlist (IPlaylistImageSource) ----------
+
+    private const string PlaylistImageUrl = "https://cdn-images.dzcdn.net/images/playlist/x/250x250.jpg";
+
+    [Fact]
+    public async Task ImagePlaylist_DuCdn_Telechargee() =>
+        Assert.Equal([1, 2], await CreateDownloader(Audio([1, 2])).DownloadImageAsync(PlaylistImageUrl, Ct));
+
+    [Theory]
+    [InlineData("http://cdn-images.dzcdn.net/x.jpg")]
+    [InlineData("https://i.scdn.co/image/x")]
+    [InlineData("https://dzcdn.net.evil.example/x.jpg")]
+    [InlineData("https://127.0.0.1/x.jpg")]
+    [InlineData("")]
+    public async Task ImagePlaylist_UneAutreAdresse_AucuneRequete(string url)
+    {
+        var handler = Audio([1]);
+
+        Assert.Null(await CreateDownloader(handler).DownloadImageAsync(url, Ct));
+        Assert.Null(handler.LastRequest);
+    }
+
+    [Fact]
+    public async Task ImagePlaylist_TropGrosseOuRedirection_Refusee()
+    {
+        Assert.Null(await CreateDownloader(Audio(new byte[1024 * 1024 + 1])).DownloadImageAsync(PlaylistImageUrl, Ct));
+        var redirect = new StubHttpHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Found)));
+        Assert.Null(await CreateDownloader(redirect).DownloadImageAsync(PlaylistImageUrl, Ct));
+    }
+
     // ---------- Téléchargement de l'extrait (IPreviewAudioSource) : garde-fous du piège 50 ----------
 
     private const string SignedUrl = "https://cdnt-preview.dzcdn.net/api/1/1/a/b/c.mp3?hdnea=exp=1~acl=/secret/*~hmac=SIGNATURE";

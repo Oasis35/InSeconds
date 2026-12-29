@@ -31,11 +31,12 @@ namespace Internal.Generated.WolverineHandlers
             await using var serviceScope = _serviceScopeFactory.CreateAsyncScope();
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
+            var playlistImageSource = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Deezer.IPlaylistImageSource>(serviceScope.ServiceProvider);
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var deezerPlaylistCovers = new InSeconds.Api.Modules.Catalogue.Persistence.DeezerPlaylistCovers(playlistImageSource);
             var efPlaylistTitleMasks = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistTitleMasks(inSecondsDbContext);
             var efChallengeStore = new InSeconds.Api.Modules.Playlists.Persistence.EfChallengeStore(inSecondsDbContext);
-            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
-            var playlistCovers = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Playlists.Application.IPlaylistCovers>(serviceScope.ServiceProvider);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Playlists.Application.GetPlaylistShareImageEndpoint").SetTag("http.route", "/api/playlists/{code}/share-image").SetTag("http.request.method", "GET");
             var code = (string?)httpContext.GetRouteValue("code");
             if(code == null)
@@ -44,7 +45,7 @@ namespace Internal.Generated.WolverineHandlers
                 return;
             }
 
-            var playlistShareImageLoad = await InSeconds.Api.Modules.Playlists.Application.GetPlaylistShareImageEndpoint.LoadAsync(code, efChallengeStore, efPlaylistTitleMasks, playlistCovers, httpContext.RequestAborted).ConfigureAwait(false);
+            var playlistShareImageLoad = await InSeconds.Api.Modules.Playlists.Application.GetPlaylistShareImageEndpoint.LoadAsync(code, efChallengeStore, efPlaylistTitleMasks, deezerPlaylistCovers, httpContext.RequestAborted).ConfigureAwait(false);
             var problemDetails1 = InSeconds.Api.Modules.Playlists.Application.GetPlaylistShareImageEndpoint.Validate(playlistShareImageLoad);
             // Evaluate whether the processing should stop if there are any problems
             if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))

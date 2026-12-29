@@ -40,6 +40,11 @@ test("le défi du jour n'a pas d'image, le groupe et la playlist ont chacun leur
   }
 });
 
+test("le staging sert ses propres images", () => {
+  const group = PREVIEWS.find((preview) => preview.file === 'share-group.html');
+  assert.ok(withPreview(index, group, 'https://dev.inseconds.cc').includes('content="https://dev.inseconds.cc/share/group.png"'));
+});
+
 test('le groupe et la playlist demandent leur titre à nginx, avec le titre fixe en secours', () => {
   for (const preview of PREVIEWS) {
     const page = withPreview(index, preview);

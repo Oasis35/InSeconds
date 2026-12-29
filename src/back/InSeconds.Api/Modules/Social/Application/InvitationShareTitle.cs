@@ -19,7 +19,7 @@ public static class GetInvitationShareTitleEndpoint
     /// sert la page. Rien de plus que l'invitation elle-même : le nom du groupe, jamais ses membres. Un code inconnu répond 404, et la page garde son titre fixe.
     /// </summary>
     [WolverineGet("/api/social/invitations/{code}/share-title", OperationId = "getInvitationShareTitle")]
-    [EnableRateLimiting(RateLimitPolicies.SocialInvitation)]
+    [EnableRateLimiting(RateLimitPolicies.SharePreview)]
     [ExcludeFromDescription]
     public static string Get([NotBody] InvitationView invitation) => ShareTitle.Tags($"Rejoins « {invitation.Name} »");
 }

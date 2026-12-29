@@ -31,12 +31,6 @@ public static class PlaylistsModule
         services.AddScoped<IPlaylistSourceStore, EfPlaylistSourceStore>();
         services.AddScoped<IPlaylistSearchListener, PlaylistCountsAfterSearch>();
         services.AddScoped<IPlaylistTitleMasks, EfPlaylistTitleMasks>();
-        services.AddHttpClient<IPlaylistCovers, DeezerPlaylistCovers>(client =>
-            {
-                client.Timeout = DeezerPlaylistCovers.Timeout;
-                client.MaxResponseContentBufferSize = DeezerPlaylistCovers.MaxBytes;
-            })
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
         services.AddScoped<IPlaylistDayStatsStore, EfPlaylistDayStatsStore>();
         // Les jours joués, pour compter les joueurs tous modes. **Ajouté, jamais remplacé** : Players réunit les sources de chaque mode.
         services.AddScoped<IPlayerActivitySource, PlaylistActivitySource>();

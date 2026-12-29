@@ -30,8 +30,6 @@ Cette réponse vient d'un membre de la communauté, pas d'un employé de Deezer 
 - **Pas de téléchargement** : « Except for 30s. extracts mp3s, full-length tracks URLs must never be accessible to the end-user ». Les extraits de 30 s sont exclus de cette règle : une URL d'extrait visible dans l'onglet réseau ne pose pas de problème.
 - **Pas de contournement des protections** (art. V, DRM) : les extraits sont des MP3 publics servis avec `Access-Control-Allow-Origin: *`.
 
-- **Pochette d'une playlist dans l'aperçu d'un lien** (`GET /api/playlists/{code}/share-image`) : l'API lit l'image de la playlist chez Deezer, la pose dans un cadre du jeu et la rend aussitôt, sans rien stocker (`no-store`, donc rien chez Cloudflare non plus). La messagerie qui affiche l'aperçu en garde, elle, une copie, comme pour tout lien : **zone grise** assumée. L'image est petite (280 px) et une pastille en couvre un coin. Si Deezer le demandait, retirer la route suffit : l'image fixe la remplace.
-
 ### 3. Attribution : conforme
 
 - Le badge officiel « À écouter sur Deezer » et le lien vers la page Deezer de chaque morceau répondent à la demande de mentionner Deezer. Utiliser le badge tel quel, sans le modifier (les conditions intègrent les « Trademark Guidelines », art. II).
@@ -56,6 +54,10 @@ Le live en test garde de même, dans la mémoire du serveur seulement, l'adresse
 > « Is it possible to store artist and track names locally without stocking the audio? Yes, it is possible. »
 
 C'est ce que fait le cache des playlists (`infra.deezer_cache`, 14 h sans lecture, 48 h au plus ; une playlist périmée reste 30 jours de plus en base pour que le « Jouer » d'un joueur qui revient n'attende pas Deezer, jamais servie à une lecture ordinaire) : artistes, titres, identifiants, hachage de pochette et adresse de l'image de la playlist, jamais l'audio, une image ni une adresse d'extrait. L'index local de l'autocomplétion (`catalogue.answer_suggestions`) garde de même des noms d'artistes et de titres renvoyés par la recherche Deezer, avec le rang Deezer et la date du dernier passage, sans identifiant, pochette ni audio, et se purge chaque nuit (90 jours sans repasser chez Deezer, 200 000 lignes au plus). Un défi sur playlist garde, en plus, l'adresse de l'image de sa playlist (https, `*.dzcdn.net` ou, pour Spotify, `i.scdn.co` ou `*.spotifycdn.com`), jamais l'image elle-même. `catalogue.deezer_substitutions` garde de même des identifiants Deezer et des métadonnées (artiste, titre, durée, identifiant d'album, ISRC), jamais d'audio, d'image ni d'adresse d'extrait.
+
+### Aperçu d'un lien partagé : zone grise assumée
+
+**Pochette d'une playlist dans l'aperçu d'un lien** (`GET /api/playlists/{code}/share-image`) : l'API lit l'image de la playlist chez Deezer, la pose dans un cadre du jeu et la rend aussitôt, sans rien stocker (`no-store`, donc rien chez Cloudflare non plus). La messagerie qui affiche l'aperçu en garde, elle, une copie, comme pour tout lien : **zone grise** assumée. L'image est petite (280 px) et une pastille en couvre un coin. Si Deezer le demandait, retirer la route suffit : l'image fixe la remplace.
 
 ### 6. Captures d'écran versionnées : aucune pochette
 

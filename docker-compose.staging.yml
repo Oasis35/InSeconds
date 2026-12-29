@@ -63,6 +63,7 @@ services:
         CSP_API_ORIGIN: https://api-dev.inseconds.cc
         # Titre des liens partagés : l'API de ce staging, par le nom de son conteneur (`api` seul désignerait aussi celle de la prod sur caddy-net).
         API_UPSTREAM: inseconds-staging.api:8080
+        SHARE_ORIGIN: https://dev.inseconds.cc
         # Heure du déploiement affichée en admin (piège 25) : exportée par deploy/vps/deploy.sh ; vide hors déploiement.
         BUILD_TIME: ${BUILD_TIME:-}
         GIT_COMMIT: ${GIT_COMMIT:-}

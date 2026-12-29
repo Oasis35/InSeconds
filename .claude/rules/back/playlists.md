@@ -50,7 +50,7 @@ Réservé au créateur du défi : un code inconnu, mal écrit ou d'un autre joue
 
 ## Image de la playlist (exception assumée au piège 31)
 
-`Challenge.PlaylistCoverUrl` garde **l'adresse** (jamais l'image : piège 47) de `picture_medium` de la playlist, seulement si elle est en https sur `*.dzcdn.net` (`DeezerClient.ImageUrl`, 300 caractères au plus : la CSP n'affiche rien d'autre). Elle est montrée en petit à qui a le lien (`GET /api/playlists/{code}`) et à son créateur. C'est une exception connue et voulue (décision du 09/12/2026) : l'image d'une playlist Deezer peut être une mosaïque des pochettes de ses morceaux, ce qui en dit un peu plus que le piège 31 ; elle ne nomme aucun morceau. Aucune autre pochette n'est rendue avant la réponse. Tests : `Creation_GardeLImageDeLaPlaylist_…`, `DeezerClientTests.InfoPlaylist_NeGardeQue…`, `Piege31_…`.
+`Challenge.PlaylistCoverUrl` garde **l'adresse** (jamais l'image : piège 47) de `picture_medium` de la playlist, seulement si elle est en https sur `*.dzcdn.net` (`DeezerClient.ImageUrl`, 300 caractères au plus : la CSP n'affiche rien d'autre). Elle est montrée en petit à qui a le lien (`GET /api/playlists/{code}`), à son créateur, et encadrée dans l'aperçu du lien collé dans une messagerie (`playlists-jeu.md`). C'est une exception connue et voulue (décision du 09/12/2026) : l'image d'une playlist Deezer peut être une mosaïque des pochettes de ses morceaux, ce qui en dit un peu plus que le piège 31 ; elle ne nomme aucun morceau. Aucune autre pochette n'est rendue avant la réponse. Tests : `Creation_GardeLImageDeLaPlaylist_…`, `DeezerClientTests.InfoPlaylist_NeGardeQue…`, `Piege31_…`.
 
 ## Purge : `Application/PlaylistsPurge.cs`
 

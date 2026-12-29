@@ -171,6 +171,7 @@ public static class DeezerServiceCollectionExtensions
         services.AddTransient<ITrackSearch>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient<IPreviewProvider>(sp => new CachedPreviewProvider(sp.GetRequiredService<DeezerClient>(), sp.GetRequiredService<PreviewUrlCache>()));
         services.AddTransient<IPreviewAudioSource>(sp => sp.GetRequiredService<DeezerClient>());
+        services.AddTransient<IPlaylistImageSource>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient(sp => new CachedTrackSearch(
             sp.GetRequiredService<DeezerClient>(), sp.GetRequiredService<DeezerCache>().Memory,
             sp.GetRequiredService<IOptionsMonitor<DeezerOptions>>()));

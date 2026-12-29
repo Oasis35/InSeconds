@@ -67,6 +67,15 @@ public interface IPreviewAudioSource
 }
 
 /// <summary>
+/// L'image d'une playlist, pour la montrer dans l'aperçu d'un lien. Ni gardée ni écrite : l'appelant la rend et l'oublie (piège 47).
+/// </summary>
+public interface IPlaylistImageSource
+{
+    /// <summary><c>null</c> si l'adresse n'est pas celle d'une image de Deezer (https, <c>*.dzcdn.net</c>), ou s'il ne la donne pas.</summary>
+    Task<byte[]?> DownloadImageAsync(string imageUrl, CancellationToken ct = default);
+}
+
+/// <summary>
 /// Résultat d'une recherche, avec la même distinction que <see cref="PreviewLookup"/> : « Deezer n'a rien trouvé »
 /// (<see cref="Found"/> avec une liste vide) n'est pas « Deezer n'a pas répondu » (<see cref="Unavailable"/>).
 /// </summary>

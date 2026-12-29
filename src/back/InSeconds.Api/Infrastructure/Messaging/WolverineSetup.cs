@@ -86,6 +86,7 @@ public static class WolverineSetup
         // Idem pour les ports Deezer : client HTTP typé et décorateurs de cache, enregistrés par fabrique.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Deezer.IPreviewProvider>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Deezer.IPreviewAudioSource>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Deezer.IPlaylistImageSource>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Deezer.ITrackSearch>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Deezer.ITrackMetadataSource>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Deezer.IAlbumSource>();
@@ -130,8 +131,6 @@ public static class WolverineSetup
         // Les sources de notifications (une par mode) et l'envoi (client HTTP typé, remplacé en test) : le conteneur les assemble.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Notifications.Application.NotificationCatalogue>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Notifications.Application.IPushSender>();
-        // La lecture de l'image d'une playlist (client HTTP typé, remplacé en test).
-        opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Playlists.Application.IPlaylistCovers>();
         // Compilateur à l'exécution (Wolverine ne l'embarque pas), branché partout : il compile tout en développement
         // (Dynamic) et, en test (Auto), les seuls handlers absents d'Internal/Generated. En prod et en staging (Static),
         // le code de Internal/Generated est lu tel quel.

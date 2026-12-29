@@ -29,6 +29,9 @@ export const PREVIEWS = [
   },
 ];
 
+/** Le site qui sert les images ; le staging passe le sien (`SHARE_ORIGIN`, posé par Dockerfile.prod). */
+const DEFAULT_ORIGIN = 'https://inseconds.cc';
+
 /** Côté des images, en pixels (`public/share/` et `PlaylistShareImage.Size` côté API) : assez petit pour que les messageries gardent une vignette. */
 export const IMAGE_SIZE = 280;
 
@@ -58,10 +61,8 @@ function imageTags({ image }, origin) {
 }
 
 /** La coquille avec l'aperçu demandé ; une balise absente est une erreur (le build s'arrête plutôt que de livrer l'aperçu de l'accueil). */
-export function withPreview(html, preview) {
+export function withPreview(html, preview, origin = DEFAULT_ORIGIN) {
   for (const tag of REQUIRED) if (!html.includes(`<meta ${tag} content="`)) throw new Error(`share-previews : balise <meta ${tag}> absente`);
-  // L'image d'un aperçu vient du même site que celle de l'accueil.
-  const origin = new URL(/property="og:image" content="([^"]*)"/.exec(html)[1]).origin;
   const tags =
     titleTags(preview) +
     property('og:description', preview.description) +
@@ -76,7 +77,7 @@ const OUTPUT = new URL('../dist/InSeconds.Client/browser/', import.meta.url);
 
 function writePreviews() {
   const shell = readFileSync(new URL('index.csr.html', OUTPUT), 'utf8');
-  for (const preview of PREVIEWS) writeFileSync(new URL(preview.file, OUTPUT), withPreview(shell, preview));
+  for (const preview of PREVIEWS) writeFileSync(new URL(preview.file, OUTPUT), withPreview(shell, preview, process.env.SHARE_ORIGIN || DEFAULT_ORIGIN));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) writePreviews();

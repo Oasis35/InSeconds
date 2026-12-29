@@ -18,7 +18,7 @@ namespace InSeconds.Deezer;
 /// ou un code futur) est « indisponible ».
 /// </remarks>
 public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, IOptions<DeezerOptions>? options = null)
-    : IPreviewProvider, ITrackSearch, ITrackMetadataSource, IAlbumSource, IPreviewAudioSource, ITrackListSource, IArtistLookup, ITrackIsrcLookup
+    : IPreviewProvider, ITrackSearch, ITrackMetadataSource, IAlbumSource, IPreviewAudioSource, IPlaylistImageSource, ITrackListSource, IArtistLookup, ITrackIsrcLookup
 {
     private const int NoDataErrorCode = 800;
 
@@ -33,6 +33,12 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
 
     /// <summary>Un extrait fait environ 480 Ko (30 s à 128 kbit/s) : au-delà de 3 Mo, ce n'est pas un extrait.</summary>
     private const int MaxPreviewBytes = 3 * 1024 * 1024;
+
+    /// <summary>L'image d'une playlist (250 × 250) pèse quelques dizaines de Ko.</summary>
+    private const int MaxImageBytes = 1024 * 1024;
+
+    /// <summary>Les serveurs d'images de Deezer : les seuls dont la page affiche une image de playlist (CSP).</summary>
+    private const string ImageHostSuffix = ".dzcdn.net";
 
     private readonly DeezerOptions _options = options?.Value ?? new DeezerOptions();
 
@@ -52,14 +58,21 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
         return new PreviewLookup.Missing();
     }
 
-    public async Task<PreviewDownload> DownloadAsync(string previewUrl, CancellationToken ct = default)
+    public async Task<PreviewDownload> DownloadAsync(string previewUrl, CancellationToken ct = default) =>
+        await ReadFromCdnAsync(previewUrl, _options.PreviewHostSuffix, MaxPreviewBytes, ct) is { } content ? new PreviewDownload.Downloaded(content) : new PreviewDownload.Unavailable();
+
+    public async Task<byte[]?> DownloadImageAsync(string imageUrl, CancellationToken ct = default) =>
+        ImageUrl(imageUrl) is { } url ? await ReadFromCdnAsync(url, ImageHostSuffix, MaxImageBytes, ct) : null;
+
+    /// <summary>Un fichier du CDN de Deezer (extrait, image d'une playlist), en mémoire ; <c>null</c> s'il est refusé, trop gros, vide ou en panne.</summary>
+    private async Task<byte[]?> ReadFromCdnAsync(string url, string hostSuffix, int maxBytes, CancellationToken ct)
     {
         // L'adresse vient d'une réponse de Deezer : seul son CDN est joint (pas d'hôte interne, pas de schéma exotique).
-        if (!Uri.TryCreate(previewUrl, UriKind.Absolute, out var uri) || uri.Scheme is not ("https" or "http")
-            || !uri.Host.EndsWith(_options.PreviewHostSuffix, StringComparison.OrdinalIgnoreCase))
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("https" or "http")
+            || !uri.Host.EndsWith(hostSuffix, StringComparison.OrdinalIgnoreCase))
         {
-            DeezerLog.PreviewHostRefused(logger, Uri.TryCreate(previewUrl, UriKind.Absolute, out var parsed) ? parsed.Host : "?");
-            return new PreviewDownload.Unavailable();
+            DeezerLog.PreviewHostRefused(logger, Uri.TryCreate(url, UriKind.Absolute, out var parsed) ? parsed.Host : "?");
+            return null;
         }
 
         try
@@ -67,22 +80,22 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
             using var response = await http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, ct);
             // Une redirection ne contourne pas la liste d'hôtes : l'adresse finale doit rester sur le CDN.
             var finalHost = response.RequestMessage?.RequestUri?.Host ?? uri.Host;
-            if (!finalHost.EndsWith(_options.PreviewHostSuffix, StringComparison.OrdinalIgnoreCase))
+            if (!finalHost.EndsWith(hostSuffix, StringComparison.OrdinalIgnoreCase))
             {
                 DeezerLog.PreviewHostRefused(logger, finalHost);
-                return new PreviewDownload.Unavailable();
+                return null;
             }
 
             if (!response.IsSuccessStatusCode)
             {
                 DeezerLog.PreviewDownloadStatus(logger, (int)response.StatusCode, uri.Host);
-                return new PreviewDownload.Unavailable();
+                return null;
             }
 
-            if (response.Content.Headers.ContentLength > MaxPreviewBytes)
+            if (response.Content.Headers.ContentLength > maxBytes)
             {
-                DeezerLog.PreviewTooLarge(logger, MaxPreviewBytes);
-                return new PreviewDownload.Unavailable();
+                DeezerLog.PreviewTooLarge(logger, maxBytes);
+                return null;
             }
 
             // Lu en mémoire, jamais sur disque ; la lecture s'arrête dès que la limite est dépassée (pas de Content-Length fiable).
@@ -92,16 +105,16 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
             int read;
             while ((read = await stream.ReadAsync(chunk, ct)) > 0)
             {
-                if (buffer.Length + read > MaxPreviewBytes)
+                if (buffer.Length + read > maxBytes)
                 {
-                    DeezerLog.PreviewTooLarge(logger, MaxPreviewBytes);
-                    return new PreviewDownload.Unavailable();
+                    DeezerLog.PreviewTooLarge(logger, maxBytes);
+                    return null;
                 }
 
                 buffer.Write(chunk, 0, read);
             }
 
-            return buffer.Length == 0 ? new PreviewDownload.Unavailable() : new PreviewDownload.Downloaded(buffer.ToArray());
+            return buffer.Length == 0 ? null : buffer.ToArray();
         }
         // Seule l'annulation demandée par l'appelant est relancée (cf. GetAlbumAsync).
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -111,7 +124,7 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
         catch (Exception ex)
         {
             DeezerLog.PreviewDownloadFailed(logger, ex, uri.Host);
-            return new PreviewDownload.Unavailable();
+            return null;
         }
     }
 
@@ -374,7 +387,7 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
     /// </summary>
     internal static string? ImageUrl(string? url) =>
         url is { Length: > 0 and <= 300 } && Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
-        && uri.Host.EndsWith(".dzcdn.net", StringComparison.OrdinalIgnoreCase) ? uri.AbsoluteUri : null;
+        && uri.Host.EndsWith(ImageHostSuffix, StringComparison.OrdinalIgnoreCase) ? uri.AbsoluteUri : null;
 
     /// <summary>Un morceau sans titre ou sans artiste (ou aux noms blancs) est inexploitable : comme s'il n'existait pas.</summary>
     private static DeezerTrack? ToDeezerTrack(DeezerTrackResponse track) =>

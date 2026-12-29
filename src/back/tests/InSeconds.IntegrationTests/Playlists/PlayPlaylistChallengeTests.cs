@@ -17,7 +17,9 @@ namespace InSeconds.IntegrationTests.Playlists;
 public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private readonly ScriptedPlaylistSource _deezer = new();
-    private readonly ScriptedCovers _covers = new();
+    /// <summary>Une adresse d'image à laquelle le faux Deezer répond.</summary>
+    private const string CoverUrl = "https://cdn-images.dzcdn.net/images/playlist/x/250x250.jpg";
+
     private GameApi _game = null!;
     private HttpClient _anonymous = null!;
     private Gamer _player = null!;
@@ -32,8 +34,6 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
             {
                 services.RemoveAll<IPlaylistSource>();
                 services.AddSingleton<IPlaylistSource>(_deezer);
-                services.RemoveAll<IPlaylistCovers>();
-                services.AddSingleton<IPlaylistCovers>(_covers);
             });
         _anonymous = _game.Api.CreateClient();
         _player = await _game.NewPlayerAsync();
@@ -122,7 +122,7 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
     [Fact]
     public async Task ImageDePartage_LaPochetteDansLeCadre_JamaisGardee()
     {
-        await _game.Api.ExecuteAsync($"UPDATE playlists.playlist_challenges SET playlist_cover_url = '{ScriptedCovers.Url}'");
+        await _game.Api.ExecuteAsync($"UPDATE playlists.playlist_challenges SET playlist_cover_url = '{CoverUrl}'");
 
         var response = await _anonymous.GetAsync($"/api/playlists/{_code}/share-image", Ct);
 
@@ -136,21 +136,12 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
     public async Task ImageDePartage_SansPochette_TitreMasque_OuCodeInconnu_404()
     {
         Assert.Equal(HttpStatusCode.NotFound, (await _anonymous.GetAsync($"/api/playlists/{_code}/share-image", Ct)).StatusCode);
+        Assert.Contains("playlists.share_image_unavailable", await (await _anonymous.GetAsync($"/api/playlists/{_code}/share-image", Ct)).Content.ReadAsStringAsync(Ct));
         Assert.Equal(HttpStatusCode.NotFound, (await _anonymous.GetAsync("/api/playlists/ZZZZZZZZ/share-image", Ct)).StatusCode);
 
-        await _game.Api.ExecuteAsync($"UPDATE playlists.playlist_challenges SET playlist_cover_url = '{ScriptedCovers.Url}'");
+        await _game.Api.ExecuteAsync($"UPDATE playlists.playlist_challenges SET playlist_cover_url = '{CoverUrl}'");
         await _game.Api.ExecuteAsync("INSERT INTO playlists.title_masks (playlist_id, masked_at) VALUES (42, now())");
         Assert.Equal(HttpStatusCode.NotFound, (await _anonymous.GetAsync($"/api/playlists/{_code}/share-image", Ct)).StatusCode);
-    }
-
-    /// <summary>Une pochette d'un pixel pour la seule adresse connue.</summary>
-    private sealed class ScriptedCovers : IPlaylistCovers
-    {
-        public const string Url = "https://cdn-images.dzcdn.net/images/playlist/x/250x250.jpg";
-
-        private static readonly byte[] Pixel = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
-
-        public Task<byte[]?> ReadAsync(string? coverUrl, CancellationToken ct) => Task.FromResult(coverUrl == Url ? Pixel : null);
     }
 
     [Fact]
