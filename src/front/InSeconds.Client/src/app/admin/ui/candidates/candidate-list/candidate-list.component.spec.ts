@@ -89,6 +89,7 @@ describe('CandidateListComponent', () => {
 
     expect(votes.getAttribute('data-ready')).toBe('false');
     expect(votes.querySelector('[data-testid="candidate-vote-few"]')).not.toBeNull();
+    expect(votes.querySelector<HTMLElement>('[data-testid="candidate-vote-names"]')!.style.color).toBe('var(--text-muted)');
   });
 
   it('ne montre aucune ligne de vote pour un candidat hors vote, ni dans la vue des écartés', () => {

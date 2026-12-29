@@ -37,7 +37,7 @@ export interface Candidate {
   readonly proposedBy: string | null;
   /** Soumis au vote des contributeurs (il reste dans le sas : le vote n'est qu'un indice, le dernier clic est celui de l'admin). */
   readonly inVote: boolean;
-  /** Les voix reçues (jamais le détail par pseudo : l'API n'en donne pas). */
+  /** Les voix reçues, en totaux (les pseudos sont dans `voters`). */
   readonly votes: VoteTotals;
   /** Qui a voté quoi ; des listes vides : personne n'a voté. */
   readonly voters: VoteVoters;

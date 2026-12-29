@@ -350,7 +350,7 @@ public sealed record VoteHistoryItem(long DeezerTrackId, string Artist, string T
 /// <param name="VotesYes">Les voix « oui » (aussi pour un candidat retiré du vote : ses voix sont gardées). Ne sortent que vers l'admin.</param>
 /// <param name="VotesNo">Les voix « non ».</param>
 /// <param name="VotesUnknown">Les voix « ne connaît pas ».</param>
-/// <param name="Voters">Qui a voté quoi ; vide : personne n'a voté.</param>
+/// <param name="Voters">Qui a voté quoi, pour un morceau au vote ; vide : pas au vote, ou personne n'a voté.</param>
 /// <param name="VoteResultReady">Le total des voix atteint le minimum réglé (<c>Catalogue:Votes:MinVotes</c>) : le résultat est assez solide pour être montré.</param>
 /// <param name="ArtistFans">Les fans de l'artiste chez Deezer ; vide : pas encore lus, ou Deezer n'a pas répondu (jamais zéro faute de réponse).</param>
 /// <param name="PlaylistCount">Dans combien de playlists suivies la tâche de suggestion l'a trouvé ; vide pour un morceau manuel ou d'un contributeur.</param>
