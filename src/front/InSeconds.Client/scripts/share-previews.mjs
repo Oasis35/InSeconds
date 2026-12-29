@@ -32,7 +32,7 @@ const TAGS = [
 ];
 
 /** Les balises de l'image de l'aperçu (`og:image`, ses dimensions et son texte, `twitter:image`). */
-const IMAGE_TAGS = /\s*<meta (?:property="og:image(?::\w+)?"|name="twitter:image") content="[^"]*">/g;
+const IMAGE_TAGS = /<meta (?:property="og:image(?::\w+)?"|name="twitter:image") content="[^"]*">/g;
 const LARGE_CARD = '<meta name="twitter:card" content="summary_large_image">';
 
 /** Sans image : les balises retirées, et la carte de X en petit format. */
