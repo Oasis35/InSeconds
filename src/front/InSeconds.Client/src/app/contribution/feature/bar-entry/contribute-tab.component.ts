@@ -11,7 +11,7 @@ import { WelcomeFlow } from '../welcome/welcome.flow';
 
 /**
  * L'onglet « Contribuer » de la barre du bas, avant « Profil » (`BAR_CONTRIBUTE`, chargé pour un compte qui a le droit `catalogue.contribute`), au même dessin
- * que les autres onglets (`.bar-tab`, `styles.scss`). Une pastille ambre donne le nombre de morceaux à voter, relu à l'affichage et à chaque navigation
+ * que les autres onglets (`.bar-tab`, `styles.scss`). Un point ambre dit que des morceaux sont à voter (le nombre n'est que dans le nom accessible), relu à l'affichage et à chaque navigation
  * (l'écran « À voter » le tient à jour à chaque voix) ; un échec de lecture n'affiche rien.
  * Au premier toucher (hors de l'espace contributeur, propositions ouvertes), la popup de bienvenue passe devant (`WelcomeFlow`).
  */
@@ -26,7 +26,7 @@ import { WelcomeFlow } from '../welcome/welcome.flow';
       <span class="relative" aria-hidden="true">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l8-2v7"/><circle cx="6" cy="18" r="3"/><path d="M15 17h6M18 14v6"/></svg>
         @if (count.toVote() > 0) {
-          <span class="absolute -top-1.5 left-4 min-w-4 rounded-full bg-(--color-accent-3) px-1 text-center text-xs font-bold leading-4 text-(--text-on-orange)" data-testid="tab-contribute-count">{{ count.toVote() }}</span>
+          <span class="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-(--color-accent-3)" data-testid="tab-contribute-dot"></span>
         }
       </span>
       <span>{{ 'contribution.tab' | translate }}</span>
@@ -96,7 +96,7 @@ export class ContributeTabComponent implements OnInit {
       const toVote = await this.api.countVotes();
       if (latest === this.latest && !this.voting()) this.count.set(toVote);
     } catch {
-      // Sans le nombre, l'onglet reste simplement sans pastille.
+      // Sans le nombre, l'onglet reste simplement sans point.
     }
   }
 }

@@ -58,13 +58,13 @@ test.describe('Contributeurs', () => {
     await expect(page.getByTestId('proposer-query')).toHaveCount(0);
   });
 
-  test("« À voter » : la pastille compte les morceaux, un tap vote et passe au suivant, « Changer mon vote » corrige, la fin se dit", async ({ page, api }) => {
+  test("« À voter » : un point sur l'onglet, un tap vote et passe au suivant, « Changer mon vote » corrige, la fin se dit", async ({ page, api }) => {
     const playerId = await loginAsPlayer(page, 'votant@e2e.test', 'Votant');
     await api.grantPermission(playerId, 'catalogue.contribute');
     await api.openVote([6000001, 6000002]);
 
     await page.goto('/');
-    await expect(page.getByTestId('tab-contribute-count')).toHaveText('2');
+    await expect(page.getByTestId('tab-contribute-dot')).toBeVisible();
     await page.getByTestId('tab-contribute').click();
     await page.getByTestId('welcome-propose').click();
     await page.getByTestId('tab-voter').click();
@@ -95,6 +95,6 @@ test.describe('Contributeurs', () => {
     await page.goto('/contribuer/voter');
 
     await expect(page.getByTestId('voter-empty')).toBeVisible();
-    await expect(page.getByTestId('tab-contribute-count')).toHaveCount(0);
+    await expect(page.getByTestId('tab-contribute-dot')).toHaveCount(0);
   });
 });
