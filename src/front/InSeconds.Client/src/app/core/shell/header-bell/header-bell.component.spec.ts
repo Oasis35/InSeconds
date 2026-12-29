@@ -73,19 +73,21 @@ describe('HeaderBellComponent', () => {
     expect(load).not.toHaveBeenCalled();
   });
 
-  it('s\'agite et compte les nouvelles pas lues, sans le point ambre', async () => {
+  it('grise au repos, elle passe en blanc, s\'agite et compte les nouvelles pas lues, sans le point ambre', async () => {
     unread.set(2);
     const { get, el, settle } = await render({ permissions: ['playlists.access', 'players.tester'], games: 5 });
 
     expect(get('home-bell-count')?.textContent?.trim()).toBe('2');
     expect(get('home-bell-dot')).toBeNull();
     expect(el.querySelector('svg')!.classList.contains('ringing')).toBe(true);
+    expect(get('home-bell')!.className).toContain('text-(--text-hi)');
 
     unread.set(0);
     await settle();
     expect(get('home-bell-count')).toBeNull();
     expect(get('home-bell-dot')).not.toBeNull();
     expect(el.querySelector('svg')!.classList.contains('ringing')).toBe(false);
+    expect(get('home-bell')!.className).toContain('text-(--text-light)');
   });
 
   it('ouvre la bulle : les nouvelles, puis l\'interrupteur et l\'installation', async () => {

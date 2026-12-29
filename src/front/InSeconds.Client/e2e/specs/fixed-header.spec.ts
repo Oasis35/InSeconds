@@ -2,7 +2,7 @@ import { test, expect } from '../fixtures/test';
 
 /** Le fond et l'en-tête ne défilent pas : seul le contenu bouge, et il s'efface sous l'en-tête. */
 test.describe('Fond et en-tête fixes', () => {
-  test.use({ viewport: { width: 360, height: 420 } });
+  test.use({ viewport: { width: 360, height: 360 } });
 
   test.beforeEach(async ({ api }) => {
     await api.reset();

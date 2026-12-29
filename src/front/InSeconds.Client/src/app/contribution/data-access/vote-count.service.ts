@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 
 /**
- * Le nombre de morceaux à voter, partagé entre l'en-tête (qui le lit au serveur) et l'écran « À voter » (qui le tient à jour à chaque voix).
+ * Le nombre de morceaux à voter, partagé entre l'onglet « Contribuer » (qui le lit au serveur) et l'écran « À voter » (qui le tient à jour à chaque voix).
  * Un service léger à la racine : il ne tire aucun client d'API dans le bundle initial.
  */
 @Injectable({ providedIn: 'root' })

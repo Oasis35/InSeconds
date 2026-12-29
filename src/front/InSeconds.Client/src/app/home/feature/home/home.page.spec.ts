@@ -29,8 +29,6 @@ class FakeBell {
 }
 @Component({ selector: 'app-sound-link', template: '' })
 class FakeSoundLink {}
-@Component({ selector: 'app-instagram-link', template: '' })
-class FakeInstagramLink {}
 @Component({ selector: 'app-home-announce-slot', template: '<i data-testid="announce"></i>' })
 class FakeAnnounce {}
 @Component({ selector: 'app-home-legal-line', template: '<i data-testid="legal"></i>' })
@@ -60,7 +58,7 @@ function render(initial: HomePhase) {
     ],
   });
   TestBed.overrideComponent(HomePage, {
-    set: { imports: [NgComponentOutlet, FakeBrand, FakeDecor, FakeAccountLink, FakeBell, FakeSoundLink, FakeInstagramLink, FakeAnnounce, FakeLegal, FakeEntries, FakeTile] },
+    set: { imports: [NgComponentOutlet, FakeBrand, FakeDecor, FakeAccountLink, FakeBell, FakeSoundLink, FakeAnnounce, FakeLegal, FakeEntries, FakeTile] },
   });
   const fixture = TestBed.createComponent(HomePage);
   fixture.detectChanges();
@@ -102,11 +100,11 @@ describe('HomePage', () => {
   });
 
   it('défi à jouer : liens, annonce, la carte du défi, puis toutes les cartes des modes', () => {
-    expect(ids(render('play').el)).toEqual(['home', 'bell', 'account-link', 'announce', 'fake-card', 'entries-all', 'legal']);
+    expect(ids(render('play').el)).toEqual(['home', 'account-link', 'bell', 'announce', 'fake-card', 'entries-all', 'legal']);
   });
 
   it('défi fait : les cartes de tête, le résultat, puis les autres cartes', () => {
-    expect(ids(render('done').el)).toEqual(['home', 'bell', 'account-link', 'announce', 'entries-lead', 'fake-card', 'entries-rest', 'legal']);
+    expect(ids(render('done').el)).toEqual(['home', 'account-link', 'bell', 'announce', 'entries-lead', 'fake-card', 'entries-rest', 'legal']);
   });
 
   it('erreur : la carte d\'erreur seule, avec les liens et le pied, sans cloche (ses nouvelles ne sont pas lues)', () => {
@@ -138,7 +136,7 @@ describe('HomePage', () => {
     const { fixture, el } = render('play');
     gamesPlayed.set(0);
     fixture.detectChanges();
-    expect(ids(el)).toEqual(['home', 'bell', 'account-link', 'announce', 'fake-card', 'tile', 'entries-all', 'legal']);
+    expect(ids(el)).toEqual(['home', 'account-link', 'bell', 'announce', 'fake-card', 'tile', 'entries-all', 'legal']);
   });
 
   it('une partie terminée, ou l\'état du joueur pas encore lu : pas de tuile', () => {

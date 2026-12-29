@@ -1,15 +1,21 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { SessionStore } from '../../session/session.store';
 import { ShellChromeStore } from '../shell-chrome.store';
 import { CHALLENGE_STATUS_SOURCES, ChallengeStatusSource } from '../challenge-status';
+import { flushMicrotasks } from '../../testing/settle';
+import { BAR_CONTRIBUTE } from '../bar-contribute-slot/bar-contribute-slot';
 import { BottomBarComponent } from './bottom-bar.component';
 
 /** Un défi déclaré par un mode : la barre n'en lit que l'id et la lecture. */
 function source(load: () => Promise<boolean | null>): ChallengeStatusSource {
   return { id: 'daily', link: '/', leftKey: '', titleKey: '', doneKey: '', leftHoursKey: '', leftMinutesKey: '', secondsUntilNext: () => 0, load };
 }
+
+@Component({ selector: 'app-fake-contribute-tab', template: '<a data-testid="tab-contribute">Contribuer</a>', changeDetection: ChangeDetectionStrategy.OnPush })
+class FakeContributeTabComponent {}
 
 describe('BottomBarComponent', () => {
   async function render(url: string, state: { immersive?: boolean; dailyDone?: boolean | null }) {
@@ -44,6 +50,21 @@ describe('BottomBarComponent', () => {
     expect((await render('/ranking', { immersive: true })).el.querySelector('[data-testid="bottom-bar"]')).toBeNull();
     TestBed.resetTestingModule();
     expect((await render('/legal', {})).el.querySelector('[data-testid="bottom-bar"]')).toBeNull();
+  });
+
+  it("un contributeur a l'onglet « Contribuer », fourni par son domaine, juste avant le profil", async () => {
+    TestBed.configureTestingModule({ providers: [{ provide: BAR_CONTRIBUTE, useValue: { load: () => Promise.resolve(FakeContributeTabComponent) } }] });
+    const { el, fixture } = await render('/contribuer/voter', {});
+    const tabs = () => [...el.querySelectorAll('nav a')].map(a => a.getAttribute('data-testid'));
+    expect(tabs()).toEqual(['tab-daily', 'tab-ranking', 'tab-history', 'tab-account']);
+
+    TestBed.inject(SessionStore).signedIn({ id: 'p1', pseudo: 'Alice', email: 'a@example.com', isGuest: false, isAdmin: false, permissions: ['catalogue.contribute'] });
+    fixture.detectChanges();
+    await flushMicrotasks();
+    fixture.detectChanges();
+
+    expect(tabs()).toEqual(['tab-daily', 'tab-ranking', 'tab-history', 'tab-contribute', 'tab-account']);
+    expect(el.querySelector('[aria-current]')).toBeNull();
   });
 
   it("le défi du jour à faire s'agite, pas quand il est joué", async () => {
