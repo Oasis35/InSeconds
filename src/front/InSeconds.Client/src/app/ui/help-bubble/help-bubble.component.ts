@@ -73,7 +73,7 @@ export class HelpBubbleComponent {
     const button = this.trigger().nativeElement;
     const anchor = button.offsetParent as HTMLElement | null;
     if (!anchor) return { left: 0, width: 0, arrow: 0 };
-    const width = Math.min(anchor.clientWidth, 24 * parseFloat(getComputedStyle(document.documentElement).fontSize));
+    const width = Math.min(anchor.clientWidth, 24 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize));
     const rect = button.getBoundingClientRect();
     const center = rect.left + rect.width / 2 - anchor.getBoundingClientRect().left;
     const left = Math.max(0, Math.min(anchor.clientWidth - width, center - width / 2));

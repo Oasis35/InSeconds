@@ -21,7 +21,7 @@ export function toVoteCount(tracks: readonly VoteTrack[]): number {
 
 /** « 1 sur 3 » : la place du morceau en cours dans la série lue au chargement ; `null` : on corrige une voix, rien à compter. */
 export function seriesPosition(tracks: readonly VoteTrack[], batch: readonly number[], current: VoteTrack | null): { index: number; total: number } | null {
-  if (current === null || current.myChoice !== null) return null;
+  if (current?.myChoice !== null) return null;
   const ids = new Set(batch);
   const series = tracks.filter(track => ids.has(track.candidateId));
   return { index: series.length - toVoteCount(series) + 1, total: series.length };
