@@ -1,10 +1,10 @@
-<div class="da-bg min-h-app flex flex-col relative text-(--text-body)">
+<div class="da-bg da-bg--flat min-h-app flex flex-col relative text-(--text-body)">
   <app-decor-background />
 
   <main class="relative flex-1 flex flex-col gap-5 px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip">
     <app-contrib-header />
 
-    <h1 class="text-2xl font-bold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'contribution.proposer.title' | translate }}</h1>
+    <h1 class="sr-only">{{ 'contribution.proposer.title' | translate }}</h1>
 
     @if (store.open() === false) {
       <output class="flex flex-col gap-1 py-6 text-center" data-testid="proposer-closed">
@@ -25,16 +25,16 @@
             <button appButton type="button" variant="secondary" data-testid="proposer-retry" (click)="store.retry()">{{ 'common.retry' | translate }}</button>
           </div>
         } @else if (store.results().length > 0) {
-          <ul class="proposer-panel flex flex-col" data-testid="proposer-results">
+          <ul class="flex flex-col" data-testid="proposer-results">
             @for (track of store.results(); track track.deezerTrackId) {
-              <li class="flex flex-col gap-1 px-3 py-2" [attr.data-testid]="'proposer-row-' + track.deezerTrackId">
+              <li class="flex flex-col gap-1 py-2" style="border-bottom:1px solid var(--border-subtle)" [attr.data-testid]="'proposer-row-' + track.deezerTrackId">
                 <div class="flex items-center gap-3">
                   <app-contrib-play-button testId="proposer-play" [playing]="player.playingKey() === '' + track.deezerTrackId" (pressed)="listen(track)" />
                   <div class="min-w-0 flex-1">
                     <p class="truncate text-base font-semibold text-(--text-hi)">{{ track.title }}</p>
                     <p class="truncate text-sm text-(--text-light)">{{ subtitle(track) }}</p>
                     @if (track.inCatalogue) {
-                      <p class="text-xs text-(--color-warn)" data-testid="proposer-in-catalogue">⚠ {{ 'contribution.proposer.inCatalogue' | translate }}</p>
+                      <p class="text-xs text-(--color-warn)" data-testid="proposer-in-catalogue">{{ 'contribution.proposer.inCatalogue' | translate }}</p>
                     }
                   </div>
                   @if (store.statuses()[track.deezerTrackId] === 'received') {
@@ -61,13 +61,13 @@
     }
 
     @if (store.proposals(); as proposals) {
-      @if (proposals.length > 0) {
+      @if (proposals.length > 0 && !(store.open() && searchable())) {
         <section class="flex flex-col gap-2" data-testid="proposals">
           <div class="flex items-center justify-between gap-3">
-            <h2 class="text-sm font-semibold text-(--text-light)" data-testid="proposals-title">
+            <h2 class="text-xl font-bold text-(--text-hi)" style="font-family:var(--font-display)" data-testid="proposals-title">
               {{ 'contribution.proposals.title' | translate }} · {{ proposals.length }}
             </h2>
-            <button appButton type="button" size="sm" variant="secondary" data-testid="proposals-filters-toggle" [attr.aria-expanded]="filtersOpen()"
+            <button type="button" class="min-h-11 text-sm cursor-pointer text-(--text-muted)" data-testid="proposals-filters-toggle" [attr.aria-expanded]="filtersOpen()"
                     (click)="filtersOpen.set(!filtersOpen())">{{ 'contribution.proposals.filters' | translate }}</button>
           </div>
 

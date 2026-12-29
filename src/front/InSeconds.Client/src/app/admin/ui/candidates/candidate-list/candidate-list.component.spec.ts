@@ -51,18 +51,18 @@ describe('CandidateListComponent', () => {
     expect(withdrawn).toEqual([2]);
   });
 
-  /** Touche la bande d'indicateurs d'une ligne : elle se déplie (ou se replie). */
-  function toggleIndicators(row: Element, fixture: { detectChanges: () => void }): void {
-    row.querySelector<HTMLButtonElement>('[data-testid="candidate-indicators"]')!.click();
+  /** Touche le titre d'une ligne : elle se déplie (ou se replie). */
+  function toggleRow(row: Element, fixture: { detectChanges: () => void }): void {
+    row.querySelector<HTMLButtonElement>('[data-testid="candidate-title-toggle"]')!.click();
     fixture.detectChanges();
   }
 
-  it('montre les totaux du vote une fois la bande dépliée, lisibles une fois le minimum atteint', () => {
+  it('montre les totaux du vote une fois la ligne dépliée, lisibles une fois le minimum atteint', () => {
     const { rows, fixture } = render([candidate({ id: 1, inVote: true, voteResultReady: true, votes: { yes: 5, no: 2, unknown: 1 } })]);
     expect(rows()[0].querySelector('[data-testid="candidate-votes"]')).toBeNull();
     expect(rows()[0].querySelector('[data-testid="candidate-vote-summary"]')).toBeNull();
 
-    toggleIndicators(rows()[0], fixture);
+    toggleRow(rows()[0], fixture);
     const votes = rows()[0].querySelector('[data-testid="candidate-votes"]')!;
 
     expect(votes.getAttribute('data-ready')).toBe('true');
@@ -73,7 +73,7 @@ describe('CandidateListComponent', () => {
   it('grise les totaux sous le minimum de votes et le dit', () => {
     const { rows, fixture } = render([candidate({ id: 1, inVote: true, voteResultReady: false, votes: { yes: 1, no: 1, unknown: 0 } })]);
 
-    toggleIndicators(rows()[0], fixture);
+    toggleRow(rows()[0], fixture);
     const votes = rows()[0].querySelector('[data-testid="candidate-votes"]')!;
 
     expect(votes.getAttribute('data-ready')).toBe('false');
@@ -82,20 +82,26 @@ describe('CandidateListComponent', () => {
 
   it('ne montre aucune ligne de vote pour un candidat hors vote, ni dans la vue des écartés', () => {
     const { rows, fixture } = render([candidate({ id: 1 })]);
-    toggleIndicators(rows()[0], fixture);
+    toggleRow(rows()[0], fixture);
     expect(rows()[0].querySelector('[data-testid="candidate-data-contributors"]')).toBeNull();
     TestBed.resetTestingModule();
     const dismissed = render([candidate({ id: 1, inVote: true, isDismissed: true })], [], true);
-    toggleIndicators(dismissed.rows()[0], dismissed.fixture);
+    toggleRow(dismissed.rows()[0], dismissed.fixture);
     expect(dismissed.rows()[0].querySelector('[data-testid="candidate-data-contributors"]')).toBeNull();
   });
 
-  it('la ligne ne montre pas « nos joueurs » : seule la gélule Deezer (rang, fans) a sa place avec celle de YouTube', () => {
+  it('la ligne ne montre que les chiffres Deezer, sans le vote ni le taux des joueurs', () => {
     const { rows } = render([candidate({ id: 1, inVote: true, voteResultReady: true, votes: { yes: 5, no: 2, unknown: 1 }, artistFoundPercent: 62, artistFans: 4_100_000, rank: 500_000 })]);
 
-    expect(Array.from(rows()[0].querySelectorAll('[data-testid^="candidate-data-"]')).map(l => l.getAttribute('data-testid'))).toEqual(['candidate-data-deezer', 'candidate-data-deezer-row']);
-    for (const id of ['candidate-vote-summary', 'candidate-found', 'candidate-rank-chip'])
-      expect(rows()[0].querySelector(`[data-testid="${id}"]`)).toBeNull();
+    expect(Array.from(rows()[0].querySelectorAll('[data-testid^="candidate-data-"]')).map(l => l.getAttribute('data-testid'))).toEqual(['candidate-data-deezer']);
+    expect(rows()[0].querySelector('[data-testid="candidate-found-detail"]')).toBeNull();
+    expect(rows()[0].querySelector('[data-testid="candidate-vote-short"]')!.textContent).toContain('admin.candidates.voteShort');
+  });
+
+  it('au vote sans aucune voix : la ligne dit seulement « Au vote »', () => {
+    const { rows } = render([candidate({ id: 1, inVote: true })]);
+
+    expect(rows()[0].querySelector('[data-testid="candidate-vote-short"]')!.textContent).toContain('admin.candidates.inVote');
   });
 
   it('le détail ajoute les playlists suivies, les réponses derrière le taux et les proposants', () => {
@@ -103,38 +109,42 @@ describe('CandidateListComponent', () => {
       id: 1, source: 'contributor', proposedBy: 'Lucas', proposalCount: 3, releaseYear: 1995, playlistCount: 2, artistFoundPercent: 62,
       artistAnswerCount: 48, artistPoolTrackCount: 4, inVote: true,
     })]);
-    toggleIndicators(rows()[0], fixture);
+    toggleRow(rows()[0], fixture);
 
-    expect(rows()[0].querySelector('[data-testid="candidate-year"]')).toBeNull();
     expect(rows()[0].querySelector('[data-testid="candidate-playlists"]')).not.toBeNull();
     expect(rows()[0].querySelector('[data-testid="candidate-found-detail"]')).not.toBeNull();
     expect(rows()[0].querySelector('[data-testid="candidate-proposals"]')!.textContent).toContain('admin.candidates.indicator.proposedByFirst');
   });
 
-  it('ne montre pas de bande pour un candidat pas encore lu', () => {
+  it('un candidat pas encore lu ne se déplie pas et n\'a aucun chiffre', () => {
     const { rows } = render([candidate({ id: 1, status: 'pending', preview: 'unknown', rank: null, releaseYear: null })]);
 
-    expect(rows()[0].querySelector('[data-testid="candidate-indicators"]')).toBeNull();
+    expect(rows()[0].querySelector('[data-testid="candidate-title-toggle"]')).toBeNull();
+    expect(rows()[0].querySelector('app-candidate-figures')).toBeNull();
   });
 
-  it('met la case à gauche, puis le ▶, puis le titre, et la priorité', () => {
+  it('sans mode sélection, aucune case ; la ligne commence par le ▶ et ne montre pas la priorité', () => {
     const { rows } = render([candidate({ id: 1, priority: 'A' })]);
-    const children = Array.from(rows()[0].children);
 
-    expect(children[0].querySelector('[data-testid="candidate-check"]')).not.toBeNull();
-    expect(children[1].getAttribute('data-testid')).toBe('candidate-listen');
-    expect(rows()[0].textContent).toContain('Titre');
-    expect(rows()[0].querySelector('[data-testid="candidate-priority"]')!.textContent).toBe('A');
+    expect(rows()[0].querySelector('[data-testid="candidate-check"]')).toBeNull();
+    expect(rows()[0].firstElementChild!.firstElementChild!.getAttribute('data-testid')).toBe('candidate-listen');
+    expect(rows()[0].querySelector('[data-testid="candidate-priority"]')).toBeNull();
   });
 
-  it('les boutons font 44 px, avec une infobulle et un nom accessible ; seul « Ajouter » porte un texte (sur PC)', () => {
+  it('en mode sélection, la case passe devant le ▶', () => {
+    const { rows } = render([candidate({ id: 1 })], [], false, { selecting: true });
+
+    expect(rows()[0].firstElementChild!.firstElementChild!.querySelector('[data-testid="candidate-check"]')).not.toBeNull();
+  });
+
+  it('les boutons sont des icônes de 44 px, avec une infobulle et un nom accessible', () => {
     const { el } = render([candidate({ id: 1 })]);
 
     for (const id of ['candidate-add', 'candidate-vote', 'candidate-dismiss']) {
       const button = el.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
       expect(button.style.minHeight).toBe('2.75rem');
       expect(button.querySelector('svg')).not.toBeNull();
-      expect(button.textContent!.trim()).toBe(id === 'candidate-add' ? 'admin.candidates.addOne' : '');
+      expect(button.textContent!.trim()).toBe('');
       expect(button.getAttribute('aria-label')).toContain('admin.candidates');
       expect(button.getAttribute('title')).toBe(button.getAttribute('aria-label'));
     }
@@ -163,11 +173,11 @@ describe('CandidateListComponent', () => {
     expect(button.getAttribute('aria-label')).toBe('admin.candidates.restoreOne');
   });
 
-  it('dit l\'origine de chaque candidat sur la ligne de l\'artiste', () => {
+  it('ne dit l\'origine que pour un morceau de contributeur', () => {
     const { rows } = render([candidate({ id: 1, source: 'suggestion' }), candidate({ id: 2, source: 'contributor' }), candidate({ id: 3 })]);
 
     expect(rows().map(r => r.querySelector('[data-testid="candidate-source"]')?.textContent?.trim()))
-      .toEqual(['admin.candidates.origin.suggestion', 'admin.candidates.origin.contributor', 'admin.candidates.origin.manual']);
+      .toEqual([undefined, 'admin.candidates.origin.contributor', undefined]);
   });
 
   it('nomme le contributeur qui a proposé le morceau', () => {
@@ -181,7 +191,7 @@ describe('CandidateListComponent', () => {
   });
 
   it('émet l\'écoute et la case cochée', () => {
-    const { rows, toggled, listened } = render([candidate({ id: 7 })]);
+    const { rows, toggled, listened } = render([candidate({ id: 7 })], [], false, { selecting: true });
 
     rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-listen"]')!.click();
     rows()[0].querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!.click();
@@ -197,7 +207,7 @@ describe('CandidateListComponent', () => {
       candidate({ id: 3, inCatalogue: true }),
       candidate({ id: 4, isAdding: true }),
       candidate({ id: 5, status: 'not_found', preview: 'unknown', artist: null, title: null }),
-    ]);
+    ], [], false, { selecting: true });
 
     const notes = rows().map(r => r.querySelector('[data-testid="candidate-note"]')?.textContent?.trim());
     expect(notes).toEqual([
@@ -242,7 +252,7 @@ describe('CandidateListComponent', () => {
   });
 
   it('montre « en cours » sur le bouton pressé et désactive sa ligne, pas de second envoi', () => {
-    const { rows, added, fixture } = render([candidate({ id: 1 }), candidate({ id: 2 })]);
+    const { rows, added, fixture } = render([candidate({ id: 1 }), candidate({ id: 2 })], [], false, { selecting: true });
     rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-add"]')!.click();
     fixture.componentRef.setInput('busy', true);
     fixture.detectChanges();
@@ -308,62 +318,51 @@ describe('CandidateListComponent', () => {
   });
 
   it('laisse tout cocher dans la vue des écartés, pour les remettre', () => {
-    const { rows } = render([candidate({ id: 1, preview: 'missing', isDismissed: true })], [], true);
+    const { rows } = render([candidate({ id: 1, preview: 'missing', isDismissed: true })], [], true, { selecting: true });
 
     expect(rows()[0].querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!.disabled).toBe(false);
   });
 
-  it('le menu « ⋯ » du téléphone porte Au vote (ou Retirer) et Écarter, avec les mêmes appels que les boutons du PC', () => {
-    const { rows, dismissed, fixture } = render([candidate({ id: 1 }), candidate({ id: 2, inVote: true })]);
+  it('au téléphone, le vote est dans la ligne dépliée : « Au vote », ou « Retirer »', () => {
+    const { rows, fixture } = render([candidate({ id: 1 }), candidate({ id: 2, inVote: true })]);
     const voted: number[] = [];
     const withdrawn: number[] = [];
     fixture.componentInstance.vote.subscribe(id => voted.push(id));
     fixture.componentInstance.withdraw.subscribe(id => withdrawn.push(id));
-    const open = (row: Element) => {
-      row.querySelector<HTMLButtonElement>('[data-testid="candidate-more"]')!.click();
-      fixture.detectChanges();
-    };
+    const button = (row: Element) => row.querySelector<HTMLButtonElement>('[data-testid="candidate-detail-vote"] button')!;
 
-    open(rows()[0]);
-    rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-menu-vote"]')!.click();
-    fixture.detectChanges();
+    toggleRow(rows()[0], fixture);
+    toggleRow(rows()[1], fixture);
+    expect(rows()[0].querySelector('[data-testid="candidate-detail-vote"]')!.className).toContain('lg:hidden');
+    button(rows()[0]).click();
+    button(rows()[1]).click();
+
     expect(voted).toEqual([1]);
-
-    open(rows()[1]);
-    expect(rows()[1].querySelector('[data-testid="candidate-menu-vote"]')).toBeNull();
-    rows()[1].querySelector<HTMLButtonElement>('[data-testid="candidate-menu-withdraw"]')!.click();
-    fixture.detectChanges();
     expect(withdrawn).toEqual([2]);
-
-    open(rows()[1]);
-    rows()[1].querySelector<HTMLButtonElement>('[data-testid="candidate-menu-dismiss"]')!.click();
-    expect(dismissed).toEqual([2]);
   });
 
-  it('les boutons du PC sont dans un conteneur masqué sous lg : l\'hôte appButton impose display:inline-flex, que `hidden` seul ne battrait pas', () => {
+  it('les boutons de vote de la ligne sont dans un conteneur masqué sous lg : l\'hôte appButton impose display:inline-flex', () => {
     const { rows } = render([candidate({ id: 1 })]);
 
-    for (const id of ['candidate-vote', 'candidate-dismiss'])
-      expect(rows()[0].querySelector(`[data-testid="${id}"]`)!.parentElement!.className).toContain('hidden');
-    expect(rows()[0].querySelector('[data-testid="candidate-more"]')!.closest('app-candidate-row-menu')!.className).toContain('lg:hidden');
+    expect(rows()[0].querySelector('[data-testid="candidate-vote"]')!.parentElement!.className).toContain('hidden');
   });
 
-  it('plus de fans Deezer sous le titre : ils sont dans la gélule Deezer, jamais en zéro quand Deezer n\'a pas répondu', () => {
+  it('les fans sont à côté du rang, jamais en zéro quand Deezer n\'a pas répondu', () => {
     const { rows } = render([candidate({ id: 1, artistFans: 2_000 }), candidate({ id: 2, artistFans: null, rank: null })]);
 
-    expect(rows()[0].querySelector('[data-testid="candidate-fans-line"]')).toBeNull();
     expect(rows()[0].querySelector('[data-testid="candidate-fans"]')).not.toBeNull();
     expect(rows()[1].querySelector('[data-testid="candidate-data-deezer"]')).toBeNull();
   });
 
-  it('les écartés n\'ont pas de menu « ⋯ » : seul « Remettre » reste', () => {
-    const { rows } = render([candidate({ id: 1, isDismissed: true })], [], true);
+  it('un écarté ne se vote plus : « Remettre » seul, sans vote dans le détail', () => {
+    const { rows, fixture } = render([candidate({ id: 1, isDismissed: true })], [], true);
+    toggleRow(rows()[0], fixture);
 
-    expect(rows()[0].querySelector('[data-testid="candidate-more"]')).toBeNull();
+    expect(rows()[0].querySelector('[data-testid="candidate-detail-vote"]')).toBeNull();
     expect(rows()[0].querySelector('[data-testid="candidate-restore"]')).not.toBeNull();
   });
 
-  it('passe les vidéos à la bande : la pastille YouTube de la ligne, aucune sans YouTube branché', () => {
+  it('passe les vidéos à la ligne : les chiffres YouTube, aucun sans YouTube branché', () => {
     const c = candidate({ id: 7, rank: null, artistFans: null, youtubeVideoId: 'abc', youtubeState: 'found' });
     const on = render([c], [], false, { videosConfigured: true, videos: new Map([[7, videoDetail({ views: 3_482_117 })]]) });
     expect(on.el.querySelector('[data-testid="candidate-data-youtube"]')).not.toBeNull();
@@ -371,37 +370,27 @@ describe('CandidateListComponent', () => {
     TestBed.resetTestingModule();
     const off = render([c], [], false, { videosConfigured: false, videos: new Map([[7, videoDetail()]]) });
     expect(off.el.querySelector('[data-testid="candidate-data-youtube"]')).toBeNull();
-    expect(off.el.querySelector('[data-testid="candidate-indicators"]')).toBeNull();
   });
 
-  it('une carte lue sans bande ni pastille (aucune vidéo retenue) se déplie par son titre : un vrai bouton, aucune ligne de plus', () => {
-    const c = candidate({ id: 7, rank: null, artistFans: null, youtubeVideoId: null, youtubeState: null });
+  it('le titre est un bouton qui déplie la ligne, et les chiffres laissent alors la place au détail', () => {
+    const c = candidate({ id: 7, rank: 10, youtubeVideoId: null, youtubeState: null });
     const { el, fixture } = render([c], [], false, { videosConfigured: true });
     const toggle = el.querySelector<HTMLButtonElement>('[data-testid="candidate-title-toggle"]')!;
 
-    expect(toggle.tagName).toBe('BUTTON');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(el.querySelector('[data-testid="candidate-pills-row"]')).toBeNull();
     toggle.click();
     fixture.detectChanges();
 
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(el.querySelector('[data-testid="candidate-youtube-panel"]')).not.toBeNull();
+    expect(el.querySelector('app-candidate-figures')).toBeNull();
   });
 
-  it('le titre n\'est pas un bouton quand la pastille YouTube existe déjà, ni sans détail à déplier', () => {
-    const withBand = render([candidate({ id: 7, artistFoundPercent: 30, youtubeVideoId: 'abc', youtubeState: 'found' })], [], false, { videosConfigured: true });
-    expect(withBand.el.querySelector('[data-testid="candidate-title-toggle"]')).toBeNull();
+  it('sans détail ni vote possible, le titre n\'est pas un bouton', () => {
+    const { el } = render([candidate({ id: 7, inCatalogue: true, rank: null, artistFans: null, artistFoundPercent: null, playlistCount: null, proposalCount: 0 })]);
 
-    TestBed.resetTestingModule();
-    const noPill = render([candidate({ id: 7, rank: null, artistFans: null, artistFoundPercent: 30, youtubeVideoId: null, youtubeState: null })], [], false, { videosConfigured: false });
-    expect(noPill.el.querySelector('[data-testid="candidate-title-toggle"]')).not.toBeNull();
-
-    TestBed.resetTestingModule();
-    const off = render([candidate({ id: 7, rank: null, artistFans: null, artistFoundPercent: null, playlistCount: null, proposalCount: 0 })], [], false, { videosConfigured: false });
-    expect(off.el.querySelector('[data-testid="candidate-title-toggle"]')).toBeNull();
+    expect(el.querySelector('[data-testid="candidate-title-toggle"]')).toBeNull();
   });
-
 
   it('dit « reprise » ou « live » sous l\'artiste, et rien pour les autres', () => {
     const recording = { recordingId: 'abc', year: 2001, country: null, isCover: true, isLive: false };

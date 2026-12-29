@@ -186,7 +186,7 @@ Un groupe réunit des amis autour d'un classement du Défi du jour. Il exige un 
 
 - Réservé aux comptes à qui l'admin donne le droit « contributeur ». **[Back]**
 - **Proposer** : on cherche un morceau chez Deezer et on l'envoie. La réponse est « reçu », que le morceau soit retenu ou non (seule une panne de Deezer se dit) ; « Tes envois » les liste et permet d'en annuler un, sans jamais montrer la décision. **[Back + Front]**
-- **Voter** : sur les morceaux que l'admin soumet, « Oui, je le reconnais », « Non » ou « Je ne connais pas ». On ne voit jamais les voix des autres, et l'admin décide seul. **[Back]**
+- **Voter** : sur les morceaux que l'admin soumet, « Oui », « Non » ou « Connais pas ». On ne voit jamais les voix des autres, et l'admin décide seul. **[Back]**
 
 ## Réglages modifiables (`infra.settings`)
 

@@ -68,6 +68,18 @@ describe('ProposerPage', () => {
     expect(el.querySelector('img')).toBeNull();
   });
 
+  it('pendant une recherche, « Tes envois » laisse la place aux résultats', async () => {
+    api.proposals = [{ deezerTrackId: 31, artist: 'Alizée', title: 'Moi... Lolita', proposedAt: new Date() }];
+    const { el, type } = await render();
+    expect(el.querySelector('[data-testid="proposals"]')).not.toBeNull();
+
+    await type('alizée');
+    expect(el.querySelector('[data-testid="proposals"]')).toBeNull();
+
+    await type('');
+    expect(el.querySelector('[data-testid="proposals"]')).not.toBeNull();
+  });
+
   it('« + » devient une coche sans rien dire du pool', async () => {
     const { el, fixture, type, rows } = await render();
     await type('alizée');

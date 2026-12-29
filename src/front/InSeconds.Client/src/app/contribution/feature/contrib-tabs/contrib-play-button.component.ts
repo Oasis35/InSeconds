@@ -23,7 +23,8 @@ import { TranslatePipe } from '@ngx-translate/core';
       display: flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; flex-shrink: 0; border-radius: 9999px;
       border: 1px solid var(--color-accent-2); color: var(--color-accent-2); background: transparent; touch-action: manipulation;
     }
-    .contrib-play.is-large { width: 3.25rem; height: 3.25rem; }
+    .contrib-play.is-large { width: 7rem; height: 7rem; border-width: 2px; }
+    .contrib-play.is-large svg { width: 2.5rem; height: 2.5rem; }
     .contrib-play:focus-visible { outline: 2px solid var(--color-accent-3); outline-offset: 2px; }
   `,
 })

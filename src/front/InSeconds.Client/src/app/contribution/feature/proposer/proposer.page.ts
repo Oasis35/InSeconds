@@ -14,7 +14,7 @@ import { ContribTrack, MAX_QUERY_LENGTH, isSearchable, trackSubtitle } from '../
 
 /**
  * « Proposer » (`/contribuer`, réservé au droit `catalogue.contribute`) : un champ de recherche Deezer, des résultats sans pochette (piège 47), un
- * ▶ par ligne (un seul son à la fois) et « + », qui devient une coche. Rien d'autre n'est dit : le contributeur n'apprend rien du
+ * ▶ par ligne (un seul son à la fois) et « + », qui devient une coche. Pendant une recherche, « Tes envois » est masqué. Rien d'autre n'est dit : le contributeur n'apprend rien du
  * pool (piège 54). Sous le champ, « Tes envois » : ▶ pour réécouter, date, croix d'annulation (confirmée en bas d'écran), filtres repliés (texte, période). Une panne de Deezer se dit, avec « Réessayer ». Propositions fermées par l'admin : ni champ ni note, un message qui le dit.
  */
 @Component({
@@ -24,8 +24,6 @@ import { ContribTrack, MAX_QUERY_LENGTH, isSearchable, trackSubtitle } from '../
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './proposer.page.html',
   styles: `
-    .proposer-panel { border: 1px solid var(--border-medium); border-radius: var(--radius-card); background: var(--bg-surface); }
-    .proposer-panel > li + li { border-top: 1px solid var(--border-subtle); }
     .proposer-add, .proposer-sent, .proposal-cancel {
       display: flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: var(--radius-button); touch-action: manipulation;
     }

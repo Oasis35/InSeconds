@@ -54,7 +54,8 @@ describe('CandidatesPage', () => {
     const el = fixture.nativeElement as HTMLElement;
     const q = <T extends HTMLElement>(testid: string) => el.querySelector<T>(`[data-testid="${testid}"]`)!;
     const rows = () => Array.from(el.querySelectorAll('[data-testid="candidate"]'));
-    return { fixture, el, q, rows, settle, player: fixture.debugElement.injector.get(AudioPreviewPlayer), bar: TestBed.inject(AdminActionBar) };
+    const select = async () => { q('candidates-select-toggle').click(); await settle(); };
+    return { fixture, el, q, rows, settle, select, player: fixture.debugElement.injector.get(AudioPreviewPlayer), bar: TestBed.inject(AdminActionBar) };
   }
 
   it('montre les candidats à traiter, A d\'abord, et leur nombre', async () => {
@@ -66,8 +67,9 @@ describe('CandidatesPage', () => {
   });
 
   it('ajoute la sélection cochée au pool depuis la barre contextuelle, puis le dit', async () => {
-    const { rows, q, settle, bar } = await render();
+    const { rows, q, settle, bar, select } = await render();
     expect(bar.state()).toBeNull();
+    await select();
     rows()[0].querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!.click();
     await settle();
 
@@ -97,7 +99,7 @@ describe('CandidatesPage', () => {
 
       expect(rows()).toHaveLength(1);
       expect(rows()[0].textContent).toContain('Moi... Lolita');
-      expect(rows()[0].querySelector('[data-testid="candidate-vote-summary"]')).toBeNull();
+      expect(rows()[0].querySelector('[data-testid="candidate-votes"]')).toBeNull();
     });
 
     it('soumet une ligne au vote par son bouton', async () => {
@@ -111,7 +113,8 @@ describe('CandidatesPage', () => {
     });
 
     it('met « Vote (N) » dans la barre de sélection, « Retirer (N) » dans la vue au vote', async () => {
-      const { rows, q, settle, bar } = await render({ listCandidates: vi.fn(async () => voteList) });
+      const { rows, q, settle, bar, select } = await render({ listCandidates: vi.fn(async () => voteList) });
+      await select();
       rows()[0].querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!.click();
       await settle();
 
@@ -140,11 +143,12 @@ describe('CandidatesPage', () => {
   });
 
   it('ne propose que « Remettre » dans la vue des écartés', async () => {
-    const { q, settle, bar } = await render();
+    const { q, settle, bar, select } = await render();
     q('candidates-view-dismissed').click();
     await settle();
     expect(bar.state()).toBeNull();
 
+    await select();
     const check = () => (q('candidates-list') as HTMLElement).querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!;
     check().click();
     await settle();
@@ -153,7 +157,8 @@ describe('CandidatesPage', () => {
   });
 
   it('écarte la sélection, et la remet depuis la vue des écartés', async () => {
-    const { rows, q, settle, bar } = await render();
+    const { rows, q, settle, bar, select } = await render();
+    await select();
     rows()[1].querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!.click();
     await settle();
     bar.run('dismiss');
@@ -170,7 +175,8 @@ describe('CandidatesPage', () => {
   });
 
   it('sortir de la sélection efface la barre', async () => {
-    const { rows, settle, bar } = await render();
+    const { rows, settle, bar, select } = await render();
+    await select();
     rows()[0].querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!.click();
     await settle();
 
@@ -181,7 +187,8 @@ describe('CandidatesPage', () => {
   });
 
   it('retire la barre quand la page est détruite', async () => {
-    const { rows, settle, bar, fixture } = await render();
+    const { rows, settle, bar, fixture, select } = await render();
+    await select();
     rows()[0].querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!.click();
     await settle();
 
@@ -229,7 +236,8 @@ describe('CandidatesPage', () => {
   });
 
   it('ajoute le candidat de la ligne ouverte sans toucher aux cases cochées, et coupe le son', async () => {
-    const { rows, q, settle, player } = await render();
+    const { rows, q, settle, player, select } = await render();
+    await select();
     rows()[1].querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!.click();
     rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-listen"]')!.click();
     await settle();
@@ -281,13 +289,31 @@ describe('CandidatesPage', () => {
     expect(player.key()).toBeNull();
   });
 
-  it('montre la légende des priorités quand la liste en contient, pas sinon', async () => {
+  it('n\'a ni phrase d\'aide ni légende : un « ? » ouvre ce que disent les chiffres', async () => {
     const { q, settle } = await render();
-    expect(q('candidates-legend')).not.toBeNull();
-
-    q('candidates-view-dismissed').click();
-    await settle();
     expect(q('candidates-legend')).toBeNull();
+    expect(q('help-bubble')).toBeNull();
+
+    q('help-toggle').click();
+    await settle();
+
+    expect(q('help-bubble').textContent).toContain('admin.candidates.figuresHelp.rank');
+    expect(q('help-bubble').textContent).toContain('admin.candidates.figuresHelp.priority');
+  });
+
+  it('le mode sélection montre les cases et « Tout cocher » ; en sortir décoche tout', async () => {
+    const { q, rows, settle, select, bar } = await render();
+    expect(q('candidates-toggle-all')).toBeNull();
+
+    await select();
+    expect(q('candidates-select-toggle').getAttribute('aria-pressed')).toBe('true');
+    q('candidates-toggle-all').click();
+    await settle();
+    expect(bar.state()?.count).toBe(2);
+
+    await select();
+    expect(bar.state()).toBeNull();
+    expect(rows()[0].querySelector('[data-testid="candidate-check"]')).toBeNull();
   });
 
   it('n\'a plus de lien « Sources » : il est dans la barre de segments de la coque', async () => {
@@ -322,7 +348,8 @@ describe('CandidatesPage', () => {
     await settle();
 
     expect(rows()).toHaveLength(1);
-    expect(q('candidates-filters-toggle').textContent).toContain('admin.candidates.filters');
+    expect(q('candidates-filters-toggle').getAttribute('aria-label')).toBe('admin.candidates.filters');
+    expect(q('candidates-filters-count').textContent!.trim()).toBe('1');
 
     q('candidates-source-all').click();
     await settle();
@@ -349,14 +376,14 @@ describe('CandidatesPage', () => {
     expect(q('candidates-empty')).not.toBeNull();
   });
 
-  it('passe les vidéos du store à la liste : la pastille YouTube, vues en entier', async () => {
+  it('passe les vidéos du store à la liste : les chiffres YouTube', async () => {
     const withClip = candidate({ id: 1, deezerTrackId: 11, youtubeVideoId: 'abc', youtubeState: 'found' });
     const { q } = await render({
       listCandidates: vi.fn(async () => [withClip]),
       listVideos: vi.fn(async () => ({ configured: true, unavailable: false, items: [{ candidateId: 1, video: videoDetail({ views: 3_482_117 }) }] })),
     });
 
-    expect(q('candidate-data-youtube')!.textContent!.replace(/\s/g, ' ')).toContain('3 482 117');
+    expect(q('candidate-data-youtube')!.textContent!.replace(/\s/g, ' ')).toContain('3,48 M');
   });
 
   it('un clip dont le détail tarde : barre de chargement tant que des relectures restent, "indisponible" seulement ensuite', async () => {
@@ -391,7 +418,7 @@ describe('CandidatesPage', () => {
 
     async function openChange(overrides: Partial<FakeCatalogueApi> = {}) {
       const page = await render(clipApi(overrides));
-      page.q('candidate-indicators').click();
+      page.q('candidate-title-toggle').click();
       await page.settle();
       page.q('candidate-youtube-change').click();
       await page.settle();
@@ -409,7 +436,7 @@ describe('CandidatesPage', () => {
 
     it('montre le bloc dans le panneau déplié', async () => {
       const { q, settle } = await render(clipApi());
-      q('candidate-indicators').click();
+      q('candidate-title-toggle').click();
       await settle();
 
       expect(q('candidate-youtube-panel')).not.toBeNull();
@@ -418,7 +445,7 @@ describe('CandidatesPage', () => {
 
     it('« Voir la vidéo » ouvre la fenêtre du lecteur avec la vidéo du candidat, par ModalService', async () => {
       const page = await render(clipApi());
-      page.q('candidate-indicators').click();
+      page.q('candidate-title-toggle').click();
       await page.settle();
 
       page.q('candidate-youtube-watch').click();
@@ -435,7 +462,7 @@ describe('CandidatesPage', () => {
 
     it('la fenêtre déjà ouverte n\'est pas doublée ; fermée, elle peut se rouvrir', async () => {
       const page = await render(clipApi());
-      page.q('candidate-indicators').click();
+      page.q('candidate-title-toggle').click();
       await page.settle();
       page.q('candidate-youtube-watch').click();
       page.q('candidate-youtube-watch').click();
@@ -453,7 +480,7 @@ describe('CandidatesPage', () => {
       page.rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-listen"]')!.click();
       await page.settle();
       expect(page.player.key()).toBe('1');
-      page.q('candidate-indicators').click();
+      page.q('candidate-title-toggle').click();
       await page.settle();
       let keyAtOpen: string | null | undefined;
       modal.open.mockImplementation(() => { keyAtOpen = page.player.key(); return { closed: modal.closed, close: modal.close }; });
@@ -568,7 +595,7 @@ describe('CandidatesPage', () => {
         return { promise, release };
       }
 
-      const toggleRow = async (page: Awaited<ReturnType<typeof render>>) => { page.q('candidate-indicators').click(); await page.settle(); };
+      const toggleRow = async (page: Awaited<ReturnType<typeof render>>) => { page.q('candidate-title-toggle').click(); await page.settle(); };
       const openField = async (page: Awaited<ReturnType<typeof render>>) => {
         page.q('candidate-youtube-change').click();
         await page.settle();
@@ -691,15 +718,15 @@ describe('CandidatesPage', () => {
 
     it('replier la ligne oublie l\'erreur : rouverte, le panneau n\'a plus l\'ancienne phrase', async () => {
       const page = await render(clipApi({ removeVideo: vi.fn(async () => { throw problem(500, 'common.unexpected'); }) }));
-      page.q('candidate-indicators').click();
+      page.q('candidate-title-toggle').click();
       await page.settle();
       page.q('candidate-youtube-remove').click();
       await page.settle();
       expect(page.q('candidate-youtube-error')).not.toBeNull();
 
-      page.q('candidate-indicators').click();
+      page.q('candidate-title-toggle').click();
       await page.settle();
-      page.q('candidate-indicators').click();
+      page.q('candidate-title-toggle').click();
       await page.settle();
 
       expect(page.q('candidate-youtube-panel')).not.toBeNull();
@@ -720,7 +747,7 @@ describe('CandidatesPage', () => {
       });
       const rowOf = (n: number) => page.rows()[n] as HTMLElement;
       const inRow = (n: number, id: string) => rowOf(n).querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
-      for (const n of [0, 1]) { inRow(n, 'candidate-indicators').click(); await page.settle(); }
+      for (const n of [0, 1]) { inRow(n, 'candidate-title-toggle').click(); await page.settle(); }
       inRow(0, 'candidate-youtube-change').click();
       await page.settle();
       const field = inRow(0, 'candidate-youtube-field') as HTMLInputElement;
@@ -755,7 +782,7 @@ describe('CandidatesPage', () => {
 
     it('« Retirer la vidéo » appelle le store, qui relit', async () => {
       const page = await render(clipApi());
-      page.q('candidate-indicators').click();
+      page.q('candidate-title-toggle').click();
       await page.settle();
       const reads = vi.mocked(api.listVideos).mock.calls.length;
 
@@ -768,7 +795,7 @@ describe('CandidatesPage', () => {
 
     it('une erreur au retrait est dite dans le bloc', async () => {
       const page = await render(clipApi({ removeVideo: vi.fn(async () => { throw problem(500, 'common.unexpected'); }) }));
-      page.q('candidate-indicators').click();
+      page.q('candidate-title-toggle').click();
       await page.settle();
 
       page.q('candidate-youtube-remove').click();

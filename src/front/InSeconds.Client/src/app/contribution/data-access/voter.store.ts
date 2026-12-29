@@ -10,6 +10,8 @@ export const UNDO_WINDOW_MS = 6000;
 
 interface VoterState {
   tracks: readonly VoteTrack[];
+  /** Les morceaux sans voix à la lecture de la liste : la série que « 1 sur 3 » compte. */
+  batch: readonly number[];
   loading: boolean;
   loadError: AppError | null;
   /** Le morceau dont la voix est rouverte (« Changer mon vote », « Annuler »). */
@@ -26,7 +28,7 @@ interface VoterState {
  * n'en pose pas une autre. Un morceau qui n'est plus au vote (404) sort de la liste sans bruit (piège 54 : jamais de raison).
  */
 export const VoterStore = signalStore(
-  withState<VoterState>({ tracks: [], loading: false, loadError: null, editingId: null, undoId: null, sending: false, voteError: null }),
+  withState<VoterState>({ tracks: [], batch: [], loading: false, loadError: null, editingId: null, undoId: null, sending: false, voteError: null }),
   withComputed(store => {
     const current = computed(() => {
       const editing = store.editingId();
@@ -35,8 +37,15 @@ export const VoterStore = signalStore(
     });
     return {
       current,
-      /** Les morceaux sans voix après la carte en cours. */
-      remaining: computed(() => store.tracks().filter(track => track.myChoice === null && track.candidateId !== current()?.candidateId).length),
+      /** La place de la carte en cours dans la série ; `null` : on corrige une voix, rien à compter. */
+      position: computed(() => {
+        const track = current();
+        if (track === null || track.myChoice !== null) return null;
+        const ids = new Set(store.batch());
+        const series = store.tracks().filter(item => ids.has(item.candidateId));
+        const answered = series.filter(item => item.myChoice !== null).length;
+        return { index: answered + 1, total: series.length };
+      }),
       /** Les morceaux déjà votés (hors carte en cours). */
       voted: computed(() => store.tracks().filter(track => track.myChoice !== null && track.candidateId !== current()?.candidateId)),
       empty: computed(() => !store.loading() && store.loadError() === null && store.tracks().length === 0),
@@ -61,8 +70,9 @@ export const VoterStore = signalStore(
       async load(): Promise<void> {
         patchState(store, { loading: true, loadError: null });
         try {
-          sync(await api.listVotes());
-          patchState(store, { loading: false });
+          const tracks = await api.listVotes();
+          sync(tracks);
+          patchState(store, { loading: false, batch: tracks.filter(track => track.myChoice === null).map(track => track.candidateId) });
         } catch (error) {
           patchState(store, { loading: false, loadError: await toAppError(error) });
         }
