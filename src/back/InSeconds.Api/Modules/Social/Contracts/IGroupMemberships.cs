@@ -14,4 +14,7 @@ public interface IGroupMemberships
 
     /// <summary>Les groupes de ce joueur, le plus ancien d'abord.</summary>
     Task<IReadOnlyList<MemberGroup>> ListOfAsync(Guid playerId, CancellationToken ct);
+
+    /// <summary>Comme <see cref="ListOfAsync"/> pour plusieurs joueurs en une lecture ; un joueur sans groupe est absent.</summary>
+    Task<IReadOnlyDictionary<Guid, IReadOnlyList<MemberGroup>>> ListOfManyAsync(IReadOnlyCollection<Guid> playerIds, CancellationToken ct);
 }

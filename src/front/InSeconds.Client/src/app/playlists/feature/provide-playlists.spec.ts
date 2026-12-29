@@ -11,7 +11,7 @@ describe('providePlaylists', () => {
     expect(challenges.order).toBe(HOME_ENTRY_ORDER.challenges);
     expect(challenges.order).toBeLessThan(HOME_ENTRY_ORDER.friends);
     expect(challenges.leadsWhenChallengesDone).toBeUndefined();
-    expect(TestBed.inject(BELL_NEWS)?.permission).toBe('playlists.access');
+    expect(TestBed.inject(BELL_NEWS)[0].permission).toBe('playlists.access');
   });
 
   it('l\'entrée de la tuile vient après la carte amis et ne passe jamais devant le résultat du jour', () => {

@@ -104,6 +104,23 @@ public sealed class EfSocialQueries(InSecondsDbContext db) : ISocialQueries
         return [.. groups.Select(ViewOf)];
     }
 
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<GroupView>>> ListGroupsOfManyAsync(
+        IReadOnlyCollection<Guid> playerIds, CancellationToken ct)
+    {
+        var wanted = playerIds.ToHashSet();
+        var groups = await db.Set<Group>().AsNoTracking()
+            .Where(g => g.Members.Any(m => playerIds.Contains(m.PlayerId)))
+            .Include(g => g.Members)
+            .AsSplitQuery()
+            .ToListAsync(ct);
+        return groups
+            .SelectMany(g => g.Members.Where(m => wanted.Contains(m.PlayerId)).Select(m => (Member: m, Group: g)))
+            .GroupBy(x => x.Member.PlayerId)
+            .ToDictionary(
+                p => p.Key,
+                p => (IReadOnlyList<GroupView>)[.. p.OrderBy(x => x.Member.JoinedAt).ThenBy(x => x.Group.Id).Select(x => ViewOf(x.Group))]);
+    }
+
     public async Task<GroupView?> FindGroupForMemberAsync(int groupId, Guid playerId, CancellationToken ct)
     {
         var group = await db.Set<Group>().AsNoTracking().Include(g => g.Members)

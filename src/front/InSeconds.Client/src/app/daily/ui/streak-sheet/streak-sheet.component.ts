@@ -62,7 +62,7 @@ export class StreakSheetComponent {
     return every > 0 ? Math.round(((every - this.remaining) % every) / every * 100) : 0;
   })();
 
-  /** Frise : jusqu'à 2 derniers jours joués, les jours manqués gelés, puis aujourd'hui. */
+  /** Frise : le dernier jour joué, les jours manqués gelés, puis aujourd'hui. */
   protected readonly friezeDays: FriezeDay[] = (() => {
     const s = this.data.streak;
     const last = toUtcDate(s.lastPlayedDate);
@@ -71,7 +71,8 @@ export class StreakSheetComponent {
       const d = new Date(last.getTime() + offset * 86_400_000);
       return new Intl.DateTimeFormat(this.data.lang, { weekday: 'short', timeZone: 'UTC' }).format(d).replace('.', '');
     };
-    const played = Math.min(s.streak, 2);
+    // Seul le dernier jour est sûrement un jour joué : ceux d'avant ont pu être couverts par un gel (la série ne le dit pas).
+    const played = Math.min(s.streak, 1);
     const days: FriezeDay[] = [];
     for (let i = played - 1; i >= 0; i--) days.push({ kind: 'played', label: label(-i) });
     for (let i = 1; i <= s.missedDays; i++) days.push({ kind: 'freeze', label: '' });

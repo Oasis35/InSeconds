@@ -8,5 +8,7 @@ import { BellNewsComponent } from './bell-news.component';
 export class ChallengeBellNews implements BellNews {
   private readonly news = inject(GroupNews);
   readonly unread = computed(() => this.news.unread().length);
+  readonly count = computed(() => this.news.bellItems().length);
+  readonly showsEmpty = true;
   readonly list = BellNewsComponent;
 }

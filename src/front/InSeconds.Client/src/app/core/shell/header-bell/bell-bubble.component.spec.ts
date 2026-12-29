@@ -12,7 +12,7 @@ describe('BellBubbleComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(), { provide: DialogRef, useValue: { close } }, { provide: InstallPromptService, useValue: { mode: signal(null) } },
-        { provide: DIALOG_DATA, useValue: { list: signal(null), settings: signal(null) } },
+        { provide: DIALOG_DATA, useValue: { lists: signal([]), settings: signal(null) } },
       ],
     });
     const fixture = TestBed.createComponent(BellBubbleComponent);

@@ -22,6 +22,9 @@ public interface IDailyQueries
     /// <summary>Les séries de ces joueurs (absent : aucune).</summary>
     Task<IReadOnlyList<PlayerStreakRow>> ListStreaksAsync(IReadOnlyCollection<Guid> playerIds, CancellationToken ct);
 
+    /// <summary>Les parties terminées de ces joueurs sur les défis de ces jours (bornes comprises, date du défi : piège 18).</summary>
+    Task<IReadOnlyList<FinishedGame>> ListFinishedGamesAsync(IReadOnlyCollection<Guid> playerIds, DateOnly first, DateOnly last, CancellationToken ct);
+
     /// <summary>Le défi de ce jour et, si un joueur est donné, sa partie et sa série ; rien s'il n'y a pas de défi.</summary>
     Task<TodayRow?> GetTodayAsync(DateOnly day, Guid? playerId, CancellationToken ct);
 
