@@ -248,6 +248,16 @@ for entry in "/daily?utm_source=share|Tu fais mieux ?" "/ranking/join/ABCD2345?u
   else
     echo "OK   $path -> $title"
   fi
+  # Le défi du jour s'affiche sans image, les autres liens la gardent.
+  if [[ "$path" == /daily* ]]; then
+    if grep -q 'og:image\|twitter:image' <<<"$page"; then
+      echo "FAIL $path: aperçu sans image attendu"
+      fail=1
+    fi
+  elif ! grep -q 'property="og:image"' <<<"$page"; then
+    echo "FAIL $path: image de l'aperçu absente"
+    fail=1
+  fi
   if [[ "$(header "$path" x-content-type-options)" != "nosniff" || -z "$(header "$path" content-security-policy-report-only)" ]]; then
     echo "FAIL $path: en-têtes de sécurité manquants"
     fail=1

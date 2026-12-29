@@ -10,6 +10,7 @@ export const PREVIEWS = [
     file: 'share-daily.html',
     title: 'Tu fais mieux ?',
     description: 'Le blind test du jour, le même pour tout le monde.',
+    image: false,
   },
   {
     file: 'share-group.html',
@@ -30,13 +31,24 @@ const TAGS = [
   ['name="twitter:description"', 'description'],
 ];
 
+/** Les balises de l'image de l'aperçu (`og:image`, ses dimensions et son texte, `twitter:image`). */
+const IMAGE_TAGS = /\s*<meta (?:property="og:image(?::\w+)?"|name="twitter:image") content="[^"]*">/g;
+const LARGE_CARD = '<meta name="twitter:card" content="summary_large_image">';
+
+/** Sans image : les balises retirées, et la carte de X en petit format. */
+function withoutImage(html) {
+  if (!html.includes(LARGE_CARD)) throw new Error('share-previews : balise <meta name="twitter:card"> absente');
+  return html.replace(IMAGE_TAGS, '').replace(LARGE_CARD, '<meta name="twitter:card" content="summary">');
+}
+
 /** La coquille avec l'aperçu demandé ; une balise absente est une erreur (le build s'arrête plutôt que de livrer l'aperçu de l'accueil). */
 export function withPreview(html, preview) {
+  const shell = preview.image === false ? withoutImage(html) : html;
   return TAGS.reduce((page, [selector, key]) => {
     const tag = new RegExp(`(<meta ${selector} content=")[^"]*(")`);
     if (!tag.test(page)) throw new Error(`share-previews : balise <meta ${selector}> absente`);
     return page.replace(tag, (_, before, after) => `${before}${preview[key]}${after}`);
-  }, html);
+  }, shell);
 }
 
 // Dossier fixe (celui d'angular.json), pas un argument : aucun chemin venu de l'extérieur.
