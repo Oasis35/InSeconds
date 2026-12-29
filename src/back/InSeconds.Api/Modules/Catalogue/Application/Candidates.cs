@@ -43,7 +43,8 @@ public static class ListCandidatesEndpoint
     /// <c>GET /api/admin/catalogue/candidates?sort=default|rank|fans|rate|added</c> : tout le sas (écartés compris), dans l'ordre d'import, ou trié par
     /// l'indicateur demandé (du plus fort au plus faible, les valeurs vides à la fin : <see cref="CandidateSort"/>). L'écran le relit tant que des candidats
     /// sont <c>pending</c> ou en cours d'ajout. Un candidat proposé par des contributeurs porte le nombre de propositions et le pseudo du premier
-    /// proposant (absent si son compte a été effacé : ses propositions ont disparu avec lui). Chaque candidat porte aussi les fans de son artiste, le
+    /// proposant (absent si son compte a été effacé : ses propositions ont disparu avec lui). Un candidat au vote qui a des voix porte les pseudos des votants
+    /// par réponse. Chaque candidat porte aussi les fans de son artiste, le
     /// nombre de playlists suivies qui le contenaient et le taux « Trouvé » des morceaux de son artiste déjà au pool (calculé ici, rien de stocké).
     /// 400 <c>catalogue.invalid_candidate_sort</c> pour un tri inconnu.
     /// </summary>
@@ -55,9 +56,7 @@ public static class ListCandidatesEndpoint
     {
         var minVotes = votes.CurrentValue.EffectiveMinVotes;
         // Un résultat de vote n'est assez solide qu'à partir du minimum réglé de voix.
-        var items = (await queries.ListCandidatesAsync(ct))
-            .Select(i => i with { VoteResultReady = i.VotesYes + i.VotesNo + i.VotesUnknown >= minVotes })
-            .ToList();
+        var items = await WithVotesAsync(await queries.ListCandidatesAsync(ct), queries, directory, minVotes, ct);
         var rates = await ArtistRates.ComputeAsync(items.Select(i => i.Artist), queries, usage, ct);
         items =
         [
@@ -76,6 +75,39 @@ public static class ListCandidatesEndpoint
                     : i),
             ],
             sort);
+    }
+
+    /// <summary>
+    /// Les totaux et les votants, d'une seule lecture des voix. Les totaux suivent le candidat (retiré du vote compris) ; les pseudos ne sortent
+    /// que pour un morceau au vote, seul endroit où l'écran les montre.
+    /// </summary>
+    private static async Task<List<CandidateItem>> WithVotesAsync(
+        IReadOnlyList<CandidateItem> items, ICatalogueQueries queries, IPlayerDirectory directory, int minVotes, CancellationToken ct)
+    {
+        var byCandidate = (await queries.ListCandidateBallotsAsync(ct)).ToLookup(b => b.CandidateId);
+        var shown = items.Where(i => i is { InVote: true, IsDismissed: false }).Select(i => i.Id).ToHashSet();
+        var voterIds = byCandidate.Where(g => shown.Contains(g.Key)).SelectMany(g => g).Select(b => b.PlayerId).Distinct().ToList();
+        var pseudos = await directory.GetPseudosAsync(voterIds, ct);
+        IReadOnlyList<string> Names(IEnumerable<CandidateBallot> votes, VoteChoice choice) =>
+            [.. votes.Where(b => b.Choice == choice && pseudos.ContainsKey(b.PlayerId)).Select(b => pseudos[b.PlayerId])];
+        return
+        [
+            .. items.Select(i =>
+            {
+                var votes = byCandidate[i.Id].ToList();
+                return i with
+                {
+                    VotesYes = votes.Count(b => b.Choice == VoteChoice.Yes),
+                    VotesNo = votes.Count(b => b.Choice == VoteChoice.No),
+                    VotesUnknown = votes.Count(b => b.Choice == VoteChoice.DoesNotKnow),
+                    // Un résultat de vote n'est assez solide qu'à partir du minimum réglé de voix.
+                    VoteResultReady = votes.Count >= minVotes,
+                    Voters = shown.Contains(i.Id) && votes.Count > 0
+                        ? new CandidateVoters(Names(votes, VoteChoice.Yes), Names(votes, VoteChoice.No), Names(votes, VoteChoice.DoesNotKnow))
+                        : null,
+                };
+            }),
+        ];
     }
 }
 

@@ -253,6 +253,7 @@ function toCandidate(item: CandidateItem): Candidate {
     proposedBy: item.proposedBy ?? null,
     inVote: item.inVote ?? false,
     votes: { yes: item.votesYes ?? 0, no: item.votesNo ?? 0, unknown: item.votesUnknown ?? 0 },
+    voters: { yes: item.voters?.yes ?? [], no: item.voters?.no ?? [], unknown: item.voters?.unknown ?? [] },
     voteResultReady: item.voteResultReady ?? false,
     artistFans: item.artistFans ?? null,
     playlistCount: item.playlistCount ?? null,

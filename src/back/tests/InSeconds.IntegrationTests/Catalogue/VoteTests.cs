@@ -356,10 +356,12 @@ public class VoteTests(PostgresFixture postgres) : IAsyncLifetime
         var id = await CandidateAsync(101);
         await SubmitAsync(open: true, id);
         var voters = new List<HttpClient>();
+        var pseudos = new List<string>();
         foreach (var choice in new[] { "yes", "no", "unknown" })
         {
-            var (_, client) = await NewPlayerAsync();
+            var (playerId, client) = await NewPlayerAsync();
             voters.Add(client);
+            pseudos.Add($"p{playerId.ToString()[..8]}");
             if (choice != "unknown")
                 await VoteAsync(client, id, choice);
         }
@@ -370,6 +372,19 @@ public class VoteTests(PostgresFixture postgres) : IAsyncLifetime
         await VoteAsync(voters[2], id, "unknown");
         var three = (await AdminItemAsync(101))!;
         Assert.Equal((1, 1, 1, true), (three.VotesYes, three.VotesNo, three.VotesUnknown, three.VoteResultReady));
+
+        // L'admin lit aussi qui a voté quoi : un pseudo par voix, rangé sous sa réponse.
+        Assert.NotNull(three.Voters);
+        Assert.Equal([pseudos[0]], three.Voters.Yes);
+        Assert.Equal([pseudos[1]], three.Voters.No);
+        Assert.Equal([pseudos[2]], three.Voters.Unknown);
+
+        // Retiré du vote : les totaux restent, les pseudos ne sortent plus.
+        await SubmitAsync(open: false, id);
+        var withdrawn = (await AdminItemAsync(101))!;
+        Assert.Equal((1, 1, 1), (withdrawn.VotesYes, withdrawn.VotesNo, withdrawn.VotesUnknown));
+        Assert.Null(withdrawn.Voters);
+        await SubmitAsync(open: true, id);
 
         // Ce que le contributeur reçoit : le morceau et sa propre voix, aucun compteur ni pseudo.
         foreach (var url in new[] { Votes, $"{Votes}/count" })
