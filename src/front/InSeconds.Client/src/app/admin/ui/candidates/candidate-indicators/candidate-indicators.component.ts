@@ -32,7 +32,7 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
                     <span [style.flex-grow]="candidate().votes.unknown" style="background:var(--text-slate)"></span>
                   </span>
                 }
-                <span class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 pt-1 text-xs" data-testid="candidate-vote-totals">
+                <span class="grid grid-cols-[auto_minmax(7rem,1fr)] items-start gap-x-3 gap-y-1 pt-1 text-xs" data-testid="candidate-vote-totals">
                   @for (answer of answers(); track answer.key) {
                     <span class="contents" [attr.data-testid]="'candidate-vote-' + answer.key">
                       <span class="flex items-start gap-2 tabular-nums text-(--text-muted)">
