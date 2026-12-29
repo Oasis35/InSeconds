@@ -233,9 +233,9 @@ for page in / /legal /privacy /how-it-works; do
   fi
 done
 
-# Aperçus des liens partagés : la coquille, avec le titre de l'invitation ou du défi, sans og:url (sinon Facebook
+# Aperçus des liens partagés : la coquille, avec le titre du défi du jour, de l'invitation ou du défi sur playlist, sans og:url (sinon Facebook
 # afficherait l'accueil), avec les mêmes en-têtes que la page.
-for entry in "/ranking/join/ABCD2345?utm_source=share|Viens jouer avec nous" "/p/ABCD2345|Tu les reconnais ?"; do
+for entry in "/daily?utm_source=share|Tu fais mieux ?" "/ranking/join/ABCD2345?utm_source=share|Viens jouer avec nous" "/p/ABCD2345|Tu les reconnais ?"; do
   path=${entry%%|*}
   title=${entry#*|}
   check_status "$path" 200
@@ -247,6 +247,16 @@ for entry in "/ranking/join/ABCD2345?utm_source=share|Viens jouer avec nous" "/p
     fail=1
   else
     echo "OK   $path -> $title"
+  fi
+  # Le défi du jour s'affiche sans image, les autres liens la gardent.
+  if [[ "$path" == /daily* ]]; then
+    if grep -q 'og:image\|twitter:image' <<<"$page"; then
+      echo "FAIL $path: aperçu sans image attendu"
+      fail=1
+    fi
+  elif ! grep -q 'property="og:image"' <<<"$page"; then
+    echo "FAIL $path: image de l'aperçu absente"
+    fail=1
   fi
   if [[ "$(header "$path" x-content-type-options)" != "nosniff" || -z "$(header "$path" content-security-policy-report-only)" ]]; then
     echo "FAIL $path: en-têtes de sécurité manquants"

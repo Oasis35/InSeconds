@@ -15,6 +15,16 @@ test("chaque aperçu remplace le titre et la description d'Open Graph et de X", 
   }
 });
 
+test("l'aperçu du défi du jour n'a pas d'image, les autres la gardent", () => {
+  for (const preview of PREVIEWS) {
+    const page = withPreview(index, preview);
+    const withImage = preview.file !== 'share-daily.html';
+    assert.equal(page.includes('og:image'), withImage, preview.file);
+    assert.equal(page.includes('twitter:image'), withImage, preview.file);
+    assert.ok(page.includes(`<meta name="twitter:card" content="${withImage ? 'summary_large_image' : 'summary'}">`));
+  }
+});
+
 test("la page commune n'a ni og:url ni canonique, qui ramèneraient les liens partagés à l'accueil", () => {
   assert.ok(!index.includes('property="og:url"'));
   assert.ok(!index.includes('rel="canonical"'));
