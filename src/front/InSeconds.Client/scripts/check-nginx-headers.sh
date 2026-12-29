@@ -13,6 +13,8 @@ CONTAINER_NAME="inseconds-front-nginx-headers-check"
 PORT="${NGINX_HEADERS_CHECK_PORT:-8098}"
 BASE="http://localhost:$PORT"
 NO_CACHE="no-cache"
+# Image de l'aperçu d'un défi sur playlist.
+SHARE_IMAGE="/share/playlist/ABCD2345"
 
 # Titre des liens partagés : le même front, sur un réseau où une fausse API répond sous le nom du conteneur de prod.
 SHARE_NETWORK="$CONTAINER_NAME-share"
@@ -258,7 +260,7 @@ for entry in "/daily?utm_source=share|Tu fais mieux ?" "/ranking/join/ABCD2345?u
   # Le défi du jour s'affiche sans image, le groupe et la playlist ont chacun la leur ; aucune directive SSI ne reste dans la page.
   case "$path" in
     /ranking/*) image="/share/group.png" ;;
-    /p/*) image="/share/playlist/ABCD2345" ;;
+    /p/*) image="$SHARE_IMAGE" ;;
     *) image="" ;;
   esac
   if [[ -z "$image" ]] && grep -q 'og:image\|twitter:image' <<<"$page"; then
@@ -281,8 +283,8 @@ done
 check_content_type "/share/group.png" "image/png"
 check_content_type "/share/playlist.png" "image/png"
 # Sans API : l'image fixe à la place de la pochette encadrée.
-check_status "/share/playlist/ABCD2345" 200
-check_content_type "/share/playlist/ABCD2345" "image/png"
+check_status "$SHARE_IMAGE" 200
+check_content_type "$SHARE_IMAGE" "image/png"
 
 # Titre propre au lien : demandé à l'API par nginx (share-links.conf.template). Les vérifications ci-dessus tournent sans API : elles couvrent
 # déjà le titre de secours quand elle est absente. Ici une fausse API répond, sauf pour les codes qui la font échouer.
@@ -298,7 +300,8 @@ docker run -d --rm --name "$CONTAINER_NAME-share-api" --network "$SHARE_NETWORK"
 docker run -d --rm --name "$SHARE_FRONT" --network "$SHARE_NETWORK" -p "$SHARE_PORT:8080" "$IMAGE_TAG" >/dev/null
 
 share_title() {
-  curl -sS -m 10 -H 'Cookie: secret=1' "http://localhost:$SHARE_PORT$1" | grep -o '<meta property="og:title" content="[^"]*">' | cut -d'"' -f4 || true
+  local path="$1"
+  curl -sS -m 10 -H 'Cookie: secret=1' "http://localhost:$SHARE_PORT$path" | grep -o '<meta property="og:title" content="[^"]*">' | cut -d'"' -f4 || true
 }
 
 check_share_title() {
@@ -329,8 +332,8 @@ if curl -sS "http://localhost:$SHARE_PORT/p/UNKNOWN2" | grep -q '"code"'; then
 fi
 # Image d'un défi sur playlist : celle de l'API, jamais gardée ; l'image fixe pour un code sans pochette ou une API en panne.
 BASE="http://localhost:$SHARE_PORT"
-check_content_type "/share/playlist/ABCD2345" "image/jpeg"
-check_header "/share/playlist/ABCD2345" "no-store"
+check_content_type "$SHARE_IMAGE" "image/jpeg"
+check_header "$SHARE_IMAGE" "no-store"
 for code in UNKNOWN2 BROKEN22; do
   check_status "/share/playlist/$code" 200
   check_content_type "/share/playlist/$code" "image/png"
