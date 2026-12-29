@@ -73,6 +73,9 @@ public static class RateLimitPolicies
     /// <summary>Proposition d'un morceau par un contributeur (relit le morceau chez Deezer, écrit au sas) : par joueur.</summary>
     public const string ContributionPropose = "contribution-propose";
 
+    /// <summary>Abonnement aux notifications et compteurs de l'invitation : par joueur, invité compris.</summary>
+    public const string NotificationsWrite = "notifications-write";
+
     /// <summary>Le live : par joueur. L'état se relit toutes les 2 s tant que l'écran est ouvert (signe de présence), plus l'écoute et les réponses.</summary>
     public const string LivePlay = "live-play";
 }

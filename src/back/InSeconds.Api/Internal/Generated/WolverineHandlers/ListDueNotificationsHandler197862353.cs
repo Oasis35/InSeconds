@@ -28,7 +28,6 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efPlayerDevices = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDevices(inSecondsDbContext);
-            var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
             var efNotificationStore = new InSeconds.Api.Modules.Notifications.Persistence.EfNotificationStore(inSecondsDbContext);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var notificationCatalogue = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Notifications.Application.NotificationCatalogue>(serviceScope.ServiceProvider);
@@ -51,7 +50,7 @@ namespace Internal.Generated.WolverineHandlers
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "InSeconds.Api.Modules.Notifications.Application.NotificationSendingHandler");
                 
                 // The actual message execution
-                var outgoing1 = await InSeconds.Api.Modules.Notifications.Application.NotificationSendingHandler.Handle(listDueNotifications, efNotificationStore, notificationCatalogue, efPlayerPermissions, efPlayerDevices, _gameCalendar, cancellation).ConfigureAwait(false);
+                var outgoing1 = await InSeconds.Api.Modules.Notifications.Application.NotificationSendingHandler.Handle(listDueNotifications, efNotificationStore, notificationCatalogue, efPlayerDevices, _gameCalendar, cancellation).ConfigureAwait(false);
 
                 
                 // Outgoing, cascaded message

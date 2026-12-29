@@ -12,8 +12,8 @@ export const INSTALL_MIN_GAMES = 2;
 
 /**
  * La cloche de l'en-tête de l'accueil. Elle s'agite et porte en violet le nombre de nouvelles pas lues ; un point ambre, sans bouger, dit que les notifications
- * ne sont pas activées. La toucher ouvre sa bulle : les nouvelles, puis l'interrupteur et l'installation de l'appli. Sans rien à y mettre (un invité sur
- * ordinateur), elle n'existe pas.
+ * ne sont pas activées. La toucher ouvre sa bulle : les nouvelles, puis l'interrupteur et l'installation de l'appli. Sans rien à y mettre (un visiteur qui
+ * n'a encore rien démarré), elle n'existe pas.
  */
 @Component({
   selector: 'app-header-bell',
@@ -80,13 +80,17 @@ export class HeaderBellComponent {
     if (!source) return loaded.asReadonly();
     let requested = false;
     effect(() => {
-      if (requested || !this.session.has(source.permission)) return;
+      if (requested || !this.allows(source.permission)) return;
       requested = true;
       source.load().then(
         type => loaded.set(this.injector.get(type)),
         () => this.reporting.report({ source: 'js', level: 'warning', message: 'HeaderBell: chargement impossible' }),
       );
     });
-    return computed(() => (this.session.has(source.permission) ? loaded() : null));
+    return computed(() => (this.allows(source.permission) ? loaded() : null));
+  }
+
+  private allows(permission: string | null): boolean {
+    return permission === null ? this.session.isKnown() : this.session.has(permission);
   }
 }

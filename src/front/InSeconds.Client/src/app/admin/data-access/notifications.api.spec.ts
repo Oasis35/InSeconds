@@ -5,7 +5,7 @@ import { AdminNotificationsApi } from './notifications.api';
 
 describe('AdminNotificationsApi', () => {
   it('range les abonnés par joueur', async () => {
-    const client = { getAdminNotificationSubscribers: () => of({ subscribers: [{ playerId: 'a', devices: ['Chrome · Android'] }] }) };
+    const client = { getAdminNotificationSubscribers: () => of({ subscribers: [{ playerId: 'a', devices: ['Chrome · Android'] }], guestCount: 2 }) };
     TestBed.configureTestingModule({ providers: [AdminNotificationsApi, { provide: NotificationsClient, useValue: client }] });
 
     const subscribers = await TestBed.inject(AdminNotificationsApi).subscribers();

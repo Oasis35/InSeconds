@@ -177,9 +177,9 @@ Un groupe réunit des amis autour d'un classement du Défi du jour. Il exige un 
 - Après sa propre réponse, on voit les résultats des autres sur ce morceau, on peut réagir et voter « Encore » ou « Moins souvent ». Avec `Live:RevealTogether`, la réponse et les résultats attendent la fin du morceau. **[Back + Front]**
 - En fin de partie : la meilleure partie de la semaine dans son groupe et, si aucun ami n'a joué, les trois meilleures parties du jour (sinon des 7 derniers jours), à partir de 5 joueurs. Rien ne s'ajoute au défi du jour, à la série ni à ses classements. **[Back]**
 
-## Les notifications (en test)
+## Les notifications
 
-- Réservées aux testeurs, activées sur le téléphone dans la cloche de l'accueil. **[Back + Front]**
+- Pour tous les joueurs, invités compris : chacun les active sur son appareil, dans la cloche de l'accueil. **[Back + Front]**
 - **9 h** (heure de Paris) : rappel si le défi du jour n'est pas commencé. **20 h** : « série en danger », pour une série d'au moins 3 jours jouée la veille, sans gel en réserve, quand le défi n'est ni terminé ni abandonné. **[Back]**
 
 ## Contribuer (proposer des morceaux et voter)

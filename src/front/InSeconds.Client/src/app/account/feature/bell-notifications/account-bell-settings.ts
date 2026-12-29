@@ -6,7 +6,7 @@ import { NotificationsStore } from '../../data-access/notifications.store';
 import { invitesToNotifications, isOff } from '../../domain/bell-invite';
 import { BellNotificationsComponent } from './bell-notifications.component';
 
-/** Ce que le domaine donne à la cloche de l'accueil (`BELL_SETTINGS`) : les notifications de cet appareil, pour un testeur. */
+/** Ce que le domaine donne à la cloche de l'accueil (`BELL_SETTINGS`) : les notifications de cet appareil. */
 @Injectable({ providedIn: 'root' })
 export class AccountBellSettings implements BellSettings {
   private readonly store = inject(NotificationsStore);
