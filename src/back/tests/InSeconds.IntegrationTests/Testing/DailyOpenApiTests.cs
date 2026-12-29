@@ -13,7 +13,7 @@ public class DailyOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(
 
         Assert.Equal(
             [
-                "abandonSession", "generateTodayChallenge", "getArchiveDay", "getArchiveIndex", "getArchivePreview", "getChallengeStats", "getDailyHistory", "getDailySettings", "getDashboard", "getEarProfile", "getForcedTracks",
+                "abandonSession", "generateTodayChallenge", "getArchiveDay", "getArchiveIndex", "getArchivePreview", "getChallengeStats", "getDailyHistory", "getDailySettings", "getDashboard", "getEarProfile", "getForcedTracks", "getGroupWeek",
                 "getMyArchiveDay", "getNextChallenge", "getPlayerHistory", "getReplayTracks", "getToday", "getTodayRepair", "getTodayStats", "getWeekReview", "listChallenges", "listPlayerDailyStats", "recomputeAllDayStats", "recomputeDayStats", "regenerateTodayChallenge", "replaceTodayTrack",
                 "requestHint", "setForcedTracks", "startSession", "submitAnswer", "updateListening",
             ],
@@ -48,6 +48,7 @@ public class DailyOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(
 
         Assert.Equal(("get", "/api/daily/today"), (MethodOf(document, "getToday"), PathOf(document, "getToday")));
         Assert.Equal(("get", "/api/daily/settings"), (MethodOf(document, "getDailySettings"), PathOf(document, "getDailySettings")));
+        Assert.Equal(("get", "/api/daily/group-week"), (MethodOf(document, "getGroupWeek"), PathOf(document, "getGroupWeek")));
         Assert.Equal(("post", "/api/daily/sessions"), (MethodOf(document, "startSession"), PathOf(document, "startSession")));
         Assert.Equal(("patch", "/api/daily/sessions/{id}/listening"), (MethodOf(document, "updateListening"), PathOf(document, "updateListening")));
         Assert.Equal(("post", "/api/daily/sessions/{id}/answers"), (MethodOf(document, "submitAnswer"), PathOf(document, "submitAnswer")));
