@@ -52,7 +52,8 @@ test.describe('Confirmation de sortie en cours de partie (guard CanDeactivate)',
     await game.openWithFakeClock();
 
     // Sur l'écran welcome (pas playing) le guard laisse passer directement
-    await page.getByTestId('home-legal-line').getByRole('link', { name: 'Confidentialité', exact: true }).click();
+    await page.getByTestId('about-open').click();
+    await page.getByTestId('about-sheet').getByRole('link', { name: 'Confidentialité' }).click();
     await expect(game.leaveConfirmButton).not.toBeVisible();
     await expect.poll(() => new URL(page.url()).pathname).toBe('/privacy');
   });

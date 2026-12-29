@@ -193,7 +193,6 @@
       "step1": "Touche Partager, en bas de Safari.",
       "step2": "Choisis « Sur l'écran d'accueil »."
     },
-    "instagram": "InSeconds sur Instagram",
     "bar": {
       "label": "Navigation",
       "daily": "Jouer",
@@ -276,10 +275,15 @@
       "ariaLabel": "Répartition des scores du jour : plus bas {{ lowest }}, médiane {{ median }}, plus haut {{ highest }}"
     },
     "legalLine": {
+      "label": "Pied de page",
       "rules": "Règles",
+      "about": "À propos",
       "legal": "Mentions légales",
       "privacy": "Confidentialité",
-      "contact": "Contact"
+      "contact": "Contact",
+      "instagram": "InSeconds sur Instagram",
+      "github": "Le code sur GitHub",
+      "linkedin": "L'auteur sur LinkedIn"
     }
   },
   "gameplay": {
@@ -1909,9 +1913,7 @@
       "propose": "Proposer un morceau",
       "hide": "Masquer"
     },
-    "header": {
-      "label": "Contribuer"
-    },
+    "tab": "Contribuer",
     "tabs": {
       "label": "Espace contributeur",
       "proposer": "Proposer",
@@ -2387,12 +2389,12 @@
   "legal": {
     "title": "Mentions légales",
     "metaDescription": "Mentions légales d'InSeconds : éditeur, hébergeur et contact du blind test musical quotidien.",
-    "updated": "Dernière mise à jour : 28 octobre 2026",
+    "updated": "Dernière mise à jour : 29 décembre 2026",
     "intro": "InSeconds est un jeu de blind test musical gratuit, accessible à l'adresse https://inseconds.cc. Cette page donne les mentions légales du site, conformément à l'article 6-III de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique (LCEN). Le traitement de vos données est décrit dans la page Confidentialité.",
     "privacyLink": "Voir la page Confidentialité",
     "publisher": {
       "title": "Éditeur et hébergement",
-      "body": "InSeconds est édité par une personne physique établie en France, agissant à titre non professionnel : c'est un projet personnel, développé sur le temps libre de son éditeur, sans activité commerciale (jeu gratuit, sans publicité, sans vente).\nConformément à l'article 6-III de la LCEN, un éditeur non professionnel peut préserver son anonymat vis-à-vis du public, à la condition d'avoir communiqué son identité et ses coordonnées à son hébergeur, ce qui est le cas ici : cette identité reste connue de l'hébergeur et communicable aux autorités judiciaires sur demande. Aucun directeur de publication n'est désigné : cette obligation, issue de la loi du 29 juillet 1982, ne s'applique qu'aux personnes morales.\nHébergeur : OVH SAS, 2 rue Kellermann, 59100 Roubaix, France, RCS Lille Métropole n° 424 761 419.\nNom de domaine : inseconds.cc.\nLe code source, les textes et le design du site InSeconds sont la propriété de l'éditeur et protégés par le droit d'auteur ; toute reproduction sans autorisation est interdite (à l'exception des extraits musicaux Deezer, cf. « Contenus musicaux » ci-dessous).\nPour toute question, le seul moyen de contact est l'adresse email indiquée en bas de cette page."
+      "body": "InSeconds est édité par une personne physique établie en France, agissant à titre non professionnel : c'est un projet personnel, développé sur le temps libre de son éditeur, sans activité commerciale (jeu gratuit, sans publicité, sans vente).\nConformément à l'article 6-III de la LCEN, un éditeur non professionnel n'est pas tenu de publier son identité, à condition de l'avoir communiquée à son hébergeur, ce qui est le cas ici. Aucun directeur de publication n'est désigné : cette obligation, issue de la loi du 29 juillet 1982, ne s'applique qu'aux personnes morales.\nHébergeur : OVH SAS, 2 rue Kellermann, 59100 Roubaix, France, RCS Lille Métropole n° 424 761 419.\nNom de domaine : inseconds.cc.\nLe code source, les textes et le design du site InSeconds sont la propriété de l'éditeur et protégés par le droit d'auteur ; toute reproduction sans autorisation est interdite (à l'exception des extraits musicaux Deezer, cf. « Contenus musicaux » ci-dessous).\nPour toute question, le seul moyen de contact est l'adresse email indiquée en bas de cette page."
     },
     "music": {
       "title": "Contenus musicaux (API Deezer)",

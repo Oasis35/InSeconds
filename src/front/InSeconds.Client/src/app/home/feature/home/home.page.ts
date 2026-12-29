@@ -5,7 +5,6 @@ import { HeaderBellComponent } from '../../../core/shell/header-bell/header-bell
 import { HomeAnnounceSlotComponent } from '../../../core/shell/home-announce-slot/home-announce-slot.component';
 import { HomeModeEntriesComponent } from '../../../core/shell/home-mode-entries/home-mode-entries.component';
 import { HowItWorksTileComponent } from '../../../core/shell/how-it-works-tile/how-it-works-tile.component';
-import { InstagramLinkComponent } from '../../../core/shell/instagram-link/instagram-link.component';
 import { SoundLinkComponent } from '../../../core/shell/sound-link/sound-link.component';
 import { SoundService } from '../../../core/sound/sound.service';
 import { BrandComponent } from '../../../ui/brand/brand.component';
@@ -23,7 +22,7 @@ import { HOME_CHALLENGE } from '../../data-access/home-challenge';
 @Component({
   selector: 'app-home-page',
   imports: [
-    NgComponentOutlet, BrandComponent, DecorBackgroundComponent, InstagramLinkComponent, SoundLinkComponent, AccountLinkComponent, HeaderBellComponent,
+    NgComponentOutlet, BrandComponent, DecorBackgroundComponent, SoundLinkComponent, AccountLinkComponent, HeaderBellComponent,
     HomeAnnounceSlotComponent, HomeModeEntriesComponent, HomeLegalLineComponent, HowItWorksTileComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,15 +33,14 @@ import { HOME_CHALLENGE } from '../../data-access/home-challenge';
       <main class="relative flex-1 flex flex-col px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip" data-testid="home">
         <app-brand class="mb-6" [lively]="true" [bursts]="newYearBurst">
           @if (phase() !== 'loading') {
-            <div brandRight class="flex min-w-0 flex-wrap items-center justify-end gap-2">
-              @if (phase() !== 'error') {
-                <app-header-bell [gamesPlayed]="challenge.gamesPlayed()" />
-              }
-              <app-account-link />
+            <div brandRight class="-mr-2.5 flex min-w-0 flex-wrap items-center justify-end">
               @if (sounds.available) {
                 <app-sound-link />
               }
-              <app-instagram-link />
+              <app-account-link />
+              @if (phase() !== 'error') {
+                <app-header-bell [gamesPlayed]="challenge.gamesPlayed()" />
+              }
             </div>
           }
         </app-brand>
@@ -68,7 +66,7 @@ import { HOME_CHALLENGE } from '../../data-access/home-challenge';
           }
         }
       </main>
-      @if (phase() !== 'loading') { <app-home-legal-line class="mt-auto" /> }
+      @if (phase() !== 'loading') { <app-home-legal-line class="mt-auto mx-auto w-full max-w-lg px-5" /> }
     </div>
   `,
 })

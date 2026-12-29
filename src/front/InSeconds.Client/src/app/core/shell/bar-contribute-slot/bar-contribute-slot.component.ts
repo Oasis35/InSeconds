@@ -2,14 +2,14 @@ import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, Type, effect, inject, signal } from '@angular/core';
 import { ErrorReportingService } from '../../errors/error-reporting.service';
 import { SessionStore } from '../../session/session.store';
-import { HEADER_CONTRIBUTE } from './header-contribute-slot';
+import { BAR_CONTRIBUTE } from './bar-contribute-slot';
 
 /**
- * L'emplacement du bouton « Contribuer » (`HEADER_CONTRIBUTE`). Le composant n'est chargé que pour un compte qui a le droit `catalogue.contribute` :
+ * L'emplacement de l'onglet « Contribuer » (`BAR_CONTRIBUTE`). Le composant n'est chargé que pour un compte qui a le droit `catalogue.contribute` :
  * les autres joueurs ne téléchargent rien. Un composant qui ne se charge pas n'empêche rien, l'échec est remonté en avertissement.
  */
 @Component({
-  selector: 'app-header-contribute-slot',
+  selector: 'app-bar-contribute-slot',
   imports: [NgComponentOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -19,11 +19,11 @@ import { HEADER_CONTRIBUTE } from './header-contribute-slot';
   `,
   styles: ':host { display: contents; }',
 })
-export class HeaderContributeSlotComponent {
+export class BarContributeSlotComponent {
   protected readonly component = signal<Type<unknown> | null>(null);
 
   constructor() {
-    const slot = inject(HEADER_CONTRIBUTE);
+    const slot = inject(BAR_CONTRIBUTE);
     const session = inject(SessionStore);
     const reporting = inject(ErrorReportingService);
     let requested = false;
@@ -33,7 +33,7 @@ export class HeaderContributeSlotComponent {
       requested = true;
       slot.load().then(
         type => this.component.set(type),
-        () => reporting.report({ source: 'js', level: 'warning', message: 'HeaderContribute: chargement impossible' }),
+        () => reporting.report({ source: 'js', level: 'warning', message: 'BarContribute: chargement impossible' }),
       );
     });
   }

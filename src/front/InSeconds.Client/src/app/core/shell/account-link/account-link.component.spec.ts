@@ -35,7 +35,7 @@ describe('AccountLinkComponent', () => {
     }
   });
 
-  it("ajoute le mot « Admin » pour un compte admin seulement", () => {
+  it("ajoute le bouclier de l'admin pour un compte admin seulement", () => {
     const { fixture, element, session } = render();
     session.signedIn({ id: 'p1', pseudo: 'Alice', email: 'a@example.com', isGuest: false, isAdmin: false });
     fixture.detectChanges();
@@ -45,9 +45,10 @@ describe('AccountLinkComponent', () => {
     fixture.detectChanges();
     const link = element.querySelector('[data-testid="header-admin"]');
     expect(link).not.toBeNull();
-    // Un mot, pas une icône : c'est le libellé qui fait lire l'accès d'un coup d'œil.
-    expect(link!.textContent?.trim()).toBe('shell.header.admin');
-    expect(link!.querySelector('svg')).toBeNull();
+    expect(link!.querySelector('svg')).not.toBeNull();
+    expect(link!.textContent?.trim()).toBe('');
+    expect(link!.getAttribute('aria-label')).toBe('shell.header.admin');
+    expect(link!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   });
 
   it('ne montre aucune lueur ni dégradé', () => {
@@ -66,38 +67,27 @@ describe('AccountLinkComponent', () => {
       fixture.detectChanges();
 
       expect(element.querySelector('[data-testid="header-admin-dot"]')).toBeNull();
-      expect(element.querySelector('[data-testid="header-admin"]')!.getAttribute('aria-label')).toBeNull();
+      expect(element.querySelector('[data-testid="header-admin"]')!.getAttribute('aria-label')).toBe('shell.header.admin');
     });
 
-    it("affiche un point vert, sans nombre, quand tout va bien", () => {
+    it("affiche un point vert quand tout va bien", () => {
       const { fixture, element, session, chrome } = render();
       session.signedIn(admin);
       chrome.setAdminAlerts(0);
       fixture.detectChanges();
 
       expect(element.querySelector<HTMLElement>('[data-testid="header-admin-dot"]')!.style.background).toContain('--color-success');
-      expect(element.querySelector('[data-testid="header-admin-count"]')).toBeNull();
       expect(element.querySelector('[data-testid="header-admin"]')!.getAttribute('aria-label')).toBe('shell.header.adminOk');
     });
 
-    it("affiche un point rouge et le nombre quand il y a des alertes", () => {
+    it("affiche un point rouge, le nombre dans le nom accessible, quand il y a des alertes", () => {
       const { fixture, element, session, chrome } = render();
       session.signedIn(admin);
       chrome.setAdminAlerts(3);
       fixture.detectChanges();
 
       expect(element.querySelector<HTMLElement>('[data-testid="header-admin-dot"]')!.style.background).toContain('--color-fail');
-      expect(element.querySelector('[data-testid="header-admin-count"]')!.textContent?.trim()).toBe('3');
       expect(element.querySelector('[data-testid="header-admin"]')!.getAttribute('aria-label')).toBe('shell.header.adminAlerts');
-    });
-
-    it("borne le nombre affiché à « 9+ » : l'en-tête d'un petit téléphone ne déborde pas", () => {
-      const { fixture, element, session, chrome } = render();
-      session.signedIn(admin);
-      chrome.setAdminAlerts(12);
-      fixture.detectChanges();
-
-      expect(element.querySelector('[data-testid="header-admin-count"]')!.textContent?.trim()).toBe('9+');
     });
 
     it("ne met aucun halo autour du point", () => {

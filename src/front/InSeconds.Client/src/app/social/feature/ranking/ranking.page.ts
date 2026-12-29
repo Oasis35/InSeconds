@@ -7,7 +7,6 @@ import { ErrorReportingService } from '../../../core/errors/error-reporting.serv
 import { LanguageService } from '../../../core/i18n/language.service';
 import { SessionStore } from '../../../core/session/session.store';
 import { AccountLinkComponent } from '../../../core/shell/account-link/account-link.component';
-import { InstagramLinkComponent } from '../../../core/shell/instagram-link/instagram-link.component';
 import { HomeLegalLineComponent } from '../../../ui/legal-line/home-legal-line.component';
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
@@ -44,7 +43,7 @@ const VIEWS: readonly { readonly id: GroupView; readonly labelKey: string }[] = 
 @Component({
   selector: 'app-ranking-page',
   imports: [HomeLegalLineComponent,
-    TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, AccountLinkComponent, InstagramLinkComponent, ButtonComponent,
+    TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, AccountLinkComponent, ButtonComponent,
     ScoreListComponent, TodayPlayedComponent, BlockTileComponent, GroupLineComponent],
   providers: [GroupsStore, GroupShare],
   changeDetection: ChangeDetectionStrategy.OnPush,

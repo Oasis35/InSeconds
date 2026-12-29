@@ -193,7 +193,6 @@
       "step1": "Tap Share, at the bottom of Safari.",
       "step2": "Choose “Add to Home Screen”."
     },
-    "instagram": "InSeconds on Instagram",
     "bar": {
       "label": "Navigation",
       "daily": "Play",
@@ -276,10 +275,15 @@
       "ariaLabel": "Today's score distribution: lowest {{ lowest }}, median {{ median }}, highest {{ highest }}"
     },
     "legalLine": {
+      "label": "Footer",
       "rules": "Rules",
+      "about": "About",
       "legal": "Legal notice",
       "privacy": "Privacy",
-      "contact": "Contact"
+      "contact": "Contact",
+      "instagram": "InSeconds on Instagram",
+      "github": "The code on GitHub",
+      "linkedin": "The author on LinkedIn"
     }
   },
   "gameplay": {
@@ -1909,9 +1913,7 @@
       "propose": "Suggest a track",
       "hide": "Hide"
     },
-    "header": {
-      "label": "Contribute"
-    },
+    "tab": "Contribute",
     "tabs": {
       "label": "Contributor area",
       "proposer": "Suggest",
@@ -2387,12 +2389,12 @@
   "legal": {
     "title": "Legal notice",
     "metaDescription": "InSeconds legal notice: publisher, host and contact for the daily music blind test.",
-    "updated": "Last updated: October 28, 2026",
+    "updated": "Last updated: December 29, 2026",
     "intro": "InSeconds is a free music blind test game, available at https://inseconds.cc. This page gives the site's legal notice, in accordance with Article 6-III of French law n° 2004-575 of June 21, 2004 for confidence in the digital economy (LCEN). How your data is handled is described on the Privacy page.",
     "privacyLink": "See the Privacy page",
     "publisher": {
       "title": "Publisher and host",
-      "body": "InSeconds is published by an individual based in France, acting on a non-professional basis: it is a personal project, developed in the publisher's free time, with no commercial activity (the game is free, with no advertising and nothing for sale).\nUnder Article 6-III of the LCEN, a non-professional publisher may remain anonymous to the public, provided they have communicated their identity and contact details to their host, which is the case here: this identity remains known to the host and can be disclosed to judicial authorities on request. No publication director has been appointed: this requirement, under the French law of July 29, 1982, only applies to legal entities.\nHost: OVH SAS, 2 rue Kellermann, 59100 Roubaix, France, RCS Lille Métropole n° 424 761 419.\nDomain name: inseconds.cc.\nThe source code, text and design of the InSeconds site are the property of the publisher and protected by copyright; any reproduction without authorization is prohibited (except for Deezer music excerpts, see \"Music content\" below).\nFor any question, the only means of contact is the email address given at the bottom of this page."
+      "body": "InSeconds is published by an individual based in France, acting on a non-professional basis: it is a personal project, developed in the publisher's free time, with no commercial activity (the game is free, with no advertising and nothing for sale).\nUnder Article 6-III of the LCEN, a non-professional publisher is not required to publish their identity, provided they have communicated it to their host, which is the case here. No publication director has been appointed: this requirement, under the French law of July 29, 1982, only applies to legal entities.\nHost: OVH SAS, 2 rue Kellermann, 59100 Roubaix, France, RCS Lille Métropole n° 424 761 419.\nDomain name: inseconds.cc.\nThe source code, text and design of the InSeconds site are the property of the publisher and protected by copyright; any reproduction without authorization is prohibited (except for Deezer music excerpts, see \"Music content\" below).\nFor any question, the only means of contact is the email address given at the bottom of this page."
     },
     "music": {
       "title": "Music content (Deezer API)",

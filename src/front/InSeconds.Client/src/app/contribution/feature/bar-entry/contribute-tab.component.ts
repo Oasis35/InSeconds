@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { filter } from 'rxjs';
+import { filter, map } from 'rxjs';
 import { ContributionWelcomeService } from '../../data-access/contribution-welcome.service';
 import { ContributionApi } from '../../data-access/contribution.api';
 import { provideContributionApi } from '../../data-access/contribution.providers';
@@ -9,55 +10,42 @@ import { VoteCountService } from '../../data-access/vote-count.service';
 import { WelcomeFlow } from '../welcome/welcome.flow';
 
 /**
- * « Contribuer » dans l'en-tête, à côté d'« Admin » (`HEADER_CONTRIBUTE`, chargé pour un compte qui a le droit `catalogue.contribute`) : le mot
- * dans un rectangle à contour neutre, de la hauteur du rond Instagram, comme « Admin ». Sur un très petit téléphone, une note de musique le
- * remplace pour que l'en-tête ne déborde pas ; le nom accessible reste le mot. Une pastille ambre donne le nombre de morceaux à voter, relu à
- * l'affichage et à chaque navigation (l'écran « À voter » le tient à jour à chaque voix) ; un échec de lecture n'affiche rien.
+ * L'onglet « Contribuer » de la barre du bas, avant « Profil » (`BAR_CONTRIBUTE`, chargé pour un compte qui a le droit `catalogue.contribute`), au même dessin
+ * que les autres onglets (`.bar-tab`, `styles.scss`). Une pastille ambre donne le nombre de morceaux à voter, relu à l'affichage et à chaque navigation
+ * (l'écran « À voter » le tient à jour à chaque voix) ; un échec de lecture n'affiche rien.
  * Au premier toucher (hors de l'espace contributeur, propositions ouvertes), la popup de bienvenue passe devant (`WelcomeFlow`).
  */
 @Component({
-  selector: 'app-contribute-link',
+  selector: 'app-contribute-tab',
   imports: [TranslatePipe],
   providers: [provideContributionApi()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a href="/contribuer" (click)="follow($event)" class="header-contribute" data-testid="header-contribute" [attr.aria-label]="'contribution.header.label' | translate">
-      <span class="header-contribute-word" aria-hidden="true">{{ 'contribution.header.label' | translate }}</span>
-      <span class="header-contribute-note" aria-hidden="true">♪</span>
-      @if (count.toVote() > 0) {
-        <span class="header-contribute-badge" data-testid="header-contribute-count" aria-hidden="true">{{ count.toVote() }}</span>
-      }
+    <a href="/contribuer" (click)="follow($event)" data-testid="tab-contribute" [attr.aria-current]="active() ? 'page' : null"
+       class="bar-tab relative flex-1 flex flex-col items-center gap-0.5 py-2 text-xs touch-manipulation min-h-11" [class.bar-tab--active]="active()">
+      <span class="relative">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l8-2v7"/><circle cx="6" cy="18" r="3"/><path d="M15 17h6M18 14v6"/></svg>
+        @if (count.toVote() > 0) {
+          <span class="absolute -top-1.5 left-4 min-w-4 rounded-full bg-(--color-accent-3) px-1 text-center text-xs font-bold leading-4 text-(--text-on-orange)" data-testid="tab-contribute-count">{{ count.toVote() }}</span>
+        }
+      </span>
+      <span>{{ 'contribution.tab' | translate }}</span>
     </a>
   `,
-  styles: `
-    :host { display: contents; }
-    .header-contribute {
-      display: flex; align-items: center; justify-content: center; height: 2.5rem; padding: 0 0.875rem; flex-shrink: 0;
-      border-radius: var(--radius-button); border: 1px solid var(--border-neutral); color: var(--text-light);
-      font-size: 0.875rem; font-weight: 500; text-decoration: none; white-space: nowrap; touch-action: manipulation;
-    }
-    .header-contribute:hover { opacity: 0.7; }
-    .header-contribute:focus-visible { outline: 2px solid var(--color-accent-3); outline-offset: 2px; }
-    .header-contribute { position: relative; }
-    .header-contribute-badge {
-      position: absolute; top: -0.375rem; right: -0.375rem; min-width: 1.125rem; height: 1.125rem; padding: 0 0.25rem; display: flex; align-items: center;
-      justify-content: center; border-radius: 9999px; background: var(--color-accent-3); color: var(--text-on-orange); font-size: 0.6875rem; font-weight: 700;
-    }
-    .header-contribute-note { display: none; }
-    @media (max-width: 359px) {
-      .header-contribute { padding: 0 0.75rem; }
-      .header-contribute-word { display: none; }
-      .header-contribute-note { display: inline; }
-    }
-  `,
+  styles: ':host { display: contents; }',
 })
-export class ContributeLinkComponent implements OnInit {
+export class ContributeTabComponent implements OnInit {
   protected readonly count = inject(VoteCountService);
   private readonly api = inject(ContributionApi);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly welcome = inject(ContributionWelcomeService);
   private readonly flow = inject(WelcomeFlow);
+  private readonly url = toSignal(
+    this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd), map(e => e.urlAfterRedirects)),
+    { initialValue: this.router.url },
+  );
+  protected readonly active = computed(() => /^\/contribuer(\/|$)/.test(this.url().split(/[?#]/)[0]));
   /** Les propositions sont-elles ouvertes ? Lu à l'affichage ; illisible vaut non, on ne promet alors rien. */
   private proposalsOpen: Promise<boolean> = Promise.resolve(false);
   private following = false;
@@ -98,7 +86,7 @@ export class ContributeLinkComponent implements OnInit {
     try {
       this.count.set(await this.api.countVotes());
     } catch {
-      // Sans le nombre, le bouton reste simplement sans pastille.
+      // Sans le nombre, l'onglet reste simplement sans pastille.
     }
   }
 }

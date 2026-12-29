@@ -19,8 +19,8 @@ function renderSlot<T>(slot: Type<unknown>, token: InjectionToken<T>, load: () =
   return { session, settle, element: fixture.nativeElement as HTMLElement };
 }
 
-/** Les cas communs aux emplacements de l'en-tête : le composant du jeton n'est chargé qu'à un compte qui a le droit. */
-export function describeHeaderSlot<T>(slot: Type<unknown>, token: InjectionToken<T>, permission: string, otherPermission: string): void {
+/** Les cas communs aux emplacements réservés à un droit : le composant du jeton n'est chargé qu'à un compte qui a le droit. */
+export function describePermissionSlot<T>(slot: Type<unknown>, token: InjectionToken<T>, permission: string, otherPermission: string): void {
   describe(slot.name.replace(/^_/, ''), () => {
     const player = (permissions: string[]) => ({ id: 'p1', pseudo: 'Alice', email: 'a@example.com', isGuest: false, isAdmin: false, permissions });
 

@@ -28,6 +28,9 @@
         "files": [
           "/icons/**",
           "/sounds/**",
+          "/logos/github.svg",
+          "/logos/instagram.svg",
+          "/logos/linkedin.png",
           "/*.(svg|png|jpg|webp|woff2)"
         ]
       }

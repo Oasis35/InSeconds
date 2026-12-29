@@ -7,9 +7,9 @@ import { flushMicrotasks } from '../../../core/testing/settle';
 import { ContributionWelcomeService } from '../../data-access/contribution-welcome.service';
 import { FakeContributionApi, apiProblem, provideFakeContributionApi } from '../../data-access/testing/fake-contribution-api';
 import { WelcomeFlow } from '../welcome/welcome.flow';
-import { ContributeLinkComponent } from './contribute-link.component';
+import { ContributeTabComponent } from './contribute-tab.component';
 
-describe('ContributeLinkComponent', () => {
+describe('ContributeTabComponent', () => {
   let api: FakeContributionApi;
 
   let open: ReturnType<typeof vi.fn>;
@@ -18,52 +18,62 @@ describe('ContributeLinkComponent', () => {
     api = new FakeContributionApi();
     open = vi.fn();
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideTranslateService({ fallbackLang: 'fr' }), { provide: StoragePort, useValue: new MemoryStoragePort() }, { provide: WelcomeFlow, useValue: { open } }],
+      providers: [provideRouter([{ path: '**', children: [] }]), provideTranslateService({ fallbackLang: 'fr' }), { provide: StoragePort, useValue: new MemoryStoragePort() }, { provide: WelcomeFlow, useValue: { open } }],
     });
-    TestBed.overrideComponent(ContributeLinkComponent, { set: { providers: provideFakeContributionApi(api) } });
+    TestBed.overrideComponent(ContributeTabComponent, { set: { providers: provideFakeContributionApi(api) } });
   });
 
   async function render() {
-    const fixture = TestBed.createComponent(ContributeLinkComponent);
+    const fixture = TestBed.createComponent(ContributeTabComponent);
     fixture.detectChanges();
     await flushMicrotasks();
     fixture.detectChanges();
     return fixture;
   }
 
-  it('mène à /contribuer et se nomme « Contribuer » pour les lecteurs d\'écran', async () => {
+  it('mène à /contribuer, son libellé écrit sous l\'icône', async () => {
     const fixture = await render();
 
     const link = (fixture.nativeElement as HTMLElement).querySelector('a')!;
     expect(link.getAttribute('href')).toBe('/contribuer');
-    expect(link.getAttribute('aria-label')).toBe('contribution.header.label');
+    expect(link.textContent).toContain('contribution.tab');
+    expect(link.querySelector('svg')).not.toBeNull();
+    expect(link.getAttribute('aria-current')).toBeNull();
   });
 
-  it('ne met ni lueur ni dégradé, comme « Admin »', async () => {
+  it('s\'allume sur l\'espace contributeur, paramètres compris', async () => {
     const fixture = await render();
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a')!;
+    const router = TestBed.inject(Router);
 
-    const style = getComputedStyle((fixture.nativeElement as HTMLElement).querySelector('a')!);
-    expect(style.boxShadow).toBe('none');
-    expect(style.backgroundImage).toBe('none');
+    await router.navigateByUrl('/contribuer/voter?x=1');
+    fixture.detectChanges();
+    expect(link.getAttribute('aria-current')).toBe('page');
+    expect(link.classList).toContain('bar-tab--active');
+
+    await router.navigateByUrl('/');
+    fixture.detectChanges();
+    expect(link.getAttribute('aria-current')).toBeNull();
+    expect(link.classList).not.toContain('bar-tab--active');
   });
 
   it('montre le nombre de morceaux à voter dans une pastille', async () => {
     const fixture = await render();
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="header-contribute-count"]')?.textContent?.trim()).toBe('3');
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="tab-contribute-count"]')?.textContent?.trim()).toBe('3');
   });
 
   it('n\'a pas de pastille quand rien n\'est à voter ou que la lecture échoue', async () => {
     api.votes = [];
-    expect((await render()).nativeElement.querySelector('[data-testid="header-contribute-count"]')).toBeNull();
+    expect((await render()).nativeElement.querySelector('[data-testid="tab-contribute-count"]')).toBeNull();
   });
 
-  it('un échec de lecture du nombre ne casse pas le bouton', async () => {
+  it('un échec de lecture du nombre ne casse pas l\'onglet', async () => {
     api.listError = apiProblem(500, 'common.internal_error');
     const fixture = await render();
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="header-contribute"]')).not.toBeNull();
-    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="header-contribute-count"]')).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="tab-contribute"]')).not.toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="tab-contribute-count"]')).toBeNull();
   });
 
   async function click() {

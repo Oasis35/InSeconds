@@ -11,7 +11,7 @@ import { BELL_NEWS, BELL_SETTINGS, BellPart } from './bell-parts';
 export const INSTALL_MIN_GAMES = 2;
 
 /**
- * La cloche de l'en-tête de l'accueil. Elle s'agite et porte en violet le nombre de nouvelles pas lues ; un point ambre, sans bouger, dit que les notifications
+ * La cloche de l'en-tête de l'accueil. Grise au repos ; avec des nouvelles pas lues, elle passe en blanc, s'agite et porte leur nombre en violet ; un point ambre, sans bouger, dit que les notifications
  * ne sont pas activées. La toucher ouvre sa bulle : les nouvelles, puis l'interrupteur et l'installation de l'appli. Sans rien à y mettre (un visiteur qui
  * n'a encore rien démarré), elle n'existe pas.
  */
@@ -28,7 +28,7 @@ export const INSTALL_MIN_GAMES = 2;
   `,
   template: `
     @if (visible()) {
-      <button #bell type="button" class="relative flex size-11 items-center justify-center text-(--text-hi) cursor-pointer touch-manipulation" data-testid="home-bell" aria-haspopup="dialog" (click)="open()"
+      <button #bell type="button" class="relative flex size-11 items-center justify-center cursor-pointer touch-manipulation" [class]="unread() > 0 ? 'text-(--text-hi)' : 'text-(--text-light)'" data-testid="home-bell" aria-haspopup="dialog" (click)="open()"
               [attr.aria-label]="(unread() > 0 ? 'shell.bell.openUnread' : 'shell.bell.title') | translate: { count: unread() }">
         <svg [class.ringing]="unread() > 0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>
         @if (unread() > 0) {

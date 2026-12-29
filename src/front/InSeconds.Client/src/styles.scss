@@ -346,6 +346,16 @@ h1, h2, h3, .font-display {
   padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
 }
 
+/* Onglets de la barre du bas (`BottomBarComponent`, et l'onglet « Contribuer » qu'un domaine y pose).
+   L'onglet allumé : cœur clair, trait au-dessus (le seul tube de la barre), les autres à 65 %. */
+.bar-tab { color: rgb(var(--rgb-text) / 0.65); }
+.bar-tab--active { color: var(--core-orange); text-shadow: 0 0 6px rgb(var(--rgb-accent-3) / 0.8); }
+.bar-tab--active::before {
+  content: ''; position: absolute; top: -1px; left: 24%; right: 24%; height: 2.5px; border-radius: 0 0 2px 2px;
+  background: var(--core-orange); box-shadow: 0 0 6px rgb(var(--rgb-accent-3)), 0 0 12px rgb(var(--rgb-accent-3) / 0.5);
+}
+.bar-tab--active svg { filter: drop-shadow(0 0 3px rgb(var(--rgb-accent-3) / 0.9)); }
+
 /* Bulle accrochée à un bouton (`ModalService.openAnchored`, la cloche de l'accueil) : sa pointe vise le bouton, que le fond laisse voir. Rien ne défile derrière
    (la page n'est pas bloquée, voir le service) ; elle s'arrête au-dessus de la barre du bas. */
 .app-bubble-backdrop {
@@ -495,7 +505,7 @@ html.has-env-banner { --env-banner-h: 2rem; }
 .h-app { height: calc(100dvh - var(--env-banner-h)); }
 .sticky-below-banner { position: sticky; top: var(--env-banner-h); }
 
-/* V4 : la barre du bas (fixe, quatre onglets, ~62px) ; les pages en tiennent compte pour que rien ne passe dessous. */
+/* V4 : la barre du bas (fixe, quatre onglets, cinq pour un contributeur, ~62px) ; les pages en tiennent compte pour que rien ne passe dessous. */
 html.has-bottom-bar .da-bg {
   padding-bottom: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom)); /* les liens légaux restent collés au-dessus */
 }

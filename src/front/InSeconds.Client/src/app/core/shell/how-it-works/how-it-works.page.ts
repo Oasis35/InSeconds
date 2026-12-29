@@ -7,7 +7,6 @@ import { SecondsPipe } from '../../../ui/format/seconds.pipe';
 import { HomeLegalLineComponent } from '../../../ui/legal-line/home-legal-line.component';
 import { VersionService } from '../../version/version.service';
 import { AccountLinkComponent } from '../account-link/account-link.component';
-import { InstagramLinkComponent } from '../instagram-link/instagram-link.component';
 
 /** Un palier d'écoute du barème montré en exemple : la durée en secondes et les points qu'il rapporte. */
 export interface ScaleStep {
@@ -49,7 +48,7 @@ export const QUESTION_KEYS = ['mistake', 'hints', 'replay', 'streak', 'account',
  */
 @Component({
   selector: 'app-how-it-works-page',
-  imports: [RouterLink, TranslatePipe, SecondsPipe, BrandComponent, AccountLinkComponent, InstagramLinkComponent, DecorBackgroundComponent, HomeLegalLineComponent],
+  imports: [RouterLink, TranslatePipe, SecondsPipe, BrandComponent, AccountLinkComponent, DecorBackgroundComponent, HomeLegalLineComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './how-it-works.page.html',
 })
