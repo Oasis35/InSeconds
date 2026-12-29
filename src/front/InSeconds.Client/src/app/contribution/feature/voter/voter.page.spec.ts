@@ -169,4 +169,21 @@ describe('VoterPage', () => {
 
     expect(q('voter-title')!.textContent).toContain('Sexy Boy');
   });
+  it('pendant l\'envoi d\'une voix, ni ▶, ni « Annuler », ni « Tes votes » ne répondent : la carte va changer', async () => {
+    const { fixture, q, click } = await render();
+    await click('vote-yes');
+    let send!: () => void;
+    api.castVote = () => new Promise<void>(resolve => { send = resolve; });
+
+    await click('vote-no');
+    for (const id of ['voter-play', 'voter-undo', 'voter-change']) expect((q(id) as HTMLButtonElement).disabled).toBe(true);
+    await click('voter-play');
+    expect(api.calls.filter(call => call.startsWith('votePreview'))).toEqual([]);
+
+    send();
+    await settle(fixture);
+    await click('voter-play');
+    expect(q('voter-title')!.textContent).toContain('Lisztomania');
+    expect(api.calls).toContain(`votePreview:${VOTE_C.candidateId}`);
+  });
 });

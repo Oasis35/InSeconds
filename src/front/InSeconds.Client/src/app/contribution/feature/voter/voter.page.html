@@ -17,7 +17,7 @@
           @if (store.position(); as position) {
             <p class="text-sm text-(--text-muted)" data-testid="voter-position">{{ 'contribution.vote.position' | translate: position }}</p>
           }
-          <app-contrib-play-button testId="voter-play" [large]="true" [playing]="player.playingKey() === '' + track.candidateId" (pressed)="listen(track)" />
+          <app-contrib-play-button testId="voter-play" [large]="true" [disabled]="store.sending()" [playing]="player.playingKey() === '' + track.candidateId" (pressed)="listen(track)" />
           <div class="min-w-0 w-full">
             <h1 class="text-2xl font-bold leading-tight line-clamp-2" style="font-family:var(--font-display);color:var(--text-hi)" data-testid="voter-title">{{ track.title }}</h1>
             <p class="truncate text-base text-(--text-light)">{{ subtitle(track) }}</p>
@@ -43,7 +43,7 @@
       @if (store.undoId() !== null) {
         <output class="flex items-center justify-between gap-3" data-testid="voter-undo-bar">
           <span class="text-sm text-(--text-light)">{{ 'contribution.vote.saved' | translate }}</span>
-          <button appButton type="button" variant="neutral" size="sm" data-testid="voter-undo" (click)="store.undo()">{{ 'contribution.vote.undo' | translate }}</button>
+          <button appButton type="button" variant="neutral" size="sm" data-testid="voter-undo" [disabled]="store.sending()" (click)="store.undo()">{{ 'contribution.vote.undo' | translate }}</button>
         </output>
       }
 
@@ -57,7 +57,7 @@
                   <p class="truncate text-base font-semibold text-(--text-hi)">{{ track.title }}</p>
                   <p class="truncate text-sm text-(--text-light)">{{ subtitle(track) }}</p>
                 </div>
-                <button type="button" class="voter-change" data-testid="voter-change" (click)="change(track)"
+                <button type="button" class="voter-change" data-testid="voter-change" [disabled]="store.sending()" (click)="change(track)"
                   [attr.aria-label]="'contribution.vote.changeLabel' | translate: { choice: (choiceKey(track.myChoice) | translate), title: track.title }">
                   {{ choiceKey(track.myChoice) | translate }} <span class="text-(--text-muted)" aria-hidden="true">▾</span>
                 </button>
