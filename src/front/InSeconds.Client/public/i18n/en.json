@@ -403,7 +403,7 @@
       "blocked": "Notifications blocked",
       "unblock": "Unblock",
       "blockedHint": "Allow notifications for InSeconds in your browser’s site settings (the padlock or the menu, then “Notifications”), and in your phone’s.",
-      "pushFailed": "Your browser refused the subscription. Try again, or use another browser.",
+      "pushFailed": "Your browser refused the subscription. On Brave for desktop, turn on “Use Google services for push messaging” in its settings.",
       "failed": "That didn’t work. Try again.",
       "toggle": "Get notifications",
       "installFirst": {
@@ -2531,6 +2531,7 @@
       "unreadMany": "{{ count }} new",
       "readAll": "Mark all as read",
       "empty": "Nothing new",
+      "loading": "Loading…",
       "new": "New:",
       "one": "{{ first }} played your challenge",
       "two": "{{ first }} and {{ second }} played your challenge",

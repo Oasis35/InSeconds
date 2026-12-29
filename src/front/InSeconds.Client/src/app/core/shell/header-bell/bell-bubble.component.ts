@@ -22,7 +22,7 @@ export interface BellBubbleData {
       <ng-container *ngComponentOutlet="list" />
     }
     @if (data.settings()?.available() || install.mode()) {
-      <div class="flex shrink-0 flex-col px-4 py-1" [class.border-t]="data.list()" style="background:rgb(0 0 0 / 0.24);border-color:var(--border-medium)">
+      <div class="flex shrink-0 flex-col px-4 py-1" [class.border-t]="data.list()" [style.background]="data.list() ? 'var(--bg-bubble-foot)' : null" style="border-color:var(--border-medium)">
         @if (data.settings(); as settings) {
           <ng-container *ngComponentOutlet="settings.row" />
         }

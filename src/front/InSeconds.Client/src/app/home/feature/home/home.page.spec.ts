@@ -109,8 +109,8 @@ describe('HomePage', () => {
     expect(ids(render('done').el)).toEqual(['home', 'bell', 'account-link', 'announce', 'entries-lead', 'fake-card', 'entries-rest', 'legal']);
   });
 
-  it('erreur : la carte d\'erreur seule, avec les liens et le pied', () => {
-    expect(ids(render('error').el)).toEqual(['home', 'bell', 'account-link', 'fake-card', 'legal']);
+  it('erreur : la carte d\'erreur seule, avec les liens et le pied, sans cloche (ses nouvelles ne sont pas lues)', () => {
+    expect(ids(render('error').el)).toEqual(['home', 'account-link', 'fake-card', 'legal']);
   });
 
   it('la cloche reçoit le nombre de parties, pour son invitation', () => {

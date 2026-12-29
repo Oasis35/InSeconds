@@ -403,7 +403,7 @@
       "blocked": "Notifications bloquées",
       "unblock": "Débloquer",
       "blockedHint": "Autorise les notifications pour InSeconds dans les réglages du site de ton navigateur (le cadenas ou le menu, puis « Notifications »), et dans ceux de ton téléphone.",
-      "pushFailed": "Ton navigateur a refusé l’abonnement. Réessaie, ou essaie avec un autre navigateur.",
+      "pushFailed": "Ton navigateur a refusé l’abonnement. Sur Brave pour ordinateur, active « Utiliser les services Google pour la messagerie push » dans ses réglages.",
       "failed": "Ça n’a pas marché. Réessaie.",
       "toggle": "Recevoir les notifications",
       "installFirst": {
@@ -2531,13 +2531,14 @@
       "unreadMany": "{{ count }} nouvelles",
       "readAll": "Tout marquer comme lu",
       "empty": "Rien de neuf",
+      "loading": "Chargement…",
       "new": "Nouveau :",
       "one": "{{ first }} a joué ton défi",
       "two": "{{ first }} et {{ second }} ont joué ton défi",
       "many": "{{ first }} et {{ others }} autres ont joué ton défi",
       "meta": "{{ title }} · {{ group }}",
       "metaRank": "{{ title }} · {{ group }} · tu es {{ rank }}",
-      "from": "Défi de {{ pseudo }}",
+      "from": "{{ pseudo }} t'a défié",
       "fromAnon": "Défi de groupe"
     },
     "groupAlert": {

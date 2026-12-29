@@ -26,8 +26,19 @@ export class GroupNews {
   readonly bellItems = computed(() => bellAlerts(this.alerts()));
   readonly unread = computed(() => this.bellItems().filter(alert => isUnread(alert, this.bellSeen())));
 
+  private readonly _known = signal(false);
+  /** Les défis ont été lus : sans ça, une liste vide ne veut pas dire « rien de neuf ». */
+  readonly known = this._known.asReadonly();
+
   publish(alerts: readonly GroupAlert[]): void {
     this.alerts.set(alerts);
+    this._known.set(true);
+  }
+
+  /** Déconnexion : la cloche ne garde pas les défis du compte d'avant. */
+  forget(): void {
+    this.alerts.set([]);
+    this._known.set(false);
   }
 
   /** Une ligne de la cloche vient d'être touchée. */

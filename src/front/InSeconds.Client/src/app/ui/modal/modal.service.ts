@@ -24,6 +24,8 @@ export interface ModalOptions<D> {
 /** Entre le bouton et sa bulle, et entre la bulle et les bords de l'écran (px). */
 const BUBBLE_GAP = 8;
 const BUBBLE_MARGIN = 12;
+/** De combien la bulle dépasse au plus à droite de son bouton, pour finir près du bord de la colonne. */
+const BUBBLE_OVERHANG = 56;
 
 /** `CloseWatcher` (Chromium) : pas encore dans les types du DOM. */
 type CloseWatcherType = new () => EventTarget & { destroy(): void };
@@ -93,6 +95,7 @@ export class ModalService {
    * ferme la bulle, et le geste « retour » d'Android aussi (`CloseWatcher`) au lieu de quitter la page.
    */
   openAnchored<R, D = unknown, C = unknown>(component: ComponentType<C>, anchor: HTMLElement, options: ModalOptions<D> & { ariaLabel: string }): DialogRef<R, C> {
+    const offsetX = Math.max(0, Math.min(BUBBLE_OVERHANG, document.documentElement.clientWidth - BUBBLE_MARGIN - anchor.getBoundingClientRect().right));
     const ref = this.dialog.open<R, D, C>(component, {
       data: options.data,
       injector: options.injector,
@@ -101,11 +104,11 @@ export class ModalService {
       panelClass: 'app-bubble-panel',
       backdropClass: 'app-bubble-backdrop',
       positionStrategy: createFlexibleConnectedPositionStrategy(this.injector, anchor)
-        .withPositions([{ originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: BUBBLE_GAP }])
+        .withPositions([{ originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetX, offsetY: BUBBLE_GAP }])
         .withFlexibleDimensions(false)
         .withPush(true)
         .withViewportMargin(BUBBLE_MARGIN),
-      // La page derrière garde sa place : bloquer son défilement ferait sortir l'en-tête, collant, et le bouton avec lui. Le fond ne laisse pas défiler (styles).
+      // La page derrière garde sa place : bloquer son défilement ferait sortir l'en-tête, collant, et le bouton avec lui. Le fond ne laisse défiler ni au doigt (styles) ni à la molette (plus bas).
       scrollStrategy: createNoopScrollStrategy(),
       autoFocus: 'dialog',
       restoreFocus: true,
@@ -121,6 +124,7 @@ export class ModalService {
       backdropElement?.style.setProperty('--anchor-x', `${center}px`);
       backdropElement?.style.setProperty('--anchor-y', `${box.top + box.height / 2}px`);
     });
+    if (backdropElement) fromEvent<WheelEvent>(backdropElement, 'wheel', { passive: false }).pipe(takeUntil(ref.closed)).subscribe(event => event.preventDefault());
     closeOnBackGesture(ref);
     return ref;
   }

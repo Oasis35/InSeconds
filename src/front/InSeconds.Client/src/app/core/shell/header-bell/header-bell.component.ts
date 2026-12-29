@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, Signal, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, Signal, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { ErrorReportingService } from '../../errors/error-reporting.service';
@@ -58,6 +58,13 @@ export class HeaderBellComponent {
   protected readonly unread = computed(() => this.news()?.unread() ?? 0);
   protected readonly invites = computed(() => this.settings()?.invites(this.gamesPlayed() ?? 0) ?? false);
   protected readonly visible = computed(() => this.news() !== null || this.settings()?.available() === true || (this.install.mode() !== null && (this.gamesPlayed() ?? 0) >= INSTALL_MIN_GAMES));
+
+  constructor() {
+    effect(() => {
+      const settings = this.settings();
+      if (settings) untracked(() => settings.refresh());
+    });
+  }
 
   protected open(): void {
     const anchor = this.bell()?.nativeElement;

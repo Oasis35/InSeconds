@@ -16,6 +16,7 @@ class FakeRowComponent {}
 const unread = signal(0);
 const available = signal(true);
 const opened = vi.fn();
+const refresh = vi.fn();
 class FakeNews {
   readonly unread = unread;
   readonly list = FakeListComponent;
@@ -24,6 +25,7 @@ class FakeSettings {
   readonly available = available;
   readonly invites = (games: number) => games >= 3;
   readonly opened = opened;
+  readonly refresh = refresh;
   readonly row = FakeRowComponent;
 }
 
@@ -35,6 +37,7 @@ describe('HeaderBellComponent', () => {
     unread.set(0);
     available.set(true);
     opened.mockClear();
+    refresh.mockClear();
     load.mockReset().mockResolvedValue(FakeNews);
   });
 
@@ -87,6 +90,7 @@ describe('HeaderBellComponent', () => {
 
   it('ouvre la bulle : les nouvelles, puis l\'interrupteur et l\'installation', async () => {
     const { inBubble, open } = await render({ permissions: ['playlists.access', 'players.tester'], install: 'native' });
+    expect(refresh).toHaveBeenCalledTimes(1);
     await open();
 
     expect(opened).toHaveBeenCalledTimes(1);

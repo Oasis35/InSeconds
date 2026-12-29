@@ -56,14 +56,14 @@ function playedCountKey(count: number): 'one' | 'two' | 'many' {
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
                 </span>
               } @else if (fresh) {
-                <span class="size-[9px] shrink-0 rounded-full bg-(--color-violet)" aria-hidden="true" data-testid="notification-unread"></span>
+                <span class="flex w-9 shrink-0 justify-center" aria-hidden="true"><span class="size-[9px] rounded-full bg-(--color-violet)" data-testid="notification-unread"></span></span>
               }
             </button>
           </li>
         }
       </ul>
     } @else {
-      <p class="px-4 py-5 text-sm text-(--text-muted)" data-testid="bell-empty">{{ 'playlists.bell.empty' | translate }}</p>
+      <p class="px-4 py-5 text-sm text-(--text-muted)" [attr.data-testid]="news.known() ? 'bell-empty' : 'bell-loading'">{{ (news.known() ? 'playlists.bell.empty' : 'playlists.bell.loading') | translate }}</p>
     }
   `,
 })

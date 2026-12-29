@@ -103,6 +103,15 @@ describe('BellNewsComponent', () => {
     expect(openSheet.mock.calls[0][1].injector.get(PlaylistsApi)).toBeInstanceOf(PlaylistsApi);
   });
 
+  it('tant que les défis ne sont pas lus, ne dit pas « Rien de neuf »', () => {
+    const { get, news, refresh } = render([]);
+    news.forget();
+    refresh();
+
+    expect(get('bell-empty')).toBeNull();
+    expect(get('bell-loading')).not.toBeNull();
+  });
+
   it('sans rien, le dit', () => {
     const { get, rows } = render([]);
 

@@ -1,28 +1,26 @@
 import { DialogRef } from '@angular/cdk/dialog';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
-import { SessionStore } from '../../../core/session/session.store';
 import { flushMicrotasks } from '../../../core/testing/settle';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { browserSubscription, fakeNotifications } from '../../data-access/testing/fake-notifications';
 import { InstallFirstDialog } from '../install-first/install-first.dialog';
-import { AccountBellSettings, INVITE_SEEN_KEY } from './account-bell-settings';
+import { INVITE_SEEN_KEY } from '../../data-access/notification-invite';
+import { AccountBellSettings } from './account-bell-settings';
 import { BellNotificationsComponent } from './bell-notifications.component';
 
 describe('les notifications dans la cloche', () => {
-  const player = (permissions: string[]) => ({ id: 'p1', pseudo: 'Alice', email: 'a@example.com', isGuest: false, isAdmin: false, permissions });
-
   afterEach(() => localStorage.clear());
 
-  async function render(options: Parameters<typeof fakeNotifications>[0] = {}, permissions = ['players.tester']) {
+  async function render(options: Parameters<typeof fakeNotifications>[0] = {}) {
     const fake = fakeNotifications(options);
     const close = vi.fn();
     const openSheet = vi.fn();
     TestBed.configureTestingModule({
       providers: [provideTranslateService(), ...fake.providers, { provide: DialogRef, useValue: { close } }, { provide: ModalService, useValue: { openSheet } }],
     });
-    TestBed.inject(SessionStore).signedIn(player(permissions));
     const settings = TestBed.inject(AccountBellSettings);
+    settings.refresh();
     const fixture = TestBed.createComponent(BellNotificationsComponent);
     const settle = async () => { fixture.detectChanges(); await flushMicrotasks(); await fixture.whenStable(); fixture.detectChanges(); };
     await settle();
@@ -31,12 +29,7 @@ describe('les notifications dans la cloche', () => {
     return { ...fake, settings, settle, el, get, close, openSheet };
   }
 
-  it('rien à régler sans le droit, ni dans un navigateur qui ne sait pas recevoir', async () => {
-    const outsider = await render({}, []);
-    expect(outsider.api.getSettings).not.toHaveBeenCalled();
-    expect(outsider.settings.available()).toBe(false);
-
-    TestBed.resetTestingModule();
+  it('rien à régler dans un navigateur qui ne sait pas recevoir', async () => {
     const { settings, get } = await render({ support: 'none' });
     expect(settings.available()).toBe(false);
     expect(get('notifications-switch')).toBeNull();
@@ -73,13 +66,45 @@ describe('les notifications dans la cloche', () => {
   });
 
   it('un échec se dit et n\'est pas compté comme un refus', async () => {
-    const { get, settle, api, el } = await render();
+    const { get, settle, api, el, settings } = await render();
     api.save.mockRejectedValue(new Error('réseau'));
     get('notifications-switch')!.click();
     await settle();
 
     expect(el.querySelector('[role="alert"]')?.textContent).toContain('account.notifications.failed');
     expect(api.reportPrompt).not.toHaveBeenCalled();
+
+    // La bulle rouverte ne redit pas l'échec d'avant.
+    settings.opened();
+    await settle();
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('une première lecture en échec se rattrape à la suivante', async () => {
+    const failing = fakeNotifications();
+    failing.api.getSettings.mockRejectedValueOnce(new Error('réseau'));
+    TestBed.configureTestingModule({ providers: [provideTranslateService(), ...failing.providers] });
+    const again = TestBed.inject(AccountBellSettings);
+    again.refresh();
+    await flushMicrotasks();
+    expect(again.available()).toBe(false);
+
+    again.refresh();
+    await flushMicrotasks();
+    expect(again.available()).toBe(true);
+  });
+
+  it('une lecture partie avant l\'activation ne l\'éteint pas en arrivant après', async () => {
+    const { settings, settle, api, get } = await render();
+    let answer: (value: { publicKey: string; subscribed: boolean }) => void = () => undefined;
+    api.getSettings.mockReturnValueOnce(new Promise(resolve => { answer = resolve; }));
+    settings.opened();
+    get('notifications-switch')!.click();
+    await settle();
+    answer({ publicKey: 'cle', subscribed: false });
+    await settle();
+
+    expect(get('notifications-switch')!.getAttribute('aria-checked')).toBe('true');
   });
 
   it('iPhone hors écran d\'accueil : les étapes d\'installation remplacent la bulle', async () => {
@@ -98,7 +123,8 @@ describe('les notifications dans la cloche', () => {
     settings.opened();
 
     expect(settings.invites(3)).toBe(false);
-    expect(api.reportPrompt).toHaveBeenCalledWith('shown');
+    settings.opened();
+    expect(api.reportPrompt).toHaveBeenCalledExactlyOnceWith('shown');
     expect(localStorage.getItem(INVITE_SEEN_KEY)).toBe('1');
   });
 

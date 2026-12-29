@@ -21,6 +21,8 @@ export interface BellNews {
 export interface BellSettings {
   /** Ce navigateur peut les recevoir (ou le pourra, une fois l'appli installée). */
   readonly available: Signal<boolean>;
+  /** Relit l'état de cet appareil : à chaque arrivée sur l'accueil, une lecture manquée se rattrape. */
+  readonly refresh: () => void;
   /** Le point ambre : elles ne sont pas activées et le joueur n'a pas encore ouvert la cloche pour le voir. */
   readonly invites: (gamesPlayed: number) => boolean;
   /** La bulle vient de s'ouvrir. */

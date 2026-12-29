@@ -209,7 +209,7 @@ describe('HomeStore', () => {
       store.stopCountdown();
     });
 
-    it("gamesPlayed compte la partie du jour une fois, jamais deux (la ligne d'installation attend la 2e partie)", async () => {
+    it("gamesPlayed compte la partie du jour une fois, jamais deux (la cloche attend la 2e et la 3e partie)", async () => {
       expect(store.gamesPlayed()).toBeNull();
       api.today = TODAY({ completedGames: 1 });
       await store.init();

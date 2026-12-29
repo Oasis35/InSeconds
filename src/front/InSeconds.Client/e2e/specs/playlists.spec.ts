@@ -428,7 +428,7 @@ test.describe('Blind test maison', () => {
     // Tout le groupe a joué : le défi est terminé, il se relit dans la cloche de l'ami, sans être du neuf.
     await expect(friend.getByTestId('home-bell-count')).toHaveCount(0);
     await friend.getByTestId('home-bell').click();
-    await expect(friend.getByTestId('notification-row')).toContainText('Défi de TesteurPlaylists');
+    await expect(friend.getByTestId('notification-row')).toContainText('TesteurPlaylists t\'a défié');
 
     await page.reload();
     await expect(page.getByTestId('home-bell-count')).toHaveText('1');
