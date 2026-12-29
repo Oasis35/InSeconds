@@ -1922,22 +1922,13 @@
     },
     "vote": {
       "question": "Tu le reconnais ?",
-      "yes": "Oui",
-      "no": "Non",
-      "unknown": "Connais pas",
       "position": "{{ index }} sur {{ total }}",
       "votedTitle": "Tes votes · {{ count }}",
-      "help": {
-        "label": "Ce que veulent dire les réponses",
-        "yes": "tu le reconnais à l’extrait",
-        "no": "tu connais, mais là rien",
-        "unknown": "jamais entendu"
-      },
       "yourVote": "Ton vote : {{ choice }}",
       "choice": {
         "yes": "Oui",
-        "no": "Non",
-        "unknown": "Connais pas"
+        "no": "Non, mais je le connais",
+        "unknown": "Jamais entendu"
       },
       "change": "Changer mon vote",
       "changeLabel": "{{ choice }}, changer mon vote pour {{ title }}",

@@ -23,21 +23,14 @@
             <p class="truncate text-base text-(--text-light)">{{ subtitle(track) }}</p>
           </div>
 
-          <div class="relative flex items-center justify-center gap-1 w-full">
-            <p class="text-lg font-semibold text-(--text-hi)">{{ 'contribution.vote.question' | translate }}</p>
-            <app-help-bubble [label]="'contribution.vote.help.label' | translate">
-              @for (choice of choices; track choice) {
-                <p><b class="text-(--text-hi)">{{ choiceKey(choice) | translate }}</b> : {{ 'contribution.vote.help.' + choice | translate }}</p>
-              }
-            </app-help-bubble>
-          </div>
+          <p class="text-lg font-semibold text-(--text-hi)">{{ 'contribution.vote.question' | translate }}</p>
           @if (track.myChoice !== null) {
             <p class="text-sm text-(--text-light)" data-testid="voter-current-choice">{{ 'contribution.vote.yourVote' | translate: { choice: (choiceKey(track.myChoice) | translate) } }}</p>
           }
-          <div class="grid grid-cols-2 gap-2 w-full">
-            <button appButton type="button" variant="neutral" size="lg" class="px-1! whitespace-nowrap max-[360px]:text-xs! max-[360px]:tracking-normal!" data-testid="vote-no" [disabled]="store.sending()" (click)="answer(track, 'no')">{{ 'contribution.vote.no' | translate }}</button>
-            <button appButton type="button" variant="neutral" size="lg" class="px-1! whitespace-nowrap max-[360px]:text-xs! max-[360px]:tracking-normal!" data-testid="vote-unknown" [disabled]="store.sending()" (click)="answer(track, 'unknown')">{{ 'contribution.vote.unknown' | translate }}</button>
-            <button appButton type="button" size="lg" class="col-span-2" data-testid="vote-yes" [disabled]="store.sending()" (click)="answer(track, 'yes')">{{ 'contribution.vote.yes' | translate }}</button>
+          <div class="grid grid-cols-3 gap-2 w-full" data-testid="voter-choices">
+            @for (choice of choices; track choice) {
+              <button appButton type="button" variant="accent" size="lg" class="px-1! text-balance text-sm! leading-tight! normal-case! tracking-normal! max-[360px]:text-xs!" [attr.data-testid]="'vote-' + choice" [disabled]="store.sending()" (click)="answer(track, choice)">{{ choiceKey(choice) | translate }}</button>
+            }
           </div>
           @if (store.voteError(); as error) {
             <p class="text-sm text-(--text-error)" role="alert" data-testid="voter-vote-error">{{ errorMessageKey(error.code) | translate }}</p>
