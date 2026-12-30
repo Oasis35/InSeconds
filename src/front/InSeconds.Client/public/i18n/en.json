@@ -2421,6 +2421,10 @@
       "one": "{{name}} has answered",
       "many": "{{n}} players have answered"
     },
+    "asides": {
+      "players": "Players",
+      "reactions": "Reactions and best score"
+    },
     "found": {
       "heading": "Found in…",
       "one": "{{n}} player out of {{players}}",

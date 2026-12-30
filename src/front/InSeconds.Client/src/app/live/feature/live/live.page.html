@@ -10,7 +10,7 @@
     <!-- Écran large : le jeu au centre, les joueurs à gauche, les réactions à droite. Sinon ces deux enveloppes disparaissent de la mise en page. -->
     <div [class]="wide() ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,420px)_minmax(0,1fr)] items-start gap-x-6 pt-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,480px)_minmax(0,1fr)] xl:gap-x-13' : 'contents'" data-testid="live-columns" [attr.data-wide]="wide()">
     @if (wide()) {
-      <aside class="min-w-0 pt-1" data-testid="live-left">
+      <aside class="min-w-0 pt-1" data-testid="live-left" [attr.aria-label]="'live.asides.players' | translate">
         @switch (store.screen()) {
           @case ('round') { <ng-container [ngTemplateOutlet]="board" /> }
           @case ('ended') { <ng-container [ngTemplateOutlet]="board" /> }
@@ -188,7 +188,7 @@
     }
     </div>
     @if (wide()) {
-      <aside class="min-w-0 pt-1" data-testid="live-right">
+      <aside class="min-w-0 pt-1" data-testid="live-right" [attr.aria-label]="'live.asides.reactions' | translate">
         @switch (store.screen()) {
           @case ('round') {
             @if (store.tripRanking().length) {

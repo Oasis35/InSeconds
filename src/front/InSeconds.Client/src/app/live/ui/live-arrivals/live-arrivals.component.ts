@@ -44,8 +44,8 @@ export class LiveArrivalsComponent {
   protected readonly shown = computed(() => {
     const order = this.order();
     if (order.length <= MAX_AVATARS) return order;
-    const seen = [...order.filter(p => p.friend), ...order.filter(p => !p.friend)].slice(0, MAX_AVATARS - 1);
-    return [...order.filter(p => seen.includes(p)), { pseudo: `+${order.length - MAX_AVATARS + 1}`, friend: false }];
+    const seen = new Set([...order.filter(p => p.friend), ...order.filter(p => !p.friend)].slice(0, MAX_AVATARS - 1));
+    return [...order.filter(p => seen.has(p)), { pseudo: `+${order.length - MAX_AVATARS + 1}`, friend: false }];
   });
 
   constructor() {
