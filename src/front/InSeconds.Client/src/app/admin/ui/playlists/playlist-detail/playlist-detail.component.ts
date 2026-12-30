@@ -9,7 +9,7 @@ import { SilentSyncComponent } from '../silent-sync/silent-sync.component';
 /** Le délai avant de relire la fiche après une relance : la vérification passe par une file serveur, qui rend la main en quelques secondes. */
 const RELOAD_DELAY_MS = 6000;
 /** Les playlists converties : quand leur liste n'est pas en mémoire, le serveur la refait, une recherche espacée par morceau (de 20 s à plusieurs minutes selon la taille). La fiche se relit à ce rythme jusqu'à la voir, sans dépasser le nombre de relectures. */
-const CONVERTED_KINDS: readonly AdminPlaylistKind[] = ['spotify', 'apple_music'];
+const CONVERTED_KINDS: ReadonlySet<AdminPlaylistKind> = new Set(['spotify', 'apple_music']);
 const CONVERSION_POLL_MS = 20_000;
 const CONVERSION_POLLS = 18;
 /** Tant que la recherche des versions jouables tourne, la fiche se relit à ce rythme (onglet visible seulement). */
@@ -143,7 +143,7 @@ export class PlaylistDetailComponent {
   private readonly restartPolls = signal(0);
   private readonly searching = computed(() => this.detail().search?.state === 'running');
   /** Relance prise, et la liste convertie est à refaire. */
-  protected readonly converting = computed(() => this.refreshQueued() && this.detail().silent === null && CONVERTED_KINDS.includes(this.detail().playlist.kind));
+  protected readonly converting = computed(() => this.refreshQueued() && this.detail().silent === null && CONVERTED_KINDS.has(this.detail().playlist.kind));
   protected readonly number = computed(() => new Intl.NumberFormat(this.lang()));
   private readonly plural = computed(() => new Intl.PluralRules(this.lang()));
 
