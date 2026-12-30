@@ -145,12 +145,3 @@ export class PlaylistLauncher {
 export function isSourceDown(kind: LaunchResult['kind']): boolean {
   return kind === 'deezer_unavailable' || kind === 'spotify_unavailable' || kind === 'apple_music_unavailable';
 }
-
-/** Le message de chaque issue qui n'est pas une réussite (« error » : une erreur à réessayer). */
-export function launchMessageKey(kind: PlaylistsRefusal | 'error'): string {
-  switch (kind) {
-    case 'error': return 'playlists.create.failed';
-    case 'too_many_requests': return 'errors.common.too_many_requests';
-    default: return `errors.playlists.${kind}`;
-  }
-}

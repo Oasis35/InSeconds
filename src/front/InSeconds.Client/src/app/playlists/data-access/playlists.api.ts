@@ -14,6 +14,15 @@ import { CreatorGroup } from '../domain/play';
 const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'spotify_unavailable', 'challenge_not_found', 'track_not_playable', 'group_not_found', 'group_challenge_active', 'group_challenge_not_found', 'not_a_hand_made_playlist', 'too_many_imports', 'apple_music_unavailable', 'apple_music_closed', 'apple_music_library_link', 'preparation_needed'] as const;
 export type PlaylistsRefusal = (typeof REFUSALS)[number] | 'too_many_requests';
 
+/** Le message de chaque issue qui n'est pas une réussite (« error » : une erreur à réessayer). */
+export function launchMessageKey(kind: PlaylistsRefusal | 'error'): string {
+  switch (kind) {
+    case 'error': return 'playlists.create.failed';
+    case 'too_many_requests': return 'errors.common.too_many_requests';
+    default: return `errors.playlists.${kind}`;
+  }
+}
+
 /** Ce que donne la mise en file d'une playlist. */
 export type StartImportOutcome = { readonly kind: 'ok' | PlaylistsRefusal | 'error' };
 
@@ -59,7 +68,7 @@ const ADD_REFUSALS = ['track_not_playable', 'additions_limit_reached', 'deezer_u
 export class PlaylistsApi {
   private readonly client = inject(PlaylistsClient);
 
-  /** Crée un défi sur la playlist collée : Deezer (lien, lien court ou identifiant) ou Spotify (lien). Un lien Apple Music passe par `startImport`. */
+  /** Crée un défi sur la playlist collée : Deezer (lien, lien court ou identifiant). Un lien Spotify ou Apple Music passe par `startImport`. */
   create(playlist: string): Promise<CreateOutcome> {
     return this.write(() => firstValueFrom(this.client.createPlaylistChallenge({ playlist: playlist.trim() })));
   }

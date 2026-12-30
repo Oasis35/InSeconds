@@ -4,7 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { SessionStore } from '../../../core/session/session.store';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
-import { PlaylistsApi } from '../../data-access/playlists.api';
+import { PlaylistsApi, launchMessageKey } from '../../data-access/playlists.api';
 import { startPlaylistsHeartbeat } from '../../data-access/playlists-heartbeat';
 import { providePlaylistsApi } from '../../data-access/playlists.providers';
 import { MyPlaylist } from '../../domain/my-playlists';
@@ -15,7 +15,7 @@ import { PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
 import { PlaylistCoverCardComponent } from '../../ui/playlist-cover-card/playlist-cover-card.component';
 import { AddPlaylistSheetComponent, AddPlaylistSheetData } from '../add-playlist-sheet/add-playlist-sheet.component';
 import { PLAYLISTS_ACCESS } from '../../domain/access';
-import { PlaylistLauncher, isSourceDown, launchMessageKey } from '../launch/playlist-launcher';
+import { PlaylistLauncher, isSourceDown } from '../launch/playlist-launcher';
 
 /** Combien de pochettes la bande montre : les plus récentes, la bande défile, « Voir tout » mène à toutes. */
 export const HOME_RECENT_COUNT = 8;

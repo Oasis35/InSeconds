@@ -8,8 +8,10 @@ import { SilentSyncComponent } from '../silent-sync/silent-sync.component';
 
 /** Le délai avant de relire la fiche après une relance : la vérification passe par une file serveur, qui rend la main en quelques secondes. */
 const RELOAD_DELAY_MS = 6000;
-/** Le même délai quand la liste d'une playlist convertie n'est pas en mémoire : le serveur la refait (une recherche par morceau, espacées : 100 au plus pour Spotify, 300 pour Apple Music). */
-const CONVERSION_DELAY_MS: Partial<Record<AdminPlaylistKind, number>> = { spotify: 20_000, apple_music: 110_000 };
+/** Les playlists converties : quand leur liste n'est pas en mémoire, le serveur la refait, une recherche espacée par morceau (de 20 s à plusieurs minutes selon la taille). La fiche se relit à ce rythme jusqu'à la voir, sans dépasser le nombre de relectures. */
+const CONVERTED_KINDS: readonly AdminPlaylistKind[] = ['spotify', 'apple_music'];
+const CONVERSION_POLL_MS = 20_000;
+const CONVERSION_POLLS = 18;
 /** Tant que la recherche des versions jouables tourne, la fiche se relit à ce rythme (onglet visible seulement). */
 const SEARCH_POLL_MS = 4000;
 /** Une recherche arrêtée puis relancée peut attendre son tour derrière d'autres vérifications : la fiche se relit encore, tant qu'elle ne la voit pas repartir. */
@@ -51,7 +53,7 @@ const RESTART_POLLS = 3;
           {{ (p.titleMasked ? 'admin.playlists.detail.unmaskTitle' : 'admin.playlists.detail.maskTitle') | translate }}
         </button>
       </div>
-      @if (refreshQueued()) { <p class="text-sm text-(--text-muted)" role="status" data-testid="detail-refresh-queued">{{ 'admin.playlists.detail.refreshQueued' | translate }}</p> }
+      @if (refreshQueued()) { <p class="text-sm text-(--text-muted)" role="status" data-testid="detail-refresh-queued">{{ (converting() ? 'admin.playlists.detail.conversionQueued' : 'admin.playlists.detail.refreshQueued') | translate }}</p> }
       @if (refreshErrorKey(); as key) { <p class="text-sm text-(--text-error)" role="alert" data-testid="detail-refresh-error">{{ key | translate }}</p> }
       @if (maskErrorKey(); as key) { <p class="text-sm text-(--text-error)" role="alert" data-testid="detail-mask-error">{{ key | translate }}</p> }
     </header>
@@ -140,6 +142,8 @@ export class PlaylistDetailComponent {
   /** Les relectures qui restent à faire après la relance d'une recherche arrêtée. */
   private readonly restartPolls = signal(0);
   private readonly searching = computed(() => this.detail().search?.state === 'running');
+  /** Relance prise, et la liste convertie est à refaire. */
+  protected readonly converting = computed(() => this.refreshQueued() && this.detail().silent === null && CONVERTED_KINDS.includes(this.detail().playlist.kind));
   protected readonly number = computed(() => new Intl.NumberFormat(this.lang()));
   private readonly plural = computed(() => new Intl.PluralRules(this.lang()));
 
@@ -176,14 +180,24 @@ export class PlaylistDetailComponent {
 
   constructor() {
     effect(onCleanup => {
-      if (!this.refreshQueued()) return;
-      const conversion = untracked(() => (this.detail().silent === null ? CONVERSION_DELAY_MS[this.detail().playlist.kind] : undefined));
+      if (!this.refreshQueued() || this.converting()) return;
       const stopped = untracked(() => ['idle', 'stalled', 'unavailable'].includes(this.detail().search?.state ?? ''));
       const timer = setTimeout(() => {
         this.restartPolls.set(stopped ? RESTART_POLLS : 0);
         this.reloadRequested.emit();
-      }, conversion ?? RELOAD_DELAY_MS);
+      }, RELOAD_DELAY_MS);
       onCleanup(() => clearTimeout(timer));
+    });
+    effect(onCleanup => {
+      if (!this.converting()) return;
+      let left = CONVERSION_POLLS;
+      const timer = setInterval(() => {
+        left--;
+        // Toujours rien au bout du compte : la page relit une dernière fois et cesse d'annoncer la mise à jour.
+        if (left === 0) this.reloadRequested.emit();
+        else if (left > 0 && this.visible()) this.pollRequested.emit();
+      }, CONVERSION_POLL_MS);
+      onCleanup(() => clearInterval(timer));
     });
     effect(onCleanup => {
       const left = this.restartPolls();

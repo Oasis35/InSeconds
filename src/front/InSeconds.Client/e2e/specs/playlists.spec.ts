@@ -342,7 +342,7 @@ test.describe('Blind test maison', () => {
     await api.setSetting('Catalogue:AppleMusic:Enabled', true);
     try {
       await page.goto('/playlists/new');
-      await expect(page.getByTestId('new-challenge-input')).toHaveAttribute('placeholder', 'Lien Deezer, Spotify ou Apple Music');
+      await expect(page.getByTestId('new-challenge-input')).toHaveAttribute('placeholder', 'Deezer, Spotify, Apple Music');
       await page.getByTestId('new-challenge-input').fill(link);
       await page.getByTestId('new-challenge-submit').click();
 

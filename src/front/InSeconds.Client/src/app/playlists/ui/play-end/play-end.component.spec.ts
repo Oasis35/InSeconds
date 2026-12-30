@@ -215,7 +215,7 @@ describe('PlayEndComponent', () => {
   });
 
   it('un échec de tirage se dit sous le bouton', () => {
-    expect(render({ canRedraw: true, redrawFailed: true }).q('play-redraw-error')).not.toBeNull();
+    expect(render({ canRedraw: true, redrawError: 'errors.playlists.limit_reached' }).q('play-redraw-error')?.textContent).toContain('errors.playlists.limit_reached');
   });
 
   it('le bouton d\'envoi émet « share »', () => {

@@ -8,7 +8,7 @@ import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { ChallengeShare } from '../../data-access/challenge-share';
-import { PlaylistsApi } from '../../data-access/playlists.api';
+import { PlaylistsApi, launchMessageKey } from '../../data-access/playlists.api';
 import { GroupNews } from '../../data-access/group-news';
 import { startPlaylistsHeartbeat } from '../../data-access/playlists-heartbeat';
 import { GroupAlert } from '../../domain/group-alert';
@@ -17,7 +17,7 @@ import { PlaylistImport } from '../../domain/imports';
 import { pollWhilePreparing } from '../../data-access/imports-polling';
 import { MyPlaylistsComponent } from '../my-playlists/my-playlists.component';
 import { CreatedChallenge, PLAYLIST_INPUT_MAX, isLooping, isTruncated } from '../../domain/challenge';
-import { PlaylistLauncher, launchMessageKey } from '../launch/playlist-launcher';
+import { PlaylistLauncher } from '../launch/playlist-launcher';
 import { ComposePlaylistComponent } from '../compose-playlist/compose-playlist.component';
 import { PlayWarningComponent, PlayWarningData } from '../../ui/play-warning/play-warning.component';
 import { PlaylistCoverComponent } from '../../ui/playlist-cover/playlist-cover.component';
@@ -58,6 +58,8 @@ export class NewChallengePage {
   /** Une playlist Apple Music peut être ajoutée (interrupteur de l'admin) : la puce et le champ le disent. */
   private readonly appleMusicOpen = signal(false);
   protected readonly services = computed(() => ['Deezer', 'Spotify', ...(this.appleMusicOpen() ? ['Apple Music'] : [])]);
+  /** « Tirer 5 autres » a remis la playlist en préparation : le formulaire revenu le dit. */
+  protected readonly redrawQueued = signal(false);
   protected readonly placeholder = computed(() => linkPlaceholderKey(this.appleMusicOpen()));
 
   protected readonly maxLength = PLAYLIST_INPUT_MAX;
@@ -140,6 +142,7 @@ export class NewChallengePage {
     } else if (outcome.kind === 'queued') {
       // La liste n'est plus gardée : la playlist se prépare, on la retrouve dans « Tes playlists ».
       this.another();
+      this.redrawQueued.set(true);
     } else {
       this.error.set(launchMessageKey(outcome.kind));
     }

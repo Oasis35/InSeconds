@@ -7,7 +7,8 @@ import { ModalFrameComponent } from '../../../ui/modal/modal-frame.component';
 import { PLAYLIST_INPUT_MAX } from '../../domain/challenge';
 import { linkPlaceholderKey } from '../../domain/my-playlists';
 import { PrepareProgressComponent } from '../../ui/prepare-progress/prepare-progress.component';
-import { PlaylistLauncher, launchMessageKey } from '../launch/playlist-launcher';
+import { launchMessageKey } from '../../data-access/playlists.api';
+import { PlaylistLauncher } from '../launch/playlist-launcher';
 
 export interface AddPlaylistSheetData {
   /** Propose aussi la composition à la main (tuile sans playlist ; avec des playlists, « Voir tout » y mène). */

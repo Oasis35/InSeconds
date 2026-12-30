@@ -182,6 +182,7 @@ describe('NewChallengePage', () => {
 
     expect(el.querySelector('[data-testid="challenge-ready"]')).toBeNull();
     expect(el.querySelectorAll('[data-testid="import-row"]')).toHaveLength(1);
+    expect(text(el, 'new-challenge-queued')).toBe('playlists.create.redrawQueued');
   });
 
   it.each([false, true])('la puce et le champ ne nomment Apple Music que s\'il est ouvert (%s)', async open => {
