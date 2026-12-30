@@ -605,7 +605,7 @@ public class LiveTrainTests
     }
 
     [Fact]
-    public void LeClassementDeLaPartie_CompteAussiLesFauxAdversaires_JusquALOubliDuTrain()
+    public void LeClassementDeLaPartie_CompteAussiLesFauxAdversaires()
     {
         _simulated = [new("Nina (bot)", true, false, 2m, 275, TimeSpan.FromSeconds(1))];
         Board(_lea);

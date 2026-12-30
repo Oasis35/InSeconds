@@ -18,5 +18,10 @@ describe('LiveFoundLineComponent', () => {
     expect(steps.map(s => [...s.querySelectorAll('app-live-avatar')].map(a => a.textContent!.trim()))).toEqual([['live.you', '+6'], ['L'], []]);
     expect(steps[1].querySelector('.sr-only')?.textContent).toBe('Léa');
     expect(fixture.nativeElement.querySelector('[data-testid="live-found-count"]').textContent).toContain('live.found.many');
+    expect(steps[0].textContent).toContain('live.riders.restMany');
+
+    fixture.componentRef.setInput('steps', [{ seconds: 0.5, you: false, marks: [] }]);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('[data-testid="live-found-count"]').textContent).toContain('live.found.none');
   });
 });

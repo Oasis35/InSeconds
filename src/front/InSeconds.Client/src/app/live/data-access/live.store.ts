@@ -53,6 +53,8 @@ interface LiveStoreState {
   others: readonly LiveOther[];
   /** Les mêmes, avec leurs points d'avant cet arrêt : le classement de la partie, connu dès le départ du morceau. */
   boardPlayers: readonly LiveBoardPlayer[];
+  /** Sa réaction à cet arrêt, gardée comme son résultat. */
+  ownReaction: LiveReaction | null;
   /** Le morceau s'est fini sans que cette page voie le résultat de tous (téléphone en veille) : aucune place ne s'annonce. */
   incomplete: boolean;
   /** Ceux avec qui ce trajet s'est joué, dès que cette page les a vus sur un de ses morceaux. */
@@ -69,9 +71,12 @@ interface LiveStoreState {
   outcome: RecordOutcome | null;
 }
 
+/** Aucune manche à l'écran : ce qui appartient à un arrêt s'oublie d'un bloc. */
+const NO_ROUND = { startedStop: 0, reveal: null, others: [], boardPlayers: [], ownReaction: null } satisfies Partial<LiveStoreState>;
+
 const initialState: LiveStoreState = {
   train: null, receivedAt: 0, now: 0, refusal: null, failures: 0, joined: false, boarding: false, boardFailed: false,
-  startedStop: 0, reveal: null, others: [], boardPlayers: [], incomplete: false, companions: [], news: null, ended: null, standings: null, record: null, outcome: null,
+  ...NO_ROUND, incomplete: false, companions: [], news: null, ended: null, standings: null, record: null, outcome: null,
 };
 
 /**
@@ -109,7 +114,8 @@ export const LiveStore = signalStore(
         if (!store.boardPlayers().length) return [];
         const reveal = store.reveal();
         const total = (store.ended() ?? store.train()?.trip)?.totalScore ?? 0;
-        return rankBoard({ before: total - (reveal?.score ?? 0), answered: !reveal && !!stop()?.sent, reveal }, store.boardPlayers(), store.others());
+        const lines = rankBoard({ before: total - (reveal?.score ?? 0), answered: !reveal && !!stop()?.sent, reveal }, store.boardPlayers(), store.others());
+        return store.incomplete() ? lines.map(line => ({ ...line, rank: null })) : lines;
       }),
       /** Qui a trouvé à quel palier (écran large) ; vide avant son résultat, ou seul. */
       found: computed((): readonly FoundStep[] => {
@@ -118,8 +124,7 @@ export const LiveStore = signalStore(
       }),
       /** Les réactions au morceau dont le résultat est à l'écran, la sienne comprise. */
       reactions: computed((): readonly Reacted[] => {
-        const s = stop();
-        const own = s && s.number === store.startedStop() ? s.reaction : null;
+        const own = store.ownReaction();
         return [...(own ? [{ pseudo: '', friend: false, you: true, reaction: own }] : []),
           ...store.others().flatMap(({ pseudo, friend, reaction }) => (reaction ? [{ pseudo, friend, you: false, reaction }] : []))];
       }),
@@ -180,7 +185,7 @@ export const LiveStore = signalStore(
     const listening = new ListeningReporter((stopNumber, seconds) => api.listened(stopNumber, seconds));
 
     const startRound = (stop: LiveStop, train: LiveState) => {
-      patchState(store, { startedStop: stop.number, reveal: null, others: [], boardPlayers: [], incomplete: false });
+      patchState(store, { ...NO_ROUND, startedStop: stop.number, incomplete: false });
       listening.forget(stop.number);
       round.start({
         trackId: stop.number,
@@ -238,10 +243,11 @@ export const LiveStore = signalStore(
       void loadStandings();
     };
 
-    /** Son morceau est fini pour tous sans que cette page ait vu le résultat de chacun : personne ne cherche plus. */
+    /** Son morceau est fini pour tous : qui cherchait encore n'« écoute » plus, et sans son résultat aucune place ne s'annonce. */
     const dropSearching = () => {
       const others = store.others().filter(o => o.done);
-      patchState(store, { others, boardPlayers: keepOnBoard(store.boardPlayers(), [], others) });
+      if (others.length === store.others().length) return;
+      patchState(store, { others, boardPlayers: keepOnBoard(store.boardPlayers(), [], others), incomplete: true });
     };
 
     /** Le morceau en cours se joue sans lui. */
@@ -250,13 +256,9 @@ export const LiveStore = signalStore(
       if (store.startedStop() > 0 && !store.reveal()) {
         // Le train est reparti sans lui en pleine manche (téléphone en veille) : elle ne se répond plus, il attend le suivant, ou son trajet est fini.
         round.reset();
-        patchState(store, { startedStop: 0 });
+        patchState(store, NO_ROUND);
         if (trip?.completed) end(trip);
-      } else if (store.others().some(o => !o.done)) {
-        // Son morceau est fini pour tous : personne n'« écoute encore ».
-        dropSearching();
-        patchState(store, { incomplete: true });
-      }
+      } else dropSearching();
     };
 
     /** Le direct se connecte une fois à bord, s'il est ouvert ; sinon il se referme. */
@@ -281,7 +283,7 @@ export const LiveStore = signalStore(
     /** Relit les autres joueurs de son morceau ; qui avait fini puis a quitté garde sa ligne. */
     const keepOthers = (stop: LiveStop): void => {
       const others = keepFinished(store.others(), stop.others);
-      patchState(store, { others, boardPlayers: keepOnBoard(store.boardPlayers(), stop.board, others) });
+      patchState(store, { others, boardPlayers: keepOnBoard(store.boardPlayers(), stop.board, others), ownReaction: stop.reaction });
     };
 
     /** La fin est à l'écran, le jeu continue sans lui. */
@@ -316,7 +318,7 @@ export const LiveStore = signalStore(
       if (!train.aboard) {
         // Oublié par le serveur (longue absence, redémarrage de l'API) : on remonte par le bouton.
         round.reset();
-        patchState(store, { joined: false, startedStop: 0, reveal: null, others: [], boardPlayers: [] });
+        patchState(store, { ...NO_ROUND, joined: false });
         return;
       }
       const stop = train.stop;
@@ -343,7 +345,7 @@ export const LiveStore = signalStore(
       if (outcome.kind === 'closed' || outcome.kind === 'not_allowed') {
         round.reset();
         feed.close();
-        patchState(store, { refusal: outcome.kind, joined: false, startedStop: 0, reveal: null, others: [], boardPlayers: [], ended: null });
+        patchState(store, { refusal: outcome.kind, ...NO_ROUND, joined: false, ended: null });
       } else if (outcome.kind === 'error') {
         patchState(store, { failures: store.failures() + 1 });
       }
@@ -386,7 +388,7 @@ export const LiveStore = signalStore(
           ride++;
           // Un trajet repris garde ceux que cette page a déjà vus ; un nouveau repart de personne.
           const resumed = !!outcome.state.trip?.stops.length;
-          patchState(store, { joined: true, outcome: null, ended: null, standings: null, startedStop: 0, reveal: null, others: [], boardPlayers: [], companions: resumed ? store.companions() : [] });
+          patchState(store, { ...NO_ROUND, joined: true, outcome: null, ended: null, standings: null, companions: resumed ? store.companions() : [] });
         }
         accept(outcome);
       },
@@ -436,7 +438,7 @@ export const LiveStore = signalStore(
         ride++;
         round.reset();
         feed.close();
-        patchState(store, { joined: false, ended: null, startedStop: 0, reveal: null, others: [], boardPlayers: [] });
+        patchState(store, { ...NO_ROUND, joined: false, ended: null });
         await api.leave();
         epoch++;
       },

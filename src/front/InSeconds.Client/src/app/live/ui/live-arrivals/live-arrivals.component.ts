@@ -5,7 +5,7 @@ import { LivePlayer } from '../../domain/live-state';
 import { LiveAvatarComponent } from '../live-avatar/live-avatar.component';
 import { onArrival } from '../arrivals';
 
-/** Au-delà, un dernier rond compte les autres. */
+/** Au-delà, un dernier rond compte les autres ; ses amis restent parmi ceux qu'on voit. */
 const MAX_AVATARS = 7;
 
 /**
@@ -21,7 +21,7 @@ const MAX_AVATARS = 7;
     @if (shown().length) {
       <span class="flex gap-1" data-testid="live-arrivals">
         @for (player of shown(); track player.pseudo) {
-          <app-live-avatar [name]="player.pseudo" [friend]="player.friend" [filled]="true" [size]="28" [attr.data-arrival]="player.pseudo" />
+          <app-live-avatar [name]="player.pseudo" [friend]="player.friend" [filled]="!player.pseudo.startsWith('+')" [size]="28" [attr.data-arrival]="player.pseudo" />
         }
       </span>
     }
@@ -43,7 +43,9 @@ export class LiveArrivalsComponent {
   });
   protected readonly shown = computed(() => {
     const order = this.order();
-    return order.length <= MAX_AVATARS ? order : [...order.slice(0, MAX_AVATARS - 1), { pseudo: `+${order.length - MAX_AVATARS + 1}`, friend: false }];
+    if (order.length <= MAX_AVATARS) return order;
+    const seen = [...order.filter(p => p.friend), ...order.filter(p => !p.friend)].slice(0, MAX_AVATARS - 1);
+    return [...order.filter(p => seen.includes(p)), { pseudo: `+${order.length - MAX_AVATARS + 1}`, friend: false }];
   });
 
   constructor() {

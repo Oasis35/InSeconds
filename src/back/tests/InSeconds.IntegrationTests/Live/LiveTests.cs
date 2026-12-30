@@ -187,6 +187,10 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal((true, null as LiveRevealResponse, 0), (tom.Stop!.Sent, tom.Stop.Reveal, tom.Stop.Others.Count));
         Assert.Equal((0, 0), (tom.Trip!.TotalScore, tom.Trip.Stops.Count));
 
+        // Le classement de la partie ne trahit rien : Tom a répondu, ses points ne bougent pas.
+        var line = Assert.Single((await StateAsync(_lea)).Stop!.Board);
+        Assert.Equal((true, 0), (line.Answered, line.Points));
+
         var lea = await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, null, null));
         Assert.False(lea.Stop!.Sent);
         Assert.NotNull(lea.Stop.Reveal);

@@ -177,6 +177,18 @@ describe('LivePage', () => {
       expect(q('live-feed')?.textContent).toContain('Tom');
     });
 
+    it('le dernier autre joueur part pendant qu\'on cherche : le lecteur ne bouge pas', async () => {
+      const { q, el, settle } = await render(PLAYING, null, true);
+      const top = () => el.querySelector('app-round-player')!.getBoundingClientRect().top;
+      const before = top();
+      api.current = ok({ ...PLAYING, stop: { ...PLAYING.stop!, board: [], answered: [] } });
+      document.dispatchEvent(new Event('visibilitychange'));
+      await settle();
+      expect(q('live-arrivals-text')).toBeNull();
+      expect(q('live-arrivals-slot')).not.toBeNull();
+      expect(top()).toBe(before);
+    });
+
     it('seul : ni classement, ni réactions, la manche au centre', async () => {
       const { q } = await render(LIVE_PLAYING, null, true);
       expect(q('live-left')?.textContent?.trim()).toBe('');
@@ -190,6 +202,8 @@ describe('LivePage', () => {
       await settle();
       expect(q('live-ended')).not.toBeNull();
       expect(q('live-left')?.querySelector('[data-testid="live-you"]')?.textContent).toContain('850');
+      // Aucun classement à lire : la page dit avec qui la partie s'est jouée.
+      expect(q('live-riders')?.textContent).toContain('live.riders.playedWith');
     });
   });
 

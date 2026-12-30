@@ -10,7 +10,7 @@
     <!-- Écran large : le jeu au centre, les joueurs à gauche, les réactions à droite. Sinon ces deux enveloppes disparaissent de la mise en page. -->
     <div [class]="wide() ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,420px)_minmax(0,1fr)] items-start gap-x-6 pt-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,480px)_minmax(0,1fr)] xl:gap-x-13' : 'contents'" data-testid="live-columns" [attr.data-wide]="wide()">
     @if (wide()) {
-      <aside class="min-w-0 pt-3" data-testid="live-left">
+      <aside class="min-w-0 pt-1" data-testid="live-left">
         @switch (store.screen()) {
           @case ('round') { <ng-container [ngTemplateOutlet]="board" /> }
           @case ('ended') { <ng-container [ngTemplateOutlet]="board" /> }
@@ -35,8 +35,13 @@
 
       @case ('round') {
         <div class="screen-enter flex-1 flex flex-col justify-start pt-2.5">
-          @if (wide() && !store.reveal() && store.tripRanking().length) {
-            <app-live-arrivals class="mb-2.5" [answered]="store.answered()" />
+          @if (wide() && !store.reveal()) {
+            <!-- Hauteur toujours réservée, même seul : le lecteur ne bouge pas si le dernier autre joueur part pendant qu'on cherche. -->
+            <div class="mb-2.5 h-7" data-testid="live-arrivals-slot">
+              @if (store.tripRanking().length) {
+                <app-live-arrivals [answered]="store.answered()" />
+              }
+            </div>
           }
           <app-track-round [result]="store.roundResult()" [showStats]="false" [timeUp]="store.timeUp()" (answered)="onAnswered($event)">
             <button roundLinks type="button" class="inline-flex items-center min-h-11 px-2 text-[15px] underline underline-offset-4 touch-manipulation text-(--text-light)" (click)="leave()" data-testid="live-leave">{{ 'live.leave' | translate }}</button>
@@ -102,7 +107,7 @@
       @case ('ended') {
         <section class="screen-enter flex flex-1 flex-col items-center gap-4 pt-3 text-center" data-testid="live-ended">
           @if (store.ended(); as trip) {
-            <app-live-trip-end [trip]="trip" [outcome]="store.outcome()" [maxScore]="store.maxScore()" [standings]="wide() ? null : store.standings()" [companions]="store.companions()" />
+            <app-live-trip-end [trip]="trip" [outcome]="store.outcome()" [maxScore]="store.maxScore()" [standings]="wide() && hasStandings() ? null : store.standings()" [companions]="store.companions()" />
           }
           @if (nextDeparture() !== null) {
             <p class="flex items-center gap-3.5 font-semibold text-(--text-hi)" data-testid="live-end-next">
@@ -183,7 +188,7 @@
     }
     </div>
     @if (wide()) {
-      <aside class="min-w-0 pt-3" data-testid="live-right">
+      <aside class="min-w-0 pt-1" data-testid="live-right">
         @switch (store.screen()) {
           @case ('round') {
             @if (store.tripRanking().length) {
@@ -194,8 +199,8 @@
             }
           }
           @case ('ended') {
-            @if (store.standings(); as standings) {
-              <app-live-standings [standings]="standings" />
+            @if (hasStandings()) {
+              <app-live-standings [standings]="store.standings()!" />
             }
           }
           @case ('board') { <ng-container [ngTemplateOutlet]="record" /> }

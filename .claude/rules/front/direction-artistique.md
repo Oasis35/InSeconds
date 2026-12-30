@@ -59,7 +59,7 @@ Tokens dans `:root` de `src/front/InSeconds.Client/src/styles.scss`. Jamais de h
 
 ## Champs, modales, mobile
 
-- Mobile first : tout écran se pense d'abord pour un téléphone, puis s'élargit (`lg`, 1024 px, pour l'admin).
+- Mobile first : tout écran se pense d'abord pour un téléphone, puis s'élargit (`lg`, 1024 px, pour l'admin et le Live).
 - Champs : classe `.app-input`, filet clair `--border-field`, jamais de halo. Sur écran tactile, 16 px au moins (règle `@media (pointer: coarse)` de `styles.scss`, hors couche donc devant `text-sm`) : sous 16 px, Safari sur iPhone zoome au toucher et garde le zoom. E2E `mobile-input-zoom.spec.ts`.
 - Pas de zoom au double tap : `touch-action: manipulation` sur `html` (le pincement reste permis). Un conteneur défilant (`overflow: auto` ou `scroll`) côté jeu reprend `touch-manipulation`, Safari y repartant de zéro.
 - Une fenêtre plus haute que l'écran défile dans son conteneur (`max-height: calc(100dvh - 2rem)` sur `.app-modal-panel` et `.app-sheet-panel` ; `.app-bubble-panel` s'arrête au-dessus de la barre du bas). L'aide derrière un « ? » est une bulle accrochée à son bouton (`ui/help-bubble`), jamais un panneau qui monte du bas. Jamais de modale maison : `ModalService` (`open`, `openSheet`, `openAnchored` pour une bulle sous un bouton du haut de l'écran, `confirm`).

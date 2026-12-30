@@ -16,9 +16,9 @@ import { onArrival } from '../arrivals';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <div class="flex flex-wrap items-baseline justify-between gap-x-3 pb-3">
+    <div class="flex items-baseline justify-between gap-x-3 pb-3">
       <h2 class="text-xl font-bold text-(--text-hi)" style="font-family:var(--font-display)">{{ 'live.boardTitle' | translate }}</h2>
-      <p class="shrink-0 text-[15px] tabular-nums text-(--text-muted)" data-testid="live-board-count">
+      <p class="truncate text-[13px] tabular-nums xl:text-[15px] text-(--text-muted)" data-testid="live-board-count">
         {{ (final() || !answers() ? 'live.playersMany' : answers() === 1 ? 'live.answersOne' : 'live.answersMany') | translate: { n: final() || !answers() ? lines().length : answers(), players: lines().length } }}
       </p>
     </div>

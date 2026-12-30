@@ -18,10 +18,12 @@ const MAX_LINES = 6;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <div class="flex flex-wrap items-baseline justify-between gap-x-3 pb-3">
-      <h2 class="text-xl font-bold text-(--text-hi)" style="font-family:var(--font-display)">{{ 'live.feed.heading' | translate }}</h2>
+    <div class="flex items-baseline justify-between gap-x-3 pb-3">
+      @if (open() || shown().length) {
+        <h2 class="text-xl font-bold text-(--text-hi)" style="font-family:var(--font-display)">{{ 'live.feed.heading' | translate }}</h2>
+      }
       @if (feed().past && shown().length) {
-        <p class="truncate text-[15px] text-(--text-muted)" data-testid="live-feed-past">{{ 'live.feed.previous' | translate }}</p>
+        <p class="truncate text-[13px] text-(--text-muted) xl:text-[15px]" data-testid="live-feed-past">{{ 'live.feed.previous' | translate }}</p>
       }
     </div>
     <!-- La place de six réactions : les boutons dessous ne bougent pas quand il en arrive. -->

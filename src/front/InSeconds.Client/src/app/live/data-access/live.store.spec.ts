@@ -522,6 +522,8 @@ describe('LiveStore', () => {
       await join(DONE);
       await reads({ ...DONE, stop: WITHOUT_ME });
       expect(totals().map(l => l[0])).toEqual(['Tom', '']);
+      // Léa était peut-être devant : aucune place ne s'annonce.
+      expect(store.tripRanking().map(l => l.rank)).toEqual([null, null]);
     });
 
     it('sa partie finie à l\'écran, les autres terminent : le classement les suit', async () => {
@@ -530,6 +532,19 @@ describe('LiveStore', () => {
       store.showEnd();
       await reads({ ...last, stop: { ...last.stop, others: last.stop.others.map(o => ({ ...o, done: true, score: o.pseudo === 'Léa' ? 550 : o.score })) } });
       expect(totals()).toEqual([['Léa', 1250, 'done'], ['Tom', 1000, 'done'], ['', 850, 'done']]);
+    });
+
+    it('sa partie se finit en veille, en plein morceau : pas de classement, il manquerait les points des autres', async () => {
+      await join({ ...LIVE_PLAYING, stop: { ...LIVE_STOP, board: LIVE_BOARD } });
+      await reads({ ...LIVE_DONE, stop: WITHOUT_ME });
+      expect(store.screen()).toBe('ended');
+      expect(store.tripRanking()).toEqual([]);
+    });
+
+    it('sa réaction reste avec celles des autres quand le jeu repart sans lui', async () => {
+      await join({ ...DONE, stop: { ...DONE.stop, reaction: 'love' } });
+      await reads({ ...DONE, stop: WITHOUT_ME });
+      expect(store.reactions().map(r => [r.pseudo, r.you])).toEqual([['', true], ['Tom', false]]);
     });
 
     it('l\'écart à son record se dit après chaque résultat, jamais sans record', async () => {

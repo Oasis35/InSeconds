@@ -71,6 +71,9 @@ export class LivePage {
   /** « 2e » : sa place sur le morceau fini pour tous. */
   protected readonly place = computed(() => { const s = this.store.standing(); return s ? formatOrdinal(s.rank, this.language.current()) : null; });
 
+  /** Un classement à montrer en fin de partie ; sans lui, la page dit avec qui elle s'est jouée. */
+  protected readonly hasStandings = computed(() => { const s = this.store.standings(); return !!s && (s.group !== null || s.everyone !== null); });
+
   protected readonly ceil = Math.ceil;
 
   protected onAnswered(submission: RoundSubmission): void {

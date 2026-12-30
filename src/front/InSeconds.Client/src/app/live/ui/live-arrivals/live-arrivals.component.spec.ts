@@ -30,6 +30,9 @@ describe('LiveArrivalsComponent', () => {
     const { show, initials } = create();
     await show(players('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'));
     expect(initials()).toEqual(['A', 'B', 'C', 'D', 'E', 'F', '+2']);
+    // Un ami arrivé en dernier garde son rond.
+    await show(players('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'Zoé*'));
+    expect(initials()).toEqual(['A', 'B', 'C', 'D', 'E', 'Z', '+3']);
     await show([]);
     expect(initials()).toEqual([]);
   });
