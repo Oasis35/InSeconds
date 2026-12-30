@@ -45,7 +45,7 @@ export function roundConfigOf(input: RoundConfigInput): RoundConfig {
     trackId: input.position,
     previewUrl: input.previewUrl || null,
     ...input.waveform,
-    listen: { steps: settings.allowedDurationsSeconds, extendable: true, stake: (seconds, isRetry) => stakeAt(settings, seconds, isRetry) },
+    listen: { steps: settings.allowedDurationsSeconds, extendable: true, stake: (seconds, isRetry, found) => stakeAt(settings, seconds, isRetry, found) },
     // Reprise : le plancher d'écoute du morceau en cours, la plus longue écoute que le serveur ou l'appareil connaît (piège 35).
     listenedFloor: listened > 0 ? listened : null,
     failedAttempts: resumed?.failedAttempts ?? 0,

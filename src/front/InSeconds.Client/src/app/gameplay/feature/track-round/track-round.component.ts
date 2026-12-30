@@ -44,7 +44,7 @@ import { ButtonComponent } from '../../../ui/button/button.component';
           <app-round-player [layout]="layout()" [phase]="phase" [chosenSeconds]="round.chosenSeconds()" [steps]="round.steps()"
             [nextStep]="round.nextStep()" [position]="round.position()" [peaks]="round.waveform()?.peaks ?? null" [bass]="round.bass()"
             [stake]="round.stake()" [secondAttempt]="round.isRetry()"
-            (replay)="round.replay()" (listenMore)="round.listenMore()" (retry)="round.retryPlayback()" (skip)="skipUnplayable()" />
+            [keptStake]="round.keptStake()" (keep)="keepFound()" (replay)="round.replay()" (listenMore)="round.listenMore()" (retry)="round.retryPlayback()" (skip)="skipUnplayable()" />
         }
 
         @if (round.showsInput()) {

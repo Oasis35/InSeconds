@@ -57,7 +57,7 @@ Moins on écoute, plus on marque. La page « Comment ça marche » (`/how-it-wor
 - **Garder sa réponse** : quand la première réponse avait l'artiste ou le titre, un bouton « Garder X pts » remplace « Passer » : le morceau est noté tout de suite avec ce qui est trouvé, avec les points du premier essai (la moitié du barème de son palier), **sans** la réduction de la seconde tentative. Écouter plus long après le premier essai ne change pas ces points. Rien de trouvé : pas de bouton (409 `daily.nothing_to_keep`). Le Blind test maison a la même règle. **[Back + Front]**
 - « Passer » et une réponse vide restent définitifs. Un morceau sans extrait n'a pas de seconde tentative. `Daily:RetryScorePercent` à 0 la désactive.
 - Les statistiques du morceau (« en combien de temps les autres ont trouvé », médiane) comptent la réponse définitive comme une réponse ordinaire, seconde tentative comprise. Si le réglage est coupé alors qu'un joueur est entre ses deux tentatives, sa réponse est notée sans réduction.
-- L'état est gardé côté serveur (`daily.sessions.current_failed_attempts`, `current_artist_found` et `current_title_found`, remis à 0 à chaque morceau) : une reprise de partie retrouve la seconde tentative. Le texte saisi n'est jamais stocké.
+- L'état est gardé côté serveur (`daily.sessions.current_failed_attempts`, `current_artist_found`, `current_title_found` et `current_failed_seconds`, remis à 0 à chaque morceau) : une reprise de partie retrouve la seconde tentative. Le texte saisi n'est jamais stocké.
 
 ## Indices
 
@@ -108,7 +108,7 @@ Un coup de pouce pour les joueurs qui débutent, rare pour ne pas rendre le jeu 
 
 ## Passer un morceau
 
-Pendant l'écoute, un lien **« Passer (0 pts) »** sous « Valider » permet d'abandonner le morceau en cours sans répondre. Il demande une confirmation (même encart que la confirmation d'une réponse vide), puis envoie une réponse vide au palier déjà écouté : **0 point**, le morceau compte comme « pas trouvé » dans les stats. Aucune règle serveur spécifique : c'est une réponse vide ordinaire.
+Pendant l'écoute, un lien **« Passer (0 pts) »** sous « Valider » permet d'abandonner le morceau en cours sans répondre (à la seconde tentative, « Garder X pts » prend sa place quand l'artiste ou le titre est trouvé, y compris quand la lecture est impossible). Il demande une confirmation (même encart que la confirmation d'une réponse vide), puis envoie une réponse vide au palier déjà écouté : **0 point**, le morceau compte comme « pas trouvé » dans les stats. Aucune règle serveur spécifique : c'est une réponse vide ordinaire.
 
 ## Morceaux sans preview
 

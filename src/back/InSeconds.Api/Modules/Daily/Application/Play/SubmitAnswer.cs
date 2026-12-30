@@ -144,8 +144,7 @@ public static class SubmitAnswerEndpoint
             return SubmitAnswerResponse.RetryOffered(request.ListenedSeconds, outcome.ArtistCorrect, outcome.TitleCorrect);
         }
 
-        // Garder ce qu'on avait trouvé n'est pas retenter : pas de réduction.
-        var isRetry = !request.KeepFound && round.RetryEnabled && session.FailedAttemptsOfCurrentTrack > 0;
+        var isRetry = session.IsRetryScored(round.RetryEnabled, request.KeepFound);
         var scoring = round.Scoring;
         var score = scoring.Score(outcome, isRetry);
         // Les autres joueurs, avant celui-ci : la révélation montre « en combien de temps ils ont trouvé ».

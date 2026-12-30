@@ -126,6 +126,9 @@ public class SecondAttemptTests(PostgresFixture postgres) : IAsyncLifetime
         await _alice.AnswerAsync(_session, 1, 0.5m, "Zzzz", $"Titre {_trackId}");
         await _alice.ListenAsync(_session, 1, 5);
 
+        // La reprise rend le palier du premier essai, pour le bouton.
+        var current = (await _alice.StartAsync()).CurrentTrack!;
+        Assert.Equal((5m, (decimal?)0.5m), (current.ListenedSeconds, current.FailedSeconds));
         var final = await ReadAsync(await _alice.KeepAsync(_session, 1, 5));
 
         // La moitié de 1000 : le palier du premier essai, pas les 5 s réécoutées.

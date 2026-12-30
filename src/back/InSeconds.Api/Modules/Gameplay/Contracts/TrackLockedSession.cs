@@ -150,6 +150,12 @@ public abstract class TrackLockedSession
         return new RoundOutcome(CurrentArtistFound, CurrentTitleFound, CurrentFailedSeconds!.Value);
     }
 
+    /// <summary>
+    /// La réponse du morceau en cours se note-t-elle au tarif de la seconde tentative ? Oui après une tentative ratée, sauf si le joueur garde
+    /// ce qu'il avait trouvé. À lire avant d'enregistrer la réponse, qui lève le verrou.
+    /// </summary>
+    public bool IsRetryScored(bool retryEnabled, bool keepFound) => !keepFound && retryEnabled && FailedAttemptsOfCurrentTrack > 0;
+
     /// <summary>La seconde tentative est-elle offerte ? Voir <see cref="RoundRuleChecks.CanOfferRetry"/>.</summary>
     public bool CanOfferRetry(bool retryEnabled, decimal claimedSeconds, bool blankAnswer, bool foundBoth) =>
         RoundRuleChecks.CanOfferRetry(retryEnabled, FailedAttemptsOfCurrentTrack, claimedSeconds, blankAnswer, foundBoth);

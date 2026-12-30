@@ -48,9 +48,15 @@ interface StepMark {
           <div class="space-y-5">
             <p class="text-center text-sm text-(--text-muted)">{{ 'gameplay.round.noPreview' | translate }}</p>
             <div class="flex justify-center">
-              <button appButton type="button" variant="neutral" (click)="skip.emit()">
-                {{ 'gameplay.round.skip' | translate }}
-              </button>
+              @if (keptStake(); as kept) {
+                <button appButton type="button" variant="accent" (click)="keep.emit()" data-testid="round-keep">
+                  {{ 'gameplay.answer.keep' | translate: { points: kept } }}
+                </button>
+              } @else {
+                <button appButton type="button" variant="neutral" (click)="skip.emit()">
+                  {{ 'gameplay.round.skip' | translate }}
+                </button>
+              }
             </div>
           </div>
         }
@@ -62,9 +68,15 @@ interface StepMark {
               <button appButton type="button" [block]="true" (click)="retry.emit()">
                 {{ 'gameplay.round.retry' | translate }}
               </button>
-              <button appButton type="button" variant="neutral" [block]="true" (click)="skip.emit()">
-                {{ 'gameplay.round.skip' | translate }}
-              </button>
+              @if (keptStake(); as kept) {
+                <button appButton type="button" variant="accent" [block]="true" (click)="keep.emit()" data-testid="round-keep">
+                  {{ 'gameplay.answer.keep' | translate: { points: kept } }}
+                </button>
+              } @else {
+                <button appButton type="button" variant="neutral" [block]="true" (click)="skip.emit()">
+                  {{ 'gameplay.round.skip' | translate }}
+                </button>
+              }
             </div>
           </div>
         }
@@ -238,6 +250,9 @@ export class RoundPlayerComponent {
   readonly listenMore = output<void>();
   readonly retry = output<void>();
   readonly skip = output<void>();
+  /** Les points de « Garder ma réponse » : ce bouton remplace alors « Passer » quand la lecture est impossible ; `null` sinon. */
+  readonly keptStake = input<number | null>(null);
+  readonly keep = output<void>();
 
   protected readonly inline = computed(() => this.layout() === 'inline');
   protected readonly playing = computed(() => this.phase() === 'playing');

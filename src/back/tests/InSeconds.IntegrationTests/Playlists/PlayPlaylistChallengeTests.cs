@@ -570,6 +570,7 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
         var nothing = await _player.Client.PostAsJsonAsync(
             $"/api/playlists/sessions/{start.SessionId}/answers", new SubmitPlaylistAnswer(1, 2m, null, null, KeepFound: true), Ct);
         await AnsweredAsync(start.SessionId, 1, 2m, "Artiste 1", "Faux");
+        Assert.Equal(2m, (await StartAsync()).CurrentTrack!.FailedSeconds);
 
         var kept = await _player.Client.PostAsJsonAsync(
             $"/api/playlists/sessions/{start.SessionId}/answers", new SubmitPlaylistAnswer(1, 2m, null, null, KeepFound: true), Ct);

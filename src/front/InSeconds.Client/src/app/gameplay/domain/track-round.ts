@@ -1,5 +1,3 @@
-import { halfStake } from './stake';
-
 /**
  * La manche d'un morceau, en TypeScript pur : écouter, saisir, envoyer, voir la
  * réponse. Chaque transition prend la manche et en rend une autre (la même si elle n'a pas lieu
@@ -45,7 +43,7 @@ export interface RetryVerdict {
 }
 
 /** Les points en jeu au palier `seconds`, à la seconde tentative (`isRetry`) ou non. */
-export type StakePolicy = (seconds: number, isRetry: boolean) => number;
+export type StakePolicy = (seconds: number, isRetry: boolean, found?: RetryVerdict) => number;
 
 export interface RoundConfig {
   readonly trackId: number;
@@ -247,13 +245,16 @@ export function stakeOf(round: TrackRound): number | null {
 export function keptStakeOf(round: TrackRound): number | null {
   const found = round.lastVerdict;
   if (!round.stake || round.keptSeconds === null || !found || !(found.artistFound || found.titleFound)) return null;
-  const base = round.stake(round.keptSeconds, false);
-  return found.artistFound && found.titleFound ? base : halfStake(base);
+  return round.stake(round.keptSeconds, false, found);
 }
 
-/** Le joueur garde ce qu'il avait trouvé : la réponse part sans saisie, le serveur ne croit que ce qu'il a noté. */
+/**
+ * Le joueur garde ce qu'il avait trouvé : la réponse part sans saisie, le serveur ne croit que ce qu'il a noté. Offert aussi quand la lecture
+ * est devenue impossible : aucun son n'est nécessaire.
+ */
 export function keepFound(round: TrackRound): TrackRound {
-  if (!isAnswering(round) || keptStakeOf(round) === null) return round;
+  const open = isAnswering(round) || round.phase === 'audio-error' || round.phase === 'no-preview';
+  if (!open || keptStakeOf(round) === null) return round;
   const sent = beginSubmission(round, { artist: null, title: null });
   return { ...sent, submission: { ...sent.submission!, keepFound: true } };
 }

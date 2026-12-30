@@ -427,7 +427,7 @@ public static class SubmitPlaylistAnswerEndpoint
             return PlaylistAnswerResponse.RetryOffered(request.ListenedSeconds, outcome.ArtistCorrect, outcome.TitleCorrect);
         }
 
-        var isRetry = !request.KeepFound && rules.RetryEnabled && session.FailedAttemptsOfCurrentTrack > 0;
+        var isRetry = session.IsRetryScored(rules.RetryEnabled, request.KeepFound);
         var score = rules.Scoring.Score(outcome, isRetry);
         var now = time.GetUtcNow();
         var completed = session.Answer(outcome, score, loaded.Challenge.Tracks.Count, now);

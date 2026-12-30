@@ -3,6 +3,7 @@ import {
   createRound, isAnswering, keepFound, keptStakeOf, listenMore, maxStep, nextStep, onAudio, previewWithdrawn, replacePreviewUrl, retryOffered, retryPlayback, retrySubmission, reveal, showsInput,
   skipUnplayable, stakeOf, submissionFailed, submitAnswer, timeUp,
 } from './track-round';
+import { stakeAt } from './stake';
 
 const CONFIG: RoundConfig = {
   trackId: 7,
@@ -403,7 +404,8 @@ describe('envoi et révélation', () => {
 });
 
 describe('garder sa réponse', () => {
-  const stake = (seconds: number, isRetry: boolean) => (seconds === 0.5 ? 1000 : 850) * (isRetry ? 0.7 : 1);
+  const stake = (seconds: number, isRetry: boolean, found?: { artistFound: boolean; titleFound: boolean }) =>
+    stakeAt({ durationScores: [{ seconds: 0.5, score: 1000 }, { seconds: 1, score: 850 }], retryScorePercent: 70 }, seconds, isRetry, found);
   const refused = (verdict: { artistFound: boolean; titleFound: boolean }) =>
     retryOffered(submitAnswer(listened(started({ listen: { steps: [0.5, 1], extendable: true, stake } })), answer), 'finished', verdict);
 
@@ -411,6 +413,12 @@ describe('garder sa réponse', () => {
     const second = refused({ artistFound: true, titleFound: false });
     expect(keptStakeOf(second)).toBe(500);
     expect(keptStakeOf(listenMore(second))).toBe(500);
+  });
+
+  it('reste offert quand la lecture est devenue impossible', () => {
+    const broken = onAudio(listenMore(refused({ artistFound: true, titleFound: false })), 'error');
+    expect(broken.phase).toBe('audio-error');
+    expect(keepFound(broken).submission?.keepFound).toBe(true);
   });
 
   it('envoie une réponse sans saisie, marquée à garder', () => {

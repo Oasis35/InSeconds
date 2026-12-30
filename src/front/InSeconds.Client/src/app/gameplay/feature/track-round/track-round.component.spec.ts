@@ -387,6 +387,9 @@ describe('TrackRoundComponent', () => {
       refresh();
 
       expect(element.querySelector('[data-testid="round-skip"]')).toBeNull();
+      // Lecture impossible : « Garder » reste, à la place de « Passer » du lecteur.
+      emit('error');
+      expect(button('gameplay.round.skip')).toBeUndefined();
       element.querySelector<HTMLButtonElement>('[data-testid="round-keep"]')!.click();
       expect(fixture.componentInstance.answered.at(-1)).toMatchObject({ artist: null, title: null, keepFound: true });
     });
