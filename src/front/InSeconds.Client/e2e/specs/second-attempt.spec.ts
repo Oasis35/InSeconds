@@ -1,6 +1,16 @@
+import { Page } from '@playwright/test';
 import { test, expect } from '../fixtures/test';
 import { GamePage } from '../pages/game.page';
 import { BlindRoundPage } from '../pages/blind-round.page';
+
+/** Démarre la partie et saisit `answer` sur le premier morceau, écouté jusqu'à 1 s (rien n'est encore envoyé). */
+async function answerFirstTrack(page: Page, answer: string) {
+  const game = new GamePage(page);
+  const round = new BlindRoundPage(page);
+  await game.startFirstRound(round);
+  await round.typeAnswer(answer);
+  return { game, round };
+}
 
 // Seconde tentative (piège 51) : une réponse pas entièrement juste ne montre rien de la correction, une phrase factuelle (« dernier essai ») apparaît sous le champ, la saisie
 // reste, et la seconde réponse est définitive, à 70 % du prix du palier.
@@ -10,13 +20,7 @@ test.describe('Seconde tentative', () => {
   });
 
   test('une réponse fausse ouvre une seconde tentative à 70 %, la seconde juste est comptée', async ({ page }) => {
-    const game = new GamePage(page);
-    const round = new BlindRoundPage(page);
-    await game.startWithFakeClock();
-
-    await round.chooseDuration(1);
-    await round.waitForAnswerInput();
-    await round.typeAnswer('zzz réponse invalide zzz');
+    const { game, round } = await answerFirstTrack(page, 'zzz réponse invalide zzz');
     await round.submit();
 
     // Rien n'est révélé : les pastilles disent « pas trouvé », la saisie est gardée, aucun score ni bonne réponse.
@@ -36,13 +40,7 @@ test.describe('Seconde tentative', () => {
   });
 
   test('une seconde réponse fausse est définitive : 0 point, pas de troisième tentative', async ({ page }) => {
-    const game = new GamePage(page);
-    const round = new BlindRoundPage(page);
-    await game.startWithFakeClock();
-
-    await round.chooseDuration(1);
-    await round.waitForAnswerInput();
-    await round.typeAnswer('zzz réponse invalide zzz');
+    const { game, round } = await answerFirstTrack(page, 'zzz réponse invalide zzz');
     await round.submitWrongTwice();
 
     expect(await round.readRoundScore()).toBe(0);
@@ -58,13 +56,7 @@ test.describe('Garder sa réponse', () => {
   });
 
   test('artiste trouvé : « Garder » montre le résultat aux points du premier essai, même après une écoute plus longue', async ({ page }) => {
-    const game = new GamePage(page);
-    const round = new BlindRoundPage(page);
-    await game.startWithFakeClock();
-
-    await round.chooseDuration(1);
-    await round.waitForAnswerInput();
-    await round.typeAnswer('Eminem - zzz titre invalide zzz');
+    const { game, round } = await answerFirstTrack(page, 'Eminem - zzz titre invalide zzz');
     await round.submit();
     await expect(round.retryVerdict).toBeVisible();
     await expect(page.getByTestId('round-skip')).toHaveCount(0);
