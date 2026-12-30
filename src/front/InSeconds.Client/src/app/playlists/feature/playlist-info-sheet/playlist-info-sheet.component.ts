@@ -6,6 +6,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { ModalFrameComponent } from '../../../ui/modal/modal-frame.component';
 import { ModalService } from '../../../ui/modal/modal.service';
+import { PlaylistKind } from '../../domain/my-playlists';
 import { DeletePlaylistData, DeletePlaylistSheetComponent } from '../delete-playlist-sheet/delete-playlist-sheet.component';
 import { ReportSheetComponent, ReportSheetData } from '../report-sheet/report-sheet.component';
 import { UnavailableTracksComponent } from '../unavailable-tracks/unavailable-tracks.component';
@@ -19,8 +20,8 @@ export interface PlaylistInfoData {
   readonly seen: string;
   /** Tous les titres jouables de la playlist sont sortis. */
   readonly all: boolean;
-  /** Une playlist composée à la main : sa liste se modifie. */
-  readonly hand: boolean;
+  /** D'où vient la playlist : composée à la main, sa liste se modifie. */
+  readonly kind: PlaylistKind;
 }
 
 /** Ce que la fiche rend en se fermant : `deleted` quand la playlist vient d'être supprimée (la liste la retire). */
@@ -40,9 +41,9 @@ export type PlaylistInfoResult = 'deleted' | undefined;
   template: `
     <app-modal-frame [title]="data.title">
       <p data-testid="info-body">{{ (data.all ? 'playlists.info.allSeen' : 'playlists.info.seen') | translate: { seen: data.seen } }}</p>
-      <app-unavailable-tracks [code]="data.code" />
+      <app-unavailable-tracks [code]="data.code" [kind]="data.kind" />
       <ul class="mt-3 flex flex-col border-t border-(--border-subtle)">
-        @if (data.hand) {
+        @if (data.kind === 'hand') {
           <li class="border-b border-(--border-subtle)">
             <button type="button" class="flex min-h-12 w-full items-center justify-between gap-3 text-left text-(--text-hi)" data-testid="info-edit" (click)="edit()">
               {{ 'playlists.sheet.edit' | translate }}<span aria-hidden="true" class="text-(--text-muted)">›</span>

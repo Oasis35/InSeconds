@@ -30,7 +30,8 @@ public sealed record MyPlaylistResponse(
 
 /// <param name="Refreshing">Combien de vérifications viennent d'être mises en file à cette ouverture : la liste se relit une fois dans quelques secondes pour les voir.</param>
 /// <param name="Imports">Les playlists en préparation (ou dont la préparation a échoué), de la plus récente à la moins récente.</param>
-public sealed record MyPlaylistsResponse(IReadOnlyList<MyPlaylistResponse> Playlists, int Refreshing = 0, IReadOnlyList<PlaylistImportResponse>? Imports = null);
+/// <param name="AppleMusicOpen">Une playlist Apple Music peut être ajoutée (<c>Catalogue:AppleMusic:Enabled</c>).</param>
+public sealed record MyPlaylistsResponse(IReadOnlyList<MyPlaylistResponse> Playlists, int Refreshing = 0, IReadOnlyList<PlaylistImportResponse>? Imports = null, bool AppleMusicOpen = false);
 
 /// <param name="Allowed">Le joueur a l'accès au mode.</param>
 /// <param name="Infos">Ce que l'on sait de ses playlists lues chez un service (taille, compteurs, accessibilité).</param>
@@ -40,7 +41,7 @@ public sealed record MyPlaylistsResponse(IReadOnlyList<MyPlaylistResponse> Playl
 public sealed record MyPlaylistsLoaded(
     bool Allowed, IReadOnlyList<MyPlaylistRow> Rows, IReadOnlyDictionary<long, PlaylistSourceInfo> Infos, IReadOnlyList<long> Claimed, IReadOnlySet<long>? Warm = null,
     IReadOnlyList<RefreshPlaylistSource>? PoolChecks = null, IReadOnlyDictionary<long, string>? Origins = null, IReadOnlyDictionary<long, PoolCounts>? PoolCounts = null,
-    IReadOnlyList<PlaylistImportResponse>? Imports = null);
+    IReadOnlyList<PlaylistImportResponse>? Imports = null, bool AppleMusicOpen = false);
 
 public static class MyPlaylistsEndpoint
 {
@@ -52,6 +53,8 @@ public static class MyPlaylistsEndpoint
         if (!await playlistsAccess.AllowsAsync(playerId, ct))
             return new MyPlaylistsLoaded(false, [], new Dictionary<long, PlaylistSourceInfo>(), []);
 
+        // Avant les playlists : une préparation qui finit entre les deux lectures se voit deux fois un instant, au lieu de manquer des deux listes.
+        var preparing = await PlaylistImportResponse.ListAsync(playerId, imports, conversions, time, ct);
         var own = await store.PlaylistsOfCreatorAsync(playerId, ct);
         var masked = await masks.AmongAsync([.. own.Select(r => r.PlaylistId)], ct);
         // Le créateur voit ce que voient ses amis : un titre masqué par l'admin l'est aussi ici.
@@ -61,7 +64,7 @@ public static class MyPlaylistsEndpoint
             return r with { Title = shown.Title, CoverUrl = shown.CoverUrl };
         }).ToList();
         // Toute playlist lue chez un service (Deezer, Spotify) est vérifiée ; une playlist faite à la main n'a que son pool.
-        var sourceRows = rows.Where(r => r.Kind is "deezer" or "spotify").ToList();
+        var sourceRows = rows.Where(r => PlaylistKind.HasSource(r.Kind)).ToList();
         var deezerIds = sourceRows.Select(r => r.PlaylistId).ToList();
         var origins = sourceRows.Where(r => r.OriginReference is not null).ToDictionary(r => r.PlaylistId, r => r.OriginReference!);
         var infos = await sources.FindAsync(deezerIds, ct);
@@ -71,19 +74,16 @@ public static class MyPlaylistsEndpoint
         var claimed = await PlaylistRefreshClaims.ClaimAsync(deezerIds, rules.RefreshOnOpenMax, sources, rules, backlog, time, ct);
 
         // Les plus récemment jouées (les lignes viennent de la plus active) : leur liste est aussi relue si son cache a expiré, avant que le joueur n'appuie sur ▶.
-        var warm = rows.Where(r => r.Kind == "deezer").Take(rules.WarmOnOpenMax).Select(r => r.PlaylistId).ToHashSet();
+        var warm = rows.Where(r => r.Kind == PlaylistKind.Deezer).Take(rules.WarmOnOpenMax).Select(r => r.PlaylistId).ToHashSet();
 
         // Les pools stockés chez nous : les extraits jamais vérifiés ou vérifiés il y a longtemps (un titre devenu muet n'est plus tiré, un redevenu jouable revient).
-        var poolIds = rows.Where(r => r.Kind is "hand" or "spotify").Select(r => r.PlaylistId).ToList();
-        var spotifyIds = rows.Where(r => r.Kind == "spotify").Select(r => r.PlaylistId).ToHashSet();
-        var poolChecks = await PoolPreviewChecks.ClaimAsync(playerId, poolIds, rules.RefreshOnOpenMax, pool, rules, backlog, time, ct, spotifyIds);
+        var pools = rows.Where(r => PlaylistKind.HasPool(r.Kind)).ToDictionary(r => r.PlaylistId, r => PlaylistKind.SubstitutionOriginOf(r.Kind));
+        var poolChecks = await PoolPreviewChecks.ClaimAsync(playerId, pools, rules.RefreshOnOpenMax, pool, rules, backlog, time, ct);
 
         // Les muets qui ont une version jouable n'en sont plus : « Que faire ? » ne compte que ce qui reste sans solution.
         var poolCounts = await PoolSubstitutions.AdjustCountsAsync(await pool.CountByPlaylistAsync(playerId, ct), playerId, pool, substitutions, ct);
 
-        var preparing = await PlaylistImportResponse.ListAsync(playerId, imports, conversions, time, ct);
-
-        return new MyPlaylistsLoaded(true, rows, infos, claimed, warm, poolChecks, origins, poolCounts, preparing);
+        return new MyPlaylistsLoaded(true, rows, infos, claimed, warm, poolChecks, origins, poolCounts, preparing, conversions.IsOpen(PlaylistService.AppleMusic));
     }
 
     public static ProblemDetails Validate(MyPlaylistsLoaded loaded) => loaded.Allowed ? WolverineContinue.NoProblems : PlaylistsProblems.NotAllowed();
@@ -105,8 +105,8 @@ public static class MyPlaylistsEndpoint
     {
         var playlists = loaded.Rows.Select(r =>
         {
-            var info = r.Kind is "deezer" or "spotify" ? loaded.Infos.GetValueOrDefault(r.PlaylistId) : null;
-            var pooled = r.Kind is "hand" or "spotify" ? loaded.PoolCounts?.GetValueOrDefault(r.PlaylistId) : null;
+            var info = PlaylistKind.HasSource(r.Kind) ? loaded.Infos.GetValueOrDefault(r.PlaylistId) : null;
+            var pooled = PlaylistKind.HasPool(r.Kind) ? loaded.PoolCounts?.GetValueOrDefault(r.PlaylistId) : null;
             var (announced, currentPlayable, silent) = PlaylistCounts.Resolve(r.Kind, info, pooled);
             // De nouveaux titres : des titres **jouables** de plus qu'au dernier tirage de ce créateur (la vérification met le compte à jour, un tirage le remet à zéro).
             // Un titre annoncé mais muet n'est pas un titre qu'on peut jouer de plus : il ne compte pas. Une version jouable trouvée depuis pour un muet non plus : la
@@ -120,7 +120,7 @@ public static class MyPlaylistsEndpoint
                 fresh = gained > 0 ? gained : null;
             }
             return new MyPlaylistResponse(
-                r.Code, r.Title, r.CoverUrl, r.Kind, r.LastActivityAt, announced, r.Kind == "deezer" && announced > rules.MaxPlaylistTracksRead ? rules.MaxPlaylistTracksRead : null, info?.Gone ?? false,
+                r.Code, r.Title, r.CoverUrl, r.Kind, r.LastActivityAt, announced, r.Kind == PlaylistKind.Deezer && announced > rules.MaxPlaylistTracksRead ? rules.MaxPlaylistTracksRead : null, info?.Gone ?? false,
                 r.SeenTracks, r.PlayableTracks, fresh, currentPlayable, silent, r.SentSilentTracks);
         }).ToList();
 
@@ -129,6 +129,6 @@ public static class MyPlaylistsEndpoint
             messages.Add(new RefreshPlaylistSource(id, loaded.Warm?.Contains(id) == true, OriginReference: loaded.Origins?.GetValueOrDefault(id)));
         foreach (var check in loaded.PoolChecks ?? [])
             messages.Add(check);
-        return (new MyPlaylistsResponse(playlists, loaded.Claimed.Count, loaded.Imports ?? []), messages);
+        return (new MyPlaylistsResponse(playlists, loaded.Claimed.Count, loaded.Imports ?? [], loaded.AppleMusicOpen), messages);
     }
 }

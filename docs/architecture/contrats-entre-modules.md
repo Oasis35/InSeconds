@@ -53,8 +53,8 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `ITrackFeedback` | Catalogue | `EfLiveVoteStore` **dans Live** (les votes « Encore » et « Moins souvent » par morceau : des totaux, jamais un joueur) | Catalogue, la liste des morceaux de l'admin, par `TrackFeedbackTotals`, qui additionne les modes |
 | `ITrackDifficulty` | Catalogue | `EfLiveResultStore` **dans Live** (par morceau : réponses, réussites, secondes écoutées ; des totaux, jamais un joueur) | Catalogue, la liste des morceaux de l'admin, par `TrackFeedbackTotals` |
 | `IPlaylistSearchListener` | Catalogue | `PlaylistCountsAfterSearch` **dans Playlists** (recompte les jouables et les muets) | Catalogue, à la fin de la recherche en arrière-plan des versions jouables d'une playlist Deezer (`ResolveSubstitutionsHandler`) |
-| `IPlaylistSource` | Catalogue | `PlaylistSourceRouter` (Deezer, Spotify) | Playlists (lire et vérifier une playlist collée, chercher un morceau ; `PeekAsync` : ce que le cache garde, sans appel ni écriture, pour l'admin et les titres indisponibles) |
-| `IPlaylistConversions` | Catalogue | `SpotifyConversions` | Playlists (préparation en file des playlists Spotify, « Tes playlists ») |
+| `IPlaylistSource` | Catalogue | `PlaylistSourceRouter` (Deezer, Spotify, Apple Music) | Playlists (lire et vérifier une playlist collée, chercher un morceau ; `PeekAsync` : ce que le cache garde, sans appel ni écriture, pour l'admin et les titres indisponibles) |
+| `IPlaylistConversions` | Catalogue | `PlaylistConversions` | Playlists (préparation en file des playlists Spotify et Apple Music ; « Tes playlists », qui dit aussi si un service est ouvert, `IsOpen`) |
 | `ITrackReleaseYears` | Catalogue | `TrackReleaseYears` | Playlists (l'année des indices) |
 | `ITrackWaveforms` | Catalogue | `EfTrackWaveforms`, enveloppé par `LoggedTrackWaveforms` | Daily (forme d'onde envoyée avec le morceau), Live |
 | `ITrackUsage` | Catalogue | `EfTrackUsage` **dans Daily**, ajouté au conteneur (un futur mode ajoute le sien) | Catalogue, par `ITrackPoolUsage` |

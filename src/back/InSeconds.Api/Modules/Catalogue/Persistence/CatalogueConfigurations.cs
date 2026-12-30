@@ -197,7 +197,7 @@ internal sealed class DeezerSubstitutionConfiguration : IEntityTypeConfiguration
         {
             table.HasCheckConstraint("ck_deezer_substitutions_kind", "kind IN (1, 2)");
             table.HasCheckConstraint("ck_deezer_substitutions_status", "status IN (0, 1)");
-            table.HasCheckConstraint("ck_deezer_substitutions_origin", "origin IN (1, 2, 3, 4)");
+            table.HasCheckConstraint("ck_deezer_substitutions_origin", "origin IN (1, 2, 3, 4, 5)");
             table.HasCheckConstraint("ck_deezer_substitutions_decision", "decision IN (0, 1, 2)");
             table.HasCheckConstraint("ck_deezer_substitutions_found_by", "found_by IS NULL OR found_by IN (1, 2, 3)");
             table.HasCheckConstraint("ck_deezer_substitutions_distinct", "original_deezer_track_id <> replacement_deezer_track_id");

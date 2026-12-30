@@ -10,9 +10,9 @@ import { GroupAlert, GroupSeen, hasAnyNews, pendingAlerts } from '../../domain/g
 import { ListView, MyPlaylist, PAGE_SIZE, RepairState, SEARCH_THRESHOLD, countIssues, filterPlaylists, staleAgo } from '../../domain/my-playlists';
 import { PlaylistRowComponent, PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
 import { GroupChallengesComponent } from '../group-challenges/group-challenges.component';
-import { PlaylistLauncher, launchMessageKey } from '../launch/playlist-launcher';
+import { PlaylistLauncher, isSourceDown } from '../launch/playlist-launcher';
 import { PlaylistImport } from '../../domain/imports';
-import { PlaylistsApi } from '../../data-access/playlists.api';
+import { PlaylistsApi, launchMessageKey } from '../../data-access/playlists.api';
 import { PlaylistImportRowComponent } from '../../ui/playlist-import-row/playlist-import-row.component';
 import { PlaylistInfoData, PlaylistInfoResult, PlaylistInfoSheetComponent } from '../playlist-info-sheet/playlist-info-sheet.component';
 
@@ -31,7 +31,7 @@ export class MyPlaylistsComponent {
   readonly playlists = input.required<readonly MyPlaylist[]>();
   /** Les playlists en préparation, au-dessus des autres. */
   readonly imports = input<readonly PlaylistImport[]>([]);
-  /** Une préparation a été retirée ou relancée : la page relit la liste. */
+  /** Une préparation a été retirée, relancée ou demandée par un ▶ : la page relit la liste. */
   readonly importsChanged = output<void>();
 
   protected errorKeyOf(item: PlaylistImport): string {
@@ -135,7 +135,7 @@ export class MyPlaylistsComponent {
     const seen = playlist.seenTracks ?? 0;
     const total = playlist.currentPlayableTracks ?? playlist.playableTracks ?? playlist.announcedTracks;
     const ref = this.modal.openSheet<PlaylistInfoResult, PlaylistInfoData, PlaylistInfoSheetComponent>(PlaylistInfoSheetComponent, {
-      data: { code: playlist.code, title: playlist.title, seen: new Intl.NumberFormat(this.locale()).format(seen), all: !!total && seen >= total, hand: playlist.kind === 'hand' },
+      data: { code: playlist.code, title: playlist.title, seen: new Intl.NumberFormat(this.locale()).format(seen), all: !!total && seen >= total, kind: playlist.kind },
       injector: this.injector,
     });
     if ((await firstValueFrom(ref.closed)) !== 'deleted') return;
@@ -170,21 +170,17 @@ export class MyPlaylistsComponent {
         case 'cancelled':
           this.repairs.set(this.memory.clear(playlist.code));
           break;
+        case 'queued':
+          // La liste n'est plus gardée : la playlist repart en préparation, au-dessus des autres.
+          this.repairs.set(this.memory.clear(playlist.code));
+          this.importsChanged.emit();
+          break;
         case 'playlist_not_found':
           this.repairs.set(this.memory.mark(playlist.code, 'gone'));
           break;
-        case 'deezer_unavailable':
-        case 'spotify_unavailable':
-          this.repairs.set(this.memory.mark(playlist.code, 'down'));
-          break;
-        case 'too_many_requests':
-          this.error.set('errors.common.too_many_requests');
-          break;
-        case 'error':
-          this.error.set('playlists.create.failed');
-          break;
         default:
-          this.error.set(`errors.playlists.${outcome.kind}`);
+          if (isSourceDown(outcome.kind)) this.repairs.set(this.memory.mark(playlist.code, 'down'));
+          else this.error.set(launchMessageKey(outcome.kind));
       }
     } finally {
       // Gardé jusqu'ici : le bouton reste en chargement (et un second clic sans effet) tant que la page de jeu n'est pas ouverte.

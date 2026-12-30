@@ -6,17 +6,18 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { flushMicrotasks } from '../../../core/testing/settle';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { FakePlaylistsApi, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
+import { PlaylistKind } from '../../domain/my-playlists';
 import { DeletePlaylistSheetComponent } from '../delete-playlist-sheet/delete-playlist-sheet.component';
 import { ReportSheetComponent } from '../report-sheet/report-sheet.component';
 import { PlaylistInfoSheetComponent } from './playlist-info-sheet.component';
 
 describe('PlaylistInfoSheetComponent', () => {
-  async function render(api = new FakePlaylistsApi(), hand = false, deleted = false) {
+  async function render(api = new FakePlaylistsApi(), kind: PlaylistKind = 'deezer', deleted = false) {
     const close = vi.fn();
     const openSheet = vi.fn(() => ({ closed: of(deleted) }));
     TestBed.configureTestingModule({
       providers: [
-        provideTranslateService(), provideRouter([]), provideFakePlaylistsApi(api), { provide: DIALOG_DATA, useValue: { code: 'C1', title: 'Road trip', seen: '12', all: false, hand } },
+        provideTranslateService(), provideRouter([]), provideFakePlaylistsApi(api), { provide: DIALOG_DATA, useValue: { code: 'C1', title: 'Road trip', seen: '12', all: false, kind } },
         { provide: DialogRef, useValue: { close } }, { provide: ModalService, useValue: { openSheet } },
       ],
     });
@@ -65,7 +66,7 @@ describe('PlaylistInfoSheetComponent', () => {
     expect(other.el.querySelector('[data-testid="info-edit"]')).toBeNull();
 
     TestBed.resetTestingModule();
-    const { el, close, navigate } = await render(new FakePlaylistsApi(), true);
+    const { el, close, navigate } = await render(new FakePlaylistsApi(), 'hand');
     el.querySelector<HTMLButtonElement>('[data-testid="info-edit"]')!.click();
 
     expect(close).toHaveBeenCalled();
@@ -83,7 +84,7 @@ describe('PlaylistInfoSheetComponent', () => {
   });
 
   it('une suppression confirmée ferme la fiche sur `deleted`', async () => {
-    const { el, close } = await render(new FakePlaylistsApi(), false, true);
+    const { el, close } = await render(new FakePlaylistsApi(), 'deezer', true);
 
     el.querySelector<HTMLButtonElement>('[data-testid="info-delete"]')!.click();
     await flushMicrotasks();

@@ -71,6 +71,8 @@ namespace Internal.Generated.WolverineHandlers
             var efChallengeStore = new InSeconds.Api.Modules.Playlists.Persistence.EfChallengeStore(inSecondsDbContext);
             var efPlaylistAdminQueries = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistAdminQueries(inSecondsDbContext);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
+            var playlistConversions = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Catalogue.Contracts.IPlaylistConversions>(serviceScope.ServiceProvider);
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var playlistSource = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Catalogue.Contracts.IPlaylistSource>(serviceScope.ServiceProvider);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Playlists.Application.RefreshAdminPlaylistEndpoint").SetTag("http.route", "/api/admin/playlists/{id}/refresh").SetTag("http.request.method", "POST");
             
@@ -97,7 +99,7 @@ namespace Internal.Generated.WolverineHandlers
                     return;
                 }
 
-                var adminRefreshLoaded = await InSeconds.Api.Modules.Playlists.Application.RefreshAdminPlaylistEndpoint.LoadAsync(id, efPlaylistAdminQueries, efChallengeStore, efPlaylistSourceStore, efPoolAdditionStore, playlistSource, trackSubstitutions, _playlistsRules, _playlistRefreshBacklog, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
+                var adminRefreshLoaded = await InSeconds.Api.Modules.Playlists.Application.RefreshAdminPlaylistEndpoint.LoadAsync(id, efPlaylistAdminQueries, efChallengeStore, efPlaylistSourceStore, efPoolAdditionStore, playlistSource, playlistConversions, trackSubstitutions, _playlistsRules, _playlistRefreshBacklog, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails1 = InSeconds.Api.Modules.Playlists.Application.RefreshAdminPlaylistEndpoint.Validate(adminRefreshLoaded);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))

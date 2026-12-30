@@ -586,7 +586,7 @@ public class AdminPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
         var row = (await ListAsync()).Single();
         _source.Check = new PlaylistCheck.Found(row.Announced!.Value);
         _source.CacheEmpty = true;
-        _source.Reading = new PlaylistReading.SpotifyUnavailable();
+        _source.Reading = new PlaylistReading.SourceUnavailable(PlaylistService.Spotify);
         _game.Time.Advance(TimeSpan.FromMinutes(6));
 
         (await _game.App.Admin().PostAsync($"/api/admin/playlists/{row.Id}/refresh", null, Ct)).EnsureSuccessStatusCode();

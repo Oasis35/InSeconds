@@ -4,7 +4,7 @@ namespace InSeconds.Api.Modules.Catalogue.Persistence;
 
 /// <summary>
 /// Un service dont on sait lire des playlists (Deezer, Spotify, demain YouTube Music ou Tidal) : <see cref="PlaylistSourceRouter"/> en tient le registre et choisit
-/// l'adaptateur d'un texte collé ou d'une origine gardée. Ajouter un service = un adaptateur et un <c>AddScoped</c> : lecture, vérification et compteurs suivent. Seuls l'artiste
+/// l'adaptateur d'un texte collé ou d'une origine gardée. Ajouter un service à convertir = un <see cref="Conversion.IConvertedService"/> et son enregistrement : lecture, vérification et compteurs suivent. Seuls l'artiste
 /// et le titre sortent d'un autre service ; les extraits, les pochettes et la recherche d'un morceau restent ceux de Deezer (piège 47), appariés par <see cref="DeezerMatching"/>.
 /// </summary>
 public interface IPlaylistSourceAdapter
@@ -19,6 +19,9 @@ public interface IPlaylistSourceAdapter
     bool HandlesOrigin(string? originReference);
 
     Task<PlaylistReading> ReadInputAsync(string input, int maxTracks, CancellationToken ct);
+
+    /// <summary>Comme <see cref="ReadInputAsync"/>, pour un travail en file (<see cref="IPlaylistSource.ReadQueuedAsync"/>) ; par défaut, une lecture ordinaire.</summary>
+    Task<PlaylistReading> ReadInputQueuedAsync(string input, int maxTracks, CancellationToken ct) => ReadInputAsync(input, maxTracks, ct);
 
     /// <summary>Comme <see cref="ReadInputAsync"/> sans attendre le service quand un cache sait déjà quelque chose ; par défaut, une lecture ordinaire.</summary>
     Task<PlaylistReading> ReadInputCachedAsync(string input, int maxTracks, CancellationToken ct) => ReadInputAsync(input, maxTracks, ct);

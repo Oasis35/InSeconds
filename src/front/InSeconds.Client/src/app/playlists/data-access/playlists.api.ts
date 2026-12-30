@@ -4,15 +4,24 @@ import { MyPlaylistResponse, PlaylistChallengeResponse, PlaylistImportResponse, 
 import { ClientInfo } from '../../core/diagnostics/client-description';
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { CreatedChallenge, HandMadePool, LostTrack, SearchHit } from '../domain/challenge';
-import { DeletionImpact, MyPlaylist, MyPlaylistsView, PlaylistKind } from '../domain/my-playlists';
+import { DeletionImpact, MyPlaylist, MyPlaylistsView, PLAYLIST_KINDS } from '../domain/my-playlists';
 import { UnavailableTracks } from '../domain/unavailable';
 import { PlaylistImport } from '../domain/imports';
 import { GroupAlert, GroupChallengeDetail } from '../domain/group-alert';
 import { CreatorGroup } from '../domain/play';
 
 /** Les refus que l'écran de création connaît : ils deviennent des issues, pas des erreurs. */
-const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'spotify_unavailable', 'challenge_not_found', 'track_not_playable', 'group_not_found', 'group_challenge_active', 'group_challenge_not_found', 'not_a_hand_made_playlist', 'too_many_imports'] as const;
+const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'spotify_unavailable', 'challenge_not_found', 'track_not_playable', 'group_not_found', 'group_challenge_active', 'group_challenge_not_found', 'not_a_hand_made_playlist', 'too_many_imports', 'apple_music_unavailable', 'apple_music_closed', 'apple_music_library_link', 'preparation_needed'] as const;
 export type PlaylistsRefusal = (typeof REFUSALS)[number] | 'too_many_requests';
+
+/** Le message de chaque issue qui n'est pas une réussite (« error » : une erreur à réessayer). */
+export function launchMessageKey(kind: PlaylistsRefusal | 'error'): string {
+  switch (kind) {
+    case 'error': return 'playlists.create.failed';
+    case 'too_many_requests': return 'errors.common.too_many_requests';
+    default: return `errors.playlists.${kind}`;
+  }
+}
 
 /** Ce que donne la mise en file d'une playlist. */
 export type StartImportOutcome = { readonly kind: 'ok' | PlaylistsRefusal | 'error' };
@@ -22,6 +31,9 @@ export type CreateOutcome =
   | { readonly kind: 'ok'; readonly challenge: CreatedChallenge }
   | { readonly kind: PlaylistsRefusal }
   | { readonly kind: 'error' };
+
+/** Un nouveau tirage peut aussi remettre la playlist en préparation (`queued`) : son défi se crée en arrière-plan et apparaît dans « Tes playlists ». */
+export type RedrawOutcome = CreateOutcome | { readonly kind: 'queued' };
 
 /** Où en est la recherche des versions jouables d'une playlist : combien de titres restent, et si Deezer a coupé la recherche ; ou un refus, ou une erreur. */
 export type PrepareOutcome =
@@ -56,15 +68,19 @@ const ADD_REFUSALS = ['track_not_playable', 'additions_limit_reached', 'deezer_u
 export class PlaylistsApi {
   private readonly client = inject(PlaylistsClient);
 
-  /** Crée un défi sur la playlist collée : Deezer (lien, lien court ou identifiant) ou Spotify (lien). */
+  /** Crée un défi sur la playlist collée : Deezer (lien, lien court ou identifiant). Un lien Spotify ou Apple Music passe par `startImport`. */
   create(playlist: string): Promise<CreateOutcome> {
     return this.write(() => firstValueFrom(this.client.createPlaylistChallenge({ playlist: playlist.trim() })));
   }
 
-  /** Met en préparation une playlist à convertir (Spotify) : le serveur répond tout de suite, le défi se crée en arrière-plan et apparaît dans « Tes playlists ». */
-  async startImport(playlist: string): Promise<StartImportOutcome> {
+  /** Met en préparation une playlist à convertir (Spotify, Apple Music) : le serveur répond tout de suite, le défi se crée en arrière-plan et apparaît dans « Tes playlists ». */
+  startImport(playlist: string): Promise<StartImportOutcome> {
+    return this.queue({ playlist: playlist.trim() });
+  }
+
+  private async queue(request: { playlist?: string; code?: string }): Promise<StartImportOutcome> {
     try {
-      await firstValueFrom(this.client.startPlaylistImport({ playlist: playlist.trim() }));
+      await firstValueFrom(this.client.startPlaylistImport(request));
       return { kind: 'ok' };
     } catch (error) {
       return { kind: (await refusalOf(error)) ?? 'error' };
@@ -204,16 +220,22 @@ export class PlaylistsApi {
     }
   }
 
-  /** « Tirer 5 autres » : un nouveau défi, un nouveau lien, sur la même playlist. Réservé au créateur du défi. */
-  redraw(code: string): Promise<CreateOutcome> {
-    return this.write(() => firstValueFrom(this.client.redrawPlaylistChallenge(code)));
+  /**
+   * « Tirer 5 autres » : un nouveau défi, un nouveau lien, sur la même playlist. Réservé au créateur du défi. Quand le serveur ne garde plus la liste d'une playlist trop longue
+   * à convertir sur place (Apple Music), elle repart en préparation.
+   */
+  async redraw(code: string): Promise<RedrawOutcome> {
+    const outcome = await this.write(() => firstValueFrom(this.client.redrawPlaylistChallenge(code)));
+    if (outcome.kind !== 'preparation_needed') return outcome;
+    const queued = await this.queue({ code });
+    return { kind: queued.kind === 'ok' ? 'queued' : queued.kind };
   }
 
   /** « Tes playlists » : les playlists déjà collées, la plus récemment active d'abord ; `null` si la lecture échoue (l'écran retombe sur le formulaire). */
   async mine(): Promise<MyPlaylistsView | null> {
     try {
       const response = await firstValueFrom(this.client.getMyPlaylists());
-      return { playlists: response.playlists.map(toMyPlaylist), refreshing: response.refreshing ?? 0, imports: (response.imports ?? []).map(toImport) };
+      return { playlists: response.playlists.map(toMyPlaylist), refreshing: response.refreshing ?? 0, imports: (response.imports ?? []).map(toImport), appleMusicOpen: response.appleMusicOpen ?? false };
     } catch {
       return null;
     }
@@ -256,7 +278,7 @@ export class PlaylistsApi {
     }
   }
 
-  /** Ajoute `hit` au pool des prochains tirages, à la place du morceau perdu `lost` (tel que Spotify le nomme). */
+  /** Ajoute `hit` au pool des prochains tirages, à la place du morceau perdu `lost` (tel que son service le nomme). */
   async addTrack(code: string, hit: SearchHit, lost: LostTrack): Promise<AddOutcome> {
     try {
       await firstValueFrom(this.client.addPlaylistTrack(code, { deezerTrackId: hit.deezerTrackId, sourceArtist: lost.artist, sourceTitle: lost.title }));
@@ -307,7 +329,7 @@ function toImport(row: PlaylistImportResponse): PlaylistImport {
 }
 
 function toMyPlaylist(row: MyPlaylistResponse): MyPlaylist {
-  const kind: PlaylistKind = row.kind === 'spotify' || row.kind === 'hand' ? row.kind : 'deezer';
+  const kind = PLAYLIST_KINDS.find(known => known === row.kind) ?? 'deezer';
   return {
     code: row.code, title: row.title, coverUrl: row.coverUrl ?? null, kind, lastActivityAt: new Date(row.lastActivityAt),
     announcedTracks: row.announcedTracks ?? null, gone: row.gone ?? false,

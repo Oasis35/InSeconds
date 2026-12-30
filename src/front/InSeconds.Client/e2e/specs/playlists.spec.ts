@@ -329,6 +329,37 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('unavailable-row')).toHaveCount(5);
   });
 
+  test('Apple Music : fermé, le lien est refusé ; ouvert par l\'admin, la playlist se prépare puis se joue', async ({ page, api }) => {
+    const playerId = await loginAsPlayer(page, 'testeur-apple@e2e.test', 'TesteurApple');
+    await api.grantPermission(playerId, 'players.tester');
+    await page.route('https://*.mzstatic.com/**', route => route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=', 'base64') }));
+    const link = 'https://music.apple.com/fr/playlist/route-de-nuit/pl.u-e2eapplemusic0001';
+    await page.goto('/playlists/new');
+    await page.getByTestId('new-challenge-input').fill(link);
+    await page.getByTestId('new-challenge-submit').click();
+    await expect(page.getByTestId('new-challenge-error')).toContainText('ne sont pas ouvertes');
+
+    await api.setSetting('Catalogue:AppleMusic:Enabled', true);
+    try {
+      await page.goto('/playlists/new');
+      await expect(page.getByTestId('new-challenge-input')).toHaveAttribute('placeholder', 'Deezer, Spotify, Apple Music');
+      await page.getByTestId('new-challenge-input').fill(link);
+      await page.getByTestId('new-challenge-submit').click();
+
+      await expect(page.getByTestId('mine-row')).toHaveCount(1);
+      await expect(page.getByTestId('import-row')).toHaveCount(0);
+      await expect(page.getByTestId('playlist-cover')).toHaveAttribute('src', 'https://is1-ssl.mzstatic.com/image/thumb/e2e-cover/300x300bb.jpg');
+      await page.getByTestId('row-menu').click();
+      await expect(page.getByTestId('unavailable-row')).toHaveCount(4);
+      await page.getByTestId('info-close').click();
+      await page.getByTestId('row-play').click();
+      await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
+      await expect(page.getByTestId('play-header-count')).toHaveAttribute('data-current', '1');
+    } finally {
+      await api.setSetting('Catalogue:AppleMusic:Enabled', false);
+    }
+  });
+
   test('Spotify qui ne répond pas : le refus se dit, rien n\'est créé', async ({ page, api }) => {
     const playerId = await loginAsPlayer(page, 'testeur-spotify2@e2e.test', 'TesteurSpotifyDeux');
     await api.grantPermission(playerId, 'players.tester');

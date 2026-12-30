@@ -1,7 +1,8 @@
 import { AdminSilentSearch } from './silent-search';
 
-/** L'origine d'une playlist déposée : un lien Deezer, un lien Spotify converti, ou une playlist composée à la main. */
-export type AdminPlaylistKind = 'deezer' | 'spotify' | 'hand';
+/** L'origine d'une playlist déposée : un lien Deezer, un lien Spotify ou Apple Music converti, ou une playlist composée à la main. */
+export const ADMIN_PLAYLIST_KINDS = ['deezer', 'spotify', 'apple_music', 'hand'] as const;
+export type AdminPlaylistKind = (typeof ADMIN_PLAYLIST_KINDS)[number];
 
 /** Une playlist déposée par un joueur, telle que l'écran Playlists de l'admin la liste (un déposant et une playlist). Jamais le code du lien, ni pochette ni audio. */
 export interface AdminPlaylist {
@@ -100,11 +101,11 @@ export interface AdminPlaylistDetail {
   playlist: AdminPlaylist;
   tracks: readonly AdminChallengeTrack[];
   pool: readonly AdminPoolTrack[];
-  /** Tous les muets sans solution, quelle que soit l'origine ; `null` quand la liste d'une playlist Deezer ou Spotify n'est pas en mémoire côté serveur (« Actualiser » la relit). */
+  /** Tous les muets sans solution, quelle que soit l'origine ; `null` quand la liste d'une playlist lue chez un service n'est pas en mémoire côté serveur (« Actualiser » la relit). */
   silent: readonly AdminMutedTrack[] | null;
   /** Le lien public de la playlist d'origine ; `null` pour une playlist faite à la main. */
   originUrl: string | null;
-  /** La recherche des versions jouables de ses muets ; `null` sans muet, pour une playlist Spotify, ou quand la liste n'est pas en mémoire côté serveur. */
+  /** La recherche des versions jouables de ses muets ; `null` sans muet, pour une playlist convertie (Spotify, Apple Music), ou quand la liste n'est pas en mémoire côté serveur. */
   search: AdminSilentSearch | null;
   /** `null` quand la liste n'est pas en mémoire côté serveur. */
   composition: AdminPlaylistComposition | null;
@@ -113,10 +114,10 @@ export interface AdminPlaylistDetail {
 /** Ce que la liste montre : tout, les playlists en problème, celles que personne n'a jouées, ou celles pas vérifiées depuis plus de 24 h. */
 /** Une playlist que son dernier créateur a supprimée et que l'on garde pour l'admin : aucun joueur, aucun code de lien. */
 export interface AdminDeletedPlaylist {
-  /** L'identifiant de la playlist chez sa source (négatif pour Spotify). */
+  /** L'identifiant de la playlist chez sa source (négatif pour une playlist convertie). */
   playlistId: number;
   title: string | null;
-  kind: 'deezer' | 'spotify';
+  kind: Exclude<AdminPlaylistKind, 'hand'>;
   deletedAt: string;
   /** Quand la purge de nuit l'effacera si l'admin ne l'a pas fait avant. */
   purgeAt: string;
@@ -175,7 +176,7 @@ export function ownersOf(playlists: readonly AdminPlaylist[]): readonly AdminPla
   return [...byPseudo.values()].sort((a, b) => b.problems - a.problems || b.playlists - a.playlists || a.pseudo.localeCompare(b.pseudo));
 }
 
-/** Ce que le journal d'une playlist a retenu d'une vérification : `source` (la playlist chez Deezer ou Spotify) ou `pool` (la liste et les extraits stockés chez nous). */
+/** Ce que le journal d'une playlist a retenu d'une vérification : `source` (la playlist chez son service) ou `pool` (la liste et les extraits stockés chez nous). */
 export type AdminRunScope = 'source' | 'pool';
 
 /** Une ligne du journal : seulement les vérifications qui ont changé quelque chose. */

@@ -96,6 +96,7 @@ public class UniversalRefreshTests(PostgresFixture postgres) : IAsyncLifetime
         await WaitForAsync(() => _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_sources WHERE refresh_claimed_at IS NOT NULL").GetAwaiter().GetResult() == 0);
 
         var line = Assert.Single((await MineAsync(alice)).Playlists);
+        Assert.Equal(1, _source.QueuedReads);
         Assert.Equal((12, 9, 3, 1), (line.AnnouncedTracks, line.CurrentPlayableTracks, line.SilentTracks, line.NewTracks));
     }
 

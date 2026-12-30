@@ -13,13 +13,19 @@ using Wolverine.Http;
 
 namespace InSeconds.Api.Modules.Playlists.Application;
 
-/// <summary>Le lien d'une playlist à convertir (Spotify), tel que le joueur l'a collé.</summary>
-public sealed record StartPlaylistImport(string Playlist);
+/// <summary>La playlist à convertir (Spotify, Apple Music) : son lien collé, ou un défi du joueur déjà tiré d'elle. L'un des deux.</summary>
+/// <param name="Playlist">Le lien, tel que le joueur l'a collé.</param>
+/// <param name="Code">Le code d'un de ses défis : sa playlist repasse en file quand sa liste n'est plus gardée (<c>playlists.preparation_needed</c>).</param>
+public sealed record StartPlaylistImport(string? Playlist = null, string? Code = null);
 
 public sealed class StartPlaylistImportValidator : AbstractValidator<StartPlaylistImport>
 {
-    public StartPlaylistImportValidator() =>
-        RuleFor(x => x.Playlist).Must(p => !string.IsNullOrWhiteSpace(p)).MaximumLength(CreatePlaylistChallengeValidator.MaxLength);
+    public StartPlaylistImportValidator()
+    {
+        RuleFor(x => x.Playlist).Must((request, playlist) => string.IsNullOrWhiteSpace(playlist) != string.IsNullOrWhiteSpace(request.Code))
+            .MaximumLength(CreatePlaylistChallengeValidator.MaxLength);
+        RuleFor(x => x.Code).MaximumLength(CreatePlaylistChallengeValidator.MaxLength);
+    }
 }
 
 /// <summary>Une préparation de « Tes playlists ». Rien qui identifie un morceau (piège 31).</summary>
@@ -49,7 +55,7 @@ public sealed record PlaylistImportResponse(
     public static PlaylistImportResponse From(PlaylistImport import, DateTimeOffset now, IReadOnlyList<DateTimeOffset> queue, ConversionProgress? progress)
     {
         if (!import.IsPending(now))
-            return new(import.Id, import.Link, import.Title, import.CoverUrl, Failed, 0, import.TrackCount, 0, import.ErrorCode ?? PlaylistsErrorCodes.SpotifyUnavailable);
+            return new(import.Id, import.Link, import.Title, import.CoverUrl, Failed, 0, import.TrackCount, 0, import.ErrorCode ?? PlaylistsErrorCodes.SourceUnavailable(PlaylistServices.Of(import.Link)));
         var ahead = queue.Count(at => at < import.CreatedAt);
         // Une conversion en cours de la même playlist (la sienne, ou celle d'un autre : elle servira aux deux) fait avancer la barre.
         if (progress is not null)
@@ -58,8 +64,9 @@ public sealed record PlaylistImportResponse(
     }
 }
 
+/// <param name="Missing">Le défi désigné n'existe pas ou n'est pas à ce joueur.</param>
 /// <param name="Existing">La préparation de cette même playlist que le joueur a déjà.</param>
-public sealed record ImportStart(bool Allowed, ConversionPreview? Preview, PlaylistImport? Existing = null, bool LimitReached = false, bool TooMany = false);
+public sealed record ImportStart(bool Allowed, ConversionPreview? Preview, PlaylistImport? Existing = null, bool LimitReached = false, bool TooMany = false, bool Missing = false);
 
 public static class StartPlaylistImportEndpoint
 {
@@ -72,7 +79,17 @@ public static class StartPlaylistImportEndpoint
             return new ImportStart(false, null);
         if (await store.CountByCreatorAsync(playerId, ct) >= rules.MaxChallengesPerPlayer)
             return new ImportStart(true, null, LimitReached: true);
-        var preview = await conversions.PreviewAsync(request.Playlist, ct);
+        var playlist = request.Playlist;
+        if (!string.IsNullOrWhiteSpace(request.Code))
+        {
+            // Un autre code, ou le code d'un autre, répond pareil, sans dire qu'il existe.
+            var challenge = ChallengeCode.Normalize(request.Code) is { } code ? await store.FindByCodeAsync(code, ct) : null;
+            if (challenge?.CreatorId != playerId)
+                return new ImportStart(true, null, Missing: true);
+            playlist = challenge.SourceInput;
+        }
+
+        var preview = await conversions.PreviewAsync(playlist!, ct);
         if (preview is not ConversionPreview.Found found)
             return new ImportStart(true, preview);
         // Sous le verrou du créateur : un double toucher ne met pas deux fois la même playlist en file.
@@ -87,18 +104,22 @@ public static class StartPlaylistImportEndpoint
     {
         { Allowed: false } => PlaylistsProblems.NotAllowed(),
         { LimitReached: true } => PlaylistsProblems.LimitReached(),
+        { Missing: true } => PlaylistsProblems.ChallengeNotFound(),
+        { Preview: ConversionPreview.Closed closed } => PlaylistsProblems.SourceClosed(closed.Service),
+        { Preview: ConversionPreview.PrivateLink link } => PlaylistsProblems.PrivateLink(link.Service),
         { Preview: ConversionPreview.NotConvertible } => PlaylistsProblems.InvalidPlaylist(),
         { Preview: ConversionPreview.NotFound } => PlaylistsProblems.PlaylistNotFound(),
-        { Preview: ConversionPreview.Unavailable } => PlaylistsProblems.SpotifyUnavailable(),
+        { Preview: ConversionPreview.Unavailable down } => PlaylistsProblems.SourceUnavailable(down.Service),
         { TooMany: true } => PlaylistsProblems.TooManyImports(),
         _ => WolverineContinue.NoProblems,
     };
 
     /// <summary>
-    /// <c>POST /api/playlists/imports</c> : met une playlist Spotify en préparation (sa page est lue, rien n'est cherché chez Deezer dans la requête) ; le défi se crée en
+    /// <c>POST /api/playlists/imports</c> : met une playlist Spotify ou Apple Music en préparation (sa page est lue, rien n'est cherché chez Deezer dans la requête) ; le défi se crée en
     /// arrière-plan, une playlist à la fois, et apparaît dans « Tes playlists ». La même playlist redonne sa préparation. 403 <c>playlists.not_allowed</c>, 400
-    /// <c>playlists.invalid_playlist</c>, 404 <c>playlists.playlist_not_found</c>, 409 <c>playlists.limit_reached</c> ou <c>playlists.too_many_imports</c>, 503
-    /// <c>playlists.spotify_unavailable</c>, 429 au-delà de 10 en 10 minutes.
+    /// <c>playlists.invalid_playlist</c> ou <c>playlists.apple_music_library_link</c>, 404 <c>playlists.playlist_not_found</c> ou <c>playlists.challenge_not_found</c>, 409
+    /// <c>playlists.limit_reached</c>, <c>playlists.too_many_imports</c> ou <c>playlists.apple_music_closed</c>, 503 <c>playlists.spotify_unavailable</c> ou
+    /// <c>playlists.apple_music_unavailable</c>, 429 au-delà de 10 en 10 minutes.
     /// </summary>
     [Authorize]
     [WolverinePost("/api/playlists/imports", OperationId = "startPlaylistImport")]
@@ -174,6 +195,16 @@ public static class GetPlaylistImportsEndpoint
         new(await PlaylistImportResponse.ListAsync(current.PlayerId!.Value, imports, conversions, time, ct));
 }
 
+/// <summary>Le temps d'une conversion en file : ce que durent ensemble l'attente de la place, la conversion la plus longue et les essais.</summary>
+public static class ConversionInQueue
+{
+    /// <summary>Un service sans réponse, ou une place tenue trop longtemps, est réessayé avant de le dire au joueur.</summary>
+    public const int Attempts = 3;
+
+    /// <summary>Le délai d'un message hors transaction qui convertit une playlist, en secondes : tous les essais, puis 300 morceaux au staging (4 min), avec de la marge.</summary>
+    public const int TimeoutSeconds = 900;
+}
+
 /// <summary>Convertir une playlist en file (file séquentielle et durable : une à la fois, gardée au redémarrage).</summary>
 public sealed record ImportPlaylist(Guid ImportId);
 
@@ -182,14 +213,16 @@ public sealed record CreateImportedPlaylist(Guid ImportId);
 
 public static class ImportPlaylistHandler
 {
-    private const int Attempts = 3;
+    /// <summary>Le code qu'aurait eu la création, gardé sur la ligne en échec.</summary>
+    public static string CodeOf(ProblemDetails problem, PlaylistImport import) =>
+        problem.Extensions["code"] as string ?? PlaylistsErrorCodes.SourceUnavailable(PlaylistServices.Of(import.Link));
 
     /// <summary>
     /// La partie longue (la conversion attend son tour dans le quota Deezer), **hors transaction** : le début se voit tout de suite, aucune connexion ne reste ouverte,
     /// et un échec s'écrit sur la ligne.
     /// </summary>
     [NonTransactional]
-    [MessageTimeout(300)]
+    [MessageTimeout(ConversionInQueue.TimeoutSeconds)]
     public static async Task<CreateImportedPlaylist?> Handle(
         ImportPlaylist command, IPlaylistImportStore imports, IPlaylistSource source, PlaylistsRules rules, TimeProvider time, ILogger<PlaylistImport> logger, CancellationToken ct)
     {
@@ -200,36 +233,34 @@ public static class ImportPlaylistHandler
         PlaylistReading reading;
         try
         {
-            reading = await source.ReadAsync(import.Link, rules.MaxPlaylistTracksRead, ct);
-            // « Spotify ne répond pas » couvre aussi une autre conversion qui tient la place trop longtemps : on retente avant de le dire au joueur.
-            for (var attempt = 1; attempt < Attempts && reading is PlaylistReading.SpotifyUnavailable; attempt++)
-                reading = await source.ReadAsync(import.Link, rules.MaxPlaylistTracksRead, ct);
+            reading = await source.ReadQueuedAsync(import.Link, rules.MaxPlaylistTracksRead, ct);
+            // « Le service ne répond pas » couvre aussi une autre conversion qui tient la place trop longtemps : on retente avant de le dire au joueur. Une conversion partielle
+            // (des recherches sans réponse de Deezer) est retentée aussi, et vaut mieux qu'un échec si les essais suivants ne donnent rien.
+            for (var attempt = 1; attempt < ConversionInQueue.Attempts && reading is PlaylistReading.SourceUnavailable or PlaylistReading.Found { Playlist.Partial: true }; attempt++)
+            {
+                var again = await source.ReadQueuedAsync(import.Link, rules.MaxPlaylistTracksRead, ct);
+                if (again is PlaylistReading.Found || reading is not PlaylistReading.Found)
+                    reading = again;
+            }
         }
         catch (Exception exception) when (!ct.IsCancellationRequested)
         {
             // Le type seul : un message d'erreur pourrait porter le lien (piège 36).
             PlaylistsLog.ImportFailed(logger, exception.GetType().Name);
-            await imports.FailAsync(import.Id, PlaylistsErrorCodes.SpotifyUnavailable, ct);
+            await imports.FailAsync(import.Id, PlaylistsErrorCodes.SourceUnavailable(PlaylistServices.Of(import.Link)), ct);
             return null;
         }
 
-        var errorCode = reading switch
-        {
-            PlaylistReading.Found => null,
-            PlaylistReading.NotFound => PlaylistsErrorCodes.PlaylistNotFound,
-            PlaylistReading.SpotifyUnavailable => PlaylistsErrorCodes.SpotifyUnavailable,
-            PlaylistReading.Unavailable => PlaylistsErrorCodes.DeezerUnavailable,
-            _ => PlaylistsErrorCodes.InvalidPlaylist,
-        };
-        if (errorCode is null)
+        if (PlaylistsProblems.ForReading(reading) is not { } problem)
             return new CreateImportedPlaylist(import.Id);
-        await imports.FailAsync(import.Id, errorCode, ct);
+        await imports.FailAsync(import.Id, CodeOf(problem, import), ct);
         return null;
     }
 }
 
 public static class CreateImportedPlaylistHandler
 {
+    // La conversion vient d'être faite : la lecture ordinaire la reprend (même partielle), sans rien convertir dans la transaction.
     [MessageTimeout(300)]
     public static async Task Handle(
         CreateImportedPlaylist command, IPlaylistImportStore imports, PlaylistsAccess playlistsAccess, IChallengeStore store, IPoolAdditionStore additions,
@@ -243,7 +274,7 @@ public static class CreateImportedPlaylistHandler
         var problem = ChallengeCreationFlow.Check(creation, rules);
         if (problem != WolverineContinue.NoProblems)
         {
-            await imports.FailAsync(import.Id, problem.Extensions["code"] as string ?? PlaylistsErrorCodes.SpotifyUnavailable, ct);
+            await imports.FailAsync(import.Id, ImportPlaylistHandler.CodeOf(problem, import), ct);
             return;
         }
 

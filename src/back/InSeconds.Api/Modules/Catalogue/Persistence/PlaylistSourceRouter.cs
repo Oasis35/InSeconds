@@ -21,6 +21,13 @@ public sealed class PlaylistSourceRouter(IEnumerable<IPlaylistSourceAdapter> ada
         return ForInput(input).ReadInputAsync(input, maxTracks, ct);
     }
 
+    public Task<PlaylistReading> ReadQueuedAsync(string input, int maxTracks, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxTracks, 0);
+        return ForInput(input).ReadInputQueuedAsync(input, maxTracks, ct);
+    }
+
     public Task<PlaylistReading> ReadCachedAsync(string input, int maxTracks, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(input);

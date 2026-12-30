@@ -8,23 +8,23 @@ import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { ChallengeShare } from '../../data-access/challenge-share';
-import { CreateOutcome, PlaylistsApi } from '../../data-access/playlists.api';
+import { PlaylistsApi, launchMessageKey } from '../../data-access/playlists.api';
 import { GroupNews } from '../../data-access/group-news';
 import { startPlaylistsHeartbeat } from '../../data-access/playlists-heartbeat';
 import { GroupAlert } from '../../domain/group-alert';
-import { MyPlaylist } from '../../domain/my-playlists';
+import { MyPlaylist, linkPlaceholderKey } from '../../domain/my-playlists';
 import { PlaylistImport } from '../../domain/imports';
 import { pollWhilePreparing } from '../../data-access/imports-polling';
 import { MyPlaylistsComponent } from '../my-playlists/my-playlists.component';
 import { CreatedChallenge, PLAYLIST_INPUT_MAX, isLooping, isTruncated } from '../../domain/challenge';
-import { PlaylistLauncher, launchMessageKey } from '../launch/playlist-launcher';
+import { PlaylistLauncher } from '../launch/playlist-launcher';
 import { ComposePlaylistComponent } from '../compose-playlist/compose-playlist.component';
 import { PlayWarningComponent, PlayWarningData } from '../../ui/play-warning/play-warning.component';
 import { PlaylistCoverComponent } from '../../ui/playlist-cover/playlist-cover.component';
 import { PrepareProgressComponent } from '../../ui/prepare-progress/prepare-progress.component';
 
 /**
- * La création d'un défi sur playlist (`/playlists/new`) : on colle le lien d'une playlist Deezer publique, le serveur en tire 5 morceaux et rend le
+ * La création d'un défi sur playlist (`/playlists/new`) : on colle le lien d'une playlist publique, le serveur en tire 5 morceaux et rend le
  * « défi prêt » (titre, image, « Envoyer à mes amis », « Tirer 5 autres »). Le serveur décide de tout : l'accès, la limite de défis, ce qu'est une
  * playlist valide. Le texte collé n'est jamais gardé ni remonté.
  */
@@ -55,7 +55,12 @@ export class NewChallengePage {
   /** Les défis dont l'avertissement a déjà été montré : une fois par défi, pas à chaque tap. */
   private readonly warned = new Set<string>();
 
-  protected readonly services = ['Deezer', 'Spotify'];
+  /** Une playlist Apple Music peut être ajoutée (interrupteur de l'admin) : la puce et le champ le disent. */
+  private readonly appleMusicOpen = signal(false);
+  protected readonly services = computed(() => ['Deezer', 'Spotify', ...(this.appleMusicOpen() ? ['Apple Music'] : [])]);
+  /** « Tirer 5 autres » a remis la playlist en préparation : le formulaire revenu le dit. */
+  protected readonly redrawQueued = signal(false);
+  protected readonly placeholder = computed(() => linkPlaceholderKey(this.appleMusicOpen()));
 
   protected readonly maxLength = PLAYLIST_INPUT_MAX;
   protected readonly text = signal('');
@@ -127,7 +132,20 @@ export class NewChallengePage {
   protected async redraw(): Promise<void> {
     const current = this.challenge();
     if (this.busy() || current === null) return;
-    await this.run(() => this.api.redraw(current.code));
+    this.busy.set(true);
+    this.error.set(null);
+    const outcome = await this.api.redraw(current.code);
+    this.busy.set(false);
+    if (outcome.kind === 'ok') {
+      this.share.reset();
+      this.challenge.set(outcome.challenge);
+    } else if (outcome.kind === 'queued') {
+      // La liste n'est plus gardée : la playlist se prépare, on la retrouve dans « Tes playlists ».
+      this.another();
+      this.redrawQueued.set(true);
+    } else {
+      this.error.set(launchMessageKey(outcome.kind));
+    }
   }
 
   /** « Ajoute une autre playlist pour varier » : retour au formulaire, avec un champ vide. */
@@ -185,6 +203,7 @@ export class NewChallengePage {
     if (view !== null || this.hub() === 'loading') {
       this.hub.set(view?.playlists ?? []);
       this.hubImports.set(view?.imports ?? []);
+      this.appleMusicOpen.set(view?.appleMusicOpen ?? false);
     }
     // Le serveur vérifie en silence les playlists pas revues depuis un moment : on relit la liste une fois, le temps qu'il ait fini.
     if (view !== null && view.refreshing > 0 && !this.reloadedAfterRefresh) {
@@ -195,17 +214,4 @@ export class NewChallengePage {
   }
 
   private reloadedAfterRefresh = false;
-
-  private async run(call: () => Promise<CreateOutcome>): Promise<void> {
-    this.busy.set(true);
-    this.error.set(null);
-    const outcome = await call();
-    this.busy.set(false);
-    if (outcome.kind === 'ok') {
-      this.share.reset();
-      this.challenge.set(outcome.challenge);
-    } else {
-      this.error.set(launchMessageKey(outcome.kind));
-    }
-  }
 }

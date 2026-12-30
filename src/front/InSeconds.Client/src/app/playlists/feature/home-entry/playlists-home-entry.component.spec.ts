@@ -97,7 +97,7 @@ describe('PlaylistsHomeEntryComponent', () => {
     expect(el.querySelector('[data-testid="playlists-tile-recent"]')).toBeNull();
     el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-paste"]')!.click();
 
-    expect(openSheet).toHaveBeenCalledWith(AddPlaylistSheetComponent, expect.objectContaining({ data: { offerCompose: true } }));
+    expect(openSheet).toHaveBeenCalledWith(AddPlaylistSheetComponent, expect.objectContaining({ data: { offerCompose: true, appleMusicOpen: false } }));
   });
 
   it('avec des playlists, « Ajouter » ouvre le même panneau, sans la composition à la main', async () => {
@@ -106,7 +106,7 @@ describe('PlaylistsHomeEntryComponent', () => {
 
     el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-add"]')!.click();
 
-    expect(openSheet).toHaveBeenCalledWith(AddPlaylistSheetComponent, expect.objectContaining({ data: { offerCompose: false } }));
+    expect(openSheet).toHaveBeenCalledWith(AddPlaylistSheetComponent, expect.objectContaining({ data: { offerCompose: false, appleMusicOpen: false } }));
     expect(el.querySelector('[data-testid="playlists-tile-input"]')).toBeNull();
   });
 
@@ -128,6 +128,19 @@ describe('PlaylistsHomeEntryComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/p', CHALLENGE.code], { state: { autoStart: true } });
   });
 
+  it('un toucher sur une playlist dont la liste n\'est plus gardée la remet en préparation, et la bande se relit', async () => {
+    const { el, settle } = render(['playlists.access'], [make(1)]);
+    await settle();
+    api.redrawQueued = true;
+    const reads = api.mineCalls;
+
+    el.querySelector<HTMLElement>('[data-testid="cover-play"]')!.click();
+    await settle();
+
+    expect(api.mineCalls).toBe(reads + 1);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('la tuile n\'a jamais de tube ambre : le défi, puis son résultat, gardent le focus', async () => {
     const { el, settle } = render(['playlists.access'], [make(1), make(2)]);
     await settle();
@@ -146,7 +159,7 @@ describe('PlaylistsHomeEntryComponent', () => {
     expect(el.querySelector('[data-testid="playlists-tile-add"]')!.classList.contains('@min-[244px]:hidden')).toBe(true);
     circle.click();
 
-    expect(openSheet).toHaveBeenCalledWith(AddPlaylistSheetComponent, expect.objectContaining({ data: { offerCompose: false } }));
+    expect(openSheet).toHaveBeenCalledWith(AddPlaylistSheetComponent, expect.objectContaining({ data: { offerCompose: false, appleMusicOpen: false } }));
   });
 
   it('avec plus de quatre playlists, pas de rond : « Ajouter » reste sur la ligne sous la bande', async () => {

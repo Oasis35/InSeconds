@@ -90,6 +90,21 @@ public class PlaylistImportTests(PostgresFixture postgres) : IAsyncLifetime
         var ready = await MineUntilAsync(alice, m => m.Imports!.Count == 0 && m.Playlists.Count == 1);
         Assert.Equal("Ma playlist verte", ready.Playlists[0].Title);
         Assert.Equal(0, await CountAsync("playlist_imports"));
+        // La conversion patiente en file, hors transaction ; la création, dans la sienne, lit sans patienter.
+        Assert.Equal((1, 2), (_deezer.QueuedReads, _deezer.Reads));
+    }
+
+    [Fact]
+    public async Task UneConversionPartielle_EstRetentee_PuisDonneQuandMemeLeDefi()
+    {
+        var full = ((PlaylistReading.Found)ScriptedPlaylistSource.FoundFromSpotify("Ma playlist verte", 20, 25)).Playlist;
+        _deezer.Reading = new PlaylistReading.Found(full with { Partial = true });
+        var alice = await NewTesterAsync("Alice");
+
+        await StartAsync(alice);
+
+        await MineUntilAsync(alice, m => m.Imports!.Count == 0 && m.Playlists.Count == 1);
+        Assert.Equal((ConversionInQueue.Attempts, ConversionInQueue.Attempts + 1), (_deezer.QueuedReads, _deezer.Reads));
     }
 
     [Fact]
@@ -173,7 +188,7 @@ public class PlaylistImportTests(PostgresFixture postgres) : IAsyncLifetime
         {
             "notConvertible" => new ConversionPreview.NotConvertible(),
             "notFound" => new ConversionPreview.NotFound(),
-            _ => new ConversionPreview.Unavailable(),
+            _ => new ConversionPreview.Unavailable(PlaylistService.Spotify),
         };
         var alice = await NewTesterAsync("Alice");
 
@@ -290,6 +305,8 @@ public class PlaylistImportTests(PostgresFixture postgres) : IAsyncLifetime
         public string Title { get; set; } = "Ma playlist verte";
 
         public bool IsConvertible(string input) => true;
+
+        public bool IsOpen(PlaylistService service) => true;
 
         public Task<ConversionPreview> PreviewAsync(string input, CancellationToken ct) =>
             Task.FromResult(Refusal ?? new ConversionPreview.Found(input, Title, null, 25));

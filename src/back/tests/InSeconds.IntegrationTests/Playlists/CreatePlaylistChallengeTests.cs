@@ -209,7 +209,7 @@ public class CreatePlaylistChallengeTests(PostgresFixture postgres) : IAsyncLife
             "notAPlaylist" => new PlaylistReading.NotAPlaylist(),
             "notFound" => new PlaylistReading.NotFound(),
             "unavailable" => new PlaylistReading.Unavailable(),
-            "spotifyUnavailable" => new PlaylistReading.SpotifyUnavailable(),
+            "spotifyUnavailable" => new PlaylistReading.SourceUnavailable(PlaylistService.Spotify),
             _ => ScriptedPlaylistSource.Found("Trop courte", 4),
         };
         var alice = await NewTesterAsync("Alice");

@@ -11,13 +11,13 @@ import { AddPlaylistSheetComponent } from './add-playlist-sheet.component';
 describe('AddPlaylistSheetComponent', () => {
   let api: FakePlaylistsApi;
 
-  function render(offerCompose = false) {
+  function render(offerCompose = false, appleMusicOpen = false) {
     api = new FakePlaylistsApi();
     const ref = { close: vi.fn(), disableClose: false };
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(), provideRouter([]), provideFakePlaylistsApi(api), PlaylistLauncher,
-        { provide: DialogRef, useValue: ref }, { provide: DIALOG_DATA, useValue: { offerCompose } },
+        { provide: DialogRef, useValue: ref }, { provide: DIALOG_DATA, useValue: { offerCompose, appleMusicOpen } },
       ],
     });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
@@ -44,6 +44,10 @@ describe('AddPlaylistSheetComponent', () => {
     expect(find('playlists-tile-submit')).toBeNull();
     expect(readText).not.toHaveBeenCalled();
     readText.mockRestore();
+  });
+
+  it.each([[false, 'playlists.create.placeholder'], [true, 'playlists.create.placeholderAppleMusic']])('le champ dit les services ouverts (Apple Music : %s)', (open, key) => {
+    expect(render(false, open).find<HTMLInputElement>('playlists-tile-input')!.placeholder).toBe(key);
   });
 
   it('un lien tapé fait apparaître « Jouer », qui crée le défi, ouvre le jeu en démarrage direct et ferme la feuille', async () => {

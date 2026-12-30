@@ -129,8 +129,8 @@ public static class RefreshPlaylistSourceHandler
 
     // Pas de transaction Wolverine : l'appel à Deezer et la pause qui suit ne doivent pas retenir une connexion ; les écritures du store partent tout de suite.
     [NonTransactional]
-    // Une relecture Spotify convertit la liste : son tour dans le quota Deezer et la place d'une autre conversion dépassent le délai d'un message (60 s).
-    [MessageTimeout(300)]
+    // Une relecture chez un autre service convertit la liste : son tour dans le quota Deezer et la place d'une autre conversion dépassent le délai d'un message (60 s).
+    [MessageTimeout(ConversionInQueue.TimeoutSeconds)]
     public static async Task Handle(
         RefreshPlaylistSource command, IPlaylistSource source, IPlaylistSourceStore store, IPoolAdditionStore pool, IChallengeStore challenges, ITrackSubstitutions substitutions,
         IRefreshJournal journal, PlaylistsRules rules, PlaylistRefreshBacklog backlog, PlaylistsMetrics metrics, TimeProvider time, ILogger<RefreshPlaylistSource> logger, CancellationToken ct)
@@ -144,7 +144,7 @@ public static class RefreshPlaylistSourceHandler
                 return;
             }
 
-            var origin = command.OriginReference is null ? PlaylistsMetrics.Deezer : PlaylistsMetrics.Spotify;
+            var origin = PlaylistKind.Of(PlaylistServices.Of(command.OriginReference));
             var known = (await store.FindAsync([command.PlaylistId], ct)).GetValueOrDefault(command.PlaylistId);
             // Les compteurs jouables et muets d'une playlist jamais comptée sont complétés à cette occasion : « N jouables sur M » doit être vrai pour toutes.
             var needCounts = known?.PlayableTracks is null;
@@ -192,6 +192,10 @@ public static class RefreshPlaylistSourceHandler
                     metrics.SourceChecked(origin, PlaylistsMetrics.Gone);
                     PlaylistsLog.SourceGone(logger);
                     break;
+                case PlaylistCheck.Closed:
+                    // Son interrupteur est fermé : ni panne ni changement, la vérification reviendra à la cadence de départ.
+                    await store.RecordUnavailableAsync(command.PlaylistId, time.GetUtcNow() + Wait(command, rules, rules.RefreshAfter), ct);
+                    break;
                 default:
                     // La source n'a pas répondu : rien ne s'en conclut, l'état ne change pas (piège 16) ; la vérification reprend après un délai, sans bloquer les autres playlists.
                     await store.RecordUnavailableAsync(command.PlaylistId, time.GetUtcNow() + Wait(command, rules, UnavailableRetry), ct);
@@ -224,14 +228,14 @@ public static class PoolPreviewChecks
     /// qui ont des morceaux à vérifier, sous le plafond de la file. Rend un message par playlist, à mettre en file.
     /// </summary>
     public static async Task<IReadOnlyList<RefreshPlaylistSource>> ClaimAsync(
-        Guid creatorId, IReadOnlyCollection<long> playlistIds, int max, IPoolAdditionStore pool, PlaylistsRules rules, PlaylistRefreshBacklog backlog, TimeProvider time,
-        CancellationToken ct, IReadOnlySet<long>? spotifyPlaylistIds = null)
+        Guid creatorId, IReadOnlyDictionary<long, SubstitutionOrigin> playlists, int max, IPoolAdditionStore pool, PlaylistsRules rules, PlaylistRefreshBacklog backlog, TimeProvider time,
+        CancellationToken ct)
     {
-        if (playlistIds.Count == 0)
+        if (playlists.Count == 0)
             return [];
         var now = time.GetUtcNow();
         List<RefreshPlaylistSource> messages = [];
-        foreach (var playlistId in playlistIds)
+        foreach (var (playlistId, origin) in playlists)
         {
             if (messages.Count >= max || backlog.TryReserve(1, rules.RefreshQueueMax) == 0)
                 break;
@@ -250,7 +254,7 @@ public static class PoolPreviewChecks
                 backlog.Release();
             else
                 messages.Add(new RefreshPlaylistSource(
-                    playlistId, Pool: new PoolPreviewCheck(creatorId, ids, spotifyPlaylistIds?.Contains(playlistId) == true ? SubstitutionOrigin.SpotifyPlaylist : SubstitutionOrigin.HandMade)));
+                    playlistId, Pool: new PoolPreviewCheck(creatorId, ids, origin)));
         }
 
         return messages;
@@ -340,7 +344,7 @@ public static class SourceRefreshes
 
     /// <summary>
     /// Une playlist convertie depuis un autre service (Spotify) : la liste est relue puis convertie en morceaux Deezer (les recherches de la conversion sont espacées par le
-    /// <c>SpotifyPlaylistSource</c>), seulement quand la page a changé, que les compteurs manquent ou que l'admin actualise une playlist dont rien n'est en cache ; jouables = morceaux retrouvés avec un extrait, muets = ceux que Deezer n'a pas
+    /// moteur de conversion de Catalogue), seulement quand la page a changé, que les compteurs manquent ou que l'admin actualise une playlist dont rien n'est en cache ; jouables = morceaux retrouvés avec un extrait, muets = ceux que Deezer n'a pas
     /// retrouvés. Une panne de la source ou de Deezer, même sur une partie des recherches, ne change rien (piège 16).
     /// </summary>
     public static async Task<bool> ConvertedAsync(
@@ -348,7 +352,7 @@ public static class SourceRefreshes
     {
         if (!needed)
             return true;
-        if (await source.ReadAsync(command.OriginReference!, rules.MaxPlaylistTracksRead, ct) is not PlaylistReading.Found { Playlist: { Partial: false } content })
+        if (await source.ReadQueuedAsync(command.OriginReference!, rules.MaxPlaylistTracksRead, ct) is not PlaylistReading.Found { Playlist: { Partial: false } content })
             return false;
         await store.RecordCountsAsync(command.PlaylistId, content.Tracks.Count, content.LostTracks?.Count ?? 0, ct);
         return true;

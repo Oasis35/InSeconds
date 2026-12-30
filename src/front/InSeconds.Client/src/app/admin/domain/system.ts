@@ -225,13 +225,15 @@ export interface CatalogueHealth {
   /** Le dernier passage de suggestion depuis le démarrage de l'API ; absent s'il n'y en a pas eu. */
   readonly lastSuggestion?: LastSuggestion | null;
   /** La dernière lecture de Spotify ratée depuis le démarrage de l'API ; absent s'il n'y en a pas eu. */
-  readonly lastSpotifyFailure?: SpotifyFailure | null;
+  readonly lastSpotifyFailure?: SourceFailure | null;
+  /** La même chose pour Apple Music. */
+  readonly lastAppleMusicFailure?: SourceFailure | null;
 }
 
-/** Une lecture d'une page Spotify ratée : quand, et pourquoi. */
-export interface SpotifyFailure {
+/** Une lecture ratée de la page d'une playlist (Spotify, Apple Music) : quand, et pourquoi. */
+export interface SourceFailure {
   readonly at: string;
-  readonly reason: SpotifyFailureReason;
+  readonly reason: SourceFailureReason;
 }
 
 /** La veille passe chaque semaine : sans passage depuis plus de 8 jours, son planning s'est arrêté (GitHub le coupe après 60 jours sans activité). */
@@ -241,8 +243,8 @@ export function watchStale(watch: WatchRun | null, now: Date): boolean {
   return watch !== null && now.getTime() - new Date(watch.at).getTime() > WATCH_MAX_AGE_DAYS * 86_400_000;
 }
 
-export const SPOTIFY_FAILURE_REASONS = ['http', 'network', 'timeout', 'unreadable'] as const;
-export type SpotifyFailureReason = (typeof SPOTIFY_FAILURE_REASONS)[number];
+export const SOURCE_FAILURE_REASONS = ['http', 'network', 'timeout', 'unreadable'] as const;
+export type SourceFailureReason = (typeof SOURCE_FAILURE_REASONS)[number];
 
 /** Le dernier passage de suggestion (« Lancer maintenant » de Sources) : quand, candidats déposés sur morceaux vus, sas plein ou non. */
 export interface LastSuggestion {

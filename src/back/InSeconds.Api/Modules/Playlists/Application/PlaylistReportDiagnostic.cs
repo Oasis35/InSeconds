@@ -41,9 +41,9 @@ public sealed record PlaylistReportDiagnostic(
         Line(text, "Titre", Playlist.Title);
         Line(text, "Service", ServiceName);
         Line(text, "Identifiant interne", Number(Playlist.Id));
-        Line(text, Playlist.Kind == "deezer" ? "Identifiant Deezer" : "Identifiant de la playlist chez nous", PlaylistId.ToString(CultureInfo.InvariantCulture));
-        if (SpotifyId is { } spotifyId)
-            Line(text, "Identifiant Spotify", spotifyId);
+        Line(text, Playlist.Kind == PlaylistKind.Deezer ? "Identifiant Deezer" : "Identifiant de la playlist chez nous", PlaylistId.ToString(CultureInfo.InvariantCulture));
+        if (SourceId is { } sourceId)
+            Line(text, $"Identifiant {ServiceName}", sourceId);
         Line(text, "Lien d'origine", OriginUrl ?? "aucun");
         Line(text, "Dernier défi", $"{Number(Playlist.Id)} (code {ChallengeCode})");
         Line(text, "Fiche admin", AdminUrl);
@@ -78,13 +78,13 @@ public sealed record PlaylistReportDiagnostic(
     // Une source jamais vérifiée porte l'époque Unix (PlaylistSource.CheckedAt) : ce n'est pas une date.
     private DateTimeOffset? CheckedAt => Playlist.CheckedAt is { } at && at > DateTimeOffset.UnixEpoch ? at : null;
 
-    private string ServiceName => Playlist.Kind switch { "deezer" => "Deezer", "spotify" => "Spotify", _ => "faite à la main" };
+    private string ServiceName => PlaylistKind.ServiceNameOf(Playlist.Kind) ?? "faite à la main";
 
-    private string? SpotifyId => Playlist.Kind == "spotify" && Uri.TryCreate(OriginUrl, UriKind.Absolute, out var uri) ? uri.Segments[^1].Trim('/') : null;
+    private string? SourceId => PlaylistKind.IsConverted(Playlist.Kind) && Uri.TryCreate(OriginUrl, UriKind.Absolute, out var uri) ? uri.Segments[^1].Trim('/') : null;
 
     private string SourceState => this switch
     {
-        { Playlist.Kind: "hand" } => "aucune (playlist faite à la main)",
+        { Playlist.Kind: PlaylistKind.Hand } => "aucune (playlist faite à la main)",
         { Playlist.Gone: true } => "disparue (supprimée ou privée)",
         { CheckedAt: null } => "jamais vérifiée",
         { Playlist.Stale: true } => "accessible à la dernière vérification, qui a plus de 24 h",

@@ -3774,7 +3774,8 @@ export interface CatalogueHealthResponse {
     youtubeQuotaResumesAt?: Date | undefined;
     youtubePendingCount?: number | undefined;
     lastSuggestion?: LastSuggestionResponse | undefined;
-    lastSpotifyFailure?: SpotifyFailureResponse | undefined;
+    lastSpotifyFailure?: SourceFailureResponse | undefined;
+    lastAppleMusicFailure?: SourceFailureResponse | undefined;
 
     [key: string]: any;
 }
@@ -4047,6 +4048,13 @@ export interface SetTrackThemes {
     [key: string]: any;
 }
 
+export interface SourceFailureResponse {
+    at: Date;
+    reason: string;
+
+    [key: string]: any;
+}
+
 export interface SourcesResponse {
     enabled: boolean;
     perRun: number;
@@ -4056,13 +4064,6 @@ export interface SourcesResponse {
     candidatesWithoutFans: number;
     youtube: YoutubeSourceStatus;
     musicBrainz: MusicBrainzSourceStatus;
-
-    [key: string]: any;
-}
-
-export interface SpotifyFailureResponse {
-    at: Date;
-    reason: string;
 
     [key: string]: any;
 }

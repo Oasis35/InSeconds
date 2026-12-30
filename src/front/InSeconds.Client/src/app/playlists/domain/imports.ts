@@ -15,10 +15,10 @@ export interface PlaylistImport {
   readonly errorCode: string | null;
 }
 
-/** Cette playlist se prépare en file (Spotify : une recherche par morceau) au lieu d'être créée tout de suite. Mêmes formes que le serveur accepte. */
+/** Cette playlist se prépare en file (Spotify, Apple Music : une recherche par morceau) au lieu d'être créée tout de suite. Tout lien d'Apple Music y va : le serveur dit ce qui ne va pas (bibliothèque, album). */
 export function isQueuedLink(text: string): boolean {
   const input = text.trim();
-  return /^spotify:playlist:/i.test(input) || /^https?:\/\/open\.spotify\.com\/(?:[^?#]*\/)?playlist\//i.test(input);
+  return /^spotify:playlist:/i.test(input) || /^https?:\/\/open\.spotify\.com\/(?:[^?#]*\/)?playlist\//i.test(input) || /^https?:\/\/(?:embed\.|geo\.)?music\.apple\.com\//i.test(input);
 }
 
 export function isPending(item: PlaylistImport): boolean {

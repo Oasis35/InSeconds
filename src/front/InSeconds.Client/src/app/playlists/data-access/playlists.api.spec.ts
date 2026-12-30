@@ -48,6 +48,24 @@ describe('PlaylistsApi', () => {
     expect(await api.create('1')).toEqual({ kind: 'error' });
   });
 
+  it.each(['apple_music_unavailable', 'apple_music_closed', 'apple_music_library_link', 'preparation_needed'])('Apple Music : le refus %s se dit, à la création comme à la mise en file', async code => {
+    client.createPlaylistChallenge.mockReturnValueOnce(refused(`playlists.${code}`));
+    client.startPlaylistImport.mockReturnValueOnce(refused(`playlists.${code}`));
+
+    expect(await api.create('x')).toEqual({ kind: code });
+    expect(await api.startImport('x')).toEqual({ kind: code });
+  });
+
+  it('un tirage dont la liste n\'est plus gardée remet la playlist en préparation, par le code du défi', async () => {
+    client.redrawPlaylistChallenge.mockReturnValue(refused('playlists.preparation_needed', 409));
+    client.startPlaylistImport.mockReturnValueOnce(of({})).mockReturnValueOnce(refused('playlists.apple_music_closed', 409)).mockReturnValueOnce(refused('common.unexpected', 500));
+
+    expect(await api.redraw('ABCD2345')).toEqual({ kind: 'queued' });
+    expect(client.startPlaylistImport).toHaveBeenCalledWith({ code: 'ABCD2345' });
+    expect(await api.redraw('ABCD2345')).toEqual({ kind: 'apple_music_closed' });
+    expect(await api.redraw('ABCD2345')).toEqual({ kind: 'error' });
+  });
+
   it.each([
     ['startPlaylistImport', () => api.startImport(' x ')],
     ['editHandMadePool', () => api.editHandMadePool('abc', 'N', [1])],

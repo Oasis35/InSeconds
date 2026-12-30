@@ -349,23 +349,45 @@ describe('PlaylistPlayStore', () => {
       expect(store.justFinished()).toBe(false);
     });
 
+    it('une playlist qui repart en préparation le dit, sans lancer de partie', async () => {
+      await creator();
+      playlists.redrawQueued = true;
+
+      await store.redraw();
+
+      expect(store.redrawQueued()).toBe(true);
+      expect(store.redrawing()).toBe(false);
+      expect(store.redrawError()).toBeNull();
+      expect(store.challenge()?.code).toBe('ABCD2345');
+    });
+
     it('un refus se dit sur place et ne change rien au défi', async () => {
       await creator();
       playlists.outcomes = [{ kind: 'deezer_unavailable' }];
 
       await store.redraw();
 
-      expect(store.redrawFailed()).toBe(true);
+      expect(store.redrawError()).toBe('errors.playlists.deezer_unavailable');
       expect(store.redrawing()).toBe(false);
       expect(store.challenge()?.code).toBe('ABCD2345');
       expect(store.phase()).toBe('playing');
+    });
+
+    it('un refus définitif dit sa raison, une erreur sans raison invite à réessayer', async () => {
+      await creator();
+      playlists.outcomes = [{ kind: 'apple_music_closed' }, { kind: 'error' }];
+
+      await store.redraw();
+      expect(store.redrawError()).toBe('errors.playlists.apple_music_closed');
+      await store.redraw();
+      expect(store.redrawError()).toBe('playlists.end.redrawFailed');
     });
 
     it('un défi tiré dont la lecture échoue n\'en fait pas tirer un deuxième au réessai', async () => {
       await creator();
       api.view = { kind: 'error' };
       await store.redraw();
-      expect(store.redrawFailed()).toBe(true);
+      expect(store.redrawError()).toBe('playlists.end.redrawFailed');
 
       api.view = { kind: 'ok', challenge: { ...PLAY_CHALLENGE, code: 'ZZZZ2345' } };
       await store.redraw();

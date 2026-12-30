@@ -1,4 +1,4 @@
-# Veille des services externes : les vrais Spotify, Deezer et MusicBrainz répondent-ils encore dans la forme que le code lit ?
+# Veille des services externes : les vrais Spotify, Apple Music, Deezer et MusicBrainz répondent-ils encore dans la forme que le code lit ?
 # Hors de la CI (un service en panne ne doit pas bloquer une PR). La page Système de l'admin lit le dernier passage.
 # GitHub ne planifie que les workflows de la branche par défaut : le passage hebdomadaire commence après la promotion vers main.
 name: Veille
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   services:
-    name: "Veille : Spotify, Deezer, MusicBrainz"
+    name: "Veille : Spotify, Apple Music, Deezer, MusicBrainz"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

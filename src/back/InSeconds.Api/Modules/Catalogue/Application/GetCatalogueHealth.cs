@@ -17,13 +17,14 @@ namespace InSeconds.Api.Modules.Catalogue.Application;
 /// <param name="YoutubePendingCount">Candidats lus qui attendent la recherche de leur clip ; vide quand la fonction YouTube est fermée (piège 56).</param>
 /// <param name="LastSuggestion">Le dernier passage de suggestion (bouton « Lancer maintenant » de Sources) depuis le démarrage de l'API ; vide s'il n'y en a pas eu.</param>
 /// <param name="LastSpotifyFailure">La dernière lecture d'une page Spotify ratée depuis le démarrage de l'API ; vide s'il n'y en a pas eu.</param>
+/// <param name="LastAppleMusicFailure">La même chose pour une page Apple Music.</param>
 public sealed record CatalogueHealthResponse(
     int MissingPreviewCount, int MissingWaveformCount,
     DateTimeOffset? YoutubeQuotaResumesAt = null, int? YoutubePendingCount = null, LastSuggestionResponse? LastSuggestion = null,
-    SpotifyFailureResponse? LastSpotifyFailure = null);
+    SourceFailureResponse? LastSpotifyFailure = null, SourceFailureResponse? LastAppleMusicFailure = null);
 
-/// <summary>Une lecture de Spotify ratée : quand, et pour quelle raison (<c>http</c>, <c>network</c>, <c>timeout</c>, <c>unreadable</c>). Ni lien ni titre (piège 36).</summary>
-public sealed record SpotifyFailureResponse(DateTimeOffset At, string Reason);
+/// <summary>Une lecture ratée chez un service à convertir (Spotify, Apple Music) : quand, et pour quelle raison (<c>http</c>, <c>network</c>, <c>timeout</c>, <c>unreadable</c>). Ni lien ni titre (piège 36).</summary>
+public sealed record SourceFailureResponse(DateTimeOffset At, string Reason);
 
 /// <summary>Le dernier passage de suggestion : quand, combien de candidats déposés sur combien de morceaux vus, et si le sas plein l'a arrêté.</summary>
 public sealed record LastSuggestionResponse(DateTimeOffset At, int Added, int Seen, bool SasFull);
@@ -60,6 +61,7 @@ public static class GetCatalogueHealthEndpoint
             YoutubePendingCount = enabled ? await candidates.CountClipTargetsAsync(ct) : null,
             LastSuggestion = lastSuggestion.Last,
             LastSpotifyFailure = telemetry.LastSpotifyFailure,
+            LastAppleMusicFailure = telemetry.LastAppleMusicFailure,
         };
     }
 }

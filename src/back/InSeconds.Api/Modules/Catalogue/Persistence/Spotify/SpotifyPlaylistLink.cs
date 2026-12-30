@@ -1,6 +1,5 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.RegularExpressions;
+using InSeconds.Api.Modules.Catalogue.Persistence.Conversion;
 
 namespace InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
 
@@ -42,16 +41,8 @@ public static partial class SpotifyPlaylistLink
     /// <summary>Le lien canonique d'une playlist, que <see cref="TryGetId"/> relit : ce que le défi garde pour « Tirer 5 autres ».</summary>
     public static string CanonicalLink(string spotifyId) => $"https://{Host}/playlist/{spotifyId}";
 
-    /// <summary>
-    /// Un identifiant stable de type <c>long</c> (toujours négatif : jamais celui d'une playlist Deezer) tiré de l'identifiant Spotify, pour que l'historique « déjà tiré »
-    /// d'un créateur se range comme celui d'une playlist Deezer.
-    /// </summary>
-    public static long StableId(string spotifyId)
-    {
-        var hash = SHA256.HashData(Encoding.ASCII.GetBytes(spotifyId));
-        var value = BitConverter.ToUInt64(hash, 0) >> 1;
-        return -(long)value - 1;
-    }
+    /// <summary>L'identifiant stable, toujours négatif, de cette playlist (<see cref="StablePlaylistId"/>).</summary>
+    public static long StableId(string spotifyId) => StablePlaylistId.Of(spotifyId);
 
     private static bool IsSpotifyHost(Uri uri) =>
         uri.Scheme is "https" or "http" && uri.Host.Equals(Host, StringComparison.OrdinalIgnoreCase);

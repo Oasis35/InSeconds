@@ -36,7 +36,7 @@
 | Backend | .NET 11 modular monolith, Wolverine, EF Core, FluentValidation, Hangfire |
 | Database | PostgreSQL 17, one schema per module |
 | Frontend | Angular 22 (zoneless, signals), NgRx SignalStore, Tailwind CSS v4, HTML audio, PWA |
-| Music data | Deezer (tracks and 30 s previews), MusicBrainz, YouTube (admin), Spotify playlists |
+| Music data | Deezer (tracks and 30 s previews), MusicBrainz, YouTube (admin), Spotify and Apple Music playlists |
 | Tests | xUnit v3, Testcontainers, NetArchTest, Vitest, Sheriff, Playwright |
 | Hosting | Docker on an OVH VPS behind Caddy and Cloudflare, GitHub Actions, OpenTelemetry to Grafana Cloud |
 

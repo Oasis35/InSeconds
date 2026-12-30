@@ -1,6 +1,7 @@
 using System.Diagnostics.Metrics;
 using System.Net;
 using InSeconds.Api.Modules.Catalogue.Application;
+using InSeconds.Api.Modules.Catalogue.Persistence.Conversion;
 using InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
 using InSeconds.Deezer;
 using InSeconds.UnitTests.Support;
@@ -61,9 +62,9 @@ public sealed class SpotifyEmbedClientTests : IDisposable
     {
         var lookup = await Client(_ => new HttpResponseMessage(status)).ReadAsync(Id, Ct);
 
-        Assert.IsType<SpotifyLookup.Unavailable>(lookup);
+        Assert.IsType<SourceLookup.Unavailable>(lookup);
         Assert.Equal(["http"], _failures);
-        Assert.Equal(new SpotifyFailureResponse(_time.GetUtcNow(), "http"), _telemetry.LastSpotifyFailure);
+        Assert.Equal(new SourceFailureResponse(_time.GetUtcNow(), "http"), _telemetry.LastSpotifyFailure);
         AssertOneWarningWithoutTheId();
     }
 
@@ -72,7 +73,7 @@ public sealed class SpotifyEmbedClientTests : IDisposable
     {
         var lookup = await Client(_ => new HttpResponseMessage(HttpStatusCode.NotFound)).ReadAsync(Id, Ct);
 
-        Assert.IsType<SpotifyLookup.NotFound>(lookup);
+        Assert.IsType<SourceLookup.NotFound>(lookup);
         Assert.Empty(_failures);
         Assert.Empty(_logger.Entries);
     }
@@ -82,7 +83,7 @@ public sealed class SpotifyEmbedClientTests : IDisposable
     {
         var lookup = await Client(_ => throw new HttpRequestException($"Connexion refusée pour {Id}")).ReadAsync(Id, Ct);
 
-        Assert.IsType<SpotifyLookup.Unavailable>(lookup);
+        Assert.IsType<SourceLookup.Unavailable>(lookup);
         Assert.Equal(["network"], _failures);
         AssertOneWarningWithoutTheId();
     }
@@ -92,7 +93,7 @@ public sealed class SpotifyEmbedClientTests : IDisposable
     {
         var lookup = await Client(_ => throw new TaskCanceledException()).ReadAsync(Id, Ct);
 
-        Assert.IsType<SpotifyLookup.Unavailable>(lookup);
+        Assert.IsType<SourceLookup.Unavailable>(lookup);
         Assert.Equal(["timeout"], _failures);
         AssertOneWarningWithoutTheId();
     }
@@ -115,7 +116,7 @@ public sealed class SpotifyEmbedClientTests : IDisposable
     {
         var lookup = await Client(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<html>autre chose</html>") }).ReadAsync(Id, Ct);
 
-        Assert.IsType<SpotifyLookup.Unavailable>(lookup);
+        Assert.IsType<SourceLookup.Unavailable>(lookup);
         Assert.Equal(["unreadable"], _failures);
         AssertOneWarningWithoutTheId();
     }
@@ -128,9 +129,9 @@ public sealed class SpotifyEmbedClientTests : IDisposable
             ? throw new HttpRequestException()
             : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Page) });
 
-        Assert.IsType<SpotifyLookup.Unavailable>(await client.ReadAsync(Id, Ct));
-        Assert.IsType<SpotifyLookup.Found>(await client.ReadAsync(Id, Ct));
-        Assert.IsType<SpotifyLookup.Found>(await client.ReadAsync(Id, Ct));
+        Assert.IsType<SourceLookup.Unavailable>(await client.ReadAsync(Id, Ct));
+        Assert.IsType<SourceLookup.Found>(await client.ReadAsync(Id, Ct));
+        Assert.IsType<SourceLookup.Found>(await client.ReadAsync(Id, Ct));
 
         Assert.Equal(2, calls);
     }

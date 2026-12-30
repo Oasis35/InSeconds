@@ -41,11 +41,7 @@ public static class PreparePlaylistEndpoint
     public static ProblemDetails Validate(PlaylistPreparation preparation) => preparation switch
     {
         { Allowed: false } => PlaylistsProblems.NotAllowed(),
-        { Reading: PlaylistReading.NotAPlaylist } => PlaylistsProblems.InvalidPlaylist(),
-        { Reading: PlaylistReading.NotFound } => PlaylistsProblems.PlaylistNotFound(),
-        { Reading: PlaylistReading.Unavailable } => PlaylistsProblems.DeezerUnavailable(),
-        { Reading: PlaylistReading.SpotifyUnavailable } => PlaylistsProblems.SpotifyUnavailable(),
-        _ => WolverineContinue.NoProblems,
+        _ => PlaylistsProblems.ForReading(preparation.Reading) ?? WolverineContinue.NoProblems,
     };
 
     /// <summary>
