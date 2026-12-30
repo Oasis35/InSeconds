@@ -415,6 +415,33 @@ public class SpotifyPlaylistTests
         Assert.IsType<PlaylistReading.NotFound>(fromDeezer);
     }
 
+    [Fact]
+    public async Task Router_AQueuedReadStaysQueued_ItIsNeverAnOrdinaryRead()
+    {
+        var adapter = new QueueAwareAdapter();
+        var router = new PlaylistSourceRouter([adapter], null!);
+
+        Assert.IsType<PlaylistReading.NotFound>(await router.ReadQueuedAsync("lien", 100, CancellationToken.None));
+        Assert.IsType<PlaylistReading.NotAPlaylist>(await router.ReadAsync("lien", 100, CancellationToken.None));
+    }
+
+    private sealed class QueueAwareAdapter : IPlaylistSourceAdapter
+    {
+        public bool IsFallback => false;
+
+        public bool Handles(string input) => true;
+
+        public bool HandlesOrigin(string? originReference) => true;
+
+        public Task<PlaylistReading> ReadInputAsync(string input, int maxTracks, CancellationToken ct) => Task.FromResult<PlaylistReading>(new PlaylistReading.NotAPlaylist());
+
+        public Task<PlaylistReading> ReadInputQueuedAsync(string input, int maxTracks, CancellationToken ct) => Task.FromResult<PlaylistReading>(new PlaylistReading.NotFound());
+
+        public Task<PlaylistContent?> PeekAsync(long playlistId, string? originReference, int maxTracks, CancellationToken ct) => Task.FromResult<PlaylistContent?>(null);
+
+        public Task<PlaylistCheck> CheckAsync(long playlistId, string? originReference, CancellationToken ct) => Task.FromResult<PlaylistCheck>(new PlaylistCheck.Unavailable());
+    }
+
     private sealed class EmptyLists : ITrackListSource
     {
         public Task<PlaylistInfoLookup> GetPlaylistInfoAsync(long playlistId, CancellationToken ct = default) => Task.FromResult<PlaylistInfoLookup>(new PlaylistInfoLookup.NotFound());

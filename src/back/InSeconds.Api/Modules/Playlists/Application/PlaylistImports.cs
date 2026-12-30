@@ -174,6 +174,16 @@ public static class GetPlaylistImportsEndpoint
         new(await PlaylistImportResponse.ListAsync(current.PlayerId!.Value, imports, conversions, time, ct));
 }
 
+/// <summary>Le temps d'une conversion en file : ce que durent ensemble l'attente de la place, la conversion la plus longue et les essais.</summary>
+public static class ConversionInQueue
+{
+    /// <summary>Un service sans réponse, ou une place tenue trop longtemps, est réessayé avant de le dire au joueur.</summary>
+    public const int Attempts = 3;
+
+    /// <summary>Le délai d'un message hors transaction qui convertit une playlist, en secondes : tous les essais, puis 300 morceaux au staging (4 min), avec de la marge.</summary>
+    public const int TimeoutSeconds = 900;
+}
+
 /// <summary>Convertir une playlist en file (file séquentielle et durable : une à la fois, gardée au redémarrage).</summary>
 public sealed record ImportPlaylist(Guid ImportId);
 
@@ -182,14 +192,12 @@ public sealed record CreateImportedPlaylist(Guid ImportId);
 
 public static class ImportPlaylistHandler
 {
-    private const int Attempts = 3;
-
     /// <summary>
     /// La partie longue (la conversion attend son tour dans le quota Deezer), **hors transaction** : le début se voit tout de suite, aucune connexion ne reste ouverte,
     /// et un échec s'écrit sur la ligne.
     /// </summary>
     [NonTransactional]
-    [MessageTimeout(PlaylistImport.MessageTimeoutSeconds)]
+    [MessageTimeout(ConversionInQueue.TimeoutSeconds)]
     public static async Task<CreateImportedPlaylist?> Handle(
         ImportPlaylist command, IPlaylistImportStore imports, IPlaylistSource source, PlaylistsRules rules, TimeProvider time, ILogger<PlaylistImport> logger, CancellationToken ct)
     {
@@ -202,7 +210,7 @@ public static class ImportPlaylistHandler
         {
             reading = await source.ReadQueuedAsync(import.Link, rules.MaxPlaylistTracksRead, ct);
             // « Le service ne répond pas » couvre aussi une autre conversion qui tient la place trop longtemps : on retente avant de le dire au joueur.
-            for (var attempt = 1; attempt < Attempts && reading is PlaylistReading.SourceUnavailable; attempt++)
+            for (var attempt = 1; attempt < ConversionInQueue.Attempts && reading is PlaylistReading.SourceUnavailable; attempt++)
                 reading = await source.ReadQueuedAsync(import.Link, rules.MaxPlaylistTracksRead, ct);
         }
         catch (Exception exception) when (!ct.IsCancellationRequested)
@@ -230,7 +238,8 @@ public static class ImportPlaylistHandler
 
 public static class CreateImportedPlaylistHandler
 {
-    [MessageTimeout(PlaylistImport.MessageTimeoutSeconds)]
+    // La liste est en cache ; une conversion partielle, elle, n'y est pas et se refait ici, transaction ouverte : la lecture ordinaire, qui n'attend pas la place longtemps.
+    [MessageTimeout(300)]
     public static async Task Handle(
         CreateImportedPlaylist command, IPlaylistImportStore imports, PlaylistsAccess playlistsAccess, IChallengeStore store, IPoolAdditionStore additions,
         IPlaylistSource source, ITrackSubstitutions substitutions, ISeededShuffle shuffle, PlaylistsRules rules, IReservedNames reservedNames, TimeProvider time,
@@ -239,7 +248,7 @@ public static class CreateImportedPlaylistHandler
         // Retirée par le joueur, déjà faite ou déjà en échec : rien à faire.
         if (await imports.FindAsync(command.ImportId, ct) is not { ErrorCode: null } import)
             return;
-        var creation = await ChallengeCreationFlow.LoadAsync(import.CreatorId, import.Link, playlistsAccess, store, additions, source, substitutions, rules, ct, SourceRead.Queued);
+        var creation = await ChallengeCreationFlow.LoadAsync(import.CreatorId, import.Link, playlistsAccess, store, additions, source, substitutions, rules, ct);
         var problem = ChallengeCreationFlow.Check(creation, rules);
         if (problem != WolverineContinue.NoProblems)
         {

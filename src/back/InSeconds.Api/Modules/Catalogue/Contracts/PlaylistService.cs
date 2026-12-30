@@ -16,8 +16,9 @@ public enum PlaylistService
 /// <summary>Ce qui distingue les services aux yeux des modes, sans qu'ils lisent un lien : le service d'une origine gardée, et combien de morceaux il rend au plus.</summary>
 public static class PlaylistServices
 {
-    /// <summary>Le site d'Apple Music, d'où viennent ses liens canoniques.</summary>
-    public const string AppleMusicHost = "music.apple.com";
+    private const string SpotifyHost = "open.spotify.com";
+
+    private const string AppleMusicHost = "music.apple.com";
 
     /// <summary>Le service de l'origine gardée par un défi (<see cref="PlaylistOrigin.Reference"/>) ; <c>null</c> : une playlist Deezer.</summary>
     public static PlaylistService Of(string? originReference) => originReference switch
@@ -26,6 +27,10 @@ public static class PlaylistServices
         _ when Uri.TryCreate(originReference, UriKind.Absolute, out var uri) && uri.Host.Equals(AppleMusicHost, StringComparison.OrdinalIgnoreCase) => PlaylistService.AppleMusic,
         _ => PlaylistService.Spotify,
     };
+
+    /// <summary>L'adresse publique d'une playlist convertie (https, chez son service, sans paramètre), à montrer ; <c>null</c> pour une playlist Deezer ou un lien d'ailleurs.</summary>
+    public static string? PublicUrlOf(string? originReference) =>
+        Uri.TryCreate(originReference, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.Host is SpotifyHost or AppleMusicHost ? uri.GetLeftPart(UriPartial.Path) : null;
 
     /// <summary>
     /// Le nombre de morceaux qu'un service à convertir rend au plus pour une playlist : une playlist qui en rend autant en a sans doute davantage, qu'on ne peut pas lire.

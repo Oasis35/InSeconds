@@ -15,10 +15,7 @@ public sealed class PlaylistImport
     /// <summary>En file depuis plus que cela sans avoir commencé : le message est perdu, la préparation se dit en échec.</summary>
     public static readonly TimeSpan StaleWaitingAfter = TimeSpan.FromHours(2);
 
-    /// <summary>Le délai d'un message qui convertit une playlist, en secondes : 300 morceaux au staging (4 min) après l'attente de la conversion en cours.</summary>
-    public const int MessageTimeoutSeconds = 600;
-
-    /// <summary>Commencée depuis plus que cela sans aboutir (une conversion a <see cref="MessageTimeoutSeconds"/> au plus) : en échec.</summary>
+    /// <summary>Commencée depuis plus que cela sans aboutir (une conversion en file a 15 min au plus) : en échec.</summary>
     public static readonly TimeSpan StaleRunningAfter = TimeSpan.FromMinutes(20);
 
     /// <summary>Au-delà, la purge de nuit la retire : avec la purge d'une nuit à l'autre, une semaine au plus (<c>/privacy</c>).</summary>

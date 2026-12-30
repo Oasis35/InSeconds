@@ -2225,7 +2225,10 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CheckedAt")
                     .HasDatabaseName("ix_playlist_sources_checked_at");
 
-                b.ToTable("playlist_sources", "playlists");
+                b.ToTable("playlist_sources", "playlists", t =>
+                    {
+                        t.HasCheckConstraint("ck_playlist_sources_service", "service IN (1, 2, 3)");
+                    });
             });
 
         modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.PlaylistTitleMask", b =>

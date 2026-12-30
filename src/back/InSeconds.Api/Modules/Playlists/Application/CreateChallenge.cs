@@ -41,9 +41,6 @@ public sealed record ChallengeCreation(
     Guid PlayerId, bool Allowed, bool LimitReached, PlaylistReading? Reading, IReadOnlyDictionary<long, DateTimeOffset>? LastDrawn = null, bool Missing = false,
     bool HandMade = false, ProblemDetails? Refusal = null);
 
-/// <summary>Ce qu'un tirage demande à la source : une lecture ordinaire, la dernière liste connue (« Tirer 5 autres »), ou une lecture en file, qui peut patienter.</summary>
-public enum SourceRead { Now, LastKnown, Queued }
-
 /// <summary>Le déroulé commun de la création d'un défi et du nouveau tirage (« Tirer 5 autres ») : mêmes droits, même limite, même lecture, même tirage.</summary>
 public static class ChallengeCreationFlow
 {
@@ -51,18 +48,13 @@ public static class ChallengeCreationFlow
 
     public static Task<ChallengeCreation> LoadAsync(
         Guid playerId, string playlistInput, PlaylistsAccess playlistsAccess, IChallengeStore store, IPoolAdditionStore additions, IPlaylistSource source,
-        ITrackSubstitutions substitutions, PlaylistsRules rules, CancellationToken ct, SourceRead mode = SourceRead.Now) =>
+        ITrackSubstitutions substitutions, PlaylistsRules rules, CancellationToken ct, bool allowStale = false) =>
         LoadAsync(
             playerId, playlistsAccess, store, rules,
             async () => await WithAdditionsAsync(
                 playerId,
                 // Un nouveau tirage ne fait pas attendre Deezer : il tire dans la dernière liste connue, même périmée, que la vérification en file remet à jour à côté.
-                mode switch
-                {
-                    SourceRead.LastKnown => await source.ReadCachedAsync(playlistInput, rules.MaxPlaylistTracksRead, ct),
-                    SourceRead.Queued => await source.ReadQueuedAsync(playlistInput, rules.MaxPlaylistTracksRead, ct),
-                    _ => await source.ReadAsync(playlistInput, rules.MaxPlaylistTracksRead, ct),
-                },
+                allowStale ? await source.ReadCachedAsync(playlistInput, rules.MaxPlaylistTracksRead, ct) : await source.ReadAsync(playlistInput, rules.MaxPlaylistTracksRead, ct),
                 additions, substitutions, ct),
             false, ct);
 
@@ -236,7 +228,7 @@ public static class RedrawPlaylistChallengeEndpoint
         // Le ▶ n'attend jamais Deezer pour la fraîcheur : il tire dans la dernière liste connue (le cache, même périmé). La vérification en file qui la remet à jour
         // à côté se met en file dans Post, une fois le tirage accepté : un refus ne réserve rien. Les battements de l'écran la gardent à jour avant le clic.
         return await ChallengeCreationFlow.LoadAsync(
-            playerId, challenge.SourceInput, playlistsAccess, store, additions, source, substitutions, rules, ct, SourceRead.LastKnown);
+            playerId, challenge.SourceInput, playlistsAccess, store, additions, source, substitutions, rules, ct, allowStale: true);
     }
 
     public static ProblemDetails Validate(ChallengeCreation creation, PlaylistsRules rules) => ChallengeCreationFlow.Check(creation, rules);

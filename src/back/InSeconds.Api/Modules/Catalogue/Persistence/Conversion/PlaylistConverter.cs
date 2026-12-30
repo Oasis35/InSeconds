@@ -39,8 +39,8 @@ public sealed class PlaylistConverter(
     public static readonly TimeSpan RequestGateWait = TimeSpan.FromSeconds(45);
 
     /// <summary>
-    /// La même attente en file, où personne ne tient une requête ouverte : la conversion de 300 morceaux qui tient la place dure jusqu'à 4 min au staging. Les trois essais
-    /// d'<c>ImportPlaylistHandler</c> et la conversion elle-même tiennent dans le délai d'un message (10 min).
+    /// La même attente en file, où personne ne tient une requête ouverte : la conversion de 300 morceaux qui tient la place dure jusqu'à 4 min au staging. À
+    /// l'appelant de réessayer et de borner l'ensemble.
     /// </summary>
     public static readonly TimeSpan QueueGateWait = TimeSpan.FromMinutes(2);
 

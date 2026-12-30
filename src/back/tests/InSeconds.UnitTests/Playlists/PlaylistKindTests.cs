@@ -1,4 +1,5 @@
 using InSeconds.Api.Modules.Catalogue.Contracts;
+using InSeconds.Api.Modules.Catalogue.Persistence.Conversion;
 using InSeconds.Api.Modules.Playlists.Application;
 using InSeconds.Api.Modules.Playlists.Domain;
 
@@ -35,6 +36,24 @@ public class PlaylistKindTests
 
     [Fact]
     public void UnePlaylistDeezer_NestJamaisPlafonneeParSonService() => Assert.False(new PlaylistContent(1, "Ma playlist", 500, []).IsSourceCapped);
+
+    [Theory]
+    [InlineData(SpotifyLink + "?si=abc", SpotifyLink)]
+    [InlineData(AppleLink, AppleLink)]
+    [InlineData("https://exemple.test/playlist/1", null)]
+    [InlineData("http://open.spotify.com/playlist/1", null)]
+    [InlineData(null, null)]
+    public void LAdresseMontree_EstCelleDuService_JamaisUnLienDAilleurs(string? origin, string? expected) => Assert.Equal(expected, PlaylistServices.PublicUrlOf(origin));
+
+    [Fact]
+    public void UneConversionEnFile_TientDansLeDelaiDeSonMessage_EtAvantLEchecAffiche()
+    {
+        var longestConversion = TimeSpan.FromMinutes(4);
+        var timeout = TimeSpan.FromSeconds(ConversionInQueue.TimeoutSeconds);
+
+        Assert.True((ConversionInQueue.Attempts * PlaylistConverter.QueueGateWait) + longestConversion < timeout);
+        Assert.True(timeout < PlaylistImport.StaleRunningAfter);
+    }
 
     [Theory]
     [InlineData("spotify")]

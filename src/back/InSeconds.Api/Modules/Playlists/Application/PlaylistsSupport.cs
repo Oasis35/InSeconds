@@ -302,7 +302,12 @@ public static class PlaylistsErrorCodes
     public const string SpotifyUnavailable = "playlists.spotify_unavailable";
 
     /// <summary>Le code qui dit que ce service ne répond pas (un par service : le front nomme le sien).</summary>
-    public static string SourceUnavailable(PlaylistService service) => service == PlaylistService.Deezer ? DeezerUnavailable : SpotifyUnavailable;
+    public static string SourceUnavailable(PlaylistService service) => service switch
+    {
+        PlaylistService.Deezer => DeezerUnavailable,
+        PlaylistService.Spotify => SpotifyUnavailable,
+        _ => throw new ArgumentOutOfRangeException(nameof(service), service, "Ce service n'a pas encore son code."),
+    };
 
     /// <summary>Retrouver un morceau à la main n'a de sens que pour un défi tiré d'une playlist Spotify.</summary>
     public const string NotASpotifyPlaylist = "playlists.not_a_spotify_playlist";

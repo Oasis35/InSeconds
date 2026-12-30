@@ -134,7 +134,7 @@ internal sealed class PlaylistSourceConfiguration : IEntityTypeConfiguration<Pla
 {
     public void Configure(EntityTypeBuilder<PlaylistSource> builder)
     {
-        builder.ToTable("playlist_sources", DbSchemas.Playlists);
+        builder.ToTable("playlist_sources", DbSchemas.Playlists, table => table.HasCheckConstraint("ck_playlist_sources_service", "service IN (1, 2, 3)"));
         // Une ligne par playlist Deezer ; l'identifiant est celui de Deezer, jamais généré ici.
         builder.HasKey(s => s.PlaylistId);
         builder.Property(s => s.PlaylistId).ValueGeneratedNever();
@@ -574,7 +574,10 @@ public sealed class EfPlaylistSourceStore(InSecondsDbContext db) : IPlaylistSour
             .Where(s => s.DeletedAt != null && !db.Set<Challenge>().Any(c => c.PlaylistId == s.PlaylistId))
             .OrderByDescending(s => s.DeletedAt).ThenBy(s => s.PlaylistId)
             .ToListAsync(ct))
-            .Select(s => new DeletedPlaylistInfo(s.PlaylistId, s.Title, PlaylistKind.Of(s.Service ?? PlaylistService.Deezer), s.DeletedAt!.Value, s.AnnouncedTracks, s.PlayableTracks, s.SilentTracks))];
+            .Select(s => new DeletedPlaylistInfo(s.PlaylistId, s.Title, PlaylistKind.Of(ServiceOf(s)), s.DeletedAt!.Value, s.AnnouncedTracks, s.PlayableTracks, s.SilentTracks))];
+
+    // Sans service (supprimée par l'API d'avant la colonne, pendant un déploiement ou après un retour arrière) : le signe de l'identifiant le dit, comme avant.
+    private static PlaylistService ServiceOf(PlaylistSource source) => source.Service ?? (source.PlaylistId < 0 ? PlaylistService.Spotify : PlaylistService.Deezer);
 
     // La ligne et son journal partent ensemble (dans la transaction de l'appelant) ; un défi qui s'en sert de nouveau n'est jamais touché.
     public async Task<bool> DeleteDeletedAsync(long playlistId, CancellationToken ct)

@@ -16,7 +16,7 @@ public interface IPlaylistSource
 
     /// <summary>
     /// Comme <see cref="ReadAsync"/>, mais pour un travail **en file**, où personne n'attend de réponse : une playlist à convertir patiente plus longtemps que la conversion en cours
-    /// finisse. Jamais dans une requête (elle dépasserait le délai du proxy). Par défaut, identique à <see cref="ReadAsync"/>.
+    /// finisse. Jamais dans une requête (elle dépasserait le délai du proxy), ni dans une transaction ouverte. Par défaut, identique à <see cref="ReadAsync"/>.
     /// </summary>
     Task<PlaylistReading> ReadQueuedAsync(string input, int maxTracks, CancellationToken ct) => ReadAsync(input, maxTracks, ct);
 

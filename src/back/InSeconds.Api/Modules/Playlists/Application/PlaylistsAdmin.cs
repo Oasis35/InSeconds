@@ -259,9 +259,8 @@ public static class GetAdminPlaylistEndpoint
     internal static string? OriginUrl(AdminPlaylistRow row, string? originReference) => row.Kind switch
     {
         PlaylistKind.Deezer => $"https://www.deezer.com/playlist/{row.PlaylistId.ToString(System.Globalization.CultureInfo.InvariantCulture)}",
-        PlaylistKind.Spotify or PlaylistKind.AppleMusic when Uri.TryCreate(originReference, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
-            && uri.Host is "open.spotify.com" or PlaylistServices.AppleMusicHost => uri.GetLeftPart(UriPartial.Path),
-        _ => null,
+        PlaylistKind.Hand => null,
+        _ => PlaylistServices.PublicUrlOf(originReference),
     };
 
     /// <summary>Tous les muets sans solution de la playlist, pour la liste et l'export de la fiche : la même liste que le « i » du créateur (<see cref="UnavailableTracks"/>).</summary>
