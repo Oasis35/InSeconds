@@ -12,8 +12,8 @@ namespace InSeconds.Api.Modules.Playlists.Domain;
 /// </summary>
 public sealed class PoolAddition
 {
-    /// <summary>Au plus autant de morceaux ajoutés que Spotify n'en rend (une playlist Spotify n'en livre pas plus).</summary>
-    public const int MaxPerPlaylist = PlaylistContent.ConversionTrackLimit;
+    /// <summary>Les morceaux retrouvés à la main d'une playlist, au plus : chacun se cherche un par un, quel que soit le nombre de morceaux que son service rend.</summary>
+    public const int MaxPerPlaylist = 100;
 
     public const int TextLength = 200;
 

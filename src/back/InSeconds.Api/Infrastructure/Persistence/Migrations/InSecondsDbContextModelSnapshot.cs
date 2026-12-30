@@ -16,7 +16,7 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230062756_KeepFirstAnswer";
+    public override string LastMigrationId => "20261230090526_PlaylistServices";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -692,7 +692,7 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_deezer_substitutions_kind", "kind IN (1, 2)");
 
-                        t.HasCheckConstraint("ck_deezer_substitutions_origin", "origin IN (1, 2, 3, 4)");
+                        t.HasCheckConstraint("ck_deezer_substitutions_origin", "origin IN (1, 2, 3, 4, 5)");
 
                         t.HasCheckConstraint("ck_deezer_substitutions_status", "status IN (0, 1)");
                     });
@@ -2199,6 +2199,10 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("RefreshClaimedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("refresh_claimed_at");
+
+                b.Property<int?>("Service")
+                    .HasColumnType("integer")
+                    .HasColumnName("service");
 
                 b.Property<int?>("SilentTracks")
                     .HasColumnType("integer")

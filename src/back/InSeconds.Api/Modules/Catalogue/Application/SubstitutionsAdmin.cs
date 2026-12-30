@@ -43,7 +43,7 @@ internal static class SubstitutionMapping
         s.Id, s.OriginalDeezerTrackId, s.OriginalArtist, s.OriginalTitle, s.OriginalDurationSeconds,
         s.ReplacementDeezerTrackId, s.ReplacementArtist, s.ReplacementTitle, s.ReplacementDurationSeconds,
         s.Isrc, s.Kind == SubstitutionKind.SameIsrc ? "same_isrc" : "close_version",
-        s.Origin switch { SubstitutionOrigin.DeezerPlaylist => "deezer", SubstitutionOrigin.SpotifyPlaylist => "spotify", SubstitutionOrigin.HandMade => "hand_made", _ => "catalogue" },
+        s.Origin switch { SubstitutionOrigin.DeezerPlaylist => "deezer", SubstitutionOrigin.SpotifyPlaylist => "spotify", SubstitutionOrigin.AppleMusicPlaylist => "apple_music", SubstitutionOrigin.HandMade => "hand_made", _ => "catalogue" },
         s.Status == SubstitutionStatus.Active ? "active" : "rejected",
         s.Decision switch { SubstitutionDecision.Confirmed => "confirmed", SubstitutionDecision.Chosen => "chosen", _ => "unreviewed" },
         s.FoundBy switch { 1 => "isrc", 2 => "fields", 3 => "free_text", _ => null },

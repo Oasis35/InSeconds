@@ -147,6 +147,7 @@ internal sealed class PlaylistSourceConfiguration : IEntityTypeConfiguration<Pla
         builder.Property(s => s.NextCheckAt);
         // Le nom et la date d'une playlist que son dernier créateur a supprimée : l'admin la garde un temps (sans aucun joueur).
         builder.Property(s => s.Title).HasMaxLength(Challenge.PlaylistTitleLength);
+        builder.Property(s => s.Service);
         builder.Property(s => s.DeletedAt);
         // Pour trouver les plus anciennes à vérifier.
         builder.HasIndex(s => s.CheckedAt);
@@ -440,7 +441,7 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
                 var latest = g.MaxBy(c => c.CreatedAt)!;
                 var activity = g.Max(c => c.LastPlayedAt ?? c.CreatedAt);
                 return new MyPlaylistRow(
-                    g.Key, latest.Code, latest.PlaylistTitle, latest.PlaylistCoverUrl, latest.HandMade ? "hand" : latest.OriginReference is not null ? "spotify" : "deezer", activity,
+                    g.Key, latest.Code, latest.PlaylistTitle, latest.PlaylistCoverUrl, PlaylistKind.Of(latest.HandMade, latest.OriginReference), activity,
                     seen.GetValueOrDefault(g.Key), latest.PlayableTracks, latest.AnnouncedTracks, latest.OriginReference, silentByChallenge.GetValueOrDefault(latest.Id));
             })
             .OrderByDescending(r => r.LastActivityAt)];
@@ -506,7 +507,7 @@ public sealed class EfPlaylistSourceStore(InSecondsDbContext db) : IPlaylistSour
             ON CONFLICT (playlist_id) DO UPDATE
             SET announced_tracks = COALESCE(playlist_sources.announced_tracks, EXCLUDED.announced_tracks), checksum = COALESCE(playlist_sources.checksum, EXCLUDED.checksum),
                 playable_tracks = COALESCE(playlist_sources.playable_tracks, EXCLUDED.playable_tracks), silent_tracks = COALESCE(playlist_sources.silent_tracks, EXCLUDED.silent_tracks),
-                deleted_at = NULL, title = NULL
+                deleted_at = NULL, title = NULL, service = NULL
             """, ct);
 
     public Task RecordUnavailableAsync(long playlistId, DateTimeOffset retryAt, CancellationToken ct) =>
@@ -533,7 +534,7 @@ public sealed class EfPlaylistSourceStore(InSecondsDbContext db) : IPlaylistSour
         await db.Database.ExecuteSqlAsync($"""
             INSERT INTO playlists.playlist_sources (playlist_id)
             SELECT unnest({ids}::bigint[])
-            ON CONFLICT (playlist_id) DO UPDATE SET deleted_at = NULL, title = NULL WHERE playlist_sources.deleted_at IS NOT NULL
+            ON CONFLICT (playlist_id) DO UPDATE SET deleted_at = NULL, title = NULL, service = NULL WHERE playlist_sources.deleted_at IS NOT NULL
             """, ct);
         return await db.Database.SqlQuery<long>($"""
             WITH picked AS (
@@ -550,7 +551,7 @@ public sealed class EfPlaylistSourceStore(InSecondsDbContext db) : IPlaylistSour
     {
         await db.Database.ExecuteSqlAsync($"""
             INSERT INTO playlists.playlist_sources (playlist_id) VALUES ({playlistId})
-            ON CONFLICT (playlist_id) DO UPDATE SET deleted_at = NULL, title = NULL WHERE playlist_sources.deleted_at IS NOT NULL
+            ON CONFLICT (playlist_id) DO UPDATE SET deleted_at = NULL, title = NULL, service = NULL WHERE playlist_sources.deleted_at IS NOT NULL
             """, ct);
         var claimed = await db.Database.ExecuteSqlAsync($"""
             UPDATE playlists.playlist_sources SET refresh_claimed_at = {now}
@@ -562,18 +563,18 @@ public sealed class EfPlaylistSourceStore(InSecondsDbContext db) : IPlaylistSour
     public Task<int> DeleteOrphansAsync(CancellationToken ct) =>
         db.Set<PlaylistSource>().Where(s => s.DeletedAt == null && !db.Set<Challenge>().Any(c => c.PlaylistId == s.PlaylistId)).ExecuteDeleteAsync(ct);
 
-    public Task MarkDeletedAsync(long playlistId, string title, DateTimeOffset now, CancellationToken ct) =>
+    public Task MarkDeletedAsync(long playlistId, string title, PlaylistService service, DateTimeOffset now, CancellationToken ct) =>
         db.Database.ExecuteSqlAsync($"""
-            UPDATE playlists.playlist_sources SET title = {title}, deleted_at = {now}
+            UPDATE playlists.playlist_sources SET title = {title}, service = {(int)service}, deleted_at = {now}
             WHERE playlist_id = {playlistId} AND NOT EXISTS (SELECT 1 FROM playlists.playlist_challenges c WHERE c.playlist_id = {playlistId})
             """, ct);
 
     public async Task<IReadOnlyList<DeletedPlaylistInfo>> ListDeletedAsync(CancellationToken ct) =>
-        await db.Set<PlaylistSource>().AsNoTracking()
+        [.. (await db.Set<PlaylistSource>().AsNoTracking()
             .Where(s => s.DeletedAt != null && !db.Set<Challenge>().Any(c => c.PlaylistId == s.PlaylistId))
             .OrderByDescending(s => s.DeletedAt).ThenBy(s => s.PlaylistId)
-            .Select(s => new DeletedPlaylistInfo(s.PlaylistId, s.Title, s.PlaylistId < 0 ? "spotify" : "deezer", s.DeletedAt!.Value, s.AnnouncedTracks, s.PlayableTracks, s.SilentTracks))
-            .ToListAsync(ct);
+            .ToListAsync(ct))
+            .Select(s => new DeletedPlaylistInfo(s.PlaylistId, s.Title, PlaylistKind.Of(s.Service ?? PlaylistService.Deezer), s.DeletedAt!.Value, s.AnnouncedTracks, s.PlayableTracks, s.SilentTracks))];
 
     // La ligne et son journal partent ensemble (dans la transaction de l'appelant) ; un défi qui s'en sert de nouveau n'est jamais touché.
     public async Task<bool> DeleteDeletedAsync(long playlistId, CancellationToken ct)

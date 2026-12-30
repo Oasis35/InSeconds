@@ -1,3 +1,4 @@
+using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Playlists.Domain;
 using InSeconds.Infrastructure.RateLimiting;
@@ -99,7 +100,7 @@ public static class DeletePlaylistEndpoint
         if (challenge.HandMade)
             await journal.DeleteOfPlaylistAsync(challenge.PlaylistId, ct);
         else
-            await sources.MarkDeletedAsync(challenge.PlaylistId, challenge.PlaylistTitle, time.GetUtcNow(), ct);
+            await sources.MarkDeletedAsync(challenge.PlaylistId, challenge.PlaylistTitle, PlaylistServices.Of(challenge.OriginReference), time.GetUtcNow(), ct);
     }
 }
 

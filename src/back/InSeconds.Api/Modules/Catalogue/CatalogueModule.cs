@@ -3,6 +3,7 @@ using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Api.Modules.Catalogue.Persistence;
+using InSeconds.Api.Modules.Catalogue.Persistence.Conversion;
 using InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
 using InSeconds.Api.Modules.Players.Contracts;
 using Microsoft.Extensions.Options;
@@ -80,10 +81,10 @@ public static class CatalogueModule
         .RemoveAllLoggers();
         services.AddScoped<ConvertedPlaylistCache>();
         services.AddSingleton<ConversionProgressTracker>();
-        services.AddScoped<IPlaylistConversions, SpotifyConversions>();
-        services.AddScoped<SpotifyPlaylistSource>();
+        services.AddScoped<PlaylistConverter>();
+        services.AddScoped<IPlaylistConversions, PlaylistConversions>();
         services.AddScoped<IPlaylistSourceAdapter>(p => p.GetRequiredService<DeezerPlaylistSource>());
-        services.AddScoped<IPlaylistSourceAdapter>(p => p.GetRequiredService<SpotifyPlaylistSource>());
+        services.AddConvertedService<SpotifyService>();
         services.AddScoped<IPlaylistSource, PlaylistSourceRouter>();
         services.AddScoped<EfTrackWaveforms>();
         services.AddScoped<ITrackWaveforms, LoggedTrackWaveforms>();
@@ -106,6 +107,15 @@ public static class CatalogueModule
         services.AddHostedService<YoutubeOptionsStartupCheck>();
         services.AddExceptionHandler<TrackConflictExceptionHandler>();
         return services;
+    }
+
+    /// <summary>Un service dont les playlists se convertissent : ses liens et ses pages, et l'adaptateur du registre qui s'en sert.</summary>
+    private static void AddConvertedService<TService>(this IServiceCollection services)
+        where TService : class, IConvertedService
+    {
+        services.AddScoped<TService>();
+        services.AddScoped<IConvertedService>(p => p.GetRequiredService<TService>());
+        services.AddScoped<IPlaylistSourceAdapter>(p => new ConvertedPlaylistSource(p.GetRequiredService<TService>(), p.GetRequiredService<PlaylistConverter>()));
     }
 
     /// <summary>

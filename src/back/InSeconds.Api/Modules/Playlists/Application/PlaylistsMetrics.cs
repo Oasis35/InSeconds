@@ -1,4 +1,5 @@
 using System.Diagnostics.Metrics;
+using InSeconds.Api.Modules.Playlists.Domain;
 
 namespace InSeconds.Api.Modules.Playlists.Application;
 
@@ -13,11 +14,6 @@ public sealed class PlaylistsMetrics
 
     public const string SourceChecksName = "inseconds.playlists.source.checks";
     public const string PoolPreviewsName = "inseconds.playlists.pool.previews";
-
-    /// <summary>Étiquette <c>origin</c> : la playlist vient de Deezer, de Spotify, ou est composée à la main (son pool).</summary>
-    public const string Deezer = "deezer";
-    public const string Spotify = "spotify";
-    public const string Hand = "hand";
 
     /// <summary>Étiquette <c>outcome</c> d'une vérification.</summary>
     public const string Unchanged = "unchanged";
@@ -41,13 +37,14 @@ public sealed class PlaylistsMetrics
         _previews = meter.CreateCounter<long>(PoolPreviewsName, description: "Extraits vérifiés dans les pools stockés, par état (state).");
 
         // Une série neuve n'est pas comptée par increase() à son premier échantillon : chaque couple existe dès le démarrage.
-        foreach (var origin in new[] { Deezer, Spotify })
+        foreach (var origin in new[] { PlaylistKind.Deezer, PlaylistKind.Spotify, PlaylistKind.AppleMusic })
             foreach (var outcome in new[] { Unchanged, Changed, Gone, Unavailable, Skipped })
                 _checks.Add(0, new KeyValuePair<string, object?>("origin", origin), new KeyValuePair<string, object?>("outcome", outcome));
         foreach (var state in new[] { Playable, Silent, Unanswered })
             _previews.Add(0, new KeyValuePair<string, object?>("state", state));
     }
 
+    /// <param name="origin">Étiquette <c>origin</c> : le service de la playlist (<see cref="PlaylistKind"/>).</param>
     public void SourceChecked(string origin, string outcome) =>
         _checks.Add(1, new KeyValuePair<string, object?>("origin", origin), new KeyValuePair<string, object?>("outcome", outcome));
 

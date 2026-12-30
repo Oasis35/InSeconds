@@ -1,6 +1,7 @@
 using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Catalogue.Persistence;
+using InSeconds.Api.Modules.Catalogue.Persistence.Conversion;
 using InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
 using InSeconds.Deezer;
 using InSeconds.UnitTests.Support;
@@ -36,10 +37,10 @@ public class SpotifyPlaylistTests
             seen.Add(progress.Of(reference));
             return new SearchLookup.Found([]);
         });
-        var source = new SpotifyPlaylistSource(
-            new FakeSpotify(Playlist(4)), new CachedTrackSearch(search, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
+        var source = new ConvertedPlaylistSource(new SpotifyService(new FakeSpotify(Playlist(4))), new PlaylistConverter(
+            new CachedTrackSearch(search, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
             new FixedOptionsMonitor<CatalogueOptions>(new CatalogueOptions()), new FixedOptionsMonitor<RefreshOptions>(new RefreshOptions { BatchSize = 3, BatchDelay = TimeSpan.Zero }),
-            TimeProvider.System, progress: progress);
+            TimeProvider.System, progress: progress));
 
         await source.ReadAsync(Id, 100, CancellationToken.None);
 
@@ -101,7 +102,7 @@ public class SpotifyPlaylistTests
     [InlineData("null", null)]
     public void Page_KeepsTheCoverAddressOnlyOnSpotifyImageServer(string coverArt, string? expected)
     {
-        var found = Assert.IsType<SpotifyLookup.Found>(SpotifyEmbedClient.Parse(Id, PageWithCover(coverArt), NullLogger.Instance));
+        var found = Assert.IsType<SourceLookup.Found>(SpotifyEmbedClient.Parse(Id, PageWithCover(coverArt), NullLogger.Instance));
 
         Assert.Equal(expected, found.Playlist.CoverUrl);
     }
@@ -111,10 +112,10 @@ public class SpotifyPlaylistTests
     {
         var html = Page(Entity("[{\"title\":\"One More Time\",\"subtitle\":\"Daft Punk\",\"audioPreview\":{\"url\":\"https://p.scdn.co/x\"}},{\"title\":\"\",\"subtitle\":\"Sans titre\"},{\"title\":\"Sans artiste\",\"subtitle\":\"\"}]"));
 
-        var found = Assert.IsType<SpotifyLookup.Found>(SpotifyEmbedClient.Parse(Id, html, NullLogger.Instance));
+        var found = Assert.IsType<SourceLookup.Found>(SpotifyEmbedClient.Parse(Id, html, NullLogger.Instance));
 
         Assert.Equal("Dance Classics", found.Playlist.Title);
-        Assert.Equal([new SpotifyTrack("Daft Punk", "One More Time")], found.Playlist.Tracks);
+        Assert.Equal([new SourceTrack("Daft Punk", "One More Time")], found.Playlist.Tracks);
     }
 
     [Fact]
@@ -122,9 +123,9 @@ public class SpotifyPlaylistTests
     {
         var tracks = "[" + string.Join(",", Enumerable.Range(1, 130).Select(i => $"{{\"title\":\"T{i}\",\"subtitle\":\"A\"}}")) + "]";
 
-        var found = Assert.IsType<SpotifyLookup.Found>(SpotifyEmbedClient.Parse(Id, Page(Entity(tracks)), NullLogger.Instance));
+        var found = Assert.IsType<SourceLookup.Found>(SpotifyEmbedClient.Parse(Id, Page(Entity(tracks)), NullLogger.Instance));
 
-        Assert.Equal(PlaylistContent.ConversionTrackLimit, found.Playlist.Tracks.Count);
+        Assert.Equal(PlaylistService.Spotify.TrackLimit(), found.Playlist.Tracks.Count);
         Assert.Equal("T1", found.Playlist.Tracks[0].Title);
     }
 
@@ -136,10 +137,10 @@ public class SpotifyPlaylistTests
         var changed = SpotifyEmbedClient.Parse(Id, "<html>autre chose</html>", NullLogger.Instance);
         var broken = SpotifyEmbedClient.Parse(Id, Page("{pas du json"), NullLogger.Instance);
 
-        Assert.IsType<SpotifyLookup.Unavailable>(empty);
-        Assert.IsType<SpotifyLookup.NotFound>(noList);
-        Assert.IsType<SpotifyLookup.Unavailable>(changed);
-        Assert.IsType<SpotifyLookup.Unavailable>(broken);
+        Assert.IsType<SourceLookup.Unavailable>(empty);
+        Assert.IsType<SourceLookup.NotFound>(noList);
+        Assert.IsType<SourceLookup.Unavailable>(changed);
+        Assert.IsType<SourceLookup.Unavailable>(broken);
     }
 
     [Theory]
@@ -179,11 +180,11 @@ public class SpotifyPlaylistTests
     public void Matching_AFeaturedArtistListedFirstByDeezer_StillMatches() =>
         Assert.Equal(1, DeezerMatching.Pick(new SourceTrack("Daft Punk, Pharrell Williams", "Get Lucky"), [Deezer(1, "Daft Punk", "Get Lucky")])?.DeezerTrackId);
 
-    private sealed class FakeSpotify(SpotifyLookup reply) : ISpotifyPlaylists
+    private sealed class FakeSpotify(SourceLookup reply) : ISpotifyPlaylists
     {
         public string? AskedId { get; private set; }
 
-        public Task<SpotifyLookup> ReadAsync(string playlistId, CancellationToken ct)
+        public Task<SourceLookup> ReadAsync(string playlistId, CancellationToken ct)
         {
             AskedId = playlistId;
             return Task.FromResult(reply);
@@ -201,13 +202,13 @@ public class SpotifyPlaylistTests
         }
     }
 
-    private static SpotifyPlaylistSource Source(SpotifyLookup reply, FakeSearch search, out FakeSpotify spotify)
+    private static ConvertedPlaylistSource Source(SourceLookup reply, FakeSearch search, out FakeSpotify spotify)
     {
         spotify = new FakeSpotify(reply);
-        return new SpotifyPlaylistSource(
-            spotify, new CachedTrackSearch(search, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
+        return new ConvertedPlaylistSource(new SpotifyService(spotify), new PlaylistConverter(
+            new CachedTrackSearch(search, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
             new FixedOptionsMonitor<CatalogueOptions>(new CatalogueOptions()), new FixedOptionsMonitor<RefreshOptions>(new RefreshOptions { BatchSize = 3, BatchDelay = TimeSpan.Zero }),
-            TimeProvider.System);
+            TimeProvider.System));
     }
 
     [Fact]
@@ -216,14 +217,14 @@ public class SpotifyPlaylistTests
         using var budget = new DeezerRequestBudget(new FixedOptionsMonitor<DeezerOptions>(
             new DeezerOptions { BulkRequestsPerWindow = 5, RequestWindowSeconds = 60 }));
         var search = new FakeSearch(_ => new SearchLookup.Found([]));
-        var playlist = new SpotifyLookup.Found(new SpotifyPlaylist("Turns", "Playlist", [.. Enumerable.Range(1, 8).Select(i => new SpotifyTrack("Artiste", $"Tour {i}"))]));
-        var source = new SpotifyPlaylistSource(
-            new FakeSpotify(playlist), new CachedTrackSearch(search, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
+        var playlist = new SourceLookup.Found(new SourcePlaylist("Turns", "Playlist", [.. Enumerable.Range(1, 8).Select(i => new SourceTrack("Artiste", $"Tour {i}"))]));
+        var source = new ConvertedPlaylistSource(new SpotifyService(new FakeSpotify(playlist)), new PlaylistConverter(
+            new CachedTrackSearch(search, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
             new FixedOptionsMonitor<CatalogueOptions>(new CatalogueOptions()), new FixedOptionsMonitor<RefreshOptions>(new RefreshOptions { BatchSize = 10, BatchDelay = TimeSpan.Zero }),
-            TimeProvider.System, budget: budget);
+            TimeProvider.System, budget: budget));
         using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(1));
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => source.ReadAsync("Turns", 100, cancel.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => source.ReadAsync(Id, 100, cancel.Token));
 
         Assert.Equal(5, search.Calls);
     }
@@ -252,18 +253,52 @@ public class SpotifyPlaylistTests
         var search = new SlowSearch();
         var sources = Enumerable.Range(0, 6).Select(n =>
         {
-            var playlist = new SpotifyLookup.Found(new SpotifyPlaylist($"P{n}", "Playlist", [.. Enumerable.Range(1, 6).Select(i => new SpotifyTrack("Artiste", $"Titre {n}-{i}"))]));
-            return new SpotifyPlaylistSource(
-                new FakeSpotify(playlist), new CachedTrackSearch(search, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
+            var playlist = new SourceLookup.Found(new SourcePlaylist($"P{n}", "Playlist", [.. Enumerable.Range(1, 6).Select(i => new SourceTrack("Artiste", $"Titre {n}-{i}"))]));
+            return new ConvertedPlaylistSource(new SpotifyService(new FakeSpotify(playlist)), new PlaylistConverter(
+                new CachedTrackSearch(search, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
                 new FixedOptionsMonitor<CatalogueOptions>(new CatalogueOptions()), new FixedOptionsMonitor<RefreshOptions>(new RefreshOptions { BatchSize = 3, BatchDelay = TimeSpan.Zero }),
-                TimeProvider.System);
+                TimeProvider.System));
         }).ToList();
 
-        var readings = await Task.WhenAll(sources.Select((source, n) => source.ReadAsync($"P{n}", 100, CancellationToken.None)));
+        var readings = await Task.WhenAll(sources.Select(source => source.ReadAsync(Id, 100, CancellationToken.None)));
 
         Assert.All(readings, reading => Assert.IsType<PlaylistReading.Found>(reading));
-        Assert.True(search.MaxInFlight <= SpotifyPlaylistSource.MaxConcurrentConversions * 3, $"{search.MaxInFlight} recherches en vol");
+        Assert.True(search.MaxInFlight <= PlaylistConverter.MaxConcurrentConversions * 3, $"{search.MaxInFlight} recherches en vol");
     }
+
+    [Fact]
+    public async Task Piege16_Convert_WhenAnotherConversionHoldsThePlaceTooLong_TheServiceIsJustNotAnswering()
+    {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var held = new TaskCompletionSource<SearchLookup>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var service = new SpotifyService(new FakeSpotify(Playlist(1)));
+        var playlist = ((SourceLookup.Found)Playlist(1)).Playlist;
+        var running = Converter(new HeldSearch(entered, held.Task)).ConvertAsync(service, playlist, 100, TimeSpan.FromSeconds(30), CancellationToken.None);
+        await entered.Task;
+
+        var refused = await Converter(new SlowSearch()).ConvertAsync(service, playlist, 100, TimeSpan.Zero, CancellationToken.None);
+        var patient = Converter(new SlowSearch()).ConvertAsync(service, playlist, 100, PlaylistConverter.QueueGateWait, CancellationToken.None);
+        held.SetResult(new SearchLookup.Found([]));
+
+        Assert.Equal(PlaylistService.Spotify, Assert.IsType<PlaylistReading.SourceUnavailable>(refused).Service);
+        Assert.IsType<PlaylistReading.Found>(await patient);
+        Assert.IsType<PlaylistReading.Found>(await running);
+        // En file, la patience couvre la conversion de 300 morceaux qui tient la place ; dans une requête, elle reste sous le délai de Cloudflare.
+        Assert.True(PlaylistConverter.QueueGateWait > PlaylistConverter.RequestGateWait);
+    }
+
+    private sealed class HeldSearch(TaskCompletionSource entered, Task<SearchLookup> answer) : ITrackSearch
+    {
+        public Task<SearchLookup> SearchAsync(string query, int limit, CancellationToken ct = default)
+        {
+            entered.TrySetResult();
+            return answer;
+        }
+    }
+
+    private static PlaylistConverter Converter(ITrackSearch search) => new(
+        new CachedTrackSearch(search, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
+        new FixedOptionsMonitor<CatalogueOptions>(new CatalogueOptions()), new FixedOptionsMonitor<RefreshOptions>(new RefreshOptions { BatchSize = 3, BatchDelay = TimeSpan.Zero }), TimeProvider.System);
 
     [Theory]
     [InlineData("https://open.spotify.com", 8, "https://open.spotify.com/", 8)]
@@ -279,8 +314,8 @@ public class SpotifyPlaylistTests
         Assert.Equal(TimeSpan.FromSeconds(expectedSeconds), options.EffectiveTimeout());
     }
 
-    private static SpotifyLookup Playlist(int count) =>
-        new SpotifyLookup.Found(new SpotifyPlaylist(Id, "Ma playlist", [.. Enumerable.Range(1, count).Select(i => new SpotifyTrack("Artiste", $"Titre {i}"))]));
+    private static SourceLookup Playlist(int count) =>
+        new SourceLookup.Found(new SourcePlaylist(Id, "Ma playlist", [.. Enumerable.Range(1, count).Select(i => new SourceTrack("Artiste", $"Titre {i}"))]));
 
     [Fact]
     public async Task Read_ConvertsTheTracksFoundAtDeezer_AndCountsWhatWasRead()
@@ -304,7 +339,7 @@ public class SpotifyPlaylistTests
     [Fact]
     public async Task Read_CarriesTheSpotifyCoverAddress()
     {
-        var spotify = new SpotifyLookup.Found(new SpotifyPlaylist(Id, "Ma playlist", [new SpotifyTrack("Artiste", "Titre 1")], "https://i.scdn.co/image/abc"));
+        var spotify = new SourceLookup.Found(new SourcePlaylist(Id, "Ma playlist", [new SourceTrack("Artiste", "Titre 1")], "https://i.scdn.co/image/abc"));
         var source = Source(spotify, new FakeSearch(_ => new SearchLookup.Found([])), out _);
 
         var content = Assert.IsType<PlaylistReading.Found>(await source.ReadAsync(Id, 100, CancellationToken.None)).Playlist;
@@ -321,7 +356,7 @@ public class SpotifyPlaylistTests
         var all = Assert.IsType<PlaylistReading.Found>(await Source(Playlist(100), new FakeSearch(Answer), out _).ReadAsync(Id, 500, CancellationToken.None)).Playlist;
 
         Assert.Equal(4, few.SourceTracks);
-        Assert.Equal(PlaylistContent.ConversionTrackLimit, all.SourceTracks);
+        Assert.Equal(PlaylistService.Spotify.TrackLimit(), all.SourceTracks);
     }
 
     [Fact]
@@ -329,11 +364,11 @@ public class SpotifyPlaylistTests
     {
         var search = new FakeSearch(_ => new SearchLookup.Found([]));
 
-        var gone = await Source(new SpotifyLookup.NotFound(), search, out _).ReadAsync(Id, 100, CancellationToken.None);
-        var down = await Source(new SpotifyLookup.Unavailable(), search, out _).ReadAsync(Id, 100, CancellationToken.None);
+        var gone = await Source(new SourceLookup.NotFound(), search, out _).ReadAsync(Id, 100, CancellationToken.None);
+        var down = await Source(new SourceLookup.Unavailable(), search, out _).ReadAsync(Id, 100, CancellationToken.None);
 
         Assert.IsType<PlaylistReading.NotFound>(gone);
-        Assert.IsType<PlaylistReading.SpotifyUnavailable>(down);
+        Assert.Equal(PlaylistService.Spotify, Assert.IsType<PlaylistReading.SourceUnavailable>(down).Service);
         Assert.Equal(0, search.Calls);
     }
 
@@ -424,8 +459,8 @@ public class SpotifyPlaylistTests
     {
         var search = new FakeSearch(_ => new SearchLookup.Found([]));
 
-        Assert.IsType<PlaylistCheck.Unavailable>(await Source(new SpotifyLookup.Unavailable(), search, out _).CheckAsync(1, "https://open.spotify.com/playlist/" + Id, CancellationToken.None));
-        Assert.IsType<PlaylistCheck.NotFound>(await Source(new SpotifyLookup.NotFound(), search, out _).CheckAsync(1, "https://open.spotify.com/playlist/" + Id, CancellationToken.None));
+        Assert.IsType<PlaylistCheck.Unavailable>(await Source(new SourceLookup.Unavailable(), search, out _).CheckAsync(1, "https://open.spotify.com/playlist/" + Id, CancellationToken.None));
+        Assert.IsType<PlaylistCheck.NotFound>(await Source(new SourceLookup.NotFound(), search, out _).CheckAsync(1, "https://open.spotify.com/playlist/" + Id, CancellationToken.None));
         Assert.IsType<PlaylistCheck.Unavailable>(await Source(Playlist(2), search, out _).CheckAsync(1, null, CancellationToken.None));
     }
 
@@ -462,14 +497,14 @@ public class SpotifyPlaylistTests
     private static SearchLookup AnswerAll(string q) =>
         new SearchLookup.Found([Deezer(Math.Abs(q.GetHashCode(StringComparison.Ordinal)), "Artiste", q["Artiste ".Length..])]);
 
-    private static SpotifyPlaylistSource CachedSource(
-        SpotifyLookup reply, FakeSearch search, MemoryCacheStore store, out FakeSpotify spotify, ITrackSubstitutions? substitutions = null)
+    private static ConvertedPlaylistSource CachedSource(
+        SourceLookup reply, FakeSearch search, MemoryCacheStore store, out FakeSpotify spotify, ITrackSubstitutions? substitutions = null)
     {
         spotify = new FakeSpotify(reply);
-        return new SpotifyPlaylistSource(
-            spotify, new CachedTrackSearch(search, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
+        return new ConvertedPlaylistSource(new SpotifyService(spotify), new PlaylistConverter(
+            new CachedTrackSearch(search, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
             new FixedOptionsMonitor<CatalogueOptions>(new CatalogueOptions()), new FixedOptionsMonitor<RefreshOptions>(new RefreshOptions { BatchSize = 3, BatchDelay = TimeSpan.Zero }),
-            TimeProvider.System, new ConvertedPlaylistCache(new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions()), store), substitutions);
+            TimeProvider.System, new ConvertedPlaylistCache(new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions()), store), substitutions));
     }
 
     /// <param name="peekOnly">Refuser la lecture qui touche la date des remplacements (<see cref="ITrackSubstitutions.ApplyAsync"/>).</param>
@@ -521,7 +556,7 @@ public class SpotifyPlaylistTests
         var raw = Assert.IsType<PlaylistReading.Found>(await CachedSource(Playlist(4), search, store, out _).ReadAsync(Id, 100, CancellationToken.None)).Playlist;
         var calls = search.Calls;
         store.Expired = true;
-        var source = CachedSource(new SpotifyLookup.Unavailable(), search, store, out var spotify, new OneSubstitution(raw.Tracks[1].DeezerTrackId, 987654, peekOnly: true));
+        var source = CachedSource(new SourceLookup.Unavailable(), search, store, out var spotify, new OneSubstitution(raw.Tracks[1].DeezerTrackId, 987654, peekOnly: true));
 
         var peeked = await source.PeekAsync(raw.PlaylistId, "https://open.spotify.com/playlist/" + Id, 1200, CancellationToken.None);
 
@@ -579,7 +614,7 @@ public class SpotifyPlaylistTests
         var victim = raw.Tracks[0].DeezerTrackId;
         store.Expired = true;
 
-        var source = CachedSource(new SpotifyLookup.Unavailable(), search, store, out var spotify, new OneSubstitution(victim, 987654));
+        var source = CachedSource(new SourceLookup.Unavailable(), search, store, out var spotify, new OneSubstitution(victim, 987654));
         var reading = Assert.IsType<PlaylistReading.Found>(await source.ReadCachedAsync(Id, 100, CancellationToken.None)).Playlist;
 
         Assert.Equal(987654, reading.Tracks[0].DeezerTrackId);
@@ -614,7 +649,7 @@ public class SpotifyPlaylistTests
         var calls = search.Calls;
         store.Expired = true;
 
-        var source = CachedSource(new SpotifyLookup.Unavailable(), search, store, out var spotify);
+        var source = CachedSource(new SourceLookup.Unavailable(), search, store, out var spotify);
         var reading = await source.ReadCachedAsync(Id, 100, CancellationToken.None);
 
         Assert.Equal(4, Assert.IsType<PlaylistReading.Found>(reading).Playlist.Tracks.Count);
@@ -679,4 +714,14 @@ public class SpotifyPlaylistTests
         var reading = await CachedSource(Playlist(3), search, store, out _).ReadAsync(Id, 100, CancellationToken.None);
         Assert.IsType<PlaylistReading.Found>(reading);
     }
+}
+
+/// <summary>Lire par l'identifiant : les tests parlent de playlists, pas de liens.</summary>
+internal static class ConvertedPlaylistSourceExtensions
+{
+    public static Task<PlaylistReading> ReadAsync(this ConvertedPlaylistSource source, string spotifyId, int maxTracks, CancellationToken ct) =>
+        source.ReadInputAsync(SpotifyPlaylistLink.CanonicalLink(spotifyId), maxTracks, ct);
+
+    public static Task<PlaylistReading> ReadCachedAsync(this ConvertedPlaylistSource source, string spotifyId, int maxTracks, CancellationToken ct) =>
+        source.ReadInputCachedAsync(SpotifyPlaylistLink.CanonicalLink(spotifyId), maxTracks, ct);
 }

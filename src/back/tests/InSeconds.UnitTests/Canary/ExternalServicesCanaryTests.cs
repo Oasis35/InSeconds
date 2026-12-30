@@ -1,4 +1,5 @@
 using InSeconds.Api.Modules.Catalogue.Application;
+using InSeconds.Api.Modules.Catalogue.Persistence.Conversion;
 using InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
 using InSeconds.Deezer;
 using InSeconds.MusicBrainz;
@@ -32,9 +33,9 @@ public sealed class ExternalServicesCanaryTests
         await using var services = Services();
         var client = services.GetRequiredService<ISpotifyPlaylists>();
 
-        var lookup = await Retry(() => client.ReadFreshAsync(SpotifyPlaylistId, Ct), r => r is SpotifyLookup.Unavailable);
+        var lookup = await Retry(() => client.ReadFreshAsync(SpotifyPlaylistId, Ct), r => r is SourceLookup.Unavailable);
 
-        var playlist = Assert.IsType<SpotifyLookup.Found>(lookup).Playlist;
+        var playlist = Assert.IsType<SourceLookup.Found>(lookup).Playlist;
         Assert.NotEmpty(playlist.Title);
         Assert.NotEmpty(playlist.Tracks);
         Assert.NotNull(playlist.CoverUrl);

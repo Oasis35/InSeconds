@@ -15,6 +15,12 @@ public interface IPlaylistSource
     Task<PlaylistReading> ReadAsync(string input, int maxTracks, CancellationToken ct);
 
     /// <summary>
+    /// Comme <see cref="ReadAsync"/>, mais pour un travail **en file**, où personne n'attend de réponse : une playlist à convertir patiente plus longtemps que la conversion en cours
+    /// finisse. Jamais dans une requête (elle dépasserait le délai du proxy). Par défaut, identique à <see cref="ReadAsync"/>.
+    /// </summary>
+    Task<PlaylistReading> ReadQueuedAsync(string input, int maxTracks, CancellationToken ct) => ReadAsync(input, maxTracks, ct);
+
+    /// <summary>
     /// Comme <see cref="ReadAsync"/>, mais **sans attendre Deezer quand le cache sait déjà quelque chose** : la dernière lecture de la playlist est rendue, même périmée
     /// (la durée de conservation est un réglage). Sans rien en cache, lit chez Deezer comme <see cref="ReadAsync"/>. Pour le « Jouer » d'un joueur : la liste se
     /// rafraîchit à côté par <see cref="RefreshAsync"/>. Par défaut, identique à <see cref="ReadAsync"/> (une source sans cache).
@@ -101,11 +107,11 @@ public closed record PlaylistTrackLookup
 
 /// <summary>
 /// D'où vient une playlist convertie : <paramref name="Reference"/> est le lien canonique que la source sait relire (<see cref="IPlaylistSource.ReadAsync"/>), opaque pour les autres
-/// modules : ils le gardent pour « Tirer 5 autres » et ne le lisent pas. Jamais le texte que le joueur avait collé (piège 36).
+/// modules : ils le gardent pour « Tirer 5 autres » et ne le lisent pas (<see cref="PlaylistServices.Of"/> leur dit de quel service il vient). Jamais le texte que le joueur avait collé (piège 36).
 /// </summary>
 public sealed record PlaylistOrigin(string Reference);
 
-/// <summary>Un morceau d'une playlist Spotify que la conversion n'a pas retrouvé chez Deezer (ou sans extrait) : ce que Spotify en dit, rien de plus.</summary>
+/// <summary>Un morceau d'une playlist convertie qui n'a pas été retrouvé chez Deezer (ou sans extrait) : ce que son service en dit, rien de plus.</summary>
 public sealed record LostTrack(string Artist, string Title);
 
 /// <summary>Un morceau d'une playlist Deezer, jouable (Deezer annonce un extrait).</summary>
@@ -127,8 +133,8 @@ public sealed record TrackSubstitution(long OriginalDeezerTrackId, SubstitutionK
 /// <param name="Tracks">Les morceaux jouables lus (au plus le plafond demandé).</param>
 /// <param name="CoverUrl">L'adresse de l'image de la playlist (https, <c>*.dzcdn.net</c> ou <c>i.scdn.co</c> ou <c>*.spotifycdn.com</c>), jamais l'image ; <c>null</c> sans image. Une mosaïque de pochettes de ses morceaux est possible.</param>
 /// <param name="Origin">D'où vient une playlist convertie depuis un autre service (ses morceaux ont été retrouvés chez Deezer), sinon <c>null</c>. <see cref="PlaylistId"/> n'est alors qu'un identifiant stable dérivé de la source (négatif).</param>
-/// <param name="SourceTracks">Combien de morceaux la lecture de Spotify a rendus (ceux qu'on a cherchés chez Deezer, dont <see cref="Tracks"/> est la part retrouvée avec un extrait) ; <c>null</c> pour une playlist Deezer.</param>
-/// <param name="LostTracks">Les morceaux de Spotify qu'on n'a pas retrouvés chez Deezer (réponse déterminée, pas une panne) ; <c>null</c> pour une playlist Deezer.</param>
+/// <param name="SourceTracks">Combien de morceaux la lecture du service a rendus (ceux qu'on a cherchés chez Deezer, dont <see cref="Tracks"/> est la part retrouvée avec un extrait) ; <c>null</c> pour une playlist Deezer.</param>
+/// <param name="LostTracks">Les morceaux de ce service qu'on n'a pas retrouvés chez Deezer (réponse déterminée, pas une panne) ; <c>null</c> pour une playlist Deezer.</param>
 /// <param name="Checksum">L'empreinte que Deezer donne de la playlist (elle change quand la playlist est modifiée) ; <c>null</c> sans empreinte, et pour une playlist convertie.</param>
 /// <param name="Silent">Les morceaux que Deezer annonce sans extrait (muets), sans doublon : jamais tirés, mais comptés (« N jouables sur M »). <c>null</c> quand la source ne les distingue pas (playlist convertie, faite à la main).</param>
 /// <param name="Pending">Les titres muets d'une playlist Deezer dont on cherche encore une version jouable (leur recherche est en file), sans ceux déjà cherchés sans succès ou refusés : de quoi les chercher tout de suite quand il n'y a pas assez de titres jouables ; <c>null</c> sinon.</param>
@@ -139,8 +145,9 @@ public sealed record PlaylistContent(
     int? SourceTracks = null, IReadOnlyList<LostTrack>? LostTracks = null, string? Checksum = null, IReadOnlyList<PlaylistTrack>? Silent = null, IReadOnlyList<SubstitutionRequest>? Pending = null,
     IReadOnlyList<long>? SilentOriginals = null, bool Partial = false)
 {
-    /// <summary>Le nombre de morceaux qu'un service converti (Spotify) rend au plus pour une playlist : une playlist qui en rend autant en a sans doute davantage, qu'on ne peut pas lire.</summary>
-    public const int ConversionTrackLimit = 100;
+    /// <summary>Son service a rendu autant de morceaux qu'il en rend au plus (<see cref="PlaylistServices.TrackLimit"/>) : il en reste sans doute, qu'on ne peut pas lire.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsSourceCapped => Origin is not null && SourceTracks >= PlaylistServices.Of(Origin.Reference).TrackLimit();
 }
 
 /// <summary>
@@ -160,8 +167,11 @@ public closed record PlaylistReading
     /// <summary>Pas de réponse exploitable (panne, délai, quota, lien court irrésolu) : l'état réel est inconnu.</summary>
     public sealed record Unavailable : PlaylistReading;
 
-    /// <summary>Spotify n'a pas répondu (ou sa page n'a plus la forme attendue) : l'état réel de la playlist est inconnu, on peut réessayer.</summary>
-    public sealed record SpotifyUnavailable : PlaylistReading;
+    /// <summary>
+    /// Le service à convertir n'a pas répondu (ou sa page n'a plus la forme attendue), ou une autre conversion tient la place : l'état réel de la playlist est inconnu, on peut
+    /// réessayer.
+    /// </summary>
+    public sealed record SourceUnavailable(PlaylistService Service) : PlaylistReading;
 }
 
 /// <summary>Les adresses d'extrait trouvées (par identifiant Deezer) et les morceaux sur lesquels Deezer n'a pas répondu.</summary>

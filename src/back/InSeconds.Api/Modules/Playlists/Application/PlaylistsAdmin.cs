@@ -78,8 +78,8 @@ internal static class AdminSilentSearch
     {
         IReadOnlyList<long> silent = detail.Row.Kind switch
         {
-            "deezer" => content?.SilentOriginals ?? [],
-            "hand" => [.. detail.Pool.Where(p => p.State == PreviewState.Silent).Select(p => p.DeezerTrackId)],
+            PlaylistKind.Deezer => content?.SilentOriginals ?? [],
+            PlaylistKind.Hand => [.. detail.Pool.Where(p => p.State == PreviewState.Silent).Select(p => p.DeezerTrackId)],
             _ => [],
         };
         return silent.Count == 0 ? null : await substitutions.PeekSearchAsync(silent, ct);
@@ -109,7 +109,7 @@ internal static class AdminPlaylistsSteps
         IReadOnlyList<AdminPlaylistRow> rows, IReadOnlyDictionary<(Guid CreatorId, long PlaylistId), AdminPoolSnapshot> pools, IPlaylistSourceStore sources, ITrackSubstitutions substitutions,
         IPlaylistTitleMasks masks, CancellationToken ct)
     {
-        var infos = await sources.FindAsync([.. rows.Where(r => r.Kind is "deezer" or "spotify").Select(r => r.PlaylistId).Distinct()], ct);
+        var infos = await sources.FindAsync([.. rows.Where(r => PlaylistKind.HasSource(r.Kind)).Select(r => r.PlaylistId).Distinct()], ct);
         // Les muets d'un pool qui ont une version jouable n'en sont plus : la même lecture de la table que « Tes playlists », mais **sans rien écrire** (PeekAsync : pas de date de lecture touchée).
         var applied = await substitutions.PeekAsync([.. pools.Values.SelectMany(p => p.Members.Silent).Distinct()], ct);
         return new AdminPlaylistsLoaded(rows, infos, pools, applied, substitutions.InProgress(), await masks.AmongAsync([.. rows.Select(r => r.PlaylistId)], ct));
@@ -117,16 +117,16 @@ internal static class AdminPlaylistsSteps
 
     public static AdminPlaylistResponse ToResponse(AdminPlaylistRow row, AdminPlaylistsLoaded loaded, IReadOnlyDictionary<Guid, string> pseudos, DateTimeOffset now)
     {
-        var info = row.Kind is "deezer" or "spotify" ? loaded.Infos.GetValueOrDefault(row.PlaylistId) : null;
+        var info = PlaylistKind.HasSource(row.Kind) ? loaded.Infos.GetValueOrDefault(row.PlaylistId) : null;
         loaded.Pools.TryGetValue((row.CreatorId, row.PlaylistId), out var snapshot);
         PoolCounts? pooled = null;
-        if (snapshot is not null && row.Kind is "hand" or "spotify")
+        if (snapshot is not null && PlaylistKind.HasPool(row.Kind))
             pooled = PoolSubstitutions.AdjustOne(new PoolCounts(snapshot.Members.Drawable.Count, snapshot.Members.Silent.Count), snapshot.Members, loaded.Applied);
         var (announced, playable, silent) = PlaylistCounts.Resolve(row.Kind, info, pooled);
 
         var checkedAt = info?.CheckedAt ?? snapshot?.LastCheckedAt;
         var gone = info?.Gone ?? false;
-        var searching = row.Kind == "deezer" ? loaded.InProgress.DeezerPlaylists.Contains(row.PlaylistId) : snapshot?.Members.Silent.Any(loaded.InProgress.Titles.Contains) ?? false;
+        var searching = row.Kind == PlaylistKind.Deezer ? loaded.InProgress.DeezerPlaylists.Contains(row.PlaylistId) : snapshot?.Members.Silent.Any(loaded.InProgress.Titles.Contains) ?? false;
         var masked = loaded.MaskedTitles.Contains(row.PlaylistId);
         return new AdminPlaylistResponse(
             row.ChallengeId, row.Title, row.Kind, pseudos.GetValueOrDefault(row.CreatorId), row.CreatedAt, row.LastPlayedAt, row.LastActivityAt, row.Challenges, row.Sessions, row.Finished, row.Abandoned,
@@ -181,7 +181,7 @@ public static class GetAdminPlaylistEndpoint
         var context = await AdminPlaylistsSteps.LoadAsync([detail.Row], detail.Pool.Count == 0 ? new Dictionary<(Guid CreatorId, long PlaylistId), AdminPoolSnapshot>() : pool, sources, substitutions, masks, ct);
         var origin = (await challenges.PlaylistsOfCreatorAsync(detail.Row.CreatorId, ct)).FirstOrDefault(r => r.PlaylistId == detail.Row.PlaylistId)?.OriginReference;
         // Ouvrir une fiche n'appelle ni Deezer ni Spotify et n'écrit rien : seulement ce que le cache garde de la liste.
-        var content = detail.Row.Kind == "hand" ? null : await source.PeekAsync(detail.Row.PlaylistId, origin, rules.MaxPlaylistTracksRead, ct);
+        var content = detail.Row.Kind == PlaylistKind.Hand ? null : await source.PeekAsync(detail.Row.PlaylistId, origin, rules.MaxPlaylistTracksRead, ct);
         var silent = SilentTracks(detail, content, context.Applied);
         return new Loaded(
             detail, WithCountsOf(content, context), origin, silent, await AdminSilentSearch.ReadAsync(detail, content, substitutions, ct), content,
@@ -244,7 +244,7 @@ public static class GetAdminPlaylistEndpoint
         if (loaded.Silent is { } known)
             summary = summary with { Silent = known.Count };
         // À la main, la taille est celle du pool : deux muets remplacés par la même version restent deux titres.
-        if (loaded.Detail!.Row.Kind == "hand" && loaded.Detail.Pool.Count > 0)
+        if (loaded.Detail!.Row.Kind == PlaylistKind.Hand && loaded.Detail.Pool.Count > 0)
             summary = summary with { Announced = loaded.Detail.Pool.Count };
         // L'état de la carte et celui de la ligne sont le même, calculé sur les titres de la fiche.
         if (loaded.Search is { } search)
@@ -253,13 +253,14 @@ public static class GetAdminPlaylistEndpoint
     }
 
     /// <summary>
-    /// Le lien de la playlist d'origine : celle de Deezer se reconstruit de son identifiant, celle de Spotify est le lien que le créateur a collé, gardé seulement s'il mène bien à
-    /// open.spotify.com (https) : jamais un lien quelconque. Une playlist faite à la main n'en a pas.
+    /// Le lien de la playlist d'origine : celle de Deezer se reconstruit de son identifiant, celle d'une playlist convertie est le lien gardé par le défi, rendu seulement s'il mène bien au
+    /// site de son service (https) : jamais un lien quelconque. Une playlist faite à la main n'en a pas.
     /// </summary>
     internal static string? OriginUrl(AdminPlaylistRow row, string? originReference) => row.Kind switch
     {
-        "deezer" => $"https://www.deezer.com/playlist/{row.PlaylistId.ToString(System.Globalization.CultureInfo.InvariantCulture)}",
-        "spotify" when Uri.TryCreate(originReference, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.Host == "open.spotify.com" => uri.GetLeftPart(UriPartial.Path),
+        PlaylistKind.Deezer => $"https://www.deezer.com/playlist/{row.PlaylistId.ToString(System.Globalization.CultureInfo.InvariantCulture)}",
+        PlaylistKind.Spotify or PlaylistKind.AppleMusic when Uri.TryCreate(originReference, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
+            && uri.Host is "open.spotify.com" or PlaylistServices.AppleMusicHost => uri.GetLeftPart(UriPartial.Path),
         _ => null,
     };
 
@@ -294,12 +295,12 @@ public static class RefreshAdminPlaylistEndpoint
         var now = time.GetUtcNow();
         var origin = (await challenges.PlaylistsOfCreatorAsync(row.CreatorId, ct)).FirstOrDefault(r => r.PlaylistId == row.PlaylistId)?.OriginReference;
 
-        var content = row.Kind == "deezer" ? await source.PeekAsync(row.PlaylistId, origin, rules.MaxPlaylistTracksRead, ct) : null;
+        var content = row.Kind == PlaylistKind.Deezer ? await source.PeekAsync(row.PlaylistId, origin, rules.MaxPlaylistTracksRead, ct) : null;
         var stopped = AdminSilentSearch.IsStopped(await AdminSilentSearch.ReadAsync(detail, content, substitutions, ct));
         var notAfter = now - (stopped ? StoppedSearchInterval : MinInterval);
 
-        var wantsSource = row.Kind is "deezer" or "spotify";
-        var wantsPool = row.Kind is "hand" or "spotify";
+        var wantsSource = PlaylistKind.HasSource(row.Kind);
+        var wantsPool = PlaylistKind.HasPool(row.Kind);
         if (wantsSource && (await sources.FindAsync([row.PlaylistId], ct)).GetValueOrDefault(row.PlaylistId) is { } known && known.CheckedAt > notAfter)
             return new AdminRefreshLoaded(AdminRefreshOutcome.TooSoon, []);
         if (!wantsSource && detail.Pool.Max(p => p.CheckedAt) > notAfter)
@@ -319,7 +320,7 @@ public static class RefreshAdminPlaylistEndpoint
             if (wantsSource)
             {
                 if (await sources.ForceClaimAsync(row.PlaylistId, now, notAfter, ct))
-                    messages.Add(new RefreshPlaylistSource(row.PlaylistId, Warm: row.Kind == "deezer", OriginReference: origin, Forced: true));
+                    messages.Add(new RefreshPlaylistSource(row.PlaylistId, Warm: row.Kind == PlaylistKind.Deezer, OriginReference: origin, Forced: true));
                 else
                 {
                     backlog.Release(reserved);
@@ -332,7 +333,7 @@ public static class RefreshAdminPlaylistEndpoint
                 // Tous les morceaux du pool, sans attendre qu'ils soient périmés.
                 var ids = await pool.ClaimPreviewChecksAsync(row.CreatorId, row.PlaylistId, now.AddMinutes(1), now, ct);
                 if (ids.Count > 0)
-                    messages.Add(new RefreshPlaylistSource(row.PlaylistId, Pool: new PoolPreviewCheck(row.CreatorId, ids, row.Kind == "spotify" ? SubstitutionOrigin.SpotifyPlaylist : SubstitutionOrigin.HandMade), Forced: true));
+                    messages.Add(new RefreshPlaylistSource(row.PlaylistId, Pool: new PoolPreviewCheck(row.CreatorId, ids, PlaylistKind.SubstitutionOriginOf(row.Kind)), Forced: true));
             }
         }
         catch

@@ -1,7 +1,7 @@
 namespace InSeconds.Api.Modules.Catalogue.Contracts;
 
 /// <summary>
-/// Les playlists qu'il faut **convertir** avant de pouvoir les tirer (Spotify : une recherche chez Deezer par morceau) : de quoi les annoncer tout de suite, par une seule lecture
+/// Les playlists d'un autre service (Spotify) qu'il faut **convertir** avant de pouvoir les tirer (une recherche chez Deezer par morceau) : de quoi les annoncer tout de suite, par une seule lecture
 /// de la page, et dire où en est la conversion qui court. La conversion elle-même reste <see cref="IPlaylistSource.ReadAsync"/>.
 /// </summary>
 public interface IPlaylistConversions
@@ -24,7 +24,7 @@ public abstract record ConversionPreview
     public sealed record NotFound : ConversionPreview;
 
     /// <summary>La page n'a pas pu être lue : rien ne s'en conclut (piège 16).</summary>
-    public sealed record Unavailable : ConversionPreview;
+    public sealed record Unavailable(PlaylistService Service) : ConversionPreview;
 
     /// <param name="Reference">Le lien canonique de la playlist.</param>
     public sealed record Found(string Reference, string Title, string? CoverUrl, int TrackCount) : ConversionPreview;

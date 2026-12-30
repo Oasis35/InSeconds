@@ -72,5 +72,5 @@ public static class PoolSubstitutions
     }
 
     public static SubstitutionOrigin OriginOf(Challenge challenge) =>
-        challenge.HandMade ? SubstitutionOrigin.HandMade : challenge.OriginReference is not null ? SubstitutionOrigin.SpotifyPlaylist : SubstitutionOrigin.DeezerPlaylist;
+        PlaylistKind.SubstitutionOriginOf(PlaylistKind.Of(challenge.HandMade, challenge.OriginReference));
 }

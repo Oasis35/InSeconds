@@ -173,7 +173,7 @@ public class PlaylistImportTests(PostgresFixture postgres) : IAsyncLifetime
         {
             "notConvertible" => new ConversionPreview.NotConvertible(),
             "notFound" => new ConversionPreview.NotFound(),
-            _ => new ConversionPreview.Unavailable(),
+            _ => new ConversionPreview.Unavailable(PlaylistService.Spotify),
         };
         var alice = await NewTesterAsync("Alice");
 
