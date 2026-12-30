@@ -133,7 +133,7 @@
     },
     "playlists": {
       "not_allowed": "La création de défis sur playlist n'est pas encore ouverte à ton compte.",
-      "invalid_playlist": "On n'arrive pas à lire ce lien. Colle celui d'une playlist Deezer ou Spotify.",
+      "invalid_playlist": "On n'arrive pas à lire ce lien. Colle le lien de partage d'une playlist.",
       "playlist_not_found": "Playlist introuvable : vérifie qu'elle existe et qu'elle est publique.",
       "not_enough_tracks": "Il nous faut au moins 5 titres jouables dans cette playlist.",
       "import_not_found": "Cette préparation n'existe plus.",
@@ -983,7 +983,7 @@
       "colCounts": "Jouables / muets",
       "colGames": "Parties",
       "colChecked": "Vérifiée",
-      "kind": { "deezer": "Deezer", "spotify": "Spotify", "hand": "À la main" },
+      "kind": { "deezer": "Deezer", "spotify": "Spotify", "apple_music": "Apple Music", "hand": "À la main" },
       "view": { "all": "Toutes", "problems": "En problème", "neverPlayed": "Jamais jouées", "stale": "Anciennes" },
       "byOwner": "Par déposant",
       "ownerClear": "Retirer le filtre déposant",
@@ -1385,9 +1385,8 @@
       "services": "Services externes",
       "watch": "Veille",
       "noWatch": "pas encore de passage",
-      "spotify": "Spotify",
-      "noSpotifyFailure": "aucun échec",
-      "spotifyReason": {
+      "noSourceFailure": "aucun échec",
+      "sourceReason": {
         "http": "refus",
         "network": "réseau",
         "timeout": "délai dépassé",
@@ -2548,7 +2547,7 @@
       "confirmAnyway": "Supprimer quand même",
       "failed": "La suppression a échoué, réessaie dans un instant."
     },
-    "info": {"seen": "Titres déjà sortis dans tes défis : {{ seen }}. Les prochains tirages prennent d'abord les autres.", "allSeen": "Tous les titres disponibles sont déjà sortis. Les prochains tirages reprennent ceux sortis il y a le plus longtemps.", "capped": "Spotify ne nous laisse lire que les 100 premiers morceaux d'une playlist."},
+    "info": {"seen": "Titres déjà sortis dans tes défis : {{ seen }}. Les prochains tirages prennent d'abord les autres.", "allSeen": "Tous les titres disponibles sont déjà sortis. Les prochains tirages reprennent ceux sortis il y a le plus longtemps.", "capped": "Spotify ne nous laisse lire que les 100 premiers morceaux d'une playlist.", "cappedAppleMusic": "Apple Music ne nous laisse lire que les 300 premiers morceaux d'une playlist."},
     "unavailable": {
       "many": "{{ count }} titres de ta playlist ne sont pas disponibles : ils ne sortiront pas dans le jeu.",
       "one": "1 titre de ta playlist n'est pas disponible : il ne sortira pas dans le jeu.",
@@ -2567,7 +2566,7 @@
       "search": "Chercher une playlist",
       "more": "+ {{count}} autres",
       "noMatch": "Aucune playlist ne correspond.",
-      "kind": { "deezer": "Deezer", "spotify": "Spotify", "hand": "À la main" },
+      "kind": { "deezer": "Deezer", "spotify": "Spotify", "apple_music": "Apple Music", "hand": "À la main" },
       "loading": "Lecture de la playlist…",
       "gone": "Introuvable (supprimée ou privée)",
       "down": "Ne répond pas",
@@ -2660,6 +2659,7 @@
       "title": "Ta playlist en défi",
       "label": "Lien de la playlist",
       "placeholder": "Lien Deezer ou Spotify",
+      "placeholderAppleMusic": "Lien Deezer, Spotify ou Apple Music",
       "submit": "Jouer",
       "preparing": "{{ done }} / {{ total }}",
       "preparingLabel": "Recherche des titres jouables",
@@ -2778,6 +2778,8 @@
       "send": "Partager",
       "copied": "Résultat copié",
       "failed": "Le résultat n'a pas pu être copié.",
+      "redrawQueued": "Ta playlist se prépare. Elle t'attendra dans « Tes playlists ».",
+      "redrawFollow": "Voir mes playlists",
       "redrawFailed": "Le nouveau tirage n'a pas pu se faire. Réessaie dans un instant.",
       "record": "Ton record :",
       "again": "Encore 5 morceaux"

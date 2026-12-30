@@ -11,6 +11,14 @@ describe('imports', () => {
     expect(isQueuedLink('123456')).toBe(false);
   });
 
+  it.each([
+    'https://music.apple.com/fr/playlist/lingtape/pl.u-KVXBBJWsmgB1L9',
+    'https://geo.music.apple.com/fr/playlist/lingtape/pl.u-KVXBBJWsmgB1L9?itscg=1',
+    'https://music.apple.com/fr/library/playlist/p.AWXodVXt5BXl0B',
+  ])('envoie en file tout lien Apple Music : le serveur dit ce qui ne va pas (%s)', link => expect(isQueuedLink(link)).toBe(true));
+
+  it('un site qui imite Apple Music n\'en est pas un', () => expect(isQueuedLink('https://music.apple.com.pirate.test/fr/playlist/x/pl.u-1')).toBe(false));
+
   it('dit la part faite, et rien tant que rien ne l\'est', () => {
     expect(importRatio(item)).toBe(0.38);
     expect(importRatio({ ...item, done: 0 })).toBeNull();

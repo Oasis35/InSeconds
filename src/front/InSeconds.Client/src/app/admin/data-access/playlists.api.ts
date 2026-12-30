@@ -92,7 +92,7 @@ function toModeDay(d: AdminPlaylistDayResponse): ModeDay {
 
 function toDeleted(p: AdminDeletedPlaylistResponse): AdminDeletedPlaylist {
   return {
-    playlistId: p.playlistId, title: p.title ?? null, kind: p.kind === 'spotify' ? 'spotify' : 'deezer', deletedAt: iso(p.deletedAt), purgeAt: iso(p.purgeAt),
+    playlistId: p.playlistId, title: p.title ?? null, kind: p.kind as AdminDeletedPlaylist['kind'], deletedAt: iso(p.deletedAt), purgeAt: iso(p.purgeAt),
     announced: p.announced ?? null, playable: p.playable ?? null, silent: p.silent ?? null,
   };
 }

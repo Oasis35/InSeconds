@@ -1,7 +1,8 @@
 import { PlaylistImport } from './imports';
 
-/** D'où vient une playlist de « Tes playlists » : Deezer, Spotify (convertie) ou composée à la main. */
-export type PlaylistKind = 'deezer' | 'spotify' | 'hand';
+/** D'où vient une playlist de « Tes playlists » : Deezer, Spotify ou Apple Music (converties), ou composée à la main. */
+export const PLAYLIST_KINDS = ['deezer', 'spotify', 'apple_music', 'hand'] as const;
+export type PlaylistKind = (typeof PLAYLIST_KINDS)[number];
 
 /** Une playlist déjà collée par le joueur : le code est celui de son défi le plus récent, celui qu'on retire de nouveau. */
 export interface MyPlaylist {
@@ -11,7 +12,7 @@ export interface MyPlaylist {
   readonly kind: PlaylistKind;
   /** Dernière partie jouée, sinon création du défi. */
   readonly lastActivityAt: Date;
-  /** Les titres que Deezer annonce (relevé au dernier tirage ou à la dernière vérification), `null` : inconnu (Spotify, à la main). */
+  /** Les titres que Deezer annonce (relevé au dernier tirage ou à la dernière vérification), `null` : inconnu. */
   readonly announcedTracks: number | null;
   /** Le serveur a vu la playlist disparaître (supprimée ou privée) à sa dernière vérification. */
   readonly gone: boolean;
@@ -31,6 +32,13 @@ export interface MyPlaylistsView {
   readonly refreshing: number;
   /** Les playlists en préparation, ou dont la préparation a échoué. */
   readonly imports?: readonly PlaylistImport[];
+  /** Une playlist Apple Music peut être ajoutée (interrupteur de l'admin). */
+  readonly appleMusicOpen?: boolean;
+}
+
+/** Ce que dit le champ du lien : les services dont une playlist peut être ajoutée. */
+export function linkPlaceholderKey(appleMusicOpen: boolean): string {
+  return appleMusicOpen ? 'playlists.create.placeholderAppleMusic' : 'playlists.create.placeholder';
 }
 
 /** Le dernier tirage a échoué : la playlist a disparu (ou devenue privée), ou sa source ne répond pas. */

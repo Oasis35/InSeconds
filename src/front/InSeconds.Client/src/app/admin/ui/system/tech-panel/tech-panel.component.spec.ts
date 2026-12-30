@@ -238,12 +238,12 @@ describe('TechPanelComponent', () => {
     expect(failed.byTestId('watch-line')?.style.color).toBe('var(--text-error)');
   });
 
-  it('Spotify : « aucun échec », ou la date et la raison de la dernière lecture ratée', () => {
+  it.each([['spotify-line', 'lastSpotifyFailure'], ['apple-music-line', 'lastAppleMusicFailure']])('%s : « aucun échec », ou la date et la raison de la dernière lecture ratée', (line, field) => {
     const pool = { missingPreviewCount: 0, missingWaveformCount: 0 };
-    expect(render({ catalogue: pool }).byTestId('spotify-line')?.textContent).toContain('admin.system.noSpotifyFailure');
+    expect(render({ catalogue: pool }).byTestId(line)?.textContent).toContain('admin.system.noSourceFailure');
     TestBed.resetTestingModule();
 
-    const failed = render({ catalogue: { ...pool, lastSpotifyFailure: { at: '2026-11-04T10:00:00Z', reason: 'unreadable' } } });
-    expect(failed.byTestId('spotify-line')?.textContent).toContain('admin.system.spotifyReason.unreadable');
+    const failed = render({ catalogue: { ...pool, [field]: { at: '2026-11-04T10:00:00Z', reason: 'unreadable' } } });
+    expect(failed.byTestId(line)?.textContent).toContain('admin.system.sourceReason.unreadable');
   });
 });

@@ -206,6 +206,14 @@ describe('PlayEndComponent', () => {
     expect((q('play-redraw') as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it('une playlist remise en préparation remplace le bouton par le lien vers « Tes playlists »', () => {
+    const { q } = render({ canRedraw: true, redrawQueued: true });
+
+    expect(q('play-redraw')).toBeNull();
+    expect(q('play-redraw-queued')).not.toBeNull();
+    expect(q('play-redraw-follow')?.getAttribute('href')).toBe('/playlists/new');
+  });
+
   it('un échec de tirage se dit sous le bouton', () => {
     expect(render({ canRedraw: true, redrawFailed: true }).q('play-redraw-error')).not.toBeNull();
   });

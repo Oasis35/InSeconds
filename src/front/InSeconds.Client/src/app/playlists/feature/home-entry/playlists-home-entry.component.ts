@@ -15,7 +15,7 @@ import { PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
 import { PlaylistCoverCardComponent } from '../../ui/playlist-cover-card/playlist-cover-card.component';
 import { AddPlaylistSheetComponent, AddPlaylistSheetData } from '../add-playlist-sheet/add-playlist-sheet.component';
 import { PLAYLISTS_ACCESS } from '../../domain/access';
-import { PlaylistLauncher, launchMessageKey } from '../launch/playlist-launcher';
+import { PlaylistLauncher, isSourceDown, launchMessageKey } from '../launch/playlist-launcher';
 
 /** Combien de pochettes la bande montre : les plus récentes, la bande défile, « Voir tout » mène à toutes. */
 export const HOME_RECENT_COUNT = 8;
@@ -127,6 +127,7 @@ export class PlaylistsHomeEntryComponent {
   protected readonly recent = computed(() => this.all().slice(0, HOME_RECENT_COUNT));
   /** Les playlists en préparation, en tête de la bande. */
   protected readonly imports = signal<readonly PlaylistImport[]>([]);
+  private readonly appleMusicOpen = signal(false);
   protected readonly isEmpty = computed(() => this.recent().length === 0 && this.imports().length === 0);
   /** Le chiffre de la petite tuile : ses playlists, sans celles que la source ne retrouve plus. */
   protected readonly playable = computed(() => this.all().filter(playlist => !playlist.gone).length);
@@ -164,7 +165,7 @@ export class PlaylistsHomeEntryComponent {
   /** « Ajouter » (ou un rond de la tuile sans playlist) : le champ du lien s'ouvre dans un panneau bas, avec le client d'API et le lanceur de la tuile. */
   protected openAdd(): void {
     this.error.set(null);
-    const ref = this.modal.openSheet<'queued', AddPlaylistSheetData, AddPlaylistSheetComponent>(AddPlaylistSheetComponent, { data: { offerCompose: this.isEmpty() }, injector: this.injector });
+    const ref = this.modal.openSheet<'queued', AddPlaylistSheetData, AddPlaylistSheetComponent>(AddPlaylistSheetComponent, { data: { offerCompose: this.isEmpty(), appleMusicOpen: this.appleMusicOpen() }, injector: this.injector });
     ref.closed.subscribe(result => {
       if (result === 'queued') void this.load();
     });
@@ -189,12 +190,14 @@ export class PlaylistsHomeEntryComponent {
         case 'playlist_not_found':
           this.broken.update(b => ({ ...b, [playlist.code]: 'gone' }));
           break;
-        case 'deezer_unavailable':
-        case 'spotify_unavailable':
-          this.broken.update(b => ({ ...b, [playlist.code]: 'down' }));
+        case 'queued':
+          // La liste n'est plus gardée : la playlist repart en préparation, en tête de la bande.
+          this.broken.update(({ [playlist.code]: _, ...rest }) => rest);
+          await this.load();
           break;
         default:
-          this.error.set(launchMessageKey(result.kind));
+          if (isSourceDown(result.kind)) this.broken.update(b => ({ ...b, [playlist.code]: 'down' }));
+          else this.error.set(launchMessageKey(result.kind));
       }
     } finally {
       this.loadingCode.set(null);
@@ -207,6 +210,7 @@ export class PlaylistsHomeEntryComponent {
     if (view !== null || !this.loaded()) {
       this.all.set(view?.playlists ?? []);
       this.imports.set(view?.imports ?? []);
+      this.appleMusicOpen.set(view?.appleMusicOpen ?? false);
     }
     this.loaded.set(true);
   }

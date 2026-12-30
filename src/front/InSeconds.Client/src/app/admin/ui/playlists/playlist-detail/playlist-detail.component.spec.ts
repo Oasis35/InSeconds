@@ -124,6 +124,7 @@ describe('PlaylistDetailComponent', () => {
   it.each([
     { cas: 'liste en mémoire', detail: adminPlaylistDetail({ playlist: adminPlaylist({ kind: 'spotify' }), silent }), before: 5_000, after: 6_000 },
     { cas: 'Spotify à reconvertir : la conversion prend plus longtemps', detail: adminPlaylistDetail({ playlist: adminPlaylist({ kind: 'spotify' }), silent: null }), before: 19_000, after: 20_000 },
+    { cas: 'Apple Music à reconvertir : jusqu\'à trois fois plus de morceaux', detail: adminPlaylistDetail({ playlist: adminPlaylist({ kind: 'apple_music' }), silent: null }), before: 100_000, after: 110_000 },
   ])('relance prise : la fiche se relit après un délai ($cas)', ({ detail, before, after }) => {
     vi.useFakeTimers();
     try {

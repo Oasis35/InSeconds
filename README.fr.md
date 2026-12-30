@@ -36,7 +36,7 @@
 | Back | Monolithe modulaire .NET 11, Wolverine, EF Core, FluentValidation, Hangfire |
 | Base de données | PostgreSQL 17, un schéma par module |
 | Front | Angular 22 (zoneless, signals), NgRx SignalStore, Tailwind CSS v4, audio HTML, PWA |
-| Données musicales | Deezer (morceaux et extraits de 30 s), MusicBrainz, YouTube (admin), playlists Spotify |
+| Données musicales | Deezer (morceaux et extraits de 30 s), MusicBrainz, YouTube (admin), playlists Spotify et Apple Music |
 | Tests | xUnit v3, Testcontainers, NetArchTest, Vitest, Sheriff, Playwright |
 | Hébergement | Docker sur un VPS OVH derrière Caddy et Cloudflare, GitHub Actions, OpenTelemetry vers Grafana Cloud |
 

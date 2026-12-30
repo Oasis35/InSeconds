@@ -55,7 +55,7 @@ export interface CiLine {
  * Le panneau technique de l'admin, en blocs titrés et compacts (une information par ligne, l'indicateur à gauche comme pour les
  * tâches) : Alertes (en tête : chacune dit ce qui cloche, ou « rien à signaler »), Déploiement (la date, le verdict en couleur ; les commits du front, de l'API et le dernier de la branche se déplient au
  * clic, d'office quand le déploiement est en retard ou désaligné), API, Sauvegardes (dernière sauvegarde, contrôle de restauration),
- * Catalogue (morceaux actifs sans extrait, avec le lien vers les morceaux filtrés, et formes d'onde manquantes), Services externes (la veille hebdomadaire et la dernière lecture de Spotify ratée), Tâches de la nuit (avec le
+ * Catalogue (morceaux actifs sans extrait, avec le lien vers les morceaux filtrés, et formes d'onde manquantes), Services externes (la veille hebdomadaire et la dernière lecture ratée de Spotify et d'Apple Music), Tâches de la nuit (avec le
  * lien vers Hangfire, puis le défi de demain), Intégration continue (prod et staging côte à côte, avec le lien vers Grafana). Ce que
  * la page projette (l'identifiant du navigateur, la déconnexion) vient à la fin. Colonne de gauche sur PC, menu déplié sous
  * l'en-tête sur téléphone : le même contenu.
@@ -203,15 +203,15 @@ export interface CiLine {
             }
           </a>
         </p>
-        @if (catalogue(); as pool) {
+        @for (source of sources(); track source.id) {
           <p class="tech-row">
-            <span class="tech-icon" aria-hidden="true" [style.color]="pool.lastSpotifyFailure ? 'var(--color-warn)' : 'var(--color-success)'">{{ pool.lastSpotifyFailure ? '!' : '✓' }}</span>
-            <span class="tech-label">{{ 'admin.system.spotify' | translate }}</span>
-            <span class="tech-value" data-testid="spotify-line" [style.color]="pool.lastSpotifyFailure ? 'var(--color-warn)' : null">
-              @if (pool.lastSpotifyFailure; as failure) {
-                {{ failure.at | date: 'dd/MM HH:mm' }} · {{ 'admin.system.spotifyReason.' + failure.reason | translate }}
+            <span class="tech-icon" aria-hidden="true" [style.color]="source.failure ? 'var(--color-warn)' : 'var(--color-success)'">{{ source.failure ? '!' : '✓' }}</span>
+            <span class="tech-label">{{ source.name }}</span>
+            <span class="tech-value" [attr.data-testid]="source.id + '-line'" [style.color]="source.failure ? 'var(--color-warn)' : null">
+              @if (source.failure; as failure) {
+                {{ failure.at | date: 'dd/MM HH:mm' }} · {{ 'admin.system.sourceReason.' + failure.reason | translate }}
               } @else {
-                {{ 'admin.system.noSpotifyFailure' | translate }}
+                {{ 'admin.system.noSourceFailure' | translate }}
               }
             </span>
           </p>
@@ -327,6 +327,14 @@ export class TechPanelComponent {
   readonly jobsFailed = input(false);
   /** Le pool (sans extrait, sans forme d'onde) ; rien d'affiché tant que ce n'est pas lu. */
   readonly catalogue = input<CatalogueHealth | null>(null);
+  /** Les services dont on lit les playlists : leur dernière lecture ratée. */
+  protected readonly sources = computed(() => {
+    const pool = this.catalogue();
+    return pool === null ? [] : [
+      { id: 'spotify', name: 'Spotify', failure: pool.lastSpotifyFailure },
+      { id: 'apple-music', name: 'Apple Music', failure: pool.lastAppleMusicFailure },
+    ];
+  });
   /** La ligne « Défi de demain », sous les tâches ; rien d'affiché tant que ce n'est pas lu. */
   readonly nextChallenge = input<NextChallengeState | null>(null);
   readonly ci = input<readonly CiLine[]>([]);

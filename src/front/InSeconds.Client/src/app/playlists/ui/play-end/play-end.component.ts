@@ -121,9 +121,14 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
           @if (progress() && recordText(); as record) {
             <p class="text-center text-sm text-(--text-light)" data-testid="play-progress">{{ 'playlists.end.record' | translate }} <b style="color:var(--text-hi)" data-testid="play-record">{{ record }}</b></p>
           }
-          <button appButton type="button" variant="neutral" [block]="true" [disabled]="redrawing()" (click)="redraw.emit()" data-testid="play-redraw">
-            {{ (redrawing() ? 'playlists.ready.redrawing' : progress() ? 'playlists.end.again' : 'playlists.ready.redraw') | translate }}
-          </button>
+          @if (redrawQueued()) {
+            <output class="text-center text-sm text-(--text-light)" data-testid="play-redraw-queued">{{ 'playlists.end.redrawQueued' | translate }}</output>
+            <a routerLink="/playlists/new" appButton variant="neutral" [block]="true" data-testid="play-redraw-follow">{{ 'playlists.end.redrawFollow' | translate }}</a>
+          } @else {
+            <button appButton type="button" variant="neutral" [block]="true" [disabled]="redrawing()" (click)="redraw.emit()" data-testid="play-redraw">
+              {{ (redrawing() ? 'playlists.ready.redrawing' : progress() ? 'playlists.end.again' : 'playlists.ready.redraw') | translate }}
+            </button>
+          }
           @if (redrawFailed()) {
             <p class="text-sm text-(--text-error)" role="alert" data-testid="play-redraw-error">{{ 'playlists.end.redrawFailed' | translate }}</p>
           }
@@ -180,6 +185,8 @@ export class PlayEndComponent {
   readonly groupSend = input<'idle' | 'sending' | 'busy' | 'failed'>('idle');
   readonly redrawing = input(false);
   readonly redrawFailed = input(false);
+  /** La playlist repart en préparation : un lien vers « Tes playlists » remplace le bouton. */
+  readonly redrawQueued = input(false);
   readonly shareCopied = input(false);
   readonly shareFailed = input(false);
   readonly lang = input<'fr' | 'en'>('fr');

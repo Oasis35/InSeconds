@@ -133,7 +133,7 @@
     },
     "playlists": {
       "not_allowed": "Creating playlist challenges isn't open to your account yet.",
-      "invalid_playlist": "We can't read this link. Paste one from a Deezer or Spotify playlist.",
+      "invalid_playlist": "We can't read this link. Paste the share link of a playlist.",
       "playlist_not_found": "Playlist not found: check that it exists and that it is public.",
       "not_enough_tracks": "We need at least 5 playable tracks in this playlist.",
       "import_not_found": "This playlist is no longer being prepared.",
@@ -983,7 +983,7 @@
       "colCounts": "Playable / silent",
       "colGames": "Games",
       "colChecked": "Checked",
-      "kind": { "deezer": "Deezer", "spotify": "Spotify", "hand": "Hand-made" },
+      "kind": { "deezer": "Deezer", "spotify": "Spotify", "apple_music": "Apple Music", "hand": "Hand-made" },
       "view": { "all": "All", "problems": "With problems", "neverPlayed": "Never played", "stale": "Old" },
       "byOwner": "By submitter",
       "ownerClear": "Clear the submitter filter",
@@ -1385,9 +1385,8 @@
       "services": "External services",
       "watch": "Watch",
       "noWatch": "no run yet",
-      "spotify": "Spotify",
-      "noSpotifyFailure": "no failure",
-      "spotifyReason": {
+      "noSourceFailure": "no failure",
+      "sourceReason": {
         "http": "refused",
         "network": "network",
         "timeout": "timed out",
@@ -2548,7 +2547,7 @@
       "confirmAnyway": "Delete anyway",
       "failed": "The deletion failed, try again in a moment."
     },
-    "info": {"seen": "Tracks already in your challenges: {{ seen }}. The next draws pick the others first.", "allSeen": "Every available track has come up. The next draws start again with the ones drawn longest ago.", "capped": "Spotify only lets us read the first 100 tracks of a playlist."},
+    "info": {"seen": "Tracks already in your challenges: {{ seen }}. The next draws pick the others first.", "allSeen": "Every available track has come up. The next draws start again with the ones drawn longest ago.", "capped": "Spotify only lets us read the first 100 tracks of a playlist.", "cappedAppleMusic": "Apple Music only lets us read the first 300 tracks of a playlist."},
     "unavailable": {
       "many": "{{ count }} tracks of your playlist aren't available: they won't come up in the game.",
       "one": "1 track of your playlist isn't available: it won't come up in the game.",
@@ -2567,7 +2566,7 @@
       "search": "Search a playlist",
       "more": "+ {{count}} more",
       "noMatch": "No playlist matches.",
-      "kind": { "deezer": "Deezer", "spotify": "Spotify", "hand": "Hand-made" },
+      "kind": { "deezer": "Deezer", "spotify": "Spotify", "apple_music": "Apple Music", "hand": "Hand-made" },
       "loading": "Reading the playlist…",
       "gone": "Not found (deleted or private)",
       "down": "Not responding",
@@ -2660,6 +2659,7 @@
       "title": "Your playlist as a challenge",
       "label": "Playlist link",
       "placeholder": "Deezer or Spotify link",
+      "placeholderAppleMusic": "Deezer, Spotify or Apple Music link",
       "submit": "Play",
       "preparing": "{{ done }} / {{ total }}",
       "preparingLabel": "Finding playable tracks",
@@ -2778,6 +2778,8 @@
       "send": "Share",
       "copied": "Result copied",
       "failed": "The result couldn't be copied.",
+      "redrawQueued": "Your playlist is being prepared. You'll find it in \"Your playlists\".",
+      "redrawFollow": "See my playlists",
       "redrawFailed": "The new draw failed. Try again in a moment.",
       "record": "Your best:",
       "again": "5 more tracks"

@@ -2,14 +2,14 @@ import { DOCUMENT, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
-import { AdminPlaylistDetail, PlaylistList, gapReasons } from '../../../domain/admin-playlist';
+import { AdminPlaylistDetail, AdminPlaylistKind, PlaylistList, gapReasons } from '../../../domain/admin-playlist';
 import { CardFigure, FiguresCardComponent } from '../../figures-card/figures-card.component';
 import { SilentSyncComponent } from '../silent-sync/silent-sync.component';
 
 /** Le délai avant de relire la fiche après une relance : la vérification passe par une file serveur, qui rend la main en quelques secondes. */
 const RELOAD_DELAY_MS = 6000;
-/** Le même délai quand la liste d'une playlist Spotify n'est pas en mémoire : le serveur la reconvertit (une centaine de recherches espacées, une quinzaine de secondes). */
-const CONVERSION_DELAY_MS = 20_000;
+/** Le même délai quand la liste d'une playlist convertie n'est pas en mémoire : le serveur la refait (une recherche par morceau, espacées : 100 au plus pour Spotify, 300 pour Apple Music). */
+const CONVERSION_DELAY_MS: Partial<Record<AdminPlaylistKind, number>> = { spotify: 20_000, apple_music: 110_000 };
 /** Tant que la recherche des versions jouables tourne, la fiche se relit à ce rythme (onglet visible seulement). */
 const SEARCH_POLL_MS = 4000;
 /** Une recherche arrêtée puis relancée peut attendre son tour derrière d'autres vérifications : la fiche se relit encore, tant qu'elle ne la voit pas repartir. */
@@ -177,12 +177,12 @@ export class PlaylistDetailComponent {
   constructor() {
     effect(onCleanup => {
       if (!this.refreshQueued()) return;
-      const converting = untracked(() => this.detail().playlist.kind === 'spotify' && this.detail().silent === null);
+      const conversion = untracked(() => (this.detail().silent === null ? CONVERSION_DELAY_MS[this.detail().playlist.kind] : undefined));
       const stopped = untracked(() => ['idle', 'stalled', 'unavailable'].includes(this.detail().search?.state ?? ''));
       const timer = setTimeout(() => {
         this.restartPolls.set(stopped ? RESTART_POLLS : 0);
         this.reloadRequested.emit();
-      }, converting ? CONVERSION_DELAY_MS : RELOAD_DELAY_MS);
+      }, conversion ?? RELOAD_DELAY_MS);
       onCleanup(() => clearTimeout(timer));
     });
     effect(onCleanup => {

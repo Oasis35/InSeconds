@@ -349,6 +349,18 @@ describe('PlaylistPlayStore', () => {
       expect(store.justFinished()).toBe(false);
     });
 
+    it('une playlist qui repart en préparation le dit, sans lancer de partie', async () => {
+      await creator();
+      playlists.redrawQueued = true;
+
+      await store.redraw();
+
+      expect(store.redrawQueued()).toBe(true);
+      expect(store.redrawing()).toBe(false);
+      expect(store.redrawFailed()).toBe(false);
+      expect(store.challenge()?.code).toBe('ABCD2345');
+    });
+
     it('un refus se dit sur place et ne change rien au défi', async () => {
       await creator();
       playlists.outcomes = [{ kind: 'deezer_unavailable' }];

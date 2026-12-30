@@ -56,7 +56,7 @@ describe('MyPlaylistsComponent', () => {
 
     await click('row-open');
 
-    expect(sheets).toEqual([{ code: 'C1', title: 'Playlist 1', seen: new Intl.NumberFormat('fr-FR').format(1200), all: false, hand: false }]);
+    expect(sheets).toEqual([{ code: 'C1', title: 'Playlist 1', seen: new Intl.NumberFormat('fr-FR').format(1200), all: false, kind: 'deezer' }]);
   });
 
   it('« ⋮ » ouvre la même fiche', async () => {
@@ -64,7 +64,7 @@ describe('MyPlaylistsComponent', () => {
 
     await click('row-menu');
 
-    expect(sheets).toEqual([{ code: 'C1', title: 'Playlist 1', seen: '12', all: true, hand: false }]);
+    expect(sheets).toEqual([{ code: 'C1', title: 'Playlist 1', seen: '12', all: true, kind: 'deezer' }]);
   });
 
   it('« tout joué » se juge sur les titres jouables, pas sur ceux que la playlist annonce', async () => {
@@ -72,7 +72,7 @@ describe('MyPlaylistsComponent', () => {
 
     await click('row-open');
 
-    expect(sheets).toEqual([{ code: 'C1', title: 'Playlist 1', seen: '24', all: true, hand: false }]);
+    expect(sheets).toEqual([{ code: 'C1', title: 'Playlist 1', seen: '24', all: true, kind: 'deezer' }]);
   });
 
   it('la fiche d\'une playlist faite à la main le dit : sa liste se modifie', async () => {
@@ -80,7 +80,7 @@ describe('MyPlaylistsComponent', () => {
 
     await click('row-open');
 
-    expect(sheets).toEqual([expect.objectContaining({ code: 'C1', hand: true })]);
+    expect(sheets).toEqual([expect.objectContaining({ code: 'C1', kind: 'hand' })]);
   });
 
   it('une playlist supprimée depuis la fiche disparaît de la liste tout de suite, et la page est prévenue', async () => {
@@ -128,6 +128,28 @@ describe('MyPlaylistsComponent', () => {
     opened();
     await fixture.whenStable();
     expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('▶ d\'une playlist dont la liste n\'est plus gardée : elle repart en préparation et la page relit la liste', async () => {
+    const { fixture, play, navigate } = render(many(1));
+    const changed = vi.fn();
+    fixture.componentInstance.importsChanged.subscribe(changed);
+    api.redrawQueued = true;
+
+    await play(0);
+
+    expect(changed).toHaveBeenCalledOnce();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('▶ : Apple Music ne répond pas, la ligne le dit ; fermé, un message le dit', async () => {
+    const { el, play } = render(many(1));
+    api.outcomes = [{ kind: 'apple_music_unavailable' }, { kind: 'apple_music_closed' }];
+
+    await play(0);
+    expect(el.textContent).toContain('playlists.mine.down');
+    await play(0);
+    expect(el.textContent).toContain('errors.playlists.apple_music_closed');
   });
 
   it('▶ prévient avant de jouer quand la playlist relue dépasse le plafond, et « Autre playlist » ne lance rien', async () => {

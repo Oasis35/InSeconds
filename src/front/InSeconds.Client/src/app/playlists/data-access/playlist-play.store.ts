@@ -55,13 +55,15 @@ interface PlayState {
   /** Un nouveau tirage se prépare (la lecture de la playlist, puis le premier morceau). */
   redrawing: boolean;
   redrawFailed: boolean;
+  /** La playlist repart en préparation : son prochain défi apparaîtra dans « Tes playlists ». */
+  redrawQueued: boolean;
   /** Le code du défi tiré par « Tirer 5 autres » : la page y remplace l'adresse sans recharger le défi. */
   drawnCode: string | null;
 }
 
 const initialState: PlayState = {
   phase: 'loading', challenge: null, startFailure: null, sessionId: 0, tracks: [], results: [], position: 0, hintsRemaining: 0, hint: null,
-  hintLoading: false, hintError: null, canRedraw: false, progress: null, standing: null, justFinished: false, groups: [], groupsFor: null, groupSend: 'idle', redrawing: false, redrawFailed: false, drawnCode: null,
+  hintLoading: false, hintError: null, canRedraw: false, progress: null, standing: null, justFinished: false, groups: [], groupsFor: null, groupSend: 'idle', redrawing: false, redrawFailed: false, redrawQueued: false, drawnCode: null,
 };
 
 /**
@@ -307,6 +309,10 @@ export const PlaylistPlayStore = signalStore(
         let code = drawnPending;
         if (code === null) {
           const drawn = await playlists.redraw(challenge.code);
+          if (drawn.kind === 'queued') {
+            if (!disposed) patchState(store, { redrawing: false, redrawQueued: true });
+            return;
+          }
           code = drawn.kind === 'ok' ? drawn.challenge.code : null;
         }
         drawnPending = code;

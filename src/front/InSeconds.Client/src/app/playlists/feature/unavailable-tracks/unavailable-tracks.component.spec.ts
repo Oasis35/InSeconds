@@ -4,13 +4,14 @@ import { of } from 'rxjs';
 import { flushMicrotasks } from '../../../core/testing/settle';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { FakePlaylistsApi, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
+import { PlaylistKind } from '../../domain/my-playlists';
 import { UNAVAILABLE_FIRST, UNAVAILABLE_MORE, UnavailableTrack, UnavailableTracks } from '../../domain/unavailable';
 import { UnavailableTracksComponent } from './unavailable-tracks.component';
 
 describe('UnavailableTracksComponent', () => {
   const tracks = (n: number, canFind = false): UnavailableTrack[] => Array.from({ length: n }, (_, i) => ({ artist: `Artiste ${i}`, title: `Titre ${i}`, canFind }));
 
-  async function render(outcome: UnavailableTracks | null, added = true) {
+  async function render(outcome: UnavailableTracks | null, added = true, kind: PlaylistKind = 'spotify') {
     const api = new FakePlaylistsApi();
     api.unavailableOutcome = outcome;
     const searches: unknown[] = [];
@@ -22,6 +23,7 @@ describe('UnavailableTracksComponent', () => {
     });
     const fixture = TestBed.createComponent(UnavailableTracksComponent);
     fixture.componentRef.setInput('code', 'ABCD2345');
+    fixture.componentRef.setInput('kind', kind);
     const el = fixture.nativeElement as HTMLElement;
     const settle = async () => { await flushMicrotasks(); await fixture.whenStable(); fixture.detectChanges(); };
     fixture.detectChanges();
@@ -42,6 +44,12 @@ describe('UnavailableTracksComponent', () => {
     all('unavailable-more')[0].click();
     await settle();
     expect(all('unavailable-row')).toHaveLength(UNAVAILABLE_FIRST + UNAVAILABLE_MORE);
+  });
+
+  it.each([['spotify', 'playlists.info.capped'], ['apple_music', 'playlists.info.cappedAppleMusic']] as const)('une playlist %s au maximum de son service dit sa limite', async (kind, key) => {
+    const { all } = await render({ tracks: [], announcedTracks: 100, sourceCapped: true }, true, kind);
+
+    expect(all('info-capped')[0].textContent).toBe(key);
   });
 
   it('le dernier paquet montré, « + N autres » disparaît', async () => {

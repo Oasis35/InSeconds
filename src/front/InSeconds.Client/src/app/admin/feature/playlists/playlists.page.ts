@@ -6,7 +6,7 @@ import { errorMessageKey } from '../../../core/errors/error-messages';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { PlaylistActivityStore } from '../../data-access/playlist-activity.store';
 import { AdminPlaylistsStore } from '../../data-access/playlists.store';
-import { AdminDeletedPlaylist, AdminPlaylistKind, AdminPlaylistView } from '../../domain/admin-playlist';
+import { ADMIN_PLAYLIST_KINDS, AdminDeletedPlaylist, AdminPlaylistView } from '../../domain/admin-playlist';
 import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
 import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 import { ModeActivityComponent } from '../../ui/mode-activity/mode-activity.component';
@@ -133,7 +133,7 @@ export class PlaylistsPage {
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
   protected readonly views: readonly AdminPlaylistView[] = ['all', 'problems', 'neverPlayed', 'stale'];
-  protected readonly origins: readonly AdminPlaylistKind[] = ['deezer', 'spotify', 'hand'];
+  protected readonly origins = ADMIN_PLAYLIST_KINDS;
   protected chipBorder(active: boolean): string {
     return active ? '1px solid var(--text-hi)' : '1px solid var(--border-neutral)';
   }
