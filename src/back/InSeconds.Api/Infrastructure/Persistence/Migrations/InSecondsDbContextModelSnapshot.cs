@@ -16,7 +16,7 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227180959_PlayerDayActivity";
+    public override string LastMigrationId => "20261230062756_KeepFirstAnswer";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1044,6 +1044,11 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue((short)0)
                     .HasColumnName("current_failed_attempts");
 
+                b.Property<decimal?>("CurrentFailedSeconds")
+                    .HasPrecision(4, 2)
+                    .HasColumnType("numeric(4,2)")
+                    .HasColumnName("current_failed_seconds");
+
                 b.Property<short>("CurrentHintLevel")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("smallint")
@@ -1999,6 +2004,11 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("smallint")
                     .HasDefaultValue((short)0)
                     .HasColumnName("current_failed_attempts");
+
+                b.Property<decimal?>("CurrentFailedSeconds")
+                    .HasPrecision(4, 2)
+                    .HasColumnType("numeric(4,2)")
+                    .HasColumnName("current_failed_seconds");
 
                 b.Property<short>("CurrentHintLevel")
                     .ValueGeneratedOnAdd()

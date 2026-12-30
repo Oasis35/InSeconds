@@ -81,6 +81,7 @@ internal sealed class DailySessionConfiguration : IEntityTypeConfiguration<Daily
         builder.Property(s => s.Status).HasConversion<short>();
         builder.Property(s => s.TotalListenedSeconds).HasPrecision(6, 2);
         builder.Property(s => s.CurrentListenedSeconds).HasPrecision(4, 2);
+        builder.Property(s => s.CurrentFailedSeconds).HasPrecision(4, 2);
         builder.Property(s => s.CurrentFailedAttempts).HasDefaultValue((short)0);
         builder.Property(s => s.CurrentHintLevel).HasDefaultValue((short)0);
         builder.Property(s => s.CurrentArtistFound).HasDefaultValue(false);

@@ -25,7 +25,7 @@ describe('LiveApi', () => {
     const call = api.state();
     http.expectOne('/api/live').flush(body({
       phase: 'playing', aboard: true, pauseSeconds: 5, waitingForOthers: 1, stop: { number: 3, remainingSeconds: 12.5, totalSeconds: 60, playing: true, listenedSeconds: 1, sent: false, players: 2,
-        others: [{ pseudo: 'Tom', friend: true, done: true, artistCorrect: true, titleCorrect: false, score: 275, listenedSeconds: 3, reaction: 'bravo' }], answered: [{ pseudo: 'Tom', friend: true }], vote: 'less' },
+        others: [{ pseudo: 'Tom', friend: true, done: true, artistCorrect: true, titleCorrect: false, score: 275, listenedSeconds: 3, reaction: 'bravo' }], answered: [{ pseudo: 'Tom', friend: true }], board: [{ pseudo: 'Tom', friend: true, answered: true, points: 700, since: 2 }], vote: 'less' },
       trip: { length: 5, totalScore: 0, completed: false, stops: [] }, durations: [{ seconds: 0.5, score: 1000 }], riders: [{ pseudo: 'Tom', friend: true }],
     }));
     expect(await call).toEqual({
@@ -33,7 +33,7 @@ describe('LiveApi', () => {
       state: {
         phase: 'playing', aboard: true, nextInSeconds: null, pauseSeconds: 5, waitingForOthers: 1,
         stop: { number: 3, remainingSeconds: 12.5, totalSeconds: 60, playing: true, previewUrl: null, waveform: null, listenedSeconds: 1, reveal: null, reaction: null, sent: false, vote: 'less', players: 2,
-          others: [{ pseudo: 'Tom', friend: true, done: true, artistCorrect: true, titleCorrect: false, score: 275, listenedSeconds: 3, reaction: 'bravo' }], answered: [{ pseudo: 'Tom', friend: true }] },
+          others: [{ pseudo: 'Tom', friend: true, done: true, artistCorrect: true, titleCorrect: false, score: 275, listenedSeconds: 3, reaction: 'bravo' }], answered: [{ pseudo: 'Tom', friend: true }], board: [{ pseudo: 'Tom', friend: true, answered: true, points: 700, since: 2 }] },
         trip: { length: 5, totalScore: 0, completed: false, averageAnswerSeconds: null, averageWaitSeconds: null, recordBefore: null, stops: [] }, durationScores: [{ seconds: 0.5, score: 1000 }], riders: [{ pseudo: 'Tom', friend: true }],
       },
     });

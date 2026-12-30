@@ -5,7 +5,7 @@ import { test } from '../fixtures/test';
 import { BlindRoundPage } from '../pages/blind-round.page';
 import { openOtherDevice } from '../pages/login.page';
 
-// Le live à deux : chacun ne voit l'autre qu'une fois qu'il a répondu lui-même.
+// Le live à deux, Tom sur ordinateur (trois colonnes) et Zoé sur téléphone : chacun ne voit l'autre qu'une fois qu'il a répondu lui-même.
 
 /** Un testeur sur son propre appareil. */
 async function arriveAs(browser: Browser, api: ApiTestClient, pseudo: string): Promise<Page> {
@@ -35,6 +35,7 @@ test.describe('Live à deux', () => {
   test('l\'autre joueur apparaît après sa propre réponse, et le morceau suivant attend tout le monde', async ({ browser, api }) => {
     const tom = await arriveAs(browser, api, 'TomLive');
     const zoe = await arriveAs(browser, api, 'ZoeLive');
+    await zoe.setViewportSize({ width: 390, height: 844 });
     // Ils ont un groupe en commun, d'avant le Live : l'un est un ami pour l'autre.
     const group = (await (await tom.request.post('/api/social/groups', { data: { name: 'Les potes' } })).json()) as { inviteCode: string };
     expect((await zoe.request.post(`/api/social/invitations/${group.inviteCode}/join`)).ok()).toBe(true);
@@ -57,11 +58,15 @@ test.describe('Live à deux', () => {
 
     const heights = async () => [await zoe.locator('app-round-player').boundingBox(), await zoeRound.answerInput.boundingBox()];
     const before = await heights();
+    const tomPlayer = await tom.locator('app-round-player').boundingBox();
+    // Sur ordinateur, le classement est là dès la première seconde, sans rien dire du morceau.
+    await expect(tom.getByTestId('live-left').getByTestId('live-other')).toHaveAttribute('data-state', 'searching');
+    await expect(tom.getByTestId('live-arrivals-text')).toBeVisible();
     // Tom répond : il voit que Zoé cherche encore. Zoé ne voit rien de lui.
     await tomRound.submitEmpty();
     const zoeLine = tom.getByTestId('live-other');
     await expect(zoeLine).toContainText('ZoeLive');
-    await expect(zoeLine).toHaveAttribute('data-outcome', 'searching');
+    await expect(zoeLine).toHaveAttribute('data-state', 'searching');
     await expect(tom.getByTestId('live-waiting-others')).toBeVisible();
     // Zoé sait que Tom a répondu, rien de plus.
     await expect(zoe.getByTestId('live-riders')).toContainText('TomLive');
@@ -75,15 +80,15 @@ test.describe('Live à deux', () => {
     await zoeRound.submitEmpty();
     await expect(zoe.getByTestId('live-other')).toContainText('TomLive');
     await expect(zoe.getByTestId('live-other')).toHaveAttribute('data-outcome', 'missed');
-    await expect(zoeLine).toHaveAttribute('data-outcome', 'missed');
+    await expect(zoeLine).toHaveAttribute('data-state', 'done');
     // Rien de trouvé pour l'un comme pour l'autre : à égalité.
-    await expect(tom.getByTestId('live-standing')).toContainText('1er');
     await expect(zoe.getByTestId('live-standing')).toContainText('1er');
     await expect(tom.getByTestId('live-next')).toBeVisible();
     await expect(zoe.getByTestId('live-next')).toBeVisible();
 
     // Une réaction de Tom arrive chez Zoé.
-    await tom.getByTestId('live-react-bravo').click();
+    await tom.getByTestId('live-right').getByTestId('live-react-bravo').click();
+    await expect(tom.getByTestId('live-feed-line')).toHaveCount(1);
     await expect(tom.getByTestId('live-react-bravo')).toHaveAttribute('aria-pressed', 'true');
     await expect(zoe.getByTestId('live-other-reaction')).toBeVisible();
 
@@ -91,6 +96,15 @@ test.describe('Live à deux', () => {
     await tom.getByTestId('live-vote-less').click();
     await expect(tom.getByTestId('live-vote-less')).toHaveAttribute('aria-pressed', 'true');
     await expect(zoe.getByTestId('live-vote-less')).toHaveAttribute('aria-pressed', 'false');
+
+    // Morceau suivant : Zoé répond la première, son rond arrive au-dessus du lecteur de Tom, qui ne bouge pas.
+    await expect(tomRound.answerInput).toBeVisible({ timeout: 25_000 });
+    await expect(zoeRound.answerInput).toBeVisible({ timeout: 10_000 });
+    expect((await tom.locator('app-round-player').boundingBox())!.y).toBe(tomPlayer!.y);
+    await zoeRound.submitEmpty();
+    await expect(tom.getByTestId('live-arrivals').locator('app-live-avatar')).toHaveCount(1);
+    await expect(zoeLine).toHaveAttribute('data-state', 'answered');
+    expect((await tom.locator('app-round-player').boundingBox())!.y).toBe(tomPlayer!.y);
 
     // À l'accueil, un ami qui joue se lit par son nom, même seul.
     await tom.getByTestId('live-leave').click();

@@ -94,6 +94,7 @@ export class PlaylistPlayApi {
       listenedSeconds: submission.listenedSeconds,
       artist: submission.artist ?? undefined,
       title: submission.title ?? undefined,
+      keepFound: submission.keepFound,
     };
     const request = this.client.submitPlaylistAnswer(sessionId, body).pipe(
       retrySubmission(),
@@ -153,6 +154,7 @@ function toStarted(response: StartPlaylistSessionResponse): StartedPlay {
           listenedSeconds: current.listenedSeconds,
           failedAttempts: current.failedAttempts ?? 0,
           artistFound: current.artistFound ?? false,
+          failedSeconds: current.failedSeconds ?? null,
           titleFound: current.titleFound ?? false,
           hint: current.hint ? toHint(current.hint) : null,
         }

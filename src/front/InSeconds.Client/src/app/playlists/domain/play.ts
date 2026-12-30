@@ -82,6 +82,8 @@ export interface ResumedPlayTrack {
   readonly listenedSeconds: number;
   readonly failedAttempts: number;
   readonly artistFound: boolean;
+  /** À la seconde tentative : le palier de la première. */
+  readonly failedSeconds?: number | null;
   readonly titleFound: boolean;
   readonly hint: RoundHint | null;
 }

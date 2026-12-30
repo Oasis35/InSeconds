@@ -160,6 +160,8 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.StartsWith("Testeur", Assert.Single(before.Riders).Pseudo, StringComparison.Ordinal);
         Assert.Empty(before.Stop!.Others);
         Assert.Equal(before.Riders, before.Stop.Answered);
+        // Au classement de la partie, Tom a répondu, sans un point de ce morceau-ci (piège 31).
+        Assert.Equal((true, 0, 1), (Assert.Single(before.Stop.Board).Answered, before.Stop.Board[0].Points, before.Stop.Board[0].Since));
 
         var lea = await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, null, null));
         var other = Assert.Single(lea.Stop!.Others);
@@ -184,6 +186,10 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         var tom = await ReadAsync(AnswerRawAsync(_tom, 1, 0.5m, $"Artiste {id}", $"Chanson {id}"));
         Assert.Equal((true, null as LiveRevealResponse, 0), (tom.Stop!.Sent, tom.Stop.Reveal, tom.Stop.Others.Count));
         Assert.Equal((0, 0), (tom.Trip!.TotalScore, tom.Trip.Stops.Count));
+
+        // Le classement de la partie ne trahit rien : Tom a répondu, ses points ne bougent pas.
+        var line = Assert.Single((await StateAsync(_lea)).Stop!.Board);
+        Assert.Equal((true, 0), (line.Answered, line.Points));
 
         var lea = await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, null, null));
         Assert.False(lea.Stop!.Sent);

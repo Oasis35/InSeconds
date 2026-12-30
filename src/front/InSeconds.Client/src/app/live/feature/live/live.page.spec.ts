@@ -1,24 +1,27 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
+import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { flushMicrotasks } from '../../../core/testing/settle';
 import { AnswerSearchPort } from '../../../gameplay/data-access/answer-search.port';
 import { FakeAudioPort, provideFakeAudio } from '../../../gameplay/data-access/testing/fake-audio.port';
 import { FakeWaveformPort, provideFakeWaveform } from '../../../gameplay/data-access/testing/fake-waveform.port';
-import { FakeLiveApi, LIVE_ABOARD, LIVE_ANSWERED, LIVE_PARKED, LIVE_PLAYING, ok, players, provideFakeLiveApi } from '../../data-access/testing/fake-live-api';
+import { FakeLiveApi, LIVE_ABOARD, LIVE_ANSWERED, LIVE_BOARD, LIVE_PARKED, LIVE_PLAYING, ok, players, provideFakeLiveApi } from '../../data-access/testing/fake-live-api';
 import { LiveState } from '../../domain/live-state';
 import { LivePage } from './live.page';
 
 describe('LivePage', () => {
   let api: FakeLiveApi;
 
-  async function render(boarded?: LiveState, best: number | null = null) {
+  async function render(boarded?: LiveState, best: number | null = null, wide = false) {
     api = new FakeLiveApi();
     api.best = best;
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(), provideRouter([]), provideFakeLiveApi(api), provideFakeAudio(new FakeAudioPort()), provideFakeWaveform(new FakeWaveformPort()),
+        { provide: WIDE_SCREEN, useValue: signal(wide) },
         { provide: AnswerSearchPort, useValue: { search: () => Promise.resolve([]) } },
       ],
     });
@@ -141,6 +144,74 @@ describe('LivePage', () => {
     const { q } = await render(undefined, 3350);
     expect(q('live-record')?.textContent).toMatch(/3.350/);
     expect(q('live-board')?.textContent).toContain('live.pitchRecord');
+  });
+
+  describe('sur ordinateur', () => {
+    const PLAYING: LiveState = { ...LIVE_PLAYING, stop: { ...LIVE_PLAYING.stop!, board: LIVE_BOARD, answered: players('Tom') } };
+    const ANSWERED: LiveState = { ...LIVE_ANSWERED, stop: { ...LIVE_ANSWERED.stop!, board: LIVE_BOARD } };
+
+    it('avant de rejoindre : les joueurs à gauche, le record à droite, une seule fois', async () => {
+      const { q, el } = await render(undefined, 3350, true);
+      expect(q('live-left')?.querySelector('[data-testid="live-roster"]')).not.toBeNull();
+      expect(q('live-right')?.querySelector('[data-testid="live-record"]')?.textContent).toMatch(/3.350/);
+      expect(el.querySelectorAll('[data-testid="live-record"]')).toHaveLength(1);
+      expect(q('live-avatars')).toBeNull();
+    });
+
+    it('en cherchant : le classement et qui a répondu, jamais un résultat (piège 31)', async () => {
+      const { q } = await render(PLAYING, null, true);
+      expect(q('live-left')?.querySelectorAll('li')).toHaveLength(3);
+      expect(q('live-arrivals')?.children).toHaveLength(1);
+      expect(q('live-found')).toBeNull();
+      expect(q('live-reactions')).toBeNull();
+      expect(q('live-riders')).toBeNull();
+    });
+
+    it('après sa réponse : qui a trouvé où, et les réactions à droite, plus sous le jeu', async () => {
+      const { q, el } = await render(ANSWERED, null, true);
+      expect(q('live-found')).not.toBeNull();
+      expect(q('live-arrivals-text')).toBeNull();
+      expect(q('live-right')?.querySelector('[data-testid="live-reactions"]')).not.toBeNull();
+      expect(el.querySelectorAll('[data-testid="live-reactions"]')).toHaveLength(1);
+      expect(el.querySelectorAll('[data-testid="live-others"]')).toHaveLength(1);
+      expect(q('live-feed')?.textContent).toContain('Tom');
+    });
+
+    it('le dernier autre joueur part pendant qu\'on cherche : le lecteur ne bouge pas', async () => {
+      const { q, el, settle } = await render(PLAYING, null, true);
+      const top = () => el.querySelector('app-round-player')!.getBoundingClientRect().top;
+      const before = top();
+      api.current = ok({ ...PLAYING, stop: { ...PLAYING.stop!, board: [], answered: [] } });
+      document.dispatchEvent(new Event('visibilitychange'));
+      await settle();
+      expect(q('live-arrivals-text')).toBeNull();
+      expect(q('live-arrivals-slot')).not.toBeNull();
+      expect(top()).toBe(before);
+    });
+
+    it('seul : ni classement, ni réactions, la manche au centre', async () => {
+      const { q } = await render(LIVE_PLAYING, null, true);
+      expect(q('live-left')?.textContent?.trim()).toBe('');
+      expect(q('live-right')?.textContent?.trim()).toBe('');
+      expect(q('live-arrivals-text')).toBeNull();
+    });
+
+    it('partie finie : le classement de la partie à gauche, sans doublon au centre', async () => {
+      const { q, el, settle } = await render({ ...ANSWERED, trip: { ...ANSWERED.trip!, completed: true } }, null, true);
+      el.querySelector<HTMLButtonElement>('app-round-next button')!.click();
+      await settle();
+      expect(q('live-ended')).not.toBeNull();
+      expect(q('live-left')?.querySelector('[data-testid="live-you"]')?.textContent).toContain('850');
+      // Aucun classement à lire : la page dit avec qui la partie s'est jouée.
+      expect(q('live-riders')?.textContent).toContain('live.riders.playedWith');
+    });
+  });
+
+  it('sur téléphone, rien ne se pose à côté du jeu', async () => {
+    const { q } = await render({ ...LIVE_PLAYING, stop: { ...LIVE_PLAYING.stop!, board: LIVE_BOARD, answered: players('Tom') } });
+    expect(q('live-columns')?.className).toBe('contents');
+    expect([q('live-left'), q('live-right'), q('live-arrivals-text')]).toEqual([null, null, null]);
+    expect(q('live-riders')).not.toBeNull();
   });
 
   it('mode fermé : la page le dit et ramène à l\'accueil', async () => {

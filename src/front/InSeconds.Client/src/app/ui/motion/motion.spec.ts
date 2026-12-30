@@ -1,5 +1,5 @@
 import { gsap } from 'gsap';
-import { enterHomeCard, fillBarsInTurn, shake } from './motion';
+import { enterHomeCard, fillBarsInTurn, glide, land, shake } from './motion';
 
 const flag = globalThis.window as { __disableAnimations?: boolean };
 
@@ -57,6 +57,27 @@ describe('motion', () => {
       expect(bar.style.opacity).toBe('');
     }
     root.remove();
+  });
+
+  it('une ligne qui glisse part de son ancienne place, et ne garde rien à la fin', () => {
+    glide(element, 40);
+    expect(gsap.getProperty(element, 'y')).toBe(40);
+
+    gsap.getTweensOf(element).forEach(tween => tween.progress(1));
+    expect(element.style.transform).toBe('');
+    expect(element.style.color).toBe('red');
+  });
+
+  it("ce qui arrive se pose d'en haut ou d'en bas ; rien ne bouge en mouvement réduit", () => {
+    land([element], 'above');
+    expect(gsap.getProperty(element, 'y')).toBe(-12);
+    gsap.getTweensOf(element).forEach(tween => tween.progress(1));
+    expect([element.style.transform, element.style.opacity]).toEqual(['', '']);
+
+    flag.__disableAnimations = true;
+    land([element], 'below');
+    glide(element, 40);
+    expect(gsap.isTweening(element)).toBe(false);
   });
 
   it('en mouvement réduit, les barres ne bougent pas', () => {

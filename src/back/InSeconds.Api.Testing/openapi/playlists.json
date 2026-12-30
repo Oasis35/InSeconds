@@ -3726,6 +3726,13 @@
                 "$ref": "#/components/schemas/PlaylistHintResponse"
               }
             ]
+          },
+          "failedSeconds": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },
@@ -4933,6 +4940,10 @@
               "null",
               "string"
             ]
+          },
+          "keepFound": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

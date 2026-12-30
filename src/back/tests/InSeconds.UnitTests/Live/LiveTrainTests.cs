@@ -556,6 +556,76 @@ public class LiveTrainTests
     }
 
     [Fact]
+    public void LeClassementDeLaPartie_CompteLesMorceauxDAvant_JamaisCeluiEnCours()
+    {
+        Board(_lea, _tom);
+        Run(5, _lea, _tom);
+        Answer(_tom);
+        // Léa cherche encore : Tom a répondu, ses points ne se disent pas (piège 31).
+        var line = Assert.Single(_train.BoardAt(_train.Stop!, _lea, _now, Timings));
+        Assert.Equal(("Tom", true, 0, 1), (line.Rider.Pseudo, line.Answered, line.Points, line.Since));
+        Answer(_lea, right: false);
+        var tomScore = _train.Find(_tom)!.TotalScore;
+        Assert.True(tomScore > 0);
+
+        Run(5, _lea, _tom);
+        line = Assert.Single(_train.BoardAt(_train.Stop!, _lea, _now, Timings));
+        Assert.Equal((false, tomScore, 1), (line.Answered, line.Points, line.Since));
+    }
+
+    [Fact]
+    public void LeClassementDeLaPartie_PartDeZeroAvecCeluiQuiRegarde_EtSuitQuiRepartPourUnTrajet()
+    {
+        Board(_tom);
+        for (var i = 0; i < 4; i++)
+        {
+            Run(5, _tom);
+            Answer(_tom);
+        }
+
+        Board(_lea);
+        Run(5, _lea, _tom);
+        // Les quatre morceaux que Tom a joués sans Léa ne comptent pas pour elle ; pour lui, elle arrive au cinquième.
+        Assert.Equal((0, 1), Points(_lea));
+        Assert.Equal((0, 5), Points(_tom));
+        Answer(_lea, right: false);
+        Answer(_tom);
+        var fifth = _train.Find(_tom)!.LastResult!.Score;
+        Board(_tom);
+
+        Run(5, _lea, _tom);
+        Assert.Equal((fifth, 1), Points(_lea));
+        Assert.Equal((0, 1), Points(_tom));
+
+        (int, int) Points(Guid viewer)
+        {
+            var line = Assert.Single(_train.BoardAt(_train.Stop!, viewer, _now, Timings));
+            return (line.Points, line.Since);
+        }
+    }
+
+    [Fact]
+    public void LeClassementDeLaPartie_CompteAussiLesFauxAdversaires()
+    {
+        _simulated = [new("Nina (bot)", true, false, 2m, 275, TimeSpan.FromSeconds(1))];
+        Board(_lea);
+        Run(5, _lea);
+        Assert.Equal((false, 0), Nina());
+        Answer(_lea);
+        Run(2, _lea);
+        Run(5, _lea);
+        Assert.Equal(275, Nina().Points);
+
+        Assert.Empty(_train.BoardAt(_train.Stop!, _tom, _now, Timings));
+
+        (bool Answered, int Points) Nina()
+        {
+            var line = Assert.Single(_train.BoardAt(_train.Stop!, _lea, _now, Timings));
+            return (line.Answered, line.Points);
+        }
+    }
+
+    [Fact]
     public void LesAutresJoueurs_SansLesAbsentsQuOnNAttendPlus()
     {
         var zoe = Guid.NewGuid();

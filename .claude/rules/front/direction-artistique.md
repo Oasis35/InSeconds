@@ -43,7 +43,7 @@ Tokens dans `:root` de `src/front/InSeconds.Client/src/styles.scss`. Jamais de h
 - **Rouge YouTube** (`--rgb-youtube`, 255 0 0) : dans le sas « À valider » de l'admin seulement, le filet de la carte du clip dans le détail déplié (sur la ligne, l'icône officielle non modifiée suffit, sans fond). Jamais `--color-fail` pour cela, et jamais ce rouge pour dire « faux ».
 - **Rouge du direct** (`--rgb-live`, `--color-live`) : le point et les mots « En direct » du Live (en capitales, comme le logo), et le contour de son entrée sur l'accueil (seul bloc de l'accueil avec un cadre, comme sur la maquette validée le 26/12/2026). Jamais `--color-fail` pour cela, et jamais ce rouge pour dire « faux ».
 - **Vert / rouge** (`--color-success`, `--color-fail`) : juste ou faux, et l'état technique de l'admin (rien à signaler, ou des alertes : le point du bouclier de l'en-tête, comme dans le panneau technique).
-- Une action sans sens propre (« Connexion » de l'en-tête, « Créer un compte », toasts de série) est en contour neutre (`--border-neutral`). **« Passer »** est un lien souligné discret sous « Valider » (`--text-light`, `data-testid="round-skip"`), le même dans tous les modes, porté par `TrackRoundComponent` ; **« Abandonner » est le même lien souligné, à côté de « Passer »** (`[roundLinks]`).
+- Une action sans sens propre (« Connexion » de l'en-tête, « Créer un compte », toasts de série) est en contour neutre (`--border-neutral`). **« Passer »** est un lien souligné discret sous « Valider » (`--text-light`, `data-testid="round-skip"`), le même dans tous les modes, porté par `TrackRoundComponent` ; **« Abandonner » est le même lien souligné, à côté de « Passer »** (`[roundLinks]`). À la seconde tentative, quand l'artiste ou le titre est trouvé, « Garder X pts » (`accent`) prend la place de « Passer ».
 - Disques de niveau : `--disc-*`, seulement pour un disque.
 
 ## Boutons et formes
@@ -59,7 +59,7 @@ Tokens dans `:root` de `src/front/InSeconds.Client/src/styles.scss`. Jamais de h
 
 ## Champs, modales, mobile
 
-- Mobile first : tout écran se pense d'abord pour un téléphone, puis s'élargit (`lg`, 1024 px, pour l'admin).
+- Mobile first : tout écran se pense d'abord pour un téléphone, puis s'élargit (`lg`, 1024 px, pour l'admin et le Live).
 - Champs : classe `.app-input`, filet clair `--border-field`, jamais de halo. Sur écran tactile, 16 px au moins (règle `@media (pointer: coarse)` de `styles.scss`, hors couche donc devant `text-sm`) : sous 16 px, Safari sur iPhone zoome au toucher et garde le zoom. E2E `mobile-input-zoom.spec.ts`.
 - Pas de zoom au double tap : `touch-action: manipulation` sur `html` (le pincement reste permis). Un conteneur défilant (`overflow: auto` ou `scroll`) côté jeu reprend `touch-manipulation`, Safari y repartant de zéro.
 - Une fenêtre plus haute que l'écran défile dans son conteneur (`max-height: calc(100dvh - 2rem)` sur `.app-modal-panel` et `.app-sheet-panel` ; `.app-bubble-panel` s'arrête au-dessus de la barre du bas). L'aide derrière un « ? » est une bulle accrochée à son bouton (`ui/help-bubble`), jamais un panneau qui monte du bas. Jamais de modale maison : `ModalService` (`open`, `openSheet`, `openAnchored` pour une bulle sous un bouton du haut de l'écran, `confirm`).
@@ -71,7 +71,7 @@ Tokens dans `:root` de `src/front/InSeconds.Client/src/styles.scss`. Jamais de h
 
 ## Animations
 
-- GSAP passe **uniquement** par la façade `ui/motion/motion.ts`, seul fichier qui importe `gsap` (`enterHomeCard`, `fillBarsInTurn`, `shake`, `pop`, `explainScore`, `onEachFrame`). Une animation nouvelle s'y ajoute.
+- GSAP passe **uniquement** par la façade `ui/motion/motion.ts`, seul fichier qui importe `gsap` (`enterHomeCard`, `fillBarsInTurn`, `shake`, `pop`, `explainScore`, `glide`, `land`, `onEachFrame`). Une animation nouvelle s'y ajoute.
 - Entrées courtes et amorties, sans rebond ni lueur ; rien en mouvement réduit (`motionReduced()`).
 - `clearProps` limité aux propriétés animées, **jamais `clearProps: 'all'`** : il effacerait les styles posés par Angular.
 - Éléments ciblés par `data-motion="…"`. Les animations CSS (`.screen-enter`, `.toast-enter`, `[data-anim]`) tombent en fondu en mouvement réduit et s'arrêtent sous `.no-anim` (E2E).

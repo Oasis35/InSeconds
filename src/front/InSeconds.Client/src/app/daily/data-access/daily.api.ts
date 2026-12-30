@@ -89,6 +89,7 @@ export class DailyApi {
       wasExtended: answer.wasExtended,
       artist: answer.artist ?? undefined,
       title: answer.title ?? undefined,
+      keepFound: answer.keepFound,
     };
     const request = this.client.submitAnswer(sessionId, body).pipe(
       retrySubmission(),
@@ -294,6 +295,7 @@ function toSession(r: StartSessionResponse): StartedSession {
           listenedSeconds: r.currentTrack.listenedSeconds,
           failedAttempts: r.currentTrack.failedAttempts ?? 0,
           artistFound: r.currentTrack.artistFound ?? false,
+          failedSeconds: r.currentTrack.failedSeconds ?? null,
           titleFound: r.currentTrack.titleFound ?? false,
           hint: r.currentTrack.hint ? toHint(r.currentTrack.hint) : null,
         }

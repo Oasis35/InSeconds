@@ -88,6 +88,8 @@ export interface ResumedTrack {
   readonly failedAttempts: number;
   /** À la seconde tentative : ce qui était juste à la première (les pastilles reviennent à la reprise). */
   readonly artistFound: boolean;
+  /** À la seconde tentative : le palier de la première. */
+  readonly failedSeconds?: number | null;
   readonly titleFound: boolean;
   /** L'indice déjà pris sur ce morceau, s'il y en a un (rendu à la reprise). */
   readonly hint?: RoundHint | null;
@@ -113,6 +115,7 @@ export interface AnswerToSend {
   readonly wasExtended: boolean;
   readonly artist: string | null;
   readonly title: string | null;
+  readonly keepFound?: boolean;
 }
 
 /** Ce que le serveur répond à une réponse : le morceau corrigé, ou une seconde tentative (rien n'est compté, seul ce qui est juste est dit). */

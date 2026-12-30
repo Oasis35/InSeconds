@@ -43,7 +43,7 @@ export interface RetryVerdict {
 }
 
 /** Les points en jeu au palier `seconds`, à la seconde tentative (`isRetry`) ou non. */
-export type StakePolicy = (seconds: number, isRetry: boolean) => number;
+export type StakePolicy = (seconds: number, isRetry: boolean, found?: RetryVerdict) => number;
 
 export interface RoundConfig {
   readonly trackId: number;
@@ -68,6 +68,8 @@ export interface RoundConfig {
   readonly failedAttempts?: number;
   /** Reprise à la seconde tentative : ce qui était juste à la première (le serveur le garde), pour les pastilles. */
   readonly retryVerdict?: RetryVerdict | null;
+  /** Reprise à la seconde tentative : le palier de la première, celui que paie « Garder ma réponse ». */
+  readonly keptSeconds?: number | null;
   /**
    * Redonne une adresse d'extrait fraîche après un échec de lecture : la signature des extraits
    * Deezer expire au bout de 15 min (piège 14), recharger la même adresse retomberait en erreur. Avec
@@ -88,6 +90,8 @@ export interface RoundSubmission {
   readonly wasExtended: boolean;
   readonly artist: string | null;
   readonly title: string | null;
+  /** À la seconde tentative : garder ce qui était trouvé à la première, sans retenter. */
+  readonly keepFound?: boolean;
 }
 
 export interface RoundAnswer {
@@ -119,6 +123,8 @@ export interface TrackRound {
   readonly retryOffers: number;
   /** Ce que la dernière tentative ratée avait de juste (artiste, titre) ; `null` avant toute tentative ratée. */
   readonly lastVerdict: RetryVerdict | null;
+  /** Le palier de la tentative ratée ; `null` avant. */
+  readonly keptSeconds: number | null;
   readonly confirm: PendingConfirm | null;
   readonly submission: RoundSubmission | null;
 }
@@ -146,6 +152,7 @@ export function createRound(config: RoundConfig): TrackRound {
     failedAttempts: config.failedAttempts ?? 0,
     retryOffers: 0,
     lastVerdict: (config.failedAttempts ?? 0) > 0 ? (config.retryVerdict ?? null) : null,
+    keptSeconds: (config.failedAttempts ?? 0) > 0 ? (config.keptSeconds ?? null) : null,
     confirm: null,
     submission: null,
   };
@@ -231,6 +238,27 @@ export function stakeOf(round: TrackRound): number | null {
 
 // --- réponse ---
 
+/**
+ * Ce que rapporte « Garder ma réponse » : les points du premier essai, quoi qu'on ait écouté depuis, sans la réduction de la seconde
+ * tentative. `null` quand ce n'est pas offert : il faut une tentative ratée qui avait l'artiste ou le titre, et un mode à barème.
+ */
+export function keptStakeOf(round: TrackRound): number | null {
+  const found = round.lastVerdict;
+  if (!round.stake || round.keptSeconds === null || !found || !(found.artistFound || found.titleFound)) return null;
+  return round.stake(round.keptSeconds, false, found);
+}
+
+/**
+ * Le joueur garde ce qu'il avait trouvé : la réponse part sans saisie, le serveur ne croit que ce qu'il a noté. Offert aussi quand la lecture
+ * est devenue impossible : aucun son n'est nécessaire.
+ */
+export function keepFound(round: TrackRound): TrackRound {
+  const open = isAnswering(round) || round.phase === 'audio-error' || round.phase === 'no-preview';
+  if (!open || keptStakeOf(round) === null) return round;
+  const sent = beginSubmission(round, { artist: null, title: null });
+  return { ...sent, submission: { ...sent.submission!, keepFound: true } };
+}
+
 /** Le joueur valide. Une réponse vide demande d'abord confirmation. */
 export function submitAnswer(round: TrackRound, answer: RoundAnswer): TrackRound {
   if (!isAnswering(round)) return round;
@@ -292,7 +320,7 @@ export function retrySubmission(round: TrackRound): TrackRound {
 export function retryOffered(round: TrackRound, audio: AudioStatus, verdict: RetryVerdict): TrackRound {
   if (round.phase !== 'submitting') return round;
   const phase = PHASE_OF_AUDIO[audio] ?? 'listened';
-  return { ...round, phase: phase === 'audio-error' ? 'listened' : phase, failedAttempts: round.failedAttempts + 1, retryOffers: round.retryOffers + 1, lastVerdict: verdict, confirm: null, submission: null };
+  return { ...round, phase: phase === 'audio-error' ? 'listened' : phase, failedAttempts: round.failedAttempts + 1, retryOffers: round.retryOffers + 1, lastVerdict: verdict, keptSeconds: round.chosenSeconds, confirm: null, submission: null };
 }
 
 /** Le serveur a répondu : la réponse est révélée. */

@@ -49,8 +49,9 @@ public sealed record ResumedAnswer(
 /// <param name="ArtistFound">À la seconde tentative : l'artiste était trouvé à la première (les pastilles reviennent à la reprise, piège 51).</param>
 /// <param name="TitleFound">À la seconde tentative : le titre était trouvé à la première.</param>
 /// <param name="Hint">L'indice déjà pris sur ce morceau, s'il y en a un (rendu à la reprise).</param>
+/// <param name="FailedSeconds">À la seconde tentative : le palier de la première, celui que paie « Garder ma réponse ».</param>
 public sealed record CurrentTrackState(
-    int Position, decimal ListenedSeconds, int FailedAttempts = 0, bool ArtistFound = false, bool TitleFound = false, HintResponse? Hint = null);
+    int Position, decimal ListenedSeconds, int FailedAttempts = 0, bool ArtistFound = false, bool TitleFound = false, HintResponse? Hint = null, decimal? FailedSeconds = null);
 
 /// <param name="HintsRemaining">Les indices qu'il reste au joueur pour ce défi (le plafond moins ceux déjà pris).</param>
 /// <param name="NextPosition">Le morceau à jouer maintenant : le premier sans réponse (1 pour une nouvelle partie).</param>
@@ -205,6 +206,6 @@ public static class StartSessionEndpoint
             ? HintResponse.Of(level, info, Math.Max(0, rules.HintsPerChallenge - session.HintsUsed))
             : null;
         return new CurrentTrackState(
-            session.NextPosition, round.ListenedSeconds, session.FailedAttemptsOfCurrentTrack, retry && session.CurrentArtistFound, retry && session.CurrentTitleFound, hint);
+            session.NextPosition, round.ListenedSeconds, session.FailedAttemptsOfCurrentTrack, retry && session.CurrentArtistFound, retry && session.CurrentTitleFound, hint, retry ? session.CurrentFailedSeconds : null);
     }
 }

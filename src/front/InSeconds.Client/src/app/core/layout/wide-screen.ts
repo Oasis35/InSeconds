@@ -1,12 +1,12 @@
 import { DOCUMENT } from '@angular/common';
 import { InjectionToken, Signal, inject, signal } from '@angular/core';
 
-/** La largeur à partir de laquelle l'admin passe à sa mise en page PC (celle du préfixe `lg:` de Tailwind). */
+/** La largeur à partir de laquelle l'admin et le Live passent à leur mise en page PC (celle du préfixe `lg:` de Tailwind). */
 export const WIDE_SCREEN_QUERY = '(min-width: 1024px)';
 
 /**
  * Vrai sur un écran large (PC), suivi quand la fenêtre change de taille. Pour un écran qui a deux mises en page vraiment différentes
- * (un tableau sur PC, des cartes sur téléphone) : une seule est rendue, au lieu de deux dont l'une serait cachée par CSS. Un seul
+ * (un tableau sur PC, des cartes sur téléphone ; le Live en trois colonnes) : une seule est rendue, au lieu de deux dont l'une serait cachée par CSS. Un seul
  * écouteur pour toute l'application. Sans `matchMedia` (rendu hors navigateur), l'écran est étroit. Les tests le remplacent par un
  * `signal(true)` ou `signal(false)`.
  */

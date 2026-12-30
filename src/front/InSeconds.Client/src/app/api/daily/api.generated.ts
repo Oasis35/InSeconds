@@ -2155,6 +2155,7 @@ export interface CurrentTrackState {
     artistFound?: boolean;
     titleFound?: boolean;
     hint?: HintResponse | undefined;
+    failedSeconds?: number | undefined;
 
     [key: string]: any;
 }
@@ -2474,6 +2475,7 @@ export interface SubmitAnswer {
     wasExtended: boolean;
     artist?: string | undefined;
     title?: string | undefined;
+    keepFound?: boolean;
 
     [key: string]: any;
 }
