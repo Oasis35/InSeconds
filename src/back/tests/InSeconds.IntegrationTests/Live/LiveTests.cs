@@ -160,6 +160,8 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.StartsWith("Testeur", Assert.Single(before.Riders).Pseudo, StringComparison.Ordinal);
         Assert.Empty(before.Stop!.Others);
         Assert.Equal(before.Riders, before.Stop.Answered);
+        // Au classement de la partie, Tom a répondu, sans un point de ce morceau-ci (piège 31).
+        Assert.Equal((true, 0, 1), (Assert.Single(before.Stop.Board).Answered, before.Stop.Board[0].Points, before.Stop.Board[0].Since));
 
         var lea = await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, null, null));
         var other = Assert.Single(lea.Stop!.Others);

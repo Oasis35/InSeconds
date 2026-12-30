@@ -39,16 +39,23 @@ public sealed record LiveRiderResponse(string Pseudo, bool Friend);
 /// <param name="Players">Combien jouent ce morceau, lui compris ; 0 si ce n'est pas le sien.</param>
 /// <param name="Others">Les autres joueurs de ce morceau, seulement une fois son propre résultat connu.</param>
 /// <param name="Answered">Les autres qui ont répondu : le fait seul, donné même avant son propre résultat.</param>
+/// <param name="Board">Le classement de sa partie avant ce morceau : les autres joueurs de ce morceau, amis d'abord ; jamais un point de ce morceau-ci.</param>
 /// <param name="Reaction">La réaction qu'il a envoyée à ce morceau.</param>
 /// <param name="Sent">Il a répondu et son résultat est retenu jusqu'à la fin du morceau (révélation ensemble).</param>
 /// <param name="Vote">Son vote sur ce morceau (<c>more</c> ou <c>less</c>), vu de lui seul.</param>
 public sealed record LiveStopResponse(
     int Number, double RemainingSeconds, int TotalSeconds, bool Playing, string? PreviewUrl, string? Waveform, decimal ListenedSeconds, LiveRevealResponse? Reveal,
-    int Players, IReadOnlyList<LiveOtherResponse> Others, IReadOnlyList<LiveRiderResponse> Answered, string? Reaction, bool Sent, string? Vote);
+    int Players, IReadOnlyList<LiveOtherResponse> Others, IReadOnlyList<LiveRiderResponse> Answered, IReadOnlyList<LiveBoardResponse> Board, string? Reaction, bool Sent, string? Vote);
 
-/// <summary>Un autre joueur du même morceau : ce qu'il a trouvé, en combien d'écoute et ses points sur ce morceau, jamais ce qu'il a tapé ni le total de sa partie.</summary>
+/// <summary>Un autre joueur du même morceau : ce qu'il a trouvé, en combien d'écoute et ses points sur ce morceau, jamais ce qu'il a tapé.</summary>
 /// <param name="Done">Faux : il cherche encore (le reste est alors vide).</param>
 public sealed record LiveOtherResponse(string Pseudo, bool Friend, bool Done, bool ArtistCorrect, bool TitleCorrect, int Score, decimal ListenedSeconds, string? Reaction);
+
+/// <summary>Un autre joueur dans le classement de la partie de celui qui regarde.</summary>
+/// <param name="Answered">Il a répondu au morceau en cours : le fait seul.</param>
+/// <param name="Points">Ses points sur les morceaux d'avant que celui qui regarde a joués dans cette partie.</param>
+/// <param name="Since">Le rang, dans cette partie, du premier morceau joué ensemble ; 1 : depuis le début.</param>
+public sealed record LiveBoardResponse(string Pseudo, bool Friend, bool Answered, int Points, int Since);
 
 /// <summary>Le morceau et ce que le joueur en a trouvé.</summary>
 /// <param name="Answered">Faux : le temps s'est écoulé sans réponse.</param>
@@ -106,7 +113,7 @@ public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatch
         var remaining = stop.IsOpen ? Until(stop.EndsAt, now) : 0;
         var total = (int)(stop.EndsAt - stop.StartsAt).TotalSeconds;
         if (passenger?.StopNumber != stop.Number)
-            return new LiveStopResponse(stop.Number, remaining, total, false, null, null, 0, null, 0, [], [], null, false, null);
+            return new LiveStopResponse(stop.Number, remaining, total, false, null, null, 0, null, 0, [], [], [], null, false, null);
 
         var track = stop.Track;
         var withheld = train.WithheldStop(together) == stop.Number;
@@ -121,6 +128,7 @@ public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatch
             train.CountAt(stop, playerId, now, timings),
             [.. train.OthersAt(stop, playerId, now, timings, together).Select(o => Other(o, friends))],
             Riders(train.AnsweredAt(stop, playerId, now), friends),
+            [.. train.BoardAt(stop, playerId, now, timings).Select(b => new LiveBoardResponse(b.Rider.Pseudo, IsFriend(b.Rider, friends), b.Answered, b.Points, b.Since)).OrderByDescending(b => b.Friend)],
             passenger.Reaction,
             withheld && own is not null,
             passenger.Vote);

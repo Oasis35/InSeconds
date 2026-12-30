@@ -101,6 +101,9 @@ public sealed class LivePassenger
     /// <summary>Son résultat à cet arrêt ; vide tant qu'il n'a pas répondu.</summary>
     public StopResult? ResultAt(int stopNumber) => _results.LastOrDefault(r => r.StopNumber == stopNumber);
 
+    /// <summary>Ses points de tous les morceaux joués depuis qu'il est à bord, trajets précédents compris ; partent avec lui.</summary>
+    internal LiveTally Tally { get; } = new();
+
     internal LiveRider Rider => new(PlayerId, Pseudo);
 
     internal bool IsPresent(DateTimeOffset now, TimeSpan absence) => now - LastSeenAt < absence;
@@ -146,6 +149,7 @@ public sealed class LivePassenger
     {
         LastResultAt = at;
         _results.Add(result);
+        Tally.Add(result.StopNumber, result.Score);
         LastResult = result;
     }
 }
