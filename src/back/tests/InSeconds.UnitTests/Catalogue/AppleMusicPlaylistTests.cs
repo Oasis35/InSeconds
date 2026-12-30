@@ -158,6 +158,68 @@ public sealed class AppleMusicPlaylistTests : IDisposable
         Assert.All(pages, html => Assert.IsType<SourceLookup.Unavailable>(AppleMusicPageClient.Parse(Id, html)));
     }
 
+    [Theory]
+    [InlineData(12, 250, false)]
+    [InlineData(124, 250, false)]
+    [InlineData(125, 250, true)]
+    [InlineData(150, 900, true)]
+    public void Piege16_Parse_FarFewerTracksThanAnnounced_IsAPageThatChangedShape(int read, int announced, bool readable)
+    {
+        var html = Page(Header(trackCount: announced), Tracks([.. Enumerable.Range(1, read).Select(i => Track($"T{i}", "A"))]));
+
+        Assert.Equal(readable, AppleMusicPageClient.Parse(Id, html) is SourceLookup.Found);
+    }
+
+    [Fact]
+    public void Piege16_Parse_ATextCutInTheMiddleOfAnEmoji_IsUnavailable_NotAnError()
+    {
+        var html = Page(Header(trackCount: 1), Tracks(Track("COUPE", "A"))).Replace("COUPE", """\ud83d""", StringComparison.Ordinal);
+
+        Assert.IsType<SourceLookup.Unavailable>(AppleMusicPageClient.Parse(Id, html));
+    }
+
+    [Fact]
+    public async Task Piege36_TheRealTransport_LeavesNoTraceOfTheAddress()
+    {
+        // Le transport réel, vers une écoute locale : lui seul crée l'activité de la requête sortante, dont l'adresse (url.full) dirait la playlist à côté du joueur.
+        using var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var received = Task.Run(async () =>
+        {
+            using var socket = await listener.AcceptTcpClientAsync(Ct);
+            var stream = socket.GetStream();
+            var buffer = new byte[4096];
+            var seen = new System.Text.StringBuilder();
+            while (!seen.ToString().Contains("\r\n\r\n", StringComparison.Ordinal))
+                seen.Append(System.Text.Encoding.ASCII.GetString(buffer, 0, await stream.ReadAsync(buffer, Ct)));
+            await stream.WriteAsync("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"u8.ToArray(), Ct);
+            return seen.ToString();
+        }, Ct);
+        var activities = new System.Collections.Concurrent.ConcurrentQueue<System.Diagnostics.Activity>();
+        using var activityListener = new System.Diagnostics.ActivityListener
+        {
+            ShouldListenTo = source => source.Name == "System.Net.Http",
+            Sample = (ref System.Diagnostics.ActivityCreationOptions<System.Diagnostics.ActivityContext> _) => System.Diagnostics.ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activities.Enqueue,
+        };
+        System.Diagnostics.ActivitySource.AddActivityListener(activityListener);
+        var services = new ServiceCollection();
+        services.AddOptions();
+        services.AddLogging();
+        services.AddSingleton(_telemetry);
+        services.AddSingleton<DeezerCache>();
+        services.AddSourcePageClient<IAppleMusicPlaylists, AppleMusicPageClient, AppleMusicOptions>(_ => (new Uri($"http://127.0.0.1:{port}"), TimeSpan.FromSeconds(10)));
+        await using var provider = services.BuildServiceProvider();
+
+        Assert.IsType<SourceLookup.NotFound>(await provider.GetRequiredService<IAppleMusicPlaylists>().ReadAsync(Id, Ct));
+
+        Assert.DoesNotContain("traceparent", await received, StringComparison.OrdinalIgnoreCase);
+        // D'autres tests font des appels en même temps : seuls comptent ceux d'ici.
+        Assert.DoesNotContain(activities.SelectMany(a => a.TagObjects), tag =>
+            Convert.ToString(tag.Value, System.Globalization.CultureInfo.InvariantCulture)!.Contains(Id, StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task Read_AsksTheFrenchPage_AndKeepsItInMemory()
     {
@@ -260,7 +322,7 @@ public sealed class AppleMusicPlaylistTests : IDisposable
         Assert.Equal(PlaylistService.AppleMusic, Assert.IsType<PlaylistReading.SourceClosed>(await source.ReadInputAsync(link, 300, Ct)).Service);
         Assert.IsType<PlaylistReading.SourceClosed>(await source.ReadInputQueuedAsync(link, 300, Ct));
         Assert.IsType<PlaylistReading.SourceClosed>(await source.ReadInputCachedAsync(link, 300, Ct));
-        Assert.IsType<PlaylistCheck.Unavailable>(await source.CheckAsync(-1, link, Ct));
+        Assert.IsType<PlaylistCheck.Closed>(await source.CheckAsync(-1, link, Ct));
         Assert.Equal(0, pages.Reads);
     }
 
@@ -273,6 +335,7 @@ public sealed class AppleMusicPlaylistTests : IDisposable
         var link = service.CanonicalLink(Id);
 
         Assert.IsType<PlaylistReading.PreparationNeeded>(await source.ReadInputCachedAsync(link, 300, Ct));
+        Assert.IsType<PlaylistReading.PreparationNeeded>(await source.ReadInputAsync(link, 300, Ct));
         Assert.Equal(0, pages.Reads);
 
         var content = Assert.IsType<PlaylistReading.Found>(await source.ReadInputQueuedAsync(link, 300, Ct)).Playlist;
@@ -286,13 +349,23 @@ public sealed class AppleMusicPlaylistTests : IDisposable
     [InlineData(true, "https://music.apple.com/fr/album/x/697194953", typeof(PlaylistReading.NotAPlaylist))]
     [InlineData(false, "https://music.apple.com/fr/playlist/x/pl.u-KVXBBJWsmgB1L9", typeof(PlaylistReading.SourceClosed))]
     [InlineData(false, "https://music.apple.com/fr/library/playlist/p.AWXodVXt5BXl0B", typeof(PlaylistReading.SourceClosed))]
-    [InlineData(true, "https://open.spotify.com/playlist/37i9dQZF1DX8a1tdzq5tbM", null)]
-    [InlineData(true, "123456", null)]
-    public void Conversions_WhatARequestAnswersToALink(bool open, string input, Type? expected)
+    public async Task Source_WhatARequestAnswersToALink_IsTheSameEverywhere(bool open, string input, Type expected)
+    {
+        var pages = new CountingPages();
+        var source = new ConvertedPlaylistSource(Service(open, pages), Converter());
+
+        Assert.IsType(expected, await source.ReadInputAsync(input, 300, Ct));
+        Assert.IsType(expected, await source.ReadInputCachedAsync(input, 300, Ct));
+        Assert.Equal(0, pages.Reads);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Conversions_OnlyAppleMusicHasASwitch(bool open)
     {
         var conversions = new PlaylistConversions([new SpotifyService(new NoSpotify()), Service(open, new CountingPages())], new ConversionProgressTracker());
 
-        Assert.Equal(expected, conversions.RefusalInRequest(input)?.GetType());
         Assert.Equal(open, conversions.IsOpen(PlaylistService.AppleMusic));
         Assert.True(conversions.IsOpen(PlaylistService.Spotify));
     }

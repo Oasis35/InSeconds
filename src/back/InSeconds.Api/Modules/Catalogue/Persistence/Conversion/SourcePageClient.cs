@@ -13,6 +13,9 @@ namespace InSeconds.Api.Modules.Catalogue.Persistence.Conversion;
 /// </summary>
 public abstract class SourcePageClient(HttpClient http, DeezerCache cache, IOptionsMonitor<DeezerOptions> options)
 {
+    /// <summary>Le poids d'une page au plus, décompressée (300 morceaux d'Apple Music font environ 1,5 Mo).</summary>
+    public const int MaxPageBytes = 8 * 1024 * 1024;
+
     /// <summary>Poids d'une playlist de 100 morceaux dans le cache (une recherche pèse 1, une liste de morceaux 20).</summary>
     private const int CacheSizePerHundredTracks = 20;
 
@@ -95,5 +98,34 @@ public abstract class SourcePageClient(HttpClient http, DeezerCache cache, IOpti
     {
         CountFailure(reason);
         return new SourceLookup.Unavailable();
+    }
+}
+
+public static class SourcePageClientRegistration
+{
+    /// <summary>
+    /// Le client HTTP d'un service à convertir. **Ni journal ni trace de ses appels** : leur adresse dit la playlist collée, à côté du joueur (piège 36) ; le journal HTTP de la
+    /// plateforme est retiré quel que soit le niveau, et sans propagateur le transport ne crée pas d'activité (donc pas de <c>url.full</c>).
+    /// </summary>
+    public static IServiceCollection AddSourcePageClient<TPort, TClient, TOptions>(this IServiceCollection services, Func<TOptions, (Uri Address, TimeSpan Timeout)> read)
+        where TPort : class
+        where TClient : SourcePageClient, TPort
+    {
+        services.AddHttpClient<TPort, TClient>((provider, client) =>
+            {
+                (client.BaseAddress, client.Timeout) = read(provider.GetRequiredService<IOptionsMonitor<TOptions>>().CurrentValue);
+                client.MaxResponseContentBufferSize = SourcePageClient.MaxPageBytes;
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; InSeconds)");
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AutomaticDecompression = DecompressionMethods.All,
+                MaxAutomaticRedirections = 3,
+                UseCookies = false,
+                PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+                ActivityHeadersPropagator = null,
+            })
+            .RemoveAllLoggers();
+        return services;
     }
 }

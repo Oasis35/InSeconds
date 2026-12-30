@@ -21,9 +21,6 @@ public sealed class PlaylistConversions(IEnumerable<IConvertedService> services,
 
     public bool IsOpen(PlaylistService service) => services.Any(s => s.Service == service && s.IsOpen);
 
-    public PlaylistReading? RefusalInRequest(string input) =>
-        services.FirstOrDefault(s => s.MustQueue && s.Recognizes(input)) is { } service ? service.RefusalOf(input) ?? new PlaylistReading.PreparationNeeded() : null;
-
     public async Task<ConversionPreview> PreviewAsync(string input, CancellationToken ct)
     {
         foreach (var service in services)

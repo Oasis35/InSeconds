@@ -95,6 +95,19 @@ public class PlaylistImportTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UneConversionPartielle_EstRetentee_PuisDonneQuandMemeLeDefi()
+    {
+        var full = ((PlaylistReading.Found)ScriptedPlaylistSource.FoundFromSpotify("Ma playlist verte", 20, 25)).Playlist;
+        _deezer.Reading = new PlaylistReading.Found(full with { Partial = true });
+        var alice = await NewTesterAsync("Alice");
+
+        await StartAsync(alice);
+
+        await MineUntilAsync(alice, m => m.Imports!.Count == 0 && m.Playlists.Count == 1);
+        Assert.Equal((ConversionInQueue.Attempts, ConversionInQueue.Attempts + 1), (_deezer.QueuedReads, _deezer.Reads));
+    }
+
+    [Fact]
     public async Task LaMemePlaylist_RendSaPreparation_EtUneSeuleEstFaite()
     {
         _deezer.Reading = ScriptedPlaylistSource.FoundFromSpotify("Ma playlist verte", 20, 25);
@@ -294,8 +307,6 @@ public class PlaylistImportTests(PostgresFixture postgres) : IAsyncLifetime
         public bool IsConvertible(string input) => true;
 
         public bool IsOpen(PlaylistService service) => true;
-
-        public PlaylistReading? RefusalInRequest(string input) => null;
 
         public Task<ConversionPreview> PreviewAsync(string input, CancellationToken ct) =>
             Task.FromResult(Refusal ?? new ConversionPreview.Found(input, Title, null, 25));

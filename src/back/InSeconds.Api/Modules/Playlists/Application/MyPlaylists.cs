@@ -53,6 +53,8 @@ public static class MyPlaylistsEndpoint
         if (!await playlistsAccess.AllowsAsync(playerId, ct))
             return new MyPlaylistsLoaded(false, [], new Dictionary<long, PlaylistSourceInfo>(), []);
 
+        // Avant les playlists : une préparation qui finit entre les deux lectures se voit deux fois un instant, au lieu de manquer des deux listes.
+        var preparing = await PlaylistImportResponse.ListAsync(playerId, imports, conversions, time, ct);
         var own = await store.PlaylistsOfCreatorAsync(playerId, ct);
         var masked = await masks.AmongAsync([.. own.Select(r => r.PlaylistId)], ct);
         // Le créateur voit ce que voient ses amis : un titre masqué par l'admin l'est aussi ici.
@@ -80,8 +82,6 @@ public static class MyPlaylistsEndpoint
 
         // Les muets qui ont une version jouable n'en sont plus : « Que faire ? » ne compte que ce qui reste sans solution.
         var poolCounts = await PoolSubstitutions.AdjustCountsAsync(await pool.CountByPlaylistAsync(playerId, ct), playerId, pool, substitutions, ct);
-
-        var preparing = await PlaylistImportResponse.ListAsync(playerId, imports, conversions, time, ct);
 
         return new MyPlaylistsLoaded(true, rows, infos, claimed, warm, poolChecks, origins, poolCounts, preparing, conversions.IsOpen(PlaylistService.AppleMusic));
     }

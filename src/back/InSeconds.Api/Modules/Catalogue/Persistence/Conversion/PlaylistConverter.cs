@@ -55,21 +55,27 @@ public sealed class PlaylistConverter(
 
     /// <summary>
     /// La playlist en morceaux Deezer. Une conversion déjà faite pour la même page (même empreinte des morceaux) est rendue telle quelle, sans une recherche chez Deezer ; sinon la
-    /// liste est convertie, puis gardée à la place de la précédente. L'attente d'une place (<paramref name="gateWait"/> au plus) ne vaut que pour une vraie conversion.
+    /// liste est convertie, puis gardée à la place de la précédente. L'attente d'une place (<see cref="ConversionPatience.GateWait"/> au plus) ne vaut que pour une vraie conversion.
     /// </summary>
     /// <remarks>
     /// Les remplacements d'extraits sont appliqués **après** le cache de la conversion, qui n'est jamais réécrit : ce qui est gardé reste la conversion brute, un remplacement refusé
     /// joue donc tout de suite.
     /// </remarks>
-    public async Task<PlaylistReading> ConvertAsync(IConvertedService service, SourcePlaylist playlist, int maxTracks, TimeSpan gateWait, CancellationToken ct)
+    public async Task<PlaylistReading> ConvertAsync(IConvertedService service, SourcePlaylist playlist, int maxTracks, ConversionPatience patience, CancellationToken ct)
     {
-        var reading = await ConvertRawAsync(service, playlist, maxTracks, gateWait, ct);
+        var reading = await ConvertRawAsync(service, playlist, maxTracks, patience, ct);
         return reading is PlaylistReading.Found found ? new PlaylistReading.Found(await WithSubstitutionsAsync(found.Playlist, ct)) : reading;
     }
 
     /// <summary>La dernière conversion gardée, **même périmée**, remplacements appliqués ; <c>null</c> : rien de gardé.</summary>
     public async Task<PlaylistContent?> KeptAsync(IConvertedService service, string id, int maxTracks, CancellationToken ct) =>
         converted is not null && await converted.GetStaleAsync(service.Service, id, maxTracks, ct) is { } hit ? await WithSubstitutionsAsync(hit.Content, ct) : null;
+
+    /// <summary>La conversion la plus récente : une partielle qui vient d'être faite (toute conversion complète l'efface), sinon celle qui est gardée, même périmée.</summary>
+    public async Task<PlaylistContent?> LastAsync(IConvertedService service, string id, int maxTracks, CancellationToken ct) =>
+        converted is not null && await converted.GetPartialAsync(service.Service, id, maxTracks, ct) is { } hit
+            ? await WithSubstitutionsAsync(hit.Content, ct)
+            : await KeptAsync(service, id, maxTracks, ct);
 
     /// <summary>Comme <see cref="KeptAsync"/>, sans rien écrire (la date de lecture des remplacements ne bouge pas).</summary>
     public async Task<PlaylistContent?> PeekAsync(IConvertedService service, string id, int maxTracks, CancellationToken ct)
@@ -82,13 +88,15 @@ public sealed class PlaylistConverter(
     private async Task<PlaylistContent> WithSubstitutionsAsync(PlaylistContent content, CancellationToken ct) =>
         substitutions is null ? content : await PlaylistSubstitutions.ApplyAsync(content, substitutions, ct);
 
-    private async Task<PlaylistReading> ConvertRawAsync(IConvertedService service, SourcePlaylist playlist, int maxTracks, TimeSpan gateWait, CancellationToken ct)
+    private async Task<PlaylistReading> ConvertRawAsync(IConvertedService service, SourcePlaylist playlist, int maxTracks, ConversionPatience patience, CancellationToken ct)
     {
         var fingerprint = Fingerprint(playlist);
         if (await KeptForAsync(service, playlist.Id, maxTracks, fingerprint, ct) is { } hit)
             return new PlaylistReading.Found(hit);
+        if (patience.TakesPartial && converted is not null && await converted.GetPartialAsync(service.Service, playlist.Id, maxTracks, ct) is { } partial && partial.Fingerprint == fingerprint)
+            return new PlaylistReading.Found(partial.Content);
 
-        if (!await ConversionGate.WaitAsync(gateWait, ct))
+        if (!await ConversionGate.WaitAsync(patience.GateWait, ct))
             return new PlaylistReading.SourceUnavailable(service.Service);
         try
         {
@@ -97,8 +105,12 @@ public sealed class PlaylistConverter(
                 return new PlaylistReading.Found(done);
 
             var (reading, complete) = await ConvertGatedAsync(service, playlist, maxTracks, ct);
-            if (converted is not null && complete && reading is PlaylistReading.Found found)
-                await converted.SetAsync(service.Service, playlist.Id, maxTracks, new ConvertedPlaylistCache.Entry(fingerprint, found.Playlist), ct);
+            if (converted is not null && reading is PlaylistReading.Found found)
+            {
+                var entry = new ConvertedPlaylistCache.Entry(fingerprint, found.Playlist);
+                await (complete ? converted.SetAsync(service.Service, playlist.Id, maxTracks, entry, ct) : converted.SetPartialAsync(service.Service, playlist.Id, maxTracks, entry, ct));
+            }
+
             return reading;
         }
         finally
@@ -111,7 +123,7 @@ public sealed class PlaylistConverter(
     private async Task<PlaylistContent?> KeptForAsync(IConvertedService service, string id, int maxTracks, string fingerprint, CancellationToken ct) =>
         converted is not null && await converted.GetAsync(service.Service, id, maxTracks, ct) is { } entry && entry.Fingerprint == fingerprint ? entry.Content : null;
 
-    /// <summary>La conversion, et si elle est **complète** : aucune recherche chez Deezer sans réponse (piège 16). Une conversion partielle se rend mais ne se garde pas.</summary>
+    /// <summary>La conversion, et si elle est **complète** : aucune recherche chez Deezer sans réponse (piège 16). Une conversion partielle se rend sans remplacer celle qui est gardée.</summary>
     private async Task<(PlaylistReading Reading, bool Complete)> ConvertGatedAsync(IConvertedService service, SourcePlaylist playlist, int maxTracks, CancellationToken ct)
     {
         var wanted = playlist.Tracks.Take(maxTracks).ToList();
@@ -167,4 +179,14 @@ public sealed class PlaylistConverter(
             _ => (null, true),
         };
     }
+}
+
+/// <summary>Ce qu'une lecture accepte d'attendre et de recevoir.</summary>
+/// <param name="GateWait">L'attente d'une place au plus.</param>
+/// <param name="TakesPartial">Reprendre la conversion partielle qui vient d'être faite plutôt que la refaire.</param>
+public sealed record ConversionPatience(TimeSpan GateWait, bool TakesPartial)
+{
+    public static readonly ConversionPatience InRequest = new(PlaylistConverter.RequestGateWait, TakesPartial: true);
+
+    public static readonly ConversionPatience InQueue = new(PlaylistConverter.QueueGateWait, TakesPartial: false);
 }

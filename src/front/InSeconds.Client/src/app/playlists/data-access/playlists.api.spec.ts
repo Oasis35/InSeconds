@@ -48,6 +48,14 @@ describe('PlaylistsApi', () => {
     expect(await api.create('1')).toEqual({ kind: 'error' });
   });
 
+  it.each(['apple_music_unavailable', 'apple_music_closed', 'apple_music_library_link', 'preparation_needed'])('Apple Music : le refus %s se dit, à la création comme à la mise en file', async code => {
+    client.createPlaylistChallenge.mockReturnValueOnce(refused(`playlists.${code}`));
+    client.startPlaylistImport.mockReturnValueOnce(refused(`playlists.${code}`));
+
+    expect(await api.create('x')).toEqual({ kind: code });
+    expect(await api.startImport('x')).toEqual({ kind: code });
+  });
+
   it.each([
     ['startPlaylistImport', () => api.startImport(' x ')],
     ['editHandMadePool', () => api.editHandMadePool('abc', 'N', [1])],

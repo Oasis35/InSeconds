@@ -105,8 +105,8 @@ public static class StartPlaylistImportEndpoint
         { Allowed: false } => PlaylistsProblems.NotAllowed(),
         { LimitReached: true } => PlaylistsProblems.LimitReached(),
         { Missing: true } => PlaylistsProblems.ChallengeNotFound(),
-        { Preview: ConversionPreview.Closed } => PlaylistsProblems.AppleMusicClosed(),
-        { Preview: ConversionPreview.PrivateLink } => PlaylistsProblems.AppleMusicLibraryLink(),
+        { Preview: ConversionPreview.Closed closed } => PlaylistsProblems.SourceClosed(closed.Service),
+        { Preview: ConversionPreview.PrivateLink link } => PlaylistsProblems.PrivateLink(link.Service),
         { Preview: ConversionPreview.NotConvertible } => PlaylistsProblems.InvalidPlaylist(),
         { Preview: ConversionPreview.NotFound } => PlaylistsProblems.PlaylistNotFound(),
         { Preview: ConversionPreview.Unavailable down } => PlaylistsProblems.SourceUnavailable(down.Service),
@@ -234,9 +234,14 @@ public static class ImportPlaylistHandler
         try
         {
             reading = await source.ReadQueuedAsync(import.Link, rules.MaxPlaylistTracksRead, ct);
-            // « Le service ne répond pas » couvre aussi une autre conversion qui tient la place trop longtemps : on retente avant de le dire au joueur.
-            for (var attempt = 1; attempt < ConversionInQueue.Attempts && reading is PlaylistReading.SourceUnavailable; attempt++)
-                reading = await source.ReadQueuedAsync(import.Link, rules.MaxPlaylistTracksRead, ct);
+            // « Le service ne répond pas » couvre aussi une autre conversion qui tient la place trop longtemps : on retente avant de le dire au joueur. Une conversion partielle
+            // (des recherches sans réponse de Deezer) est retentée aussi, et vaut mieux qu'un échec si les essais suivants ne donnent rien.
+            for (var attempt = 1; attempt < ConversionInQueue.Attempts && reading is PlaylistReading.SourceUnavailable or PlaylistReading.Found { Playlist.Partial: true }; attempt++)
+            {
+                var again = await source.ReadQueuedAsync(import.Link, rules.MaxPlaylistTracksRead, ct);
+                if (again is PlaylistReading.Found || reading is not PlaylistReading.Found)
+                    reading = again;
+            }
         }
         catch (Exception exception) when (!ct.IsCancellationRequested)
         {
@@ -255,7 +260,7 @@ public static class ImportPlaylistHandler
 
 public static class CreateImportedPlaylistHandler
 {
-    // La liste est en cache ; une conversion partielle, elle, n'y est pas et se refait ici, transaction ouverte : la lecture ordinaire, qui n'attend pas la place longtemps.
+    // La conversion vient d'être faite : la lecture ordinaire la reprend (même partielle), sans rien convertir dans la transaction.
     [MessageTimeout(300)]
     public static async Task Handle(
         CreateImportedPlaylist command, IPlaylistImportStore imports, PlaylistsAccess playlistsAccess, IChallengeStore store, IPoolAdditionStore additions,

@@ -273,11 +273,11 @@ public class SpotifyPlaylistTests
         var held = new TaskCompletionSource<SearchLookup>(TaskCreationOptions.RunContinuationsAsynchronously);
         var service = new SpotifyService(new FakeSpotify(Playlist(1)));
         var playlist = ((SourceLookup.Found)Playlist(1)).Playlist;
-        var running = Converter(new HeldSearch(entered, held.Task)).ConvertAsync(service, playlist, 100, TimeSpan.FromSeconds(30), CancellationToken.None);
+        var running = Converter(new HeldSearch(entered, held.Task)).ConvertAsync(service, playlist, 100, ConversionPatience.InQueue, CancellationToken.None);
         await entered.Task;
 
-        var refused = await Converter(new SlowSearch()).ConvertAsync(service, playlist, 100, TimeSpan.Zero, CancellationToken.None);
-        var patient = Converter(new SlowSearch()).ConvertAsync(service, playlist, 100, PlaylistConverter.QueueGateWait, CancellationToken.None);
+        var refused = await Converter(new SlowSearch()).ConvertAsync(service, playlist, 100, new ConversionPatience(TimeSpan.Zero, TakesPartial: true), CancellationToken.None);
+        var patient = Converter(new SlowSearch()).ConvertAsync(service, playlist, 100, ConversionPatience.InQueue, CancellationToken.None);
         held.SetResult(new SearchLookup.Found([]));
 
         Assert.Equal(PlaylistService.Spotify, Assert.IsType<PlaylistReading.SourceUnavailable>(refused).Service);
@@ -518,7 +518,12 @@ public class SpotifyPlaylistTests
 
         public Task ClearAsync(CancellationToken ct = default) => Task.CompletedTask;
 
-        public Task RemoveByPrefixAsync(string keyPrefix, CancellationToken ct = default) => Task.CompletedTask;
+        public Task RemoveByPrefixAsync(string keyPrefix, CancellationToken ct = default)
+        {
+            foreach (var key in Rows.Keys.Where(k => k.StartsWith(keyPrefix, StringComparison.Ordinal)).ToList())
+                Rows.Remove(key);
+            return Task.CompletedTask;
+        }
     }
 
     private static SearchLookup AnswerAll(string q) =>
@@ -715,12 +720,19 @@ public class SpotifyPlaylistTests
         var search = new FakeSearch(q => q.EndsWith("Titre 3", StringComparison.Ordinal) ? new SearchLookup.Unavailable() : AnswerAll(q));
         var first = await CachedSource(Playlist(10), search, store, out _).ReadAsync(Id, 100, CancellationToken.None);
         Assert.True(Assert.IsType<PlaylistReading.Found>(first).Playlist.Partial);
-        Assert.Empty(store.Rows);
+        // Gardée à part, jamais à la place d'une conversion complète.
+        Assert.EndsWith(":partial", Assert.Single(store.Rows).Key, StringComparison.Ordinal);
 
-        // La lecture suivante refait les recherches, au lieu de garder pour longtemps une liste amputée.
+        // La création du défi, dans sa transaction juste après, la reprend sans une recherche.
         var calls = search.Calls;
-        await CachedSource(Playlist(10), search, store, out _).ReadAsync(Id, 100, CancellationToken.None);
-        Assert.True(search.Calls > calls);
+        var link = SpotifyPlaylistLink.CanonicalLink(Id);
+        Assert.True(Assert.IsType<PlaylistReading.Found>(await CachedSource(Playlist(10), search, store, out _).ReadInputAsync(link, 100, CancellationToken.None)).Playlist.Partial);
+        Assert.Equal(calls, search.Calls);
+
+        // La file, elle, refait les recherches, au lieu de garder pour longtemps une liste amputée ; complète, la conversion efface la partielle.
+        var full = await CachedSource(Playlist(10), new FakeSearch(AnswerAll), store, out _).ReadInputQueuedAsync(link, 100, CancellationToken.None);
+        Assert.False(Assert.IsType<PlaylistReading.Found>(full).Playlist.Partial);
+        Assert.DoesNotContain(":partial", Assert.Single(store.Rows).Key, StringComparison.Ordinal);
     }
 
     [Fact]

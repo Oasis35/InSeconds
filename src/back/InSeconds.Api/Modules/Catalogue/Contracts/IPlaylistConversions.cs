@@ -2,7 +2,7 @@ namespace InSeconds.Api.Modules.Catalogue.Contracts;
 
 /// <summary>
 /// Les playlists d'un autre service (Spotify, Apple Music) qu'il faut **convertir** avant de pouvoir les tirer (une recherche chez Deezer par morceau) : de quoi les annoncer tout de suite, par une seule lecture
-/// de la page, et dire où en est la conversion qui court. La conversion elle-même reste <see cref="IPlaylistSource.ReadAsync"/>.
+/// de la page, et dire où en est la conversion qui court. La conversion elle-même reste <see cref="IPlaylistSource.ReadQueuedAsync"/>.
 /// </summary>
 public interface IPlaylistConversions
 {
@@ -11,12 +11,6 @@ public interface IPlaylistConversions
 
     /// <summary>Les playlists de ce service peuvent être ajoutées (interrupteur relu à chaud).</summary>
     bool IsOpen(PlaylistService service);
-
-    /// <summary>
-    /// Ce qu'une **requête** répond à ce texte s'il désigne un service trop long à convertir sur place : <see cref="PlaylistReading.PreparationNeeded"/>, ou pourquoi son lien ne va
-    /// pas ; <c>null</c> pour tous les autres. Rien n'est lu.
-    /// </summary>
-    PlaylistReading? RefusalInRequest(string input);
 
     /// <summary>Lit la page de la playlist collée, sans aucune recherche chez Deezer. Le texte collé n'est jamais journalisé (piège 36).</summary>
     Task<ConversionPreview> PreviewAsync(string input, CancellationToken ct);

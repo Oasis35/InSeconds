@@ -180,11 +180,8 @@ public static class CreatePlaylistChallengeEndpoint
 {
     public static Task<ChallengeCreation> LoadAsync(
         CreatePlaylistChallenge request, ICurrentPlayer current, PlaylistsAccess playlistsAccess, IChallengeStore store, IPoolAdditionStore additions,
-        IPlaylistSource source, IPlaylistConversions conversions, ITrackSubstitutions substitutions, PlaylistsRules rules, CancellationToken ct) =>
-        // Une playlist trop longue à convertir ici passe par la file (POST /api/playlists/imports) : elle n'est même pas lue.
-        conversions.RefusalInRequest(request.Playlist) is { } refusal
-            ? ChallengeCreationFlow.LoadAsync(current.PlayerId!.Value, playlistsAccess, store, rules, () => Task.FromResult(refusal), false, ct)
-            : ChallengeCreationFlow.LoadAsync(current.PlayerId!.Value, request.Playlist, playlistsAccess, store, additions, source, substitutions, rules, ct);
+        IPlaylistSource source, ITrackSubstitutions substitutions, PlaylistsRules rules, CancellationToken ct) =>
+        ChallengeCreationFlow.LoadAsync(current.PlayerId!.Value, request.Playlist, playlistsAccess, store, additions, source, substitutions, rules, ct);
 
     public static ProblemDetails Validate(ChallengeCreation creation, PlaylistsRules rules) => ChallengeCreationFlow.Check(creation, rules);
 
@@ -192,7 +189,7 @@ public static class CreatePlaylistChallengeEndpoint
     /// <c>POST /api/playlists</c> : crée un défi sur une playlist Deezer publique (cinq morceaux tirés au hasard et figés) et rend son code. 403
     /// <c>playlists.not_allowed</c> sans l'accès au mode (un invité n'en a pas), 400 <c>playlists.invalid_playlist</c>, 404
     /// <c>playlists.playlist_not_found</c> (inexistante ou privée), 409 <c>playlists.not_enough_tracks</c> ou <c>playlists.limit_reached</c>, 503
-    /// <c>playlists.deezer_unavailable</c>, 429 au-delà de 10 créations en 10 minutes. Une playlist Apple Music ne se crée qu'en file : 409
+    /// <c>playlists.deezer_unavailable</c>, 429 au-delà de 10 créations en 10 minutes. Une playlist Apple Music jamais convertie passe d'abord par la file : 409
     /// <c>playlists.preparation_needed</c> (ou <c>playlists.apple_music_closed</c>), 400 <c>playlists.apple_music_library_link</c>.
     /// </summary>
     [Authorize]

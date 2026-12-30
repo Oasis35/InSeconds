@@ -81,6 +81,9 @@ public closed record PlaylistCheck
 
     /// <summary>Deezer n'a pas répondu : rien ne s'en conclut.</summary>
     public sealed record Unavailable : PlaylistCheck;
+
+    /// <summary>Le service d'origine est fermé par son interrupteur : rien n'a été demandé, ce n'est pas une panne.</summary>
+    public sealed record Closed : PlaylistCheck;
 }
 
 /// <summary>Un résultat de recherche jouable : l'identifiant Deezer, l'artiste, le titre et l'adresse (signée, périssable) de l'extrait.</summary>

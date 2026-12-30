@@ -73,32 +73,8 @@ public static class CatalogueModule
         services.AddScoped<ITrackPreviews, DeezerTrackPreviews>();
         services.AddScoped<IPlaylistCovers, DeezerPlaylistCovers>();
         services.AddScoped<DeezerPlaylistSource>();
-        services.AddHttpClient<ISpotifyPlaylists, SpotifyEmbedClient>((provider, client) =>
-        {
-            var spotify = provider.GetRequiredService<IOptionsMonitor<SpotifyOptions>>().CurrentValue;
-            client.BaseAddress = spotify.EffectiveAddress();
-            client.Timeout = spotify.EffectiveTimeout();
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; InSeconds)");
-        })
-        // Le journal HTTP de la plateforme écrit l'adresse complète de chaque appel : retiré, quel que soit le niveau de journalisation (piège 36).
-        .RemoveAllLoggers();
-        services.AddHttpClient<IAppleMusicPlaylists, AppleMusicPageClient>((provider, client) =>
-        {
-            var apple = provider.GetRequiredService<IOptionsMonitor<AppleMusicOptions>>().CurrentValue;
-            client.BaseAddress = apple.EffectiveAddress();
-            client.Timeout = apple.EffectiveTimeout();
-            client.MaxResponseContentBufferSize = AppleMusicPageClient.MaxPageBytes;
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; InSeconds)");
-        })
-        .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-        {
-            AutomaticDecompression = System.Net.DecompressionMethods.All,
-            MaxAutomaticRedirections = 3,
-            UseCookies = false,
-            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
-        })
-        // Comme pour Spotify : l'adresse complète de chaque appel ne va dans aucun journal (piège 36).
-        .RemoveAllLoggers();
+        services.AddSourcePageClient<ISpotifyPlaylists, SpotifyEmbedClient, SpotifyOptions>(o => (o.EffectiveAddress(), o.EffectiveTimeout()));
+        services.AddSourcePageClient<IAppleMusicPlaylists, AppleMusicPageClient, AppleMusicOptions>(o => (o.EffectiveAddress(), o.EffectiveTimeout()));
         services.AddScoped<ConvertedPlaylistCache>();
         services.AddSingleton<ConversionProgressTracker>();
         services.AddScoped<PlaylistConverter>();

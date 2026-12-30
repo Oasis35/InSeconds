@@ -24,9 +24,6 @@ public interface IAppleMusicPlaylists
 public sealed class AppleMusicPageClient(HttpClient http, DeezerCache cache, IOptionsMonitor<DeezerOptions> options, CatalogueTelemetry telemetry,
     ILogger<AppleMusicPageClient> logger) : SourcePageClient(http, cache, options), IAppleMusicPlaylists
 {
-    /// <summary>Le poids d'une page au plus, décompressée : 300 morceaux font environ 1,5 Mo.</summary>
-    public const int MaxPageBytes = 8 * 1024 * 1024;
-
     /// <summary>Le domaine des images d'Apple Music (<c>is1-ssl.mzstatic.com</c> : le sous-domaine varie).</summary>
     public const string CoverDomain = "mzstatic.com";
 
@@ -51,8 +48,8 @@ public sealed class AppleMusicPageClient(HttpClient http, DeezerCache cache, IOp
     protected override void CountFailure(string reason) => telemetry.AppleMusicReadFailed(reason);
 
     /// <summary>
-    /// Lit le JSON de la page : le titre et l'image de l'en-tête, puis l'artiste et le titre de chaque morceau. Une playlist n'est vide que si Apple annonce zéro morceau : une page
-    /// qui en annonce et n'en montre pas a changé de forme.
+    /// Lit le JSON de la page : le titre et l'image de l'en-tête, puis l'artiste et le titre de chaque morceau. Une page où l'on lit moins de la moitié des morceaux qu'Apple
+    /// annonce (ou aucun, sauf s'il en annonce zéro) a changé de forme : elle remplacerait une bonne liste par une liste amputée.
     /// </summary>
     public static SourceLookup Parse(string playlistId, string html)
     {
@@ -73,11 +70,12 @@ public sealed class AppleMusicPageClient(HttpClient http, DeezerCache cache, IOp
                 .Take(PageLimit)
                 .ToList();
             var announced = header.TryGetProperty("trackCount", out var count) && count.ValueKind == JsonValueKind.Number && count.TryGetInt32(out var value) ? value : -1;
-            return tracks.Count == 0 && announced != 0
+            return (tracks.Count == 0 && announced != 0) || tracks.Count * 2 < Math.Min(announced, PageLimit)
                 ? new SourceLookup.Unavailable()
                 : new SourceLookup.Found(new SourcePlaylist(playlistId, Text(header, "title"), tracks, CoverOf(header)));
         }
-        catch (JsonException)
+        // InvalidOperationException : un caractère coupé en deux dans un texte (la moitié d'un emoji).
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
         {
             return new SourceLookup.Unavailable();
         }

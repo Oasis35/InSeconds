@@ -459,11 +459,20 @@ internal static class PlaylistsProblems
     public static ProblemDetails ReportFailed() =>
         ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, PlaylistsErrorCodes.ReportFailed, "Ton message n'est pas parti. Réessaie dans un instant.");
 
-    public static ProblemDetails AppleMusicClosed() =>
-        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.AppleMusicClosed, "Les playlists Apple Music ne sont pas ouvertes pour le moment.");
+    /// <summary>L'interrupteur du service est fermé.</summary>
+    public static ProblemDetails SourceClosed(PlaylistService service) => service switch
+    {
+        PlaylistService.AppleMusic => ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.AppleMusicClosed, "Les playlists Apple Music ne sont pas ouvertes pour le moment."),
+        _ => throw new ArgumentOutOfRangeException(nameof(service), service, "Ce service n'a pas d'interrupteur."),
+    };
 
-    public static ProblemDetails AppleMusicLibraryLink() =>
-        ApiProblem.Of(StatusCodes.Status400BadRequest, PlaylistsErrorCodes.AppleMusicLibraryLink, "Ce lien est celui de ta bibliothèque. Partage la playlist depuis Apple Music et colle le lien obtenu.");
+    /// <summary>Le lien d'une playlist que son propriétaire seul peut ouvrir.</summary>
+    public static ProblemDetails PrivateLink(PlaylistService service) => service switch
+    {
+        PlaylistService.AppleMusic => ApiProblem.Of(
+            StatusCodes.Status400BadRequest, PlaylistsErrorCodes.AppleMusicLibraryLink, "Ce lien est celui de ta bibliothèque. Partage la playlist depuis Apple Music et colle le lien obtenu."),
+        _ => throw new ArgumentOutOfRangeException(nameof(service), service, "Ce service n'a pas de lien privé."),
+    };
 
     public static ProblemDetails PreparationNeeded() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.PreparationNeeded, "Cette playlist doit d'abord être préparée.");
@@ -476,8 +485,8 @@ internal static class PlaylistsProblems
         PlaylistReading.NotFound => PlaylistNotFound(),
         PlaylistReading.Unavailable => DeezerUnavailable(),
         PlaylistReading.SourceUnavailable down => SourceUnavailable(down.Service),
-        PlaylistReading.SourceClosed => AppleMusicClosed(),
-        PlaylistReading.PrivateLink => AppleMusicLibraryLink(),
+        PlaylistReading.SourceClosed closed => SourceClosed(closed.Service),
+        PlaylistReading.PrivateLink link => PrivateLink(link.Service),
         PlaylistReading.PreparationNeeded => PreparationNeeded(),
     };
 

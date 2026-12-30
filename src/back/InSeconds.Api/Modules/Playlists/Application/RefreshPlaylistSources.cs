@@ -192,6 +192,10 @@ public static class RefreshPlaylistSourceHandler
                     metrics.SourceChecked(origin, PlaylistsMetrics.Gone);
                     PlaylistsLog.SourceGone(logger);
                     break;
+                case PlaylistCheck.Closed:
+                    // Son interrupteur est fermé : ni panne ni changement, la vérification reviendra à la cadence de départ.
+                    await store.RecordUnavailableAsync(command.PlaylistId, time.GetUtcNow() + Wait(command, rules, rules.RefreshAfter), ct);
+                    break;
                 default:
                     // La source n'a pas répondu : rien ne s'en conclut, l'état ne change pas (piège 16) ; la vérification reprend après un délai, sans bloquer les autres playlists.
                     await store.RecordUnavailableAsync(command.PlaylistId, time.GetUtcNow() + Wait(command, rules, UnavailableRetry), ct);
