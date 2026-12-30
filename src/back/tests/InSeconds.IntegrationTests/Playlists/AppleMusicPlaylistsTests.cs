@@ -102,6 +102,23 @@ public class AppleMusicPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Refermee_LAdminNePeutPlusLActualiser_EtLeLit()
+    {
+        await OpenAsync();
+        var alice = await NewTesterAsync("Alice");
+        await StartAsync(alice);
+        await PreparedAsync(alice);
+        _game.Time.Advance(TimeSpan.FromMinutes(10));
+        var id = Assert.Single((await _game.App.Admin().GetFromJsonAsync<AdminPlaylistsResponse>("/api/admin/playlists", Ct))!.Playlists).Id;
+
+        await _game.SetSettingAsync("Catalogue:AppleMusic:Enabled", "false");
+        await AssertRefusedAsync(await _game.App.Admin().PostAsync($"/api/admin/playlists/{id}/refresh", null, Ct), HttpStatusCode.Conflict, PlaylistsErrorCodes.AppleMusicClosed);
+
+        await OpenAsync();
+        Assert.Equal(HttpStatusCode.NoContent, (await _game.App.Admin().PostAsync($"/api/admin/playlists/{id}/refresh", null, Ct)).StatusCode);
+    }
+
+    [Fact]
     public async Task ListePlusGardee_LeTirageDemandeUnePreparation_QueLeCodeDuDefiRelance()
     {
         await OpenAsync();

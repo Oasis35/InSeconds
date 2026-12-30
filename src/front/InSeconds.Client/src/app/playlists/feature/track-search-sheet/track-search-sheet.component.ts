@@ -11,7 +11,7 @@ import { LostTrack, SearchHit, lostTrackQuery } from '../../domain/challenge';
 export interface TrackSearchData {
   /** Le code du défi dont le pool reçoit le morceau. */
   readonly code: string;
-  /** Le morceau perdu qu'on cherche (tel que Spotify le nomme). */
+  /** Le morceau perdu qu'on cherche (tel que son service le nomme). */
   readonly lost: LostTrack;
 }
 
@@ -34,7 +34,7 @@ const ADD_ERRORS = {
 type SearchState = 'loading' | 'done' | 'failed';
 
 /**
- * La recherche d'un morceau perdu de Spotify chez Deezer, dans un panneau bas : le champ commence par « Artiste Titre », chaque résultat s'écoute (▶, l'extrait
+ * La recherche d'un morceau perdu à la conversion chez Deezer, dans un panneau bas : le champ commence par « Artiste Titre », chaque résultat s'écoute (▶, l'extrait
  * de 30 s, jamais gardé) et s'ajoute (« Ajouter »), sans pochette. Se ferme sur `true` quand un morceau est ajouté, sur rien sinon.
  */
 @Component({

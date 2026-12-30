@@ -215,14 +215,26 @@ export class ApiTestClient {
     if (!res.ok) throw new Error(`openVote failed: ${res.status}`);
   }
 
-  /** L'admin donne ce droit (`module.droit`, par exemple `catalogue.contribute`) à ce joueur. */
-  async grantPermission(playerId: string, key: string): Promise<void> {
-    // Le compte admin des tests, connecté hors du navigateur : son cookie ne touche pas celui de la page.
+  /** Le compte admin des tests, connecté hors du navigateur : son cookie ne touche pas celui de la page. */
+  private async adminCookie(): Promise<string> {
     const login = await fetch(`${BASE}/api/e2e/login-as-admin`, { method: 'POST' });
     if (!login.ok) throw new Error(`login-as-admin failed: ${login.status}`);
-    const Cookie = login.headers.getSetCookie().map(c => c.split(';')[0]).join('; ');
+    return login.headers.getSetCookie().map(c => c.split(';')[0]).join('; ');
+  }
+
+  /** L'admin donne ce droit (`module.droit`, par exemple `catalogue.contribute`) à ce joueur. */
+  async grantPermission(playerId: string, key: string): Promise<void> {
+    const Cookie = await this.adminCookie();
     const res = await fetch(`${BASE}/api/admin/accounts/${playerId}/permissions/${key}`, { method: 'PUT', headers: { Cookie } });
     if (!res.ok) throw new Error(`grantPermission ${key} failed: ${res.status}`);
+  }
+
+  /** Écrit un réglage à chaud. Il survit à `reset` : le remettre à son défaut dans un `finally`. */
+  async setSetting(key: string, value: unknown): Promise<void> {
+    const res = await fetch(`${BASE}/api/admin/settings/${key}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json', Cookie: await this.adminCookie() }, body: JSON.stringify({ value }),
+    });
+    if (!res.ok) throw new Error(`setSetting ${key} failed: ${res.status}`);
   }
 
   /** Le journal des vérifications d'une playlist, avec des valeurs fictives (deux lignes : une lecture de la source, une vérification des extraits). */

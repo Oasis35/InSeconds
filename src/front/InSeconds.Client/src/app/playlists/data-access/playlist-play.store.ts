@@ -12,7 +12,7 @@ import { roundConfigOf } from '../../gameplay/domain/round-config';
 import { RoundConfig, RoundSubmission } from '../../gameplay/domain/track-round';
 import { CreatorGroup, LinkStanding, PlayAnswer, PlayChallenge, PlayTrackSlot, PlaylistProgress, ResumedPlayTrack, StartedPlay, fastestFind, toRoundResult, toShareTracks, totalOf } from '../domain/play';
 import { PlaylistPlayApi } from './playlist-play.api';
-import { PlaylistsApi } from './playlists.api';
+import { PlaylistsApi, launchMessageKey } from './playlists.api';
 
 /**
  * Où en est la page : `loading` (le défi se lit), `arrival` (le défi est lu, « Jouer »), `starting` (la partie se crée ou se reprend), `playing`
@@ -54,14 +54,17 @@ interface PlayState {
   groupSend: 'idle' | 'sending' | 'busy' | 'failed';
   /** Un nouveau tirage se prépare (la lecture de la playlist, puis le premier morceau). */
   redrawing: boolean;
-  redrawFailed: boolean;
+  /** Le refus du dernier « Tirer 5 autres » (clé de traduction) ; `null` sans refus. */
+  redrawError: string | null;
+  /** La playlist repart en préparation : son prochain défi apparaîtra dans « Tes playlists ». */
+  redrawQueued: boolean;
   /** Le code du défi tiré par « Tirer 5 autres » : la page y remplace l'adresse sans recharger le défi. */
   drawnCode: string | null;
 }
 
 const initialState: PlayState = {
   phase: 'loading', challenge: null, startFailure: null, sessionId: 0, tracks: [], results: [], position: 0, hintsRemaining: 0, hint: null,
-  hintLoading: false, hintError: null, canRedraw: false, progress: null, standing: null, justFinished: false, groups: [], groupsFor: null, groupSend: 'idle', redrawing: false, redrawFailed: false, drawnCode: null,
+  hintLoading: false, hintError: null, canRedraw: false, progress: null, standing: null, justFinished: false, groups: [], groupsFor: null, groupSend: 'idle', redrawing: false, redrawError: null, redrawQueued: false, drawnCode: null,
 };
 
 /**
@@ -303,17 +306,23 @@ export const PlaylistPlayStore = signalStore(
         if (!challenge || !store.canRedraw() || store.redrawing()) return;
         round.unlockAudio();
         sounds.unlock();
-        patchState(store, { redrawing: true, redrawFailed: false });
+        patchState(store, { redrawing: true, redrawError: null });
         let code = drawnPending;
+        let refusal = 'playlists.end.redrawFailed';
         if (code === null) {
           const drawn = await playlists.redraw(challenge.code);
-          code = drawn.kind === 'ok' ? drawn.challenge.code : null;
+          if (drawn.kind === 'queued') {
+            if (!disposed) patchState(store, { redrawing: false, redrawQueued: true });
+            return;
+          }
+          if (drawn.kind === 'ok') code = drawn.challenge.code;
+          else if (drawn.kind !== 'error') refusal = launchMessageKey(drawn.kind);
         }
         drawnPending = code;
         const view = code === null ? null : await api.view(code);
         if (disposed) return;
         if (view?.kind !== 'ok') {
-          patchState(store, { redrawing: false, redrawFailed: true });
+          patchState(store, { redrawing: false, redrawError: refusal });
           return;
         }
         drawnPending = null;

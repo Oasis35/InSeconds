@@ -4,7 +4,7 @@ import { UnavailableTracks } from '../../domain/unavailable';
 import { GroupAlert, GroupChallengeDetail } from '../../domain/group-alert';
 import { CreatorGroup } from '../../domain/play';
 import { PlaylistImport } from '../../domain/imports';
-import { AddOutcome, CreateOutcome, DeleteOutcome, EditOutcome, PlaylistsApi, PrepareOutcome, ReportOutcome, SearchOutcome } from '../playlists.api';
+import { AddOutcome, CreateOutcome, DeleteOutcome, EditOutcome, PlaylistsApi, PrepareOutcome, RedrawOutcome, ReportOutcome, SearchOutcome, StartImportOutcome } from '../playlists.api';
 
 export const CHALLENGE: CreatedChallenge = {
   code: 'ABCD2345', title: 'Road trip été 2019', coverUrl: 'https://cdn-images.dzcdn.net/images/playlist/abc/250x250-000000-80-0-0.jpg',
@@ -25,13 +25,13 @@ export class FakePlaylistsApi {
 
   /** Les préparations que rend « Tes playlists », et le résultat d'une mise en file. */
   mineImports: PlaylistImport[] = [];
-  startImportOutcome: { readonly kind: 'ok' | 'too_many_imports' | 'spotify_unavailable' | 'error' } = { kind: 'ok' };
+  startImportOutcome: StartImportOutcome = { kind: 'ok' };
 
   imports(): Promise<readonly PlaylistImport[] | null> {
     return Promise.resolve([...this.mineImports]);
   }
 
-  startImport(playlist: string): Promise<{ readonly kind: 'ok' | 'too_many_imports' | 'spotify_unavailable' | 'error' }> {
+  startImport(playlist: string): Promise<StartImportOutcome> {
     this.calls.push(`import:${playlist.trim()}`);
     return Promise.resolve(this.startImportOutcome);
   }
@@ -54,8 +54,12 @@ export class FakePlaylistsApi {
     return outcome;
   }
 
-  redraw(code: string): Promise<CreateOutcome> {
+  /** Si posé, le prochain tirage remet la playlist en préparation. */
+  redrawQueued = false;
+
+  redraw(code: string): Promise<RedrawOutcome> {
     this.calls.push(`redraw:${code}`);
+    if (this.redrawQueued) return Promise.resolve({ kind: 'queued' });
     return this.next();
   }
 
@@ -102,10 +106,11 @@ export class FakePlaylistsApi {
 
   /** Les vérifications silencieuses que la liste annonce (la page relit la liste une fois quand c'est plus que 0). */
   mineRefreshing = 0;
+  appleMusicOpen = false;
 
   mine(): Promise<MyPlaylistsView | null> {
     this.mineCalls++;
-    return Promise.resolve(this.mineOutcome === null ? null : { playlists: this.mineOutcome, refreshing: this.mineRefreshing, imports: [...this.mineImports] });
+    return Promise.resolve(this.mineOutcome === null ? null : { playlists: this.mineOutcome, refreshing: this.mineRefreshing, imports: [...this.mineImports], appleMusicOpen: this.appleMusicOpen });
   }
 
   /** Les titres indisponibles d'une playlist ; `null` (par défaut) simule une lecture en échec. */

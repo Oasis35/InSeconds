@@ -1,4 +1,4 @@
-/** Un morceau que Spotify a rendu et que Deezer n'a pas (ou sans extrait), tel que Spotify le nomme : le joueur peut le retrouver à la main. */
+/** Un morceau que Spotify ou Apple Music a rendu et que Deezer n'a pas (ou sans extrait), tel que ce service le nomme : le joueur peut le retrouver à la main. */
 export interface LostTrack {
   readonly artist: string;
   readonly title: string;

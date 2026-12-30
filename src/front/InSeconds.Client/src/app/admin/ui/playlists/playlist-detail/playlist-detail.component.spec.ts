@@ -123,7 +123,6 @@ describe('PlaylistDetailComponent', () => {
 
   it.each([
     { cas: 'liste en mémoire', detail: adminPlaylistDetail({ playlist: adminPlaylist({ kind: 'spotify' }), silent }), before: 5_000, after: 6_000 },
-    { cas: 'Spotify à reconvertir : la conversion prend plus longtemps', detail: adminPlaylistDetail({ playlist: adminPlaylist({ kind: 'spotify' }), silent: null }), before: 19_000, after: 20_000 },
   ])('relance prise : la fiche se relit après un délai ($cas)', ({ detail, before, after }) => {
     vi.useFakeTimers();
     try {
@@ -135,6 +134,39 @@ describe('PlaylistDetailComponent', () => {
       expect(host.reloads).toBe(0);
       vi.advanceTimersByTime(after - before);
       expect(host.reloads).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each(['spotify', 'apple_music'] as const)('relance d\'une playlist %s à reconvertir : la fiche se relit jusqu\'à voir la liste, puis une dernière fois', kind => {
+    vi.useFakeTimers();
+    try {
+      const missing = adminPlaylistDetail({ playlist: adminPlaylist({ kind }), silent: null });
+      const { host, fixture, find } = render(missing);
+      host.queued.set(true);
+      fixture.detectChanges();
+      expect(find('detail-refresh-queued')?.textContent).toContain('admin.playlists.detail.conversionQueued');
+
+      vi.advanceTimersByTime(60_000);
+      expect([host.polls, host.reloads]).toEqual([3, 0]);
+      host.detail.set({ ...missing, silent: [] });
+      fixture.detectChanges();
+      vi.advanceTimersByTime(20_000);
+      expect([host.polls, host.reloads]).toEqual([3, 1]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('une conversion qui n\'aboutit pas : les relectures s\'arrêtent', () => {
+    vi.useFakeTimers();
+    try {
+      const { host, fixture } = render(adminPlaylistDetail({ playlist: adminPlaylist({ kind: 'apple_music' }), silent: null }));
+      host.queued.set(true);
+      fixture.detectChanges();
+      vi.advanceTimersByTime(3_600_000);
+      expect([host.polls, host.reloads]).toEqual([17, 1]);
     } finally {
       vi.useRealTimers();
     }

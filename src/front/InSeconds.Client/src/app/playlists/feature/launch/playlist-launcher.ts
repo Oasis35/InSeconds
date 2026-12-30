@@ -17,7 +17,7 @@ export type LaunchResult =
   | { readonly kind: PlaylistsRefusal }
   | { readonly kind: 'error' };
 
-/** Un défi qui mérite un coup d'œil avant de jouer : une playlist très longue ou une petite. Toute autre playlist Deezer ouvre le jeu tout de suite (une Spotify passe par la file). */
+/** Un défi qui mérite un coup d'œil avant de jouer : une playlist très longue ou une petite. Toute autre playlist Deezer ouvre le jeu tout de suite (une Spotify ou une Apple Music passe par la file). */
 function needsReview(challenge: CreatedChallenge): boolean {
   return isTruncated(challenge) || challenge.smallPlaylist;
 }
@@ -40,7 +40,7 @@ interface PrepareState {
 }
 
 /** Ce que donne un ▶ : jamais « prêt », le défi se rejoue sans passer par l'écran du défi prêt. */
-export type ReplayResult = Exclude<LaunchResult, { readonly kind: 'ready' | 'queued' }>;
+export type ReplayResult = Exclude<LaunchResult, { readonly kind: 'ready' }>;
 
 /**
  * Le chemin le plus court vers le premier son, partagé par l'accueil, l'écran de création et « Rejouer » : le lien collé devient un défi, puis le jeu
@@ -100,7 +100,7 @@ export class PlaylistLauncher {
    */
   async create(text: string): Promise<LaunchResult> {
     if (!isPlaylistInputValid(text)) return { kind: 'invalid_playlist' };
-    // Spotify : une recherche par morceau, faite en file d'attente sur le serveur ; rien à attendre ici.
+    // Spotify, Apple Music : une recherche par morceau, faite en file d'attente sur le serveur ; rien à attendre ici.
     if (isQueuedLink(text)) {
       const queued = await this.api.startImport(text);
       return { kind: queued.kind === 'ok' ? 'queued' : queued.kind };
@@ -141,11 +141,7 @@ export class PlaylistLauncher {
   }
 }
 
-/** Le message de chaque issue qui n'est pas une réussite (« error » : une erreur à réessayer). */
-export function launchMessageKey(kind: PlaylistsRefusal | 'error'): string {
-  switch (kind) {
-    case 'error': return 'playlists.create.failed';
-    case 'too_many_requests': return 'errors.common.too_many_requests';
-    default: return `errors.playlists.${kind}`;
-  }
+/** La source n'a pas répondu : la ligne le dit, et le joueur réessaiera. */
+export function isSourceDown(kind: LaunchResult['kind']): boolean {
+  return kind === 'deezer_unavailable' || kind === 'spotify_unavailable' || kind === 'apple_music_unavailable';
 }

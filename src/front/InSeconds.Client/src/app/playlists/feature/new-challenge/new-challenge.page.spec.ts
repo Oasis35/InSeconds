@@ -172,6 +172,29 @@ describe('NewChallengePage', () => {
     expect(shared[0]).toContain('/p/WXYZ6789');
   });
 
+  it('« Tirer 5 autres » d\'une playlist qui repart en préparation ramène au formulaire et à « Tes playlists »', async () => {
+    const { el, submit, click } = render();
+    await submit('https://link.deezer.com/s/3xK9');
+    api.redrawQueued = true;
+    api.mineImports = [IMPORT];
+
+    await click('challenge-redraw');
+
+    expect(el.querySelector('[data-testid="challenge-ready"]')).toBeNull();
+    expect(el.querySelectorAll('[data-testid="import-row"]')).toHaveLength(1);
+    expect(text(el, 'new-challenge-queued')).toBe('playlists.create.redrawQueued');
+  });
+
+  it.each([false, true])('la puce et le champ ne nomment Apple Music que s\'il est ouvert (%s)', async open => {
+    const preset = new FakePlaylistsApi();
+    preset.appleMusicOpen = open;
+    const { el, settle } = render('account', preset);
+    await settle();
+
+    expect(el.textContent!.includes('Apple Music')).toBe(open);
+    expect(el.querySelector<HTMLInputElement>('[data-testid="new-challenge-input"]')!.placeholder).toBe(open ? 'playlists.create.placeholderAppleMusic' : 'playlists.create.placeholder');
+  });
+
   it('un nouveau tirage refusé garde le défi prêt et dit pourquoi', async () => {
     const { el, submit, click } = render();
     await submit('https://link.deezer.com/s/3xK9');

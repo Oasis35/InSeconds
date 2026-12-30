@@ -5,12 +5,16 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { ModalFrameComponent } from '../../../ui/modal/modal-frame.component';
 import { PLAYLIST_INPUT_MAX } from '../../domain/challenge';
+import { linkPlaceholderKey } from '../../domain/my-playlists';
 import { PrepareProgressComponent } from '../../ui/prepare-progress/prepare-progress.component';
-import { PlaylistLauncher, launchMessageKey } from '../launch/playlist-launcher';
+import { launchMessageKey } from '../../data-access/playlists.api';
+import { PlaylistLauncher } from '../launch/playlist-launcher';
 
 export interface AddPlaylistSheetData {
   /** Propose aussi la composition à la main (tuile sans playlist ; avec des playlists, « Voir tout » y mène). */
   readonly offerCompose: boolean;
+  /** Une playlist Apple Music peut être ajoutée : le champ le dit. */
+  readonly appleMusicOpen: boolean;
 }
 
 /**
@@ -27,7 +31,7 @@ export interface AddPlaylistSheetData {
     <app-modal-frame [title]="'playlists.tile.sheetTitle' | translate">
       <form class="flex flex-col gap-3" (submit)="$event.preventDefault(); create()">
         <input type="text" class="app-input w-full" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" cdkFocusInitial data-testid="playlists-tile-input"
-               [attr.aria-label]="'playlists.create.label' | translate" [placeholder]="'playlists.create.placeholder' | translate" [attr.maxlength]="maxLength" [readOnly]="busy()"
+               [attr.aria-label]="'playlists.create.label' | translate" [placeholder]="placeholder | translate" [attr.maxlength]="maxLength" [readOnly]="busy()"
                [attr.aria-invalid]="error() !== null ? 'true' : null" [value]="text()" (input)="text.set($any($event.target).value); error.set(null)" />
         @if (error(); as key) {
           <p class="-mt-1 text-sm text-(--text-error)" role="alert" data-testid="playlists-tile-error">{{ key | translate }}</p>
@@ -59,6 +63,7 @@ export class AddPlaylistSheetComponent {
   private readonly launcher = inject(PlaylistLauncher);
   private readonly router = inject(Router);
 
+  protected readonly placeholder = linkPlaceholderKey(this.data.appleMusicOpen);
   protected readonly maxLength = PLAYLIST_INPUT_MAX;
   protected readonly text = signal('');
   protected readonly filled = computed(() => this.text().trim() !== '');

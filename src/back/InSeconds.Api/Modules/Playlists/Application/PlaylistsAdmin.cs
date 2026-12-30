@@ -271,9 +271,10 @@ public static class GetAdminPlaylistEndpoint
 }
 
 /// <summary>L'issue d'une demande de relance d'admin.</summary>
-public enum AdminRefreshOutcome { NotFound, TooSoon, Busy, Queued }
+public enum AdminRefreshOutcome { NotFound, Closed, TooSoon, Busy, Queued }
 
-public sealed record AdminRefreshLoaded(AdminRefreshOutcome Outcome, IReadOnlyList<RefreshPlaylistSource> Messages);
+/// <param name="Service">Le service d'où vient la playlist.</param>
+public sealed record AdminRefreshLoaded(AdminRefreshOutcome Outcome, IReadOnlyList<RefreshPlaylistSource> Messages, PlaylistService Service = PlaylistService.Deezer);
 
 public static class RefreshAdminPlaylistEndpoint
 {
@@ -284,8 +285,8 @@ public static class RefreshAdminPlaylistEndpoint
     public static readonly TimeSpan StoppedSearchInterval = TimeSpan.FromSeconds(30);
 
     public static async Task<AdminRefreshLoaded> LoadAsync(
-        int id, IPlaylistAdminQueries queries, IChallengeStore challenges, IPlaylistSourceStore sources, IPoolAdditionStore pool, IPlaylistSource source, ITrackSubstitutions substitutions,
-        PlaylistsRules rules, PlaylistRefreshBacklog backlog, TimeProvider time, CancellationToken ct)
+        int id, IPlaylistAdminQueries queries, IChallengeStore challenges, IPlaylistSourceStore sources, IPoolAdditionStore pool, IPlaylistSource source, IPlaylistConversions conversions,
+        ITrackSubstitutions substitutions, PlaylistsRules rules, PlaylistRefreshBacklog backlog, TimeProvider time, CancellationToken ct)
     {
         var detail = await queries.FindAsync(id, ct);
         if (detail is null)
@@ -293,6 +294,10 @@ public static class RefreshAdminPlaylistEndpoint
         var row = detail.Row;
         var now = time.GetUtcNow();
         var origin = (await challenges.PlaylistsOfCreatorAsync(row.CreatorId, ct)).FirstOrDefault(r => r.PlaylistId == row.PlaylistId)?.OriginReference;
+
+        // Le service est fermé par son interrupteur : sa page ne serait pas lue, on le dit au lieu d'annoncer une vérification.
+        if (PlaylistKind.IsConverted(row.Kind) && PlaylistServices.Of(origin) is var service && !conversions.IsOpen(service))
+            return new AdminRefreshLoaded(AdminRefreshOutcome.Closed, [], service);
 
         var content = row.Kind == PlaylistKind.Deezer ? await source.PeekAsync(row.PlaylistId, origin, rules.MaxPlaylistTracksRead, ct) : null;
         var stopped = AdminSilentSearch.IsStopped(await AdminSilentSearch.ReadAsync(detail, content, substitutions, ct));
@@ -350,6 +355,7 @@ public static class RefreshAdminPlaylistEndpoint
     public static ProblemDetails Validate(AdminRefreshLoaded loaded) => loaded.Outcome switch
     {
         AdminRefreshOutcome.NotFound => PlaylistsProblems.ChallengeNotFound(),
+        AdminRefreshOutcome.Closed => PlaylistsProblems.SourceClosed(loaded.Service),
         AdminRefreshOutcome.TooSoon => PlaylistsProblems.RefreshTooSoon(),
         AdminRefreshOutcome.Busy => PlaylistsProblems.RefreshBusy(),
         _ => WolverineContinue.NoProblems,
@@ -358,12 +364,13 @@ public static class RefreshAdminPlaylistEndpoint
     /// <summary>
     /// <c>POST /api/admin/playlists/{id}/refresh</c> : relance, sans attendre sa prochaine échéance, la vérification de cette seule playlist (sa source Deezer ou Spotify, et
     /// les extraits de son pool s'il en a un) ; ses muets pas encore cherchés repartent en file. Ne change rien d'autre : les remplacements ne se pilotent pas. Mise en file, le
-    /// résultat se voit à la relecture de la fiche. 404 <c>playlists.challenge_not_found</c>, 429 <c>playlists.refresh_too_soon</c> (vérifiée il y a moins de 5 minutes, ou de 30
+    /// résultat se voit à la relecture de la fiche. 404 <c>playlists.challenge_not_found</c>, 409 <c>playlists.apple_music_closed</c> (service fermé par son interrupteur), 429 <c>playlists.refresh_too_soon</c> (vérifiée il y a moins de 5 minutes, ou de 30
     /// secondes quand la recherche des muets s'est arrêtée avant la fin), 503 <c>playlists.refresh_busy</c> (file pleine).
     /// </summary>
     [WolverinePost("/api/admin/playlists/{id}/refresh", OperationId = "refreshAdminPlaylist")]
     [EmptyResponse]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public static OutgoingMessages Post([NotBody] AdminRefreshLoaded loaded)

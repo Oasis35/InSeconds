@@ -166,8 +166,8 @@ Un groupe réunit des amis autour d'un classement du Défi du jour. Il exige un 
 ## Le Blind test maison (défi sur une playlist)
 
 - **Qui crée** : un compte, quand le mode est ouvert à tous (`Playlists:OpenToAll`) ; sinon les testeurs seulement. **Qui joue** : toute personne qui a le lien, invité compris.
-- Un défi tire 5 morceaux d'une playlist Deezer, Spotify ou composée à la main, figés pour tous ceux qui jouent ce lien. Une playlist Spotify se prépare en file d'attente avant d'être jouable.
-- Collé dans une messagerie, le lien affiche le nom de la playlist et sa pochette dans un cadre du jeu ; un disque à la place pour une playlist Spotify ou sans image.
+- Un défi tire 5 morceaux d'une playlist Deezer, Spotify, Apple Music (si l'admin l'a ouvert) ou composée à la main, figés pour tous ceux qui jouent ce lien. Une playlist Spotify (100 titres au plus) ou Apple Music (300 au plus) se prépare en file d'attente avant d'être jouable.
+- Collé dans une messagerie, le lien affiche le nom de la playlist et sa pochette dans un cadre du jeu ; un disque à la place pour une playlist Spotify, Apple Music ou sans image.
 - Il ne compte ni pour la série ni pour les classements des groupes. Le créateur peut le proposer à un de ses groupes pour quelques jours.
 - 100 défis au plus par compte ; un défi sans partie depuis 90 jours est supprimé.
 
