@@ -1,7 +1,5 @@
-using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Microsoft.Extensions.Caching.Memory;
 using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Catalogue.Persistence.Conversion;
@@ -56,84 +54,32 @@ public interface ISpotifyPlaylists
 /// pour qu'un nouveau tirage ne relise pas la page.
 /// </summary>
 public sealed partial class SpotifyEmbedClient(HttpClient http, DeezerCache cache, IOptionsMonitor<DeezerOptions> options, CatalogueTelemetry telemetry,
-    ILogger<SpotifyEmbedClient> logger) : ISpotifyPlaylists
+    ILogger<SpotifyEmbedClient> logger) : SourcePageClient(http, cache, options), ISpotifyPlaylists
 {
     /// <summary>Le nombre de morceaux que Spotify rend au plus dans cette page.</summary>
     public static readonly int EmbedLimit = PlaylistService.Spotify.TrackLimit()!.Value;
 
-    /// <summary>Poids d'une playlist dans le cache (une recherche pèse 1, une liste de morceaux 20).</summary>
-    private const int CacheSize = 20;
-
     [GeneratedRegex("<script id=\"__NEXT_DATA__\" type=\"application/json\">(?<json>.*?)</script>", RegexOptions.Singleline)]
     private static partial Regex NextData();
 
-    public async Task<SourceLookup> ReadAsync(string playlistId, CancellationToken ct)
-    {
-        var key = $"spotify:playlist:{playlistId}";
-        if (cache.Memory.TryGetValue(key, out SourcePlaylist? cached) && cached is not null)
-            return new SourceLookup.Found(cached);
+    protected override string CachePrefix => "spotify";
 
-        return await ReadFreshAsync(playlistId, ct);
-    }
+    protected override Uri PageOf(string playlistId) => new($"/embed/playlist/{playlistId}", UriKind.Relative);
 
-    public async Task<SourceLookup> ReadFreshAsync(string playlistId, CancellationToken ct)
-    {
-        var key = $"spotify:playlist:{playlistId}";
-        var lookup = await FetchAsync(playlistId, ct);
-        if (lookup is SourceLookup.Found found)
-        {
-            var (sliding, max) = options.CurrentValue.EffectiveCache();
-            cache.Memory.Set(key, found.Playlist, new MemoryCacheEntryOptions { SlidingExpiration = sliding, AbsoluteExpirationRelativeToNow = max, Size = CacheSize });
-        }
+    protected override SourceLookup Read(string playlistId, string html) => Parse(playlistId, html);
 
-        return lookup;
-    }
+    protected override void LogUnreadable(int status) => SpotifyLog.Unreadable(logger, status);
 
-    private async Task<SourceLookup> FetchAsync(string playlistId, CancellationToken ct)
-    {
-        try
-        {
-            using var response = await http.GetAsync(new Uri($"/embed/playlist/{playlistId}", UriKind.Relative), ct);
-            if (response.StatusCode is HttpStatusCode.NotFound)
-                return new SourceLookup.NotFound();
-            if (!response.IsSuccessStatusCode)
-            {
-                SpotifyLog.Unreadable(logger, (int)response.StatusCode);
-                return Failed(CatalogueTelemetry.SpotifyHttp);
-            }
+    protected override void LogUnreachable(string reason) => SpotifyLog.Unreachable(logger, reason);
 
-            var lookup = Parse(playlistId, await response.Content.ReadAsStringAsync(ct), logger);
-            return lookup is SourceLookup.Unavailable ? Failed(CatalogueTelemetry.SpotifyUnreadable) : lookup;
-        }
-        catch (HttpRequestException)
-        {
-            // Jamais l'exception dans le journal : son message peut porter l'adresse, donc l'identifiant de la playlist collée (piège 36).
-            SpotifyLog.Unreachable(logger, CatalogueTelemetry.SpotifyNetwork);
-            return Failed(CatalogueTelemetry.SpotifyNetwork);
-        }
-        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
-        {
-            // Un délai du client HTTP est un échec de Spotify, pas une annulation de l'appelant.
-            SpotifyLog.Unreachable(logger, CatalogueTelemetry.SpotifyTimeout);
-            return Failed(CatalogueTelemetry.SpotifyTimeout);
-        }
-    }
-
-    private SourceLookup Failed(string reason)
-    {
-        telemetry.SpotifyReadFailed(reason);
-        return new SourceLookup.Unavailable();
-    }
+    protected override void CountFailure(string reason) => telemetry.SpotifyReadFailed(reason);
 
     /// <summary>Lit le JSON de la page : l'entité <c>playlist</c> et sa liste de morceaux. Rien d'autre que le titre, l'artiste et le titre de chaque morceau.</summary>
-    public static SourceLookup Parse(string playlistId, string html, ILogger logger)
+    public static SourceLookup Parse(string playlistId, string html)
     {
         var match = NextData().Match(html);
         if (!match.Success)
-        {
-            SpotifyLog.Unreadable(logger, 200);
             return new SourceLookup.Unavailable();
-        }
 
         try
         {
@@ -141,7 +87,6 @@ public sealed partial class SpotifyEmbedClient(HttpClient http, DeezerCache cach
             if (!TryGetEntity(document.RootElement, out var entity))
             {
                 // Pas d'entité du tout : la page n'a plus la forme attendue, rien ne s'en conclut (piège 16), jamais un « introuvable ».
-                SpotifyLog.Unreadable(logger, 200);
                 return new SourceLookup.Unavailable();
             }
             if (!entity.TryGetProperty("trackList", out var list) || list.ValueKind != JsonValueKind.Array)
@@ -163,7 +108,6 @@ public sealed partial class SpotifyEmbedClient(HttpClient http, DeezerCache cach
         }
         catch (JsonException)
         {
-            SpotifyLog.Unreadable(logger, 200);
             return new SourceLookup.Unavailable();
         }
     }

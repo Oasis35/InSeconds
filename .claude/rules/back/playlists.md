@@ -7,7 +7,7 @@ paths:
 
 Le « Blind test maison » : un compte colle une playlist Deezer publique, 5 morceaux sont tirés et figés dans un défi partageable par lien. Mode, au même titre que Daily : il **implémente** `IPlayerDataContributor` et ne voit aucun autre mode. Point d'entrée `PlaylistsModule.AddPlaylists()` et `AddPlaylistsPlayerData()`.
 
-Ce fichier porte ce qui vaut pour tout le module. Le reste est dans `playlists-sources.md` (Spotify, playlist à la main, extraits muets et remplacés, préparation en file), `playlists-suivi.md` (« Tes playlists », vérifications, écran de l'admin, signalement, journal) et `playlists-jeu.md` (jouer, défi de groupe), chargés quand on lit un fichier concerné. **`PlaylistsPersistence.cs` et `Domain/Challenge.cs` servent aux trois** : lire celui du sujet touché.
+Ce fichier porte ce qui vaut pour tout le module. Le reste est dans `playlists-sources.md` (Spotify, Apple Music, playlist à la main, extraits muets et remplacés, préparation en file), `playlists-suivi.md` (« Tes playlists », vérifications, écran de l'admin, signalement, journal) et `playlists-jeu.md` (jouer, défi de groupe), chargés quand on lit un fichier concerné. **`PlaylistsPersistence.cs` et `Domain/Challenge.cs` servent aux trois** : lire celui du sujet touché.
 
 ## Qui y accède (`PlaylistsAccess`)
 

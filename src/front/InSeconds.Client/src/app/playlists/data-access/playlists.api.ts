@@ -11,7 +11,7 @@ import { GroupAlert, GroupChallengeDetail } from '../domain/group-alert';
 import { CreatorGroup } from '../domain/play';
 
 /** Les refus que l'écran de création connaît : ils deviennent des issues, pas des erreurs. */
-const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'spotify_unavailable', 'challenge_not_found', 'track_not_playable', 'group_not_found', 'group_challenge_active', 'group_challenge_not_found', 'not_a_hand_made_playlist', 'too_many_imports'] as const;
+const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'spotify_unavailable', 'challenge_not_found', 'track_not_playable', 'group_not_found', 'group_challenge_active', 'group_challenge_not_found', 'not_a_hand_made_playlist', 'too_many_imports', 'apple_music_unavailable', 'apple_music_closed', 'apple_music_library_link', 'preparation_needed'] as const;
 export type PlaylistsRefusal = (typeof REFUSALS)[number] | 'too_many_requests';
 
 /** Ce que donne la mise en file d'une playlist. */

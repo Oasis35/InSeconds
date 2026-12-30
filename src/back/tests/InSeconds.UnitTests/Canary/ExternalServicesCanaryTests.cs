@@ -1,4 +1,5 @@
 using InSeconds.Api.Modules.Catalogue.Application;
+using InSeconds.Api.Modules.Catalogue.Persistence.AppleMusic;
 using InSeconds.Api.Modules.Catalogue.Persistence.Conversion;
 using InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
 using InSeconds.Deezer;
@@ -10,7 +11,7 @@ using Microsoft.Extensions.Logging;
 namespace InSeconds.UnitTests.Canary;
 
 /// <summary>
-/// La veille des services externes : les <b>vrais</b> Spotify, Deezer et MusicBrainz répondent-ils encore dans la forme que le code sait lire ? Jamais lancés avec
+/// La veille des services externes : les <b>vrais</b> Spotify, Apple Music, Deezer et MusicBrainz répondent-ils encore dans la forme que le code sait lire ? Jamais lancés avec
 /// les autres tests (<c>Explicit</c>) : seul le workflow hebdomadaire <c>veille.yml</c> les demande. Ils ne téléchargent ni audio ni image et ne gardent rien.
 /// Une panne passagère est rejouée deux fois avant d'échouer ; un échec qui reste est à regarder (service en panne, bloqué pour le runner, ou forme changée).
 /// </summary>
@@ -18,6 +19,9 @@ public sealed class ExternalServicesCanaryTests
 {
     /// <summary>« Today's Top Hits », playlist publique tenue par Spotify.</summary>
     private const string SpotifyPlaylistId = "37i9dQZF1DXcBWIGoYBM5M";
+
+    /// <summary>« Tubes du moment », playlist publique tenue par Apple Music.</summary>
+    private const string AppleMusicPlaylistId = "pl.f4d106fed2bd41149aaacabb233eb5eb";
 
     /// <summary>Daft Punk, « Harder, Better, Faster, Stronger » chez Deezer.</summary>
     private const long DeezerTrackId = 3135556;
@@ -34,6 +38,20 @@ public sealed class ExternalServicesCanaryTests
         var client = services.GetRequiredService<ISpotifyPlaylists>();
 
         var lookup = await Retry(() => client.ReadFreshAsync(SpotifyPlaylistId, Ct), r => r is SourceLookup.Unavailable);
+
+        var playlist = Assert.IsType<SourceLookup.Found>(lookup).Playlist;
+        Assert.NotEmpty(playlist.Title);
+        Assert.NotEmpty(playlist.Tracks);
+        Assert.NotNull(playlist.CoverUrl);
+    }
+
+    [Fact(Explicit = true)]
+    public async Task AppleMusic_RendEncoreLesMorceauxDUnePlaylist()
+    {
+        await using var services = Services();
+        var client = services.GetRequiredService<IAppleMusicPlaylists>();
+
+        var lookup = await Retry(() => client.ReadFreshAsync(AppleMusicPlaylistId, Ct), r => r is SourceLookup.Unavailable);
 
         var playlist = Assert.IsType<SourceLookup.Found>(lookup).Playlist;
         Assert.NotEmpty(playlist.Title);
@@ -67,7 +85,7 @@ public sealed class ExternalServicesCanaryTests
         Assert.NotNull(Assert.IsType<RecordingLookup.Found>(recording).Year);
     }
 
-    /// <summary>Les clients tels que l'application les compose (Spotify : la même adresse et le même <c>User-Agent</c> que <c>CatalogueModule</c>).</summary>
+    /// <summary>Les clients tels que l'application les compose (Spotify et Apple Music : la même adresse et le même <c>User-Agent</c> que <c>CatalogueModule</c>).</summary>
     private static ServiceProvider Services()
     {
         var services = new ServiceCollection();
@@ -79,6 +97,13 @@ public sealed class ExternalServicesCanaryTests
         {
             client.BaseAddress = new Uri(SpotifyOptions.DefaultAddress);
             client.Timeout = TimeSpan.FromSeconds(SpotifyOptions.DefaultTimeoutSeconds);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; InSeconds)");
+        });
+        services.AddHttpClient<IAppleMusicPlaylists, AppleMusicPageClient>(client =>
+        {
+            client.BaseAddress = new Uri(AppleMusicOptions.DefaultAddress);
+            client.Timeout = TimeSpan.FromSeconds(AppleMusicOptions.DefaultTimeoutSeconds);
+            client.MaxResponseContentBufferSize = AppleMusicPageClient.MaxPageBytes;
             client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; InSeconds)");
         });
         return services.BuildServiceProvider();

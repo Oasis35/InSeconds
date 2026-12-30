@@ -3208,7 +3208,17 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/SpotifyFailureResponse"
+                "$ref": "#/components/schemas/SourceFailureResponse"
+              }
+            ]
+          },
+          "lastAppleMusicFailure": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SourceFailureResponse"
               }
             ]
           }
@@ -3999,6 +4009,22 @@
           }
         }
       },
+      "SourceFailureResponse": {
+        "required": [
+          "at",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
       "SourcesResponse": {
         "required": [
           "enabled",
@@ -4041,22 +4067,6 @@
           },
           "musicBrainz": {
             "$ref": "#/components/schemas/MusicBrainzSourceStatus"
-          }
-        }
-      },
-      "SpotifyFailureResponse": {
-        "required": [
-          "at",
-          "reason"
-        ],
-        "type": "object",
-        "properties": {
-          "at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "reason": {
-            "type": "string"
           }
         }
       },

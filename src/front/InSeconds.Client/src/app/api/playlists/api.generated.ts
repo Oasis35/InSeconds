@@ -3530,6 +3530,7 @@ export interface MyPlaylistsResponse {
     playlists: MyPlaylistResponse[];
     refreshing?: number;
     imports?: PlaylistImportResponse[] | undefined;
+    appleMusicOpen?: boolean;
 
     [key: string]: any;
 }
@@ -3735,7 +3736,8 @@ export interface ResumedPlaylistAnswer {
 }
 
 export interface StartPlaylistImport {
-    playlist: string;
+    playlist?: string | undefined;
+    code?: string | undefined;
 
     [key: string]: any;
 }

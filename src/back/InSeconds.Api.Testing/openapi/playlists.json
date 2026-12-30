@@ -4188,6 +4188,10 @@
             "items": {
               "$ref": "#/components/schemas/PlaylistImportResponse"
             }
+          },
+          "appleMusicOpen": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -4820,13 +4824,19 @@
         }
       },
       "StartPlaylistImport": {
-        "required": [
-          "playlist"
-        ],
         "type": "object",
         "properties": {
           "playlist": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

@@ -43,11 +43,11 @@ public class PoolAdminTests(PostgresFixture postgres) : IAsyncLifetime
     [Fact]
     public async Task Etat_DitLaDerniereLectureDeSpotifyRatee()
     {
-        _app.Api.Services.GetRequiredService<CatalogueTelemetry>().SpotifyReadFailed(CatalogueTelemetry.SpotifyUnreadable);
+        _app.Api.Services.GetRequiredService<CatalogueTelemetry>().SpotifyReadFailed(SourceReadFailure.Unreadable);
 
         var health = await _app.Admin().GetFromJsonAsync<CatalogueHealthResponse>("/api/admin/catalogue/health", Ct);
 
-        Assert.Equal(CatalogueTelemetry.SpotifyUnreadable, health!.LastSpotifyFailure?.Reason);
+        Assert.Equal(SourceReadFailure.Unreadable, health!.LastSpotifyFailure?.Reason);
     }
 
     [Fact]

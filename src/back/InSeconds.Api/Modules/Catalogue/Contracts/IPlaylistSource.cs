@@ -81,6 +81,9 @@ public closed record PlaylistCheck
 
     /// <summary>Deezer n'a pas répondu : rien ne s'en conclut.</summary>
     public sealed record Unavailable : PlaylistCheck;
+
+    /// <summary>Le service d'origine est fermé par son interrupteur : rien n'a été demandé, ce n'est pas une panne.</summary>
+    public sealed record Closed : PlaylistCheck;
 }
 
 /// <summary>Un résultat de recherche jouable : l'identifiant Deezer, l'artiste, le titre et l'adresse (signée, périssable) de l'extrait.</summary>
@@ -131,7 +134,7 @@ public sealed record TrackSubstitution(long OriginalDeezerTrackId, SubstitutionK
 /// <param name="Title">Le titre de la playlist, brut : un mode qui l'affiche le filtre lui-même.</param>
 /// <param name="AnnouncedTrackCount">Le nombre de morceaux que Deezer annonce, jouables ou non.</param>
 /// <param name="Tracks">Les morceaux jouables lus (au plus le plafond demandé).</param>
-/// <param name="CoverUrl">L'adresse de l'image de la playlist (https, <c>*.dzcdn.net</c> ou <c>i.scdn.co</c> ou <c>*.spotifycdn.com</c>), jamais l'image ; <c>null</c> sans image. Une mosaïque de pochettes de ses morceaux est possible.</param>
+/// <param name="CoverUrl">L'adresse de l'image de la playlist (https, <c>*.dzcdn.net</c>, <c>i.scdn.co</c>, <c>*.spotifycdn.com</c> ou <c>*.mzstatic.com</c>), jamais l'image ; <c>null</c> sans image. Une mosaïque de pochettes de ses morceaux est possible.</param>
 /// <param name="Origin">D'où vient une playlist convertie depuis un autre service (ses morceaux ont été retrouvés chez Deezer), sinon <c>null</c>. <see cref="PlaylistId"/> n'est alors qu'un identifiant stable dérivé de la source (négatif).</param>
 /// <param name="SourceTracks">Combien de morceaux la lecture du service a rendus (ceux qu'on a cherchés chez Deezer, dont <see cref="Tracks"/> est la part retrouvée avec un extrait) ; <c>null</c> pour une playlist Deezer.</param>
 /// <param name="LostTracks">Les morceaux de ce service qu'on n'a pas retrouvés chez Deezer (réponse déterminée, pas une panne) ; <c>null</c> pour une playlist Deezer.</param>
@@ -172,6 +175,17 @@ public closed record PlaylistReading
     /// réessayer.
     /// </summary>
     public sealed record SourceUnavailable(PlaylistService Service) : PlaylistReading;
+
+    /// <summary>Ce service est fermé par son interrupteur : sa page n'a pas été lue.</summary>
+    public sealed record SourceClosed(PlaylistService Service) : PlaylistReading;
+
+    /// <summary>Le lien d'une playlist que son propriétaire seul peut ouvrir : il doit d'abord la partager.</summary>
+    public sealed record PrivateLink(PlaylistService Service) : PlaylistReading;
+
+    /// <summary>
+    /// Rien de gardé pour cette playlist, trop longue à convertir dans une requête : elle doit passer par la file (<see cref="IPlaylistSource.ReadQueuedAsync"/>).
+    /// </summary>
+    public sealed record PreparationNeeded : PlaylistReading;
 }
 
 /// <summary>Les adresses d'extrait trouvées (par identifiant Deezer) et les morceaux sur lesquels Deezer n'a pas répondu.</summary>

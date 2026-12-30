@@ -102,7 +102,7 @@ public class SpotifyPlaylistTests
     [InlineData("null", null)]
     public void Page_KeepsTheCoverAddressOnlyOnSpotifyImageServer(string coverArt, string? expected)
     {
-        var found = Assert.IsType<SourceLookup.Found>(SpotifyEmbedClient.Parse(Id, PageWithCover(coverArt), NullLogger.Instance));
+        var found = Assert.IsType<SourceLookup.Found>(SpotifyEmbedClient.Parse(Id, PageWithCover(coverArt)));
 
         Assert.Equal(expected, found.Playlist.CoverUrl);
     }
@@ -112,7 +112,7 @@ public class SpotifyPlaylistTests
     {
         var html = Page(Entity("[{\"title\":\"One More Time\",\"subtitle\":\"Daft Punk\",\"audioPreview\":{\"url\":\"https://p.scdn.co/x\"}},{\"title\":\"\",\"subtitle\":\"Sans titre\"},{\"title\":\"Sans artiste\",\"subtitle\":\"\"}]"));
 
-        var found = Assert.IsType<SourceLookup.Found>(SpotifyEmbedClient.Parse(Id, html, NullLogger.Instance));
+        var found = Assert.IsType<SourceLookup.Found>(SpotifyEmbedClient.Parse(Id, html));
 
         Assert.Equal("Dance Classics", found.Playlist.Title);
         Assert.Equal([new SourceTrack("Daft Punk", "One More Time")], found.Playlist.Tracks);
@@ -123,7 +123,7 @@ public class SpotifyPlaylistTests
     {
         var tracks = "[" + string.Join(",", Enumerable.Range(1, 130).Select(i => $"{{\"title\":\"T{i}\",\"subtitle\":\"A\"}}")) + "]";
 
-        var found = Assert.IsType<SourceLookup.Found>(SpotifyEmbedClient.Parse(Id, Page(Entity(tracks)), NullLogger.Instance));
+        var found = Assert.IsType<SourceLookup.Found>(SpotifyEmbedClient.Parse(Id, Page(Entity(tracks))));
 
         Assert.Equal(PlaylistService.Spotify.TrackLimit(), found.Playlist.Tracks.Count);
         Assert.Equal("T1", found.Playlist.Tracks[0].Title);
@@ -132,10 +132,10 @@ public class SpotifyPlaylistTests
     [Fact]
     public void Page_WithoutAnEntity_IsUnavailable_AndAnEntityWithoutTracksIsNotFound()
     {
-        var empty = SpotifyEmbedClient.Parse(Id, Page("{\"props\":{\"pageProps\":{}}}"), NullLogger.Instance);
-        var noList = SpotifyEmbedClient.Parse(Id, Page("{\"props\":{\"pageProps\":{\"state\":{\"data\":{\"entity\":{\"type\":\"playlist\"}}}}}}"), NullLogger.Instance);
-        var changed = SpotifyEmbedClient.Parse(Id, "<html>autre chose</html>", NullLogger.Instance);
-        var broken = SpotifyEmbedClient.Parse(Id, Page("{pas du json"), NullLogger.Instance);
+        var empty = SpotifyEmbedClient.Parse(Id, Page("{\"props\":{\"pageProps\":{}}}"));
+        var noList = SpotifyEmbedClient.Parse(Id, Page("{\"props\":{\"pageProps\":{\"state\":{\"data\":{\"entity\":{\"type\":\"playlist\"}}}}}}"));
+        var changed = SpotifyEmbedClient.Parse(Id, "<html>autre chose</html>");
+        var broken = SpotifyEmbedClient.Parse(Id, Page("{pas du json"));
 
         Assert.IsType<SourceLookup.Unavailable>(empty);
         Assert.IsType<SourceLookup.NotFound>(noList);
@@ -273,11 +273,11 @@ public class SpotifyPlaylistTests
         var held = new TaskCompletionSource<SearchLookup>(TaskCreationOptions.RunContinuationsAsynchronously);
         var service = new SpotifyService(new FakeSpotify(Playlist(1)));
         var playlist = ((SourceLookup.Found)Playlist(1)).Playlist;
-        var running = Converter(new HeldSearch(entered, held.Task)).ConvertAsync(service, playlist, 100, TimeSpan.FromSeconds(30), CancellationToken.None);
+        var running = Converter(new HeldSearch(entered, held.Task)).ConvertAsync(service, playlist, 100, ConversionPatience.InQueue, CancellationToken.None);
         await entered.Task;
 
-        var refused = await Converter(new SlowSearch()).ConvertAsync(service, playlist, 100, TimeSpan.Zero, CancellationToken.None);
-        var patient = Converter(new SlowSearch()).ConvertAsync(service, playlist, 100, PlaylistConverter.QueueGateWait, CancellationToken.None);
+        var refused = await Converter(new SlowSearch()).ConvertAsync(service, playlist, 100, new ConversionPatience(TimeSpan.Zero, TakesPartial: true), CancellationToken.None);
+        var patient = Converter(new SlowSearch()).ConvertAsync(service, playlist, 100, ConversionPatience.InQueue, CancellationToken.None);
         held.SetResult(new SearchLookup.Found([]));
 
         Assert.Equal(PlaylistService.Spotify, Assert.IsType<PlaylistReading.SourceUnavailable>(refused).Service);
@@ -518,7 +518,12 @@ public class SpotifyPlaylistTests
 
         public Task ClearAsync(CancellationToken ct = default) => Task.CompletedTask;
 
-        public Task RemoveByPrefixAsync(string keyPrefix, CancellationToken ct = default) => Task.CompletedTask;
+        public Task RemoveByPrefixAsync(string keyPrefix, CancellationToken ct = default)
+        {
+            foreach (var key in Rows.Keys.Where(k => k.StartsWith(keyPrefix, StringComparison.Ordinal)).ToList())
+                Rows.Remove(key);
+            return Task.CompletedTask;
+        }
     }
 
     private static SearchLookup AnswerAll(string q) =>
@@ -715,12 +720,19 @@ public class SpotifyPlaylistTests
         var search = new FakeSearch(q => q.EndsWith("Titre 3", StringComparison.Ordinal) ? new SearchLookup.Unavailable() : AnswerAll(q));
         var first = await CachedSource(Playlist(10), search, store, out _).ReadAsync(Id, 100, CancellationToken.None);
         Assert.True(Assert.IsType<PlaylistReading.Found>(first).Playlist.Partial);
-        Assert.Empty(store.Rows);
+        // Gardée à part, jamais à la place d'une conversion complète.
+        Assert.EndsWith(":partial", Assert.Single(store.Rows).Key, StringComparison.Ordinal);
 
-        // La lecture suivante refait les recherches, au lieu de garder pour longtemps une liste amputée.
+        // La création du défi, dans sa transaction juste après, la reprend sans une recherche.
         var calls = search.Calls;
-        await CachedSource(Playlist(10), search, store, out _).ReadAsync(Id, 100, CancellationToken.None);
-        Assert.True(search.Calls > calls);
+        var link = SpotifyPlaylistLink.CanonicalLink(Id);
+        Assert.True(Assert.IsType<PlaylistReading.Found>(await CachedSource(Playlist(10), search, store, out _).ReadInputAsync(link, 100, CancellationToken.None)).Playlist.Partial);
+        Assert.Equal(calls, search.Calls);
+
+        // La file, elle, refait les recherches, au lieu de garder pour longtemps une liste amputée ; complète, la conversion efface la partielle.
+        var full = await CachedSource(Playlist(10), new FakeSearch(AnswerAll), store, out _).ReadInputQueuedAsync(link, 100, CancellationToken.None);
+        Assert.False(Assert.IsType<PlaylistReading.Found>(full).Playlist.Partial);
+        Assert.DoesNotContain(":partial", Assert.Single(store.Rows).Key, StringComparison.Ordinal);
     }
 
     [Fact]
