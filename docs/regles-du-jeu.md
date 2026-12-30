@@ -54,9 +54,10 @@ Moins on écoute, plus on marque. La page « Comment ça marche » (`/how-it-wor
 - Le champ dit **ce qui est trouvé** : deux pastilles sous le texte tapé, « ✓ Artiste » ou « ✕ Artiste », « ✓ Titre » ou « ✕ Titre » (vertes si trouvé, rouges sinon : deux croix quand rien n'est trouvé), pour qu'on ne change pas ce qui était juste (piège 51). Le champ tremble une fois, le lecteur passe du cyan à l'ambre (forme d'onde, chiffre des points en jeu), la saisie est gardée, le bouton s'appelle « Dernier essai ». Rien d'autre n'est compté ni révélé (ni points, ni bonne réponse, ni nom du morceau) avant la réponse définitive. Le serveur garde ce qui était juste (`daily.sessions.current_artist_found` / `current_title_found`) : après un rechargement, la reprise rend les mêmes pastilles.
 - **Prix** : score du palier finalement écouté, puis × 0,5 si un seul des deux est juste, puis × `Daily:RetryScorePercent` (70 % par défaut, arrondi au pair le plus proche). Le front ne parle ni de pourcentage ni de facteur : les points en jeu baissent simplement (comme à un palier) et le bouton dit que c'est le dernier essai.
 - **Prolonger après un échec** : on paie le dernier palier écouté, pas celui de la première tentative ; le palier annoncé par la première tentative devient le plancher (une seconde tentative ne peut pas annoncer un palier plus court, 400 `daily.listened_duration_below_verified_minimum`).
+- **Garder sa réponse** : quand la première réponse avait l'artiste ou le titre, un bouton « Garder X pts » remplace « Passer » : le morceau est noté tout de suite avec ce qui est trouvé, avec les points du premier essai (la moitié du barème de son palier), **sans** la réduction de la seconde tentative. Écouter plus long après le premier essai ne change pas ces points. Rien de trouvé : pas de bouton (409 `daily.nothing_to_keep`). Le Blind test maison a la même règle. **[Back + Front]**
 - « Passer » et une réponse vide restent définitifs. Un morceau sans extrait n'a pas de seconde tentative. `Daily:RetryScorePercent` à 0 la désactive.
 - Les statistiques du morceau (« en combien de temps les autres ont trouvé », médiane) comptent la réponse définitive comme une réponse ordinaire, seconde tentative comprise. Si le réglage est coupé alors qu'un joueur est entre ses deux tentatives, sa réponse est notée sans réduction.
-- L'état est gardé côté serveur (`daily.sessions.current_failed_attempts`, `current_artist_found` et `current_title_found`, remis à 0 à chaque morceau) : une reprise de partie retrouve la seconde tentative. Le texte saisi n'est jamais stocké.
+- L'état est gardé côté serveur (`daily.sessions.current_failed_attempts`, `current_artist_found`, `current_title_found` et `current_failed_seconds`, remis à 0 à chaque morceau) : une reprise de partie retrouve la seconde tentative. Le texte saisi n'est jamais stocké.
 
 ## Indices
 
@@ -107,7 +108,7 @@ Un coup de pouce pour les joueurs qui débutent, rare pour ne pas rendre le jeu 
 
 ## Passer un morceau
 
-Pendant l'écoute, un lien **« Passer (0 pts) »** sous « Valider » permet d'abandonner le morceau en cours sans répondre. Il demande une confirmation (même encart que la confirmation d'une réponse vide), puis envoie une réponse vide au palier déjà écouté : **0 point**, le morceau compte comme « pas trouvé » dans les stats. Aucune règle serveur spécifique : c'est une réponse vide ordinaire.
+Pendant l'écoute, un lien **« Passer (0 pts) »** sous « Valider » permet d'abandonner le morceau en cours sans répondre (à la seconde tentative, « Garder X pts » prend sa place quand l'artiste ou le titre est trouvé, y compris quand la lecture est impossible). Il demande une confirmation (même encart que la confirmation d'une réponse vide), puis envoie une réponse vide au palier déjà écouté : **0 point**, le morceau compte comme « pas trouvé » dans les stats. Aucune règle serveur spécifique : c'est une réponse vide ordinaire.
 
 ## Morceaux sans preview
 

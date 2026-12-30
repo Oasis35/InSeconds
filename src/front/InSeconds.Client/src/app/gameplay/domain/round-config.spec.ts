@@ -81,3 +81,16 @@ describe('roundConfigOf', () => {
     expect(config.retryVerdict).toEqual({ artistFound: true, titleFound: false });
   });
 });
+
+describe('roundConfigOf, palier gardé', () => {
+  const input = {
+    position: 1, previewUrl: 'x', waveform: {}, deviceListenedSeconds: 0, refreshPreviewUrl: () => Promise.resolve(null),
+    settings: { allowedDurationsSeconds: [0.5, 5], durationScores: [], retryScorePercent: 70 },
+  };
+  const resumed = { listenedSeconds: 5, artistFound: true, titleFound: false, failedSeconds: 0.5 };
+
+  it('à la reprise, « Garder » reste au palier du premier essai', () => {
+    expect(roundConfigOf({ ...input, resumed: { ...resumed, failedAttempts: 1 } }).keptSeconds).toBe(0.5);
+    expect(roundConfigOf({ ...input, resumed: { ...resumed, failedAttempts: 0 } }).keptSeconds).toBeNull();
+  });
+});

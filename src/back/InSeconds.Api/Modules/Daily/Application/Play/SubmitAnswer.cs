@@ -16,7 +16,11 @@ namespace InSeconds.Api.Modules.Daily.Application;
 /// La réponse du joueur au morceau en cours. <paramref name="ListenedSeconds"/> est le palier **annoncé** (0 pour un morceau sans extrait que le
 /// joueur passe) : le serveur le compare à ce qu'il a vu écouter, il ne le croit pas.
 /// </summary>
-public sealed record SubmitAnswer(int Position, decimal ListenedSeconds, bool WasExtended, string? Artist, string? Title);
+/// <param name="KeepFound">
+/// À la seconde tentative : le joueur garde ce que la première avait trouvé, à son palier, sans retenter (<paramref name="ListenedSeconds"/>,
+/// <paramref name="Artist"/> et <paramref name="Title"/> sont ignorés : le serveur ne croit que ce qu'il a noté).
+/// </param>
+public sealed record SubmitAnswer(int Position, decimal ListenedSeconds, bool WasExtended, string? Artist, string? Title, bool KeepFound = false);
 
 public sealed class SubmitAnswerValidator : AbstractValidator<SubmitAnswer>
 {
@@ -90,6 +94,8 @@ public static class SubmitAnswerEndpoint
             return problem;
         if (attempt!.Track is null)
             return DailyProblems.TrackNotFound();
+        if (request.KeepFound && !attempt.Loaded.Session.CanKeepFound)
+            return DailyProblems.NothingToKeep();
 
         // Anti-triche (piège 35) : écouter longuement puis annoncer un palier court pour gagner plus.
         return Answer(request, attempt, matcher).IsAccepted ? WolverineContinue.NoProblems : DailyProblems.ListenedBelowMinimum();
@@ -138,7 +144,7 @@ public static class SubmitAnswerEndpoint
             return SubmitAnswerResponse.RetryOffered(request.ListenedSeconds, outcome.ArtistCorrect, outcome.TitleCorrect);
         }
 
-        var isRetry = round.RetryEnabled && session.FailedAttemptsOfCurrentTrack > 0;
+        var isRetry = session.IsRetryScored(round.RetryEnabled, request.KeepFound);
         var scoring = round.Scoring;
         var score = scoring.Score(outcome, isRetry);
         // Les autres joueurs, avant celui-ci : la révélation montre « en combien de temps ils ont trouvé ».
@@ -196,7 +202,12 @@ public static class SubmitAnswerEndpoint
         session.RecordStreakEffect(streak.RecordCompletion(challenge.Date, isLinked, rules.Streak));
     }
 
-    private static AnswerResult Answer(SubmitAnswer request, AnswerAttempt attempt, IAnswerMatcher matcher) =>
-        attempt.Loaded.Session.RoundOfCurrentTrack().Answer(
-            request.ListenedSeconds, request.Artist, request.Title, new TrackNames(attempt.Track!.Artist, attempt.Track.Title, attempt.Track.AltTitles), matcher);
+    private static AnswerResult Answer(SubmitAnswer request, AnswerAttempt attempt, IAnswerMatcher matcher)
+    {
+        var session = attempt.Loaded.Session;
+        return request.KeepFound
+            ? AnswerResult.Accepted(session.KeptOutcome())
+            : session.RoundOfCurrentTrack().Answer(
+                request.ListenedSeconds, request.Artist, request.Title, new TrackNames(attempt.Track!.Artist, attempt.Track.Title, attempt.Track.AltTitles), matcher);
+    }
 }

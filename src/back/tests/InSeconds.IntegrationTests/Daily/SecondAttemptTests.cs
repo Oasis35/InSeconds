@@ -107,6 +107,49 @@ public class SecondAttemptTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task GarderSaReponse_LaMoitieDuPalier_SansReduction()
+    {
+        await _alice.AnswerAsync(_session, 1, 2, $"Artiste {_trackId}", "Yyyy");
+
+        var final = await ReadAsync(await _alice.KeepAsync(_session, 1, 2));
+
+        // 550 × 0,5, jamais × 0,7.
+        Assert.Equal((false, 275), (final.Retry, final.Score));
+        Assert.Equal((true, false), (final.ArtistCorrect, final.TitleCorrect));
+        Assert.Equal($"Titre {_trackId}", final.CorrectTitle);
+        Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.answers"));
+    }
+
+    [Fact]
+    public async Task GarderApresUnePlusLongueEcoute_LesPointsDuPremierEssai()
+    {
+        await _alice.AnswerAsync(_session, 1, 0.5m, "Zzzz", $"Titre {_trackId}");
+        await _alice.ListenAsync(_session, 1, 5);
+
+        // La reprise rend le palier du premier essai, pour le bouton.
+        var current = (await _alice.StartAsync()).CurrentTrack!;
+        Assert.Equal((5m, (decimal?)0.5m), (current.ListenedSeconds, current.FailedSeconds));
+        var final = await ReadAsync(await _alice.KeepAsync(_session, 1, 5));
+
+        // La moitié de 1000 : le palier du premier essai, pas les 5 s réécoutées.
+        Assert.Equal((500, 0.5m), (final.Score, final.ListenedSeconds));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Garder_SansRienDeTrouve_409(bool afterAFailedAttempt)
+    {
+        if (afterAFailedAttempt)
+            await _alice.AnswerAsync(_session, 1, 2, "Zzzz", "Yyyy");
+
+        var response = await _alice.KeepAsync(_session, 1, 2);
+
+        await GameAsserts.ProblemAsync(response, HttpStatusCode.Conflict, "daily.nothing_to_keep");
+        Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.answers"));
+    }
+
+    [Fact]
     public async Task ReponseComplete_PremiereTentative_AucuneReduction()
     {
         var answer = await ReadAsync(await _alice.AnswerAsync(_session, 1, 2, $"Artiste {_trackId}", $"Titre {_trackId}"));

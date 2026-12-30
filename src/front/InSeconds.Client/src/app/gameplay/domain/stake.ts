@@ -11,10 +11,14 @@ export interface RoundScoring {
  * à la seconde tentative multiplié par `Daily:RetryScorePercent`, arrondi comme le serveur
  * (`DurationScoringPolicy` : au pair le plus proche). Un palier sans barème vaut 0.
  */
-export function stakeAt(settings: RoundScoring, seconds: number, isRetry = false): number {
+export function stakeAt(
+  settings: RoundScoring, seconds: number, isRetry = false, found?: { readonly artistFound: boolean; readonly titleFound: boolean },
+): number {
   // Le dernier barème du palier s'il est en double, comme le serveur.
-  const found = settings.durationScores.reduce((score, d) => (d.seconds === seconds ? d.score : score), 0);
-  return isRetry ? roundHalfEvenRatio(found, settings.retryScorePercent) : found;
+  const base = settings.durationScores.reduce((score, d) => (d.seconds === seconds ? d.score : score), 0);
+  // Un seul des deux (artiste, titre) : la moitié, comme le serveur.
+  const points = found && !(found.artistFound && found.titleFound) ? roundHalfEvenRatio(base, 50) : base;
+  return isRetry ? roundHalfEvenRatio(points, settings.retryScorePercent) : points;
 }
 
 /** `score × percent ÷ 100` arrondi comme le serveur, sans flottant : une moitié exacte (reste de 50) va au pair le plus proche. */

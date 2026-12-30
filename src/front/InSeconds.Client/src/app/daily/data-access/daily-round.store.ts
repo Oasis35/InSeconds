@@ -327,6 +327,7 @@ export const DailyRoundStore = signalStore(
             wasExtended: submission.wasExtended,
             artist: submission.artist,
             title: submission.title,
+            keepFound: submission.keepFound,
           });
           sync.answered(submission.trackId, submission.listenedSeconds);
           applyAnswerOutcome({ round, sounds, results: store.results, setResults: results => patchState(store, { results }) }, outcome);

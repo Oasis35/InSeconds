@@ -2029,6 +2029,13 @@
                 "$ref": "#/components/schemas/HintResponse"
               }
             ]
+          },
+          "failedSeconds": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },
@@ -3146,6 +3153,10 @@
               "null",
               "string"
             ]
+          },
+          "keepFound": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

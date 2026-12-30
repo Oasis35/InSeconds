@@ -3398,6 +3398,7 @@ export interface CurrentPlaylistTrack {
     artistFound?: boolean;
     titleFound?: boolean;
     hint?: PlaylistHintResponse | undefined;
+    failedSeconds?: number | undefined;
 
     [key: string]: any;
 }
@@ -3761,6 +3762,7 @@ export interface SubmitPlaylistAnswer {
     listenedSeconds: number;
     artist?: string | undefined;
     title?: string | undefined;
+    keepFound?: boolean;
 
     [key: string]: any;
 }

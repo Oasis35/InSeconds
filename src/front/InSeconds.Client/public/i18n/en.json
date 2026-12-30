@@ -88,6 +88,7 @@
       "abandoned": "You abandoned today's challenge.",
       "already_answered": "You've already answered this track.",
       "hint_limit_reached": "You've used every hint for this challenge.",
+      "nothing_to_keep": "There's nothing to keep on this track: just answer.",
       "hint_locked": "No hint yet: listen a little longer.",
       "already_played": "You've already played today's challenge.",
       "invalid_month": "Invalid month: the expected format is yyyy-mm.",
@@ -154,6 +155,7 @@
       "listened_duration_below_verified_minimum": "The announced step is shorter than what you listened to.",
       "hint_locked": "No hint yet: listen a little longer.",
       "hint_limit_reached": "You've used every hint for this challenge.",
+      "nothing_to_keep": "There's nothing to keep on this track: just answer.",
       "spotify_unavailable": "Spotify isn't responding right now. Try again in a moment.",
       "not_a_spotify_playlist": "Finding tracks only makes sense for a Spotify playlist.",
       "deleted_playlist_not_found": "This playlist has already been erased.",
@@ -323,7 +325,8 @@
       "submitFailed": "Your answer couldn't be saved. Check your connection and try again.",
       "retry": "Retry",
       "choices": "Suggested answers",
-      "validateRetry": "Last try"
+      "validateRetry": "Last try",
+      "keep": "Keep {{ points }} pts"
     },
     "retry": {
       "artist": "Artist",

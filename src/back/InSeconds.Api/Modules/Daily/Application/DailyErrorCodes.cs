@@ -44,6 +44,9 @@ public static class DailyErrorCodes
     /// <summary>Tous les indices du défi sont pris (<c>Daily:HintsPerChallenge</c>).</summary>
     public const string HintLimitReached = "daily.hint_limit_reached";
 
+    /// <summary>« Garder ma réponse » sans rien de trouvé à garder sur ce morceau.</summary>
+    public const string NothingToKeep = "daily.nothing_to_keep";
+
     // Réparation du défi du jour par l'admin (Admin/RepairTodayChallenge.cs).
 
     /// <summary>Pas de défi aujourd'hui : rien à remplacer ni à refaire.</summary>
