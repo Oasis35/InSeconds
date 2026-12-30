@@ -36,11 +36,26 @@ export interface LiveOther extends LivePlayer {
   readonly reaction: LiveReaction | null;
 }
 
+/** Un autre joueur du morceau dans le classement de la partie, tel qu'on peut le montrer même à qui cherche encore. */
+export interface LiveBoardPlayer extends LivePlayer {
+  readonly answered: boolean;
+  /** Ses points sur les morceaux d'avant que ce joueur-ci a joués ; jamais ceux du morceau en cours. */
+  readonly points: number;
+  /** Le premier morceau de la partie joué ensemble ; 1 : depuis le début. */
+  readonly since: number;
+}
+
 /** Les réactions possibles après sa réponse : des choix fermés, jamais de texte libre. */
 export const LIVE_REACTIONS = ['bravo', 'hard', 'love'] as const;
 export type LiveReaction = (typeof LIVE_REACTIONS)[number];
 
 export const asReaction = (value: string | null | undefined): LiveReaction | null => LIVE_REACTIONS.find(r => r === value) ?? null;
+
+/** Une réaction à montrer, avec qui l'a envoyée. */
+export interface Reacted extends LivePlayer {
+  readonly you: boolean;
+  readonly reaction: LiveReaction;
+}
 
 /** Son avis sur le morceau entendu : le revoir encore, ou moins souvent. */
 export const LIVE_VOTES = ['more', 'less'] as const;
@@ -66,6 +81,7 @@ export interface LiveStop {
   readonly others: readonly LiveOther[];
   /** Les autres qui ont répondu : le fait seul, connu même en cherchant encore. */
   readonly answered: readonly LivePlayer[];
+  readonly board: readonly LiveBoardPlayer[];
   /** La réaction qu'il a envoyée à ce morceau. */
   readonly reaction: LiveReaction | null;
   /** Sa réponse est partie et son résultat est retenu jusqu'à la fin du morceau (révélation ensemble). */
@@ -192,6 +208,9 @@ export function otherOutcome(other: LiveOther): 'searching' | 'found' | 'artist'
   if (other.artistCorrect) return other.titleCorrect ? 'found' : 'artist';
   return other.titleCorrect ? 'title' : 'missed';
 }
+
+/** Il a trouvé l'artiste ou le titre. */
+export const foundSome = (other: LiveOther): boolean => other.done && (other.artistCorrect || other.titleCorrect);
 
 /** Le résultat du morceau tel que la carte de révélation du jeu l'affiche ; les autres joueurs n'y sont pas (aucune statistique dans le live). */
 export function toRoundResult(reveal: LiveReveal): RoundResult {

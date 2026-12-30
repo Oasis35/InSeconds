@@ -1055,6 +1055,35 @@
           }
         }
       },
+      "LiveBoardResponse": {
+        "required": [
+          "pseudo",
+          "friend",
+          "answered",
+          "points",
+          "since"
+        ],
+        "type": "object",
+        "properties": {
+          "pseudo": {
+            "type": "string"
+          },
+          "friend": {
+            "type": "boolean"
+          },
+          "answered": {
+            "type": "boolean"
+          },
+          "points": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "since": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "LiveEveryoneStandingsResponse": {
         "required": [
           "today",
@@ -1397,6 +1426,7 @@
           "players",
           "others",
           "answered",
+          "board",
           "reaction",
           "sent",
           "vote"
@@ -1458,6 +1488,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LiveRiderResponse"
+            }
+          },
+          "board": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiveBoardResponse"
             }
           },
           "reaction": {

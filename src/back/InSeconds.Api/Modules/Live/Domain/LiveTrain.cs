@@ -61,6 +61,7 @@ public sealed class LiveTrain(ISimulatedCrowd? crowd = null)
     private readonly Dictionary<Guid, LivePassenger> _passengers = [];
     private readonly HashSet<int> _played = [];
     private readonly List<PlayedTrack> _finished = [];
+    private readonly Dictionary<string, LiveTally> _simulatedTallies = [];
     private LiveTrack? _nextTrack;
     private DateTimeOffset _loadedAt;
     private bool _preparing;
@@ -187,6 +188,29 @@ public sealed class LiveTrain(ISimulatedCrowd? crowd = null)
                 ? new OtherPlayer(s.Rider, result, s.Reaction)
                 : new OtherPlayer(s.Rider, null, null)))
             .OrderBy(p => p.Rider.Pseudo, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>
+    /// Le classement de la partie de ce joueur : les autres du morceau en cours (ceux de <see cref="CountAt"/>) et leurs points sur les morceaux d'avant.
+    /// Donné aussi à qui cherche encore : les points de ce morceau-ci n'y sont jamais (piège 31), ils arrivent par <see cref="OthersAt"/>.
+    /// </summary>
+    public IReadOnlyList<BoardPlayer> BoardAt(LiveStop stop, Guid playerId, DateTimeOffset now, LiveTimings timings)
+    {
+        ArgumentNullException.ThrowIfNull(stop);
+        ArgumentNullException.ThrowIfNull(timings);
+        if (Find(playerId) is not { } viewer || viewer.StopNumber != stop.Number)
+            return [];
+        List<int> before = [.. viewer.Results.Select(r => r.StopNumber).Where(n => n != stop.Number)];
+        return [.. OthersOf(stop, playerId, now, timings)
+            .Select(p => Line(p.Rider, p.LastResult is { Answered: true }, p.Tally))
+            .Concat(stop.Simulated.Select(s => Line(s.Rider, s.HasAnswered(stop, now), _simulatedTallies.GetValueOrDefault(s.Pseudo))))
+            .OrderBy(p => p.Rider.Pseudo, StringComparer.OrdinalIgnoreCase)];
+
+        BoardPlayer Line(LiveRider rider, bool answered, LiveTally? tally)
+        {
+            var (points, since) = (tally ?? new LiveTally()).Over(before);
+            return new BoardPlayer(rider, answered, points, since);
+        }
     }
 
     /// <summary>
@@ -354,6 +378,7 @@ public sealed class LiveTrain(ISimulatedCrowd? crowd = null)
         {
             Stop = null;
             crowd?.Renew();
+            _simulatedTallies.Clear();
         }
 
         if (_nextTrack is not null && IsStale(now))
@@ -468,6 +493,13 @@ public sealed class LiveTrain(ISimulatedCrowd? crowd = null)
     private void Close(LiveStop stop, DateTimeOffset at)
     {
         stop.ClosedAt = at;
+        foreach (var simulated in stop.Simulated)
+        {
+            if (!_simulatedTallies.TryGetValue(simulated.Pseudo, out var tally))
+                _simulatedTallies[simulated.Pseudo] = tally = new LiveTally();
+            tally.Add(stop.Number, simulated.Score);
+        }
+
         foreach (var passenger in _passengers.Values)
         {
             if (passenger.IsPlaying(stop))

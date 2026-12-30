@@ -176,6 +176,7 @@ Un groupe réunit des amis autour d'un classement du Défi du jour. Il exige un 
 - **Qui joue** : les testeurs, quand le mode est ouvert (`Live:Enabled`). **[Back]**
 - Un « train » où tous ceux qui sont à bord entendent **le même morceau au même moment**. Chacun joue pour son propre record sur **5 morceaux**, sans seconde tentative ni indice. Qui monte en cours de morceau attend le suivant. **[Back]**
 - Un morceau dure 60 secondes au plus (`Live:TrackSeconds`) et se ferme dès que plus personne n'est attendu ; le suivant part après un compte à rebours de 5 secondes (`Live:PauseSeconds`). Les paliers et le barème sont ceux du défi du jour. **[Back]**
+- Sur ordinateur (écran d'au moins 1 024 px), le même jeu en trois colonnes : le classement de la partie, compté depuis son propre premier morceau, à gauche ; le jeu au centre, avec ceux qui ont déjà répondu ; les réactions à droite. Les points du morceau en cours n'y entrent qu'après sa propre réponse. **[Back + Front]**
 - Après sa propre réponse, on voit les résultats des autres sur ce morceau, on peut réagir et voter « Encore » ou « Moins souvent ». Avec `Live:RevealTogether`, la réponse et les résultats attendent la fin du morceau. **[Back + Front]**
 - En fin de partie : la meilleure partie de la semaine dans son groupe et, si aucun ami n'a joué, les trois meilleures parties du jour (sinon des 7 derniers jours), à partir de 5 joueurs. Rien ne s'ajoute au défi du jour, à la série ni à ses classements. **[Back]**
 

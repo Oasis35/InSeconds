@@ -1037,6 +1037,16 @@ export interface LiveAccessResponse {
     [key: string]: any;
 }
 
+export interface LiveBoardResponse {
+    pseudo: string;
+    friend: boolean;
+    answered: boolean;
+    points: number;
+    since: number;
+
+    [key: string]: any;
+}
+
 export interface LiveEveryoneStandingsResponse {
     today: boolean;
     players: number;
@@ -1140,6 +1150,7 @@ export interface LiveStopResponse {
     players: number;
     others: LiveOtherResponse[];
     answered: LiveRiderResponse[];
+    board: LiveBoardResponse[];
     reaction: string | undefined;
     sent: boolean;
     vote: string | undefined;

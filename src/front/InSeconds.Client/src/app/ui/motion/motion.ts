@@ -43,6 +43,18 @@ export function explainScore(lines: readonly HTMLElement[], delay = 0.2): void {
   gsap.from(lines, { opacity: 0, y: 4, duration: 0.25, stagger: 0.3, delay, ease: SETTLE, clearProps: MOVED });
 }
 
+/** Une ligne d'un classement qui change de place : elle part d'où elle était (`from`, en pixels) et glisse jusqu'à la sienne. */
+export function glide(element: HTMLElement, from: number): void {
+  if (motionReduced()) return;
+  gsap.fromTo(element, { y: from }, { y: 0, duration: 0.42, ease: SETTLE, clearProps: 'transform', overwrite: 'auto' });
+}
+
+/** Quelque chose qui vient d'arriver se pose à sa place : d'en haut (un joueur sur la ligne du temps) ou d'en bas (une réaction, des points). */
+export function land(elements: readonly HTMLElement[], from: 'above' | 'below'): void {
+  if (motionReduced() || elements.length === 0) return;
+  gsap.from(elements, { y: from === 'above' ? -12 : 10, opacity: 0, duration: 0.35, stagger: 0.1, ease: SETTLE, clearProps: MOVED });
+}
+
 /** Rappelle `update` à chaque image, pour ce qui suit une horloge (un décompte). Rien en mouvement réduit. Rend de quoi l'arrêter. */
 export function onEachFrame(update: () => void): () => void {
   if (motionReduced()) return () => undefined;
