@@ -102,7 +102,7 @@ public class SpotifyPlaylistTests
     [InlineData("null", null)]
     public void Page_KeepsTheCoverAddressOnlyOnSpotifyImageServer(string coverArt, string? expected)
     {
-        var found = Assert.IsType<SourceLookup.Found>(SpotifyEmbedClient.Parse(Id, PageWithCover(coverArt), NullLogger.Instance));
+        var found = Assert.IsType<SourceLookup.Found>(SpotifyEmbedClient.Parse(Id, PageWithCover(coverArt)));
 
         Assert.Equal(expected, found.Playlist.CoverUrl);
     }
@@ -112,7 +112,7 @@ public class SpotifyPlaylistTests
     {
         var html = Page(Entity("[{\"title\":\"One More Time\",\"subtitle\":\"Daft Punk\",\"audioPreview\":{\"url\":\"https://p.scdn.co/x\"}},{\"title\":\"\",\"subtitle\":\"Sans titre\"},{\"title\":\"Sans artiste\",\"subtitle\":\"\"}]"));
 
-        var found = Assert.IsType<SourceLookup.Found>(SpotifyEmbedClient.Parse(Id, html, NullLogger.Instance));
+        var found = Assert.IsType<SourceLookup.Found>(SpotifyEmbedClient.Parse(Id, html));
 
         Assert.Equal("Dance Classics", found.Playlist.Title);
         Assert.Equal([new SourceTrack("Daft Punk", "One More Time")], found.Playlist.Tracks);
@@ -123,7 +123,7 @@ public class SpotifyPlaylistTests
     {
         var tracks = "[" + string.Join(",", Enumerable.Range(1, 130).Select(i => $"{{\"title\":\"T{i}\",\"subtitle\":\"A\"}}")) + "]";
 
-        var found = Assert.IsType<SourceLookup.Found>(SpotifyEmbedClient.Parse(Id, Page(Entity(tracks)), NullLogger.Instance));
+        var found = Assert.IsType<SourceLookup.Found>(SpotifyEmbedClient.Parse(Id, Page(Entity(tracks))));
 
         Assert.Equal(PlaylistService.Spotify.TrackLimit(), found.Playlist.Tracks.Count);
         Assert.Equal("T1", found.Playlist.Tracks[0].Title);
@@ -132,10 +132,10 @@ public class SpotifyPlaylistTests
     [Fact]
     public void Page_WithoutAnEntity_IsUnavailable_AndAnEntityWithoutTracksIsNotFound()
     {
-        var empty = SpotifyEmbedClient.Parse(Id, Page("{\"props\":{\"pageProps\":{}}}"), NullLogger.Instance);
-        var noList = SpotifyEmbedClient.Parse(Id, Page("{\"props\":{\"pageProps\":{\"state\":{\"data\":{\"entity\":{\"type\":\"playlist\"}}}}}}"), NullLogger.Instance);
-        var changed = SpotifyEmbedClient.Parse(Id, "<html>autre chose</html>", NullLogger.Instance);
-        var broken = SpotifyEmbedClient.Parse(Id, Page("{pas du json"), NullLogger.Instance);
+        var empty = SpotifyEmbedClient.Parse(Id, Page("{\"props\":{\"pageProps\":{}}}"));
+        var noList = SpotifyEmbedClient.Parse(Id, Page("{\"props\":{\"pageProps\":{\"state\":{\"data\":{\"entity\":{\"type\":\"playlist\"}}}}}}"));
+        var changed = SpotifyEmbedClient.Parse(Id, "<html>autre chose</html>");
+        var broken = SpotifyEmbedClient.Parse(Id, Page("{pas du json"));
 
         Assert.IsType<SourceLookup.Unavailable>(empty);
         Assert.IsType<SourceLookup.NotFound>(noList);

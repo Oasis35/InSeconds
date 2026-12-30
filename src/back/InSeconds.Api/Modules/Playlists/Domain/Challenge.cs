@@ -63,7 +63,7 @@ public sealed class Challenge
     public string PlaylistTitle { get; private set; } = "";
 
     /// <summary>
-    /// L'adresse de l'image de la playlist chez Deezer (<c>*.dzcdn.net</c>) ou Spotify (<c>i.scdn.co</c> ou <c>*.spotifycdn.com</c>), jamais l'image (piège 47) ; <c>null</c> sans image. Montrée en
+    /// L'adresse de l'image de la playlist chez Deezer (<c>*.dzcdn.net</c>), Spotify (<c>i.scdn.co</c> ou <c>*.spotifycdn.com</c>) ou Apple Music (<c>*.mzstatic.com</c>), jamais l'image (piège 47) ; <c>null</c> sans image. Montrée en
     /// petit à qui a le lien et dans l'aperçu du lien collé dans une messagerie : c'est une exception assumée au piège 31 (l'image d'une playlist peut être une mosaïque de pochettes de ses morceaux).
     /// </summary>
     public string? PlaylistCoverUrl { get; private set; }

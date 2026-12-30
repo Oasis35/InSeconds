@@ -30,7 +30,8 @@ public sealed record MyPlaylistResponse(
 
 /// <param name="Refreshing">Combien de vérifications viennent d'être mises en file à cette ouverture : la liste se relit une fois dans quelques secondes pour les voir.</param>
 /// <param name="Imports">Les playlists en préparation (ou dont la préparation a échoué), de la plus récente à la moins récente.</param>
-public sealed record MyPlaylistsResponse(IReadOnlyList<MyPlaylistResponse> Playlists, int Refreshing = 0, IReadOnlyList<PlaylistImportResponse>? Imports = null);
+/// <param name="AppleMusicOpen">Une playlist Apple Music peut être ajoutée (<c>Catalogue:AppleMusic:Enabled</c>).</param>
+public sealed record MyPlaylistsResponse(IReadOnlyList<MyPlaylistResponse> Playlists, int Refreshing = 0, IReadOnlyList<PlaylistImportResponse>? Imports = null, bool AppleMusicOpen = false);
 
 /// <param name="Allowed">Le joueur a l'accès au mode.</param>
 /// <param name="Infos">Ce que l'on sait de ses playlists lues chez un service (taille, compteurs, accessibilité).</param>
@@ -40,7 +41,7 @@ public sealed record MyPlaylistsResponse(IReadOnlyList<MyPlaylistResponse> Playl
 public sealed record MyPlaylistsLoaded(
     bool Allowed, IReadOnlyList<MyPlaylistRow> Rows, IReadOnlyDictionary<long, PlaylistSourceInfo> Infos, IReadOnlyList<long> Claimed, IReadOnlySet<long>? Warm = null,
     IReadOnlyList<RefreshPlaylistSource>? PoolChecks = null, IReadOnlyDictionary<long, string>? Origins = null, IReadOnlyDictionary<long, PoolCounts>? PoolCounts = null,
-    IReadOnlyList<PlaylistImportResponse>? Imports = null);
+    IReadOnlyList<PlaylistImportResponse>? Imports = null, bool AppleMusicOpen = false);
 
 public static class MyPlaylistsEndpoint
 {
@@ -82,7 +83,7 @@ public static class MyPlaylistsEndpoint
 
         var preparing = await PlaylistImportResponse.ListAsync(playerId, imports, conversions, time, ct);
 
-        return new MyPlaylistsLoaded(true, rows, infos, claimed, warm, poolChecks, origins, poolCounts, preparing);
+        return new MyPlaylistsLoaded(true, rows, infos, claimed, warm, poolChecks, origins, poolCounts, preparing, conversions.IsOpen(PlaylistService.AppleMusic));
     }
 
     public static ProblemDetails Validate(MyPlaylistsLoaded loaded) => loaded.Allowed ? WolverineContinue.NoProblems : PlaylistsProblems.NotAllowed();
@@ -128,6 +129,6 @@ public static class MyPlaylistsEndpoint
             messages.Add(new RefreshPlaylistSource(id, loaded.Warm?.Contains(id) == true, OriginReference: loaded.Origins?.GetValueOrDefault(id)));
         foreach (var check in loaded.PoolChecks ?? [])
             messages.Add(check);
-        return (new MyPlaylistsResponse(playlists, loaded.Claimed.Count, loaded.Imports ?? []), messages);
+        return (new MyPlaylistsResponse(playlists, loaded.Claimed.Count, loaded.Imports ?? [], loaded.AppleMusicOpen), messages);
     }
 }

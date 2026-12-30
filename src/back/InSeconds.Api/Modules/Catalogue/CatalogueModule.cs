@@ -3,6 +3,7 @@ using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Api.Modules.Catalogue.Persistence;
+using InSeconds.Api.Modules.Catalogue.Persistence.AppleMusic;
 using InSeconds.Api.Modules.Catalogue.Persistence.Conversion;
 using InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
 using InSeconds.Api.Modules.Players.Contracts;
@@ -24,6 +25,7 @@ public static class CatalogueModule
         services.AddOptions<CatalogueOptions>().BindConfiguration(CatalogueOptions.Section);
         services.AddOptions<RefreshOptions>().BindConfiguration(RefreshOptions.Section);
         services.AddOptions<SpotifyOptions>().BindConfiguration(SpotifyOptions.Section);
+        services.AddOptions<AppleMusicOptions>().BindConfiguration(AppleMusicOptions.Section);
         services.AddOptions<MusicBrainzOptions>().BindConfiguration(MusicBrainzOptions.Section);
         services.AddOptions<SuggestionOptions>().BindConfiguration(SuggestionOptions.Section);
         services.AddOptions<ContributionOptions>().BindConfiguration(ContributionOptions.Section);
@@ -43,6 +45,7 @@ public static class CatalogueModule
         services.AddHotSettings<ClipSearchOptions>(ClipSearchOptions.Section);
         services.AddHotSettings<SubstitutionOptions>(SubstitutionOptions.Section);
         services.AddHotSettings<SpotifyOptions>(SpotifyOptions.Section);
+        services.AddHotSettings<AppleMusicOptions>(AppleMusicOptions.Section);
         // La porte du quota YouTube vit en mémoire tant que l'API tourne ; le cache des vidéos (transitoire) n'est jamais injecté dans un singleton.
         services.AddSingleton<SearchQuotaGate>();
         services.AddSingleton<LastSuggestionRun>();
@@ -79,17 +82,35 @@ public static class CatalogueModule
         })
         // Le journal HTTP de la plateforme écrit l'adresse complète de chaque appel : retiré, quel que soit le niveau de journalisation (piège 36).
         .RemoveAllLoggers();
+        services.AddHttpClient<IAppleMusicPlaylists, AppleMusicPageClient>((provider, client) =>
+        {
+            var apple = provider.GetRequiredService<IOptionsMonitor<AppleMusicOptions>>().CurrentValue;
+            client.BaseAddress = apple.EffectiveAddress();
+            client.Timeout = apple.EffectiveTimeout();
+            client.MaxResponseContentBufferSize = AppleMusicPageClient.MaxPageBytes;
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; InSeconds)");
+        })
+        .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        {
+            AutomaticDecompression = System.Net.DecompressionMethods.All,
+            MaxAutomaticRedirections = 3,
+            UseCookies = false,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+        })
+        // Comme pour Spotify : l'adresse complète de chaque appel ne va dans aucun journal (piège 36).
+        .RemoveAllLoggers();
         services.AddScoped<ConvertedPlaylistCache>();
         services.AddSingleton<ConversionProgressTracker>();
         services.AddScoped<PlaylistConverter>();
         services.AddScoped<IPlaylistConversions, PlaylistConversions>();
         services.AddScoped<IPlaylistSourceAdapter>(p => p.GetRequiredService<DeezerPlaylistSource>());
         services.AddConvertedService<SpotifyService>();
+        services.AddConvertedService<AppleMusicService>();
         services.AddScoped<IPlaylistSource, PlaylistSourceRouter>();
         services.AddScoped<EfTrackWaveforms>();
         services.AddScoped<ITrackWaveforms, LoggedTrackWaveforms>();
         services.AddSingleton<CatalogueTelemetry>();
-        // Les compteurs de Spotify partent de zéro au démarrage, pas à la première lecture ratée.
+        // Les compteurs de Spotify et d'Apple Music partent de zéro au démarrage, pas à la première lecture ratée.
         services.AddHostedService<Infrastructure.Observability.EagerSingleton<CatalogueTelemetry>>();
         services.AddScoped<WaveformCalculator>();
         services.AddScoped<IWaveformLock, PostgresWaveformLock>();

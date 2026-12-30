@@ -1,6 +1,7 @@
 using InSeconds.Api.Infrastructure.Hosting;
 using InSeconds.Api.Modules.Notifications.Application;
 using InSeconds.Api.Testing.Auth;
+using InSeconds.Api.Testing.AppleMusic;
 using InSeconds.Api.Testing.Deezer;
 using InSeconds.Api.Testing.YouTube;
 using InSeconds.Api.Testing.E2E;
@@ -33,6 +34,7 @@ public sealed class TestingProgram
         builder.Services.AddCapturingEmailSender();
         builder.Services.AddFakeDeezer();
         builder.Services.AddFakeSpotify();
+        builder.Services.AddFakeAppleMusic();
         builder.Services.AddFakeYouTube();
         builder.Services.AddFakeMusicBrainz();
         builder.Services.AddE2E();

@@ -132,6 +132,7 @@ Une plage par module, jamais un identifiant réutilisé (les tableaux Grafana et
 | 1800 à 1812 | `SocialLog` | groupes, classement |
 | 1900 à 1908 | `PlaylistsLog` | Blind test maison |
 | 1950, 1951 | `SpotifyLog` | page Spotify illisible, lecture en panne ou hors délai |
+| 1952, 1953 | `AppleMusicLog` | la même chose pour Apple Music |
 | 1960 | `HotSettingsLog` | réglage changé depuis l'admin |
 
 Un nouvel identifiant prend le suivant de sa plage (le prochain du Catalogue : 1259) ; un nouveau module prend une centaine libre (15xx ou 16xx).
@@ -153,7 +154,7 @@ Dans `.claude/rules/back/`, chargées quand Claude lit un fichier qui correspond
 | `catalogue-musicbrainz.md` | `InSeconds.MusicBrainz` : année, pays, fiche des candidats |
 | `catalogue-contributeurs.md` | propositions et vote des contributeurs |
 | `playlists.md` | module Playlists : accès, tables, création, nouveau tirage, purge, suppression |
-| `playlists-sources.md` | Spotify, playlist à la main, extraits muets et remplacés, préparation en file |
+| `playlists-sources.md` | Spotify, Apple Music, playlist à la main, extraits muets et remplacés, préparation en file |
 | `playlists-suivi.md` | « Tes playlists », vérifications, écran de l'admin, signalement, journal |
 | `playlists-jeu.md` | jouer un défi sur playlist, défi de groupe, aperçu du lien (`InSeconds.ShareImages`) |
 | `daily.md` | module Daily |

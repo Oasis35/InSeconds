@@ -293,6 +293,10 @@ public class PlaylistImportTests(PostgresFixture postgres) : IAsyncLifetime
 
         public bool IsConvertible(string input) => true;
 
+        public bool IsOpen(PlaylistService service) => true;
+
+        public PlaylistReading? RefusalInRequest(string input) => null;
+
         public Task<ConversionPreview> PreviewAsync(string input, CancellationToken ct) =>
             Task.FromResult(Refusal ?? new ConversionPreview.Found(input, Title, null, 25));
 

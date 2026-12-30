@@ -301,15 +301,28 @@ public static class PlaylistsErrorCodes
     /// <summary>Spotify n'a pas répondu (ou sa page a changé) : rien ne se conclut de la playlist, on peut réessayer.</summary>
     public const string SpotifyUnavailable = "playlists.spotify_unavailable";
 
+    /// <summary>Apple Music n'a pas répondu (ou sa page a changé) : rien ne se conclut de la playlist, on peut réessayer.</summary>
+    public const string AppleMusicUnavailable = "playlists.apple_music_unavailable";
+
+    /// <summary>L'interrupteur d'Apple Music (<c>Catalogue:AppleMusic:Enabled</c>) est fermé : aucune playlist de ce service ne s'ajoute.</summary>
+    public const string AppleMusicClosed = "playlists.apple_music_closed";
+
+    /// <summary>Le lien d'une playlist de la bibliothèque Apple Music du joueur, que lui seul peut ouvrir : il doit d'abord la partager.</summary>
+    public const string AppleMusicLibraryLink = "playlists.apple_music_library_link";
+
+    /// <summary>La liste n'est plus gardée et serait trop longue à refaire ici : elle doit repasser par la file (<c>POST /api/playlists/imports</c>).</summary>
+    public const string PreparationNeeded = "playlists.preparation_needed";
+
     /// <summary>Le code qui dit que ce service ne répond pas (un par service : le front nomme le sien).</summary>
     public static string SourceUnavailable(PlaylistService service) => service switch
     {
         PlaylistService.Deezer => DeezerUnavailable,
         PlaylistService.Spotify => SpotifyUnavailable,
+        PlaylistService.AppleMusic => AppleMusicUnavailable,
         _ => throw new ArgumentOutOfRangeException(nameof(service), service, "Ce service n'a pas encore son code."),
     };
 
-    /// <summary>Retrouver un morceau à la main n'a de sens que pour un défi tiré d'une playlist Spotify.</summary>
+    /// <summary>Retrouver un morceau à la main n'a de sens que pour un défi tiré d'une playlist convertie (Spotify, Apple Music).</summary>
     public const string NotASpotifyPlaylist = "playlists.not_a_spotify_playlist";
 
     /// <summary>Modifier la liste des morceaux n'a de sens que pour une playlist composée à la main.</summary>
@@ -429,7 +442,7 @@ internal static class PlaylistsProblems
         ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, PlaylistsErrorCodes.RefreshBusy, "La file de vérification est pleine, réessaie dans un instant.");
 
     public static ProblemDetails NotASpotifyPlaylist() =>
-        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.NotASpotifyPlaylist, "Seul un défi tiré d'une playlist Spotify a des morceaux à retrouver.");
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.NotASpotifyPlaylist, "Seul un défi tiré d'une playlist Spotify ou Apple Music a des morceaux à retrouver.");
 
     public static ProblemDetails NotAHandMadePlaylist() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.NotAHandMadePlaylist, "Seule une playlist composée à la main a une liste de morceaux à modifier.");
@@ -445,6 +458,28 @@ internal static class PlaylistsProblems
 
     public static ProblemDetails ReportFailed() =>
         ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, PlaylistsErrorCodes.ReportFailed, "Ton message n'est pas parti. Réessaie dans un instant.");
+
+    public static ProblemDetails AppleMusicClosed() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.AppleMusicClosed, "Les playlists Apple Music ne sont pas ouvertes pour le moment.");
+
+    public static ProblemDetails AppleMusicLibraryLink() =>
+        ApiProblem.Of(StatusCodes.Status400BadRequest, PlaylistsErrorCodes.AppleMusicLibraryLink, "Ce lien est celui de ta bibliothèque. Partage la playlist depuis Apple Music et colle le lien obtenu.");
+
+    public static ProblemDetails PreparationNeeded() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.PreparationNeeded, "Cette playlist doit d'abord être préparée.");
+
+    /// <summary>Ce qu'une lecture qui n'a pas donné de playlist répond, ou rien si elle en a donné une (ou n'a pas eu lieu).</summary>
+    public static ProblemDetails? ForReading(PlaylistReading? reading) => reading switch
+    {
+        null or PlaylistReading.Found => null,
+        PlaylistReading.NotAPlaylist => InvalidPlaylist(),
+        PlaylistReading.NotFound => PlaylistNotFound(),
+        PlaylistReading.Unavailable => DeezerUnavailable(),
+        PlaylistReading.SourceUnavailable down => SourceUnavailable(down.Service),
+        PlaylistReading.SourceClosed => AppleMusicClosed(),
+        PlaylistReading.PrivateLink => AppleMusicLibraryLink(),
+        PlaylistReading.PreparationNeeded => PreparationNeeded(),
+    };
 
     /// <summary>Le service d'une playlist à convertir n'a pas répondu, ou une autre conversion tient la place trop longtemps.</summary>
     public static ProblemDetails SourceUnavailable(PlaylistService service) =>

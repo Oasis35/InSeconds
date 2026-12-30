@@ -64,7 +64,7 @@ public sealed class SpotifyEmbedClientTests : IDisposable
 
         Assert.IsType<SourceLookup.Unavailable>(lookup);
         Assert.Equal(["http"], _failures);
-        Assert.Equal(new SpotifyFailureResponse(_time.GetUtcNow(), "http"), _telemetry.LastSpotifyFailure);
+        Assert.Equal(new SourceFailureResponse(_time.GetUtcNow(), "http"), _telemetry.LastSpotifyFailure);
         AssertOneWarningWithoutTheId();
     }
 
