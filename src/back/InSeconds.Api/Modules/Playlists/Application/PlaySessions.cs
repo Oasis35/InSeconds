@@ -25,8 +25,9 @@ public sealed record ResumedPlaylistAnswer(
 /// <param name="ArtistFound">À la seconde tentative : l'artiste était trouvé à la première (piège 51).</param>
 /// <param name="TitleFound">À la seconde tentative : le titre était trouvé à la première.</param>
 /// <param name="Hint">L'indice déjà pris sur ce morceau, s'il y en a un.</param>
+/// <param name="FailedSeconds">À la seconde tentative : le palier de la première, celui que paie « Garder ma réponse ».</param>
 public sealed record CurrentPlaylistTrack(
-    int Position, decimal ListenedSeconds, int FailedAttempts = 0, bool ArtistFound = false, bool TitleFound = false, PlaylistHintResponse? Hint = null);
+    int Position, decimal ListenedSeconds, int FailedAttempts = 0, bool ArtistFound = false, bool TitleFound = false, PlaylistHintResponse? Hint = null, decimal? FailedSeconds = null);
 
 /// <summary>Un élément révélé : <c>Kind</c> vaut <c>decade</c>, <c>artist_initials</c> ou <c>title_initials</c>.</summary>
 public sealed record PlaylistHintFact(string Kind, string Value);
@@ -220,7 +221,7 @@ public static class StartPlaylistSessionEndpoint
             : null;
         return new CurrentPlaylistTrack(
             session.NextPosition, session.RoundOfCurrentTrack().ListenedSeconds, session.FailedAttemptsOfCurrentTrack,
-            retry && session.CurrentArtistFound, retry && session.CurrentTitleFound, hint);
+            retry && session.CurrentArtistFound, retry && session.CurrentTitleFound, hint, retry ? session.CurrentFailedSeconds : null);
     }
 }
 
@@ -350,7 +351,8 @@ public static class RequestPlaylistHintEndpoint
 /// La réponse du joueur au morceau en cours. <paramref name="ListenedSeconds"/> est le palier **annoncé** (0 pour un morceau sans extrait que le joueur
 /// passe) : le serveur le compare à ce qu'il a vu écouter, il ne le croit pas.
 /// </summary>
-public sealed record SubmitPlaylistAnswer(int Position, decimal ListenedSeconds, string? Artist, string? Title);
+/// <param name="KeepFound">À la seconde tentative : le joueur garde ce que la première avait trouvé, à son palier, sans retenter (comme au défi du jour).</param>
+public sealed record SubmitPlaylistAnswer(int Position, decimal ListenedSeconds, string? Artist, string? Title, bool KeepFound = false);
 
 public sealed class SubmitPlaylistAnswerValidator : AbstractValidator<SubmitPlaylistAnswer>
 {
@@ -391,6 +393,8 @@ public static class SubmitPlaylistAnswerEndpoint
             return problem;
         if (request.ListenedSeconds != 0 && !rules.IsAllowedDuration(request.ListenedSeconds))
             return PlaylistsProblems.InvalidAnswer();
+        if (request.KeepFound && !loaded!.Session.CanKeepFound)
+            return PlaylistsProblems.NothingToKeep();
 
         // Anti-triche (piège 35) : écouter longuement puis annoncer un palier court pour gagner plus.
         return Answer(request, loaded!, matcher).IsAccepted ? WolverineContinue.NoProblems : PlaylistsProblems.ListenedBelowMinimum();
@@ -423,7 +427,7 @@ public static class SubmitPlaylistAnswerEndpoint
             return PlaylistAnswerResponse.RetryOffered(request.ListenedSeconds, outcome.ArtistCorrect, outcome.TitleCorrect);
         }
 
-        var isRetry = rules.RetryEnabled && session.FailedAttemptsOfCurrentTrack > 0;
+        var isRetry = !request.KeepFound && rules.RetryEnabled && session.FailedAttemptsOfCurrentTrack > 0;
         var score = rules.Scoring.Score(outcome, isRetry);
         var now = time.GetUtcNow();
         var completed = session.Answer(outcome, score, loaded.Challenge.Tracks.Count, now);
@@ -437,8 +441,11 @@ public static class SubmitPlaylistAnswerEndpoint
 
     private static AnswerResult Answer(SubmitPlaylistAnswer request, PlayableSession loaded, IAnswerMatcher matcher)
     {
+        var session = loaded.Session;
+        if (request.KeepFound)
+            return AnswerResult.Accepted(session.KeptOutcome());
         var track = loaded.TrackAt(request.Position)!;
-        return loaded.Session.RoundOfCurrentTrack().Answer(
+        return session.RoundOfCurrentTrack().Answer(
             request.ListenedSeconds, request.Artist, request.Title, new TrackNames(track.Artist, track.Title, [track.DisplayTitle]), matcher);
     }
 }

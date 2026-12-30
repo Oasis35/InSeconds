@@ -50,6 +50,12 @@ public abstract class TrackLockedSession
     public bool CurrentTitleFound { get; private set; }
 
     /// <summary>
+    /// Le palier de la tentative ratée du morceau en cours : « Garder ma réponse » est payée à ce palier, même si le joueur a écouté plus long
+    /// depuis. <c>null</c> hors seconde tentative.
+    /// </summary>
+    public decimal? CurrentFailedSeconds { get; private set; }
+
+    /// <summary>
     /// Le niveau de l'indice pris sur le morceau verrouillé (0 : aucun), **figé à la prise** : écouter plus ensuite ne l'enrichit pas. Jamais envoyé
     /// par le client : le serveur le déduit de l'écoute qu'il a vue (piège 35).
     /// </summary>
@@ -123,8 +129,25 @@ public abstract class TrackLockedSession
         CurrentPosition = (short)NextPosition;
         CurrentListenedSeconds = Math.Max(floor, claimedSeconds);
         CurrentFailedAttempts = 1;
+        CurrentFailedSeconds = claimedSeconds;
         CurrentArtistFound = artistFound;
         CurrentTitleFound = titleFound;
+    }
+
+    /// <summary>
+    /// Le joueur peut-il garder ce qu'il a trouvé, sans seconde tentative ? Seulement après une tentative ratée qui avait l'artiste ou le titre.
+    /// </summary>
+    public bool CanKeepFound => FailedAttemptsOfCurrentTrack > 0 && CurrentFailedSeconds is not null && (CurrentArtistFound || CurrentTitleFound);
+
+    /// <summary>
+    /// La réponse gardée : la tentative ratée telle quelle, à **son** palier. Écouter plus ensuite ne change rien à ses points (rien de nouveau
+    /// n'est corrigé), et elle se note sans la réduction de la seconde tentative.
+    /// </summary>
+    public RoundOutcome KeptOutcome()
+    {
+        if (!CanKeepFound)
+            throw new InvalidOperationException("Rien à garder sur le morceau en cours.");
+        return new RoundOutcome(CurrentArtistFound, CurrentTitleFound, CurrentFailedSeconds!.Value);
     }
 
     /// <summary>La seconde tentative est-elle offerte ? Voir <see cref="RoundRuleChecks.CanOfferRetry"/>.</summary>
@@ -148,5 +171,6 @@ public abstract class TrackLockedSession
         CurrentHintLevel = 0;
         CurrentArtistFound = false;
         CurrentTitleFound = false;
+        CurrentFailedSeconds = null;
     }
 }

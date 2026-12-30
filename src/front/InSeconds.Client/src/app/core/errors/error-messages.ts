@@ -60,6 +60,7 @@ export const ERROR_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'daily.already_answered': 'errors.daily.already_answered',
   'daily.hint_limit_reached': 'errors.daily.hint_limit_reached',
   'daily.hint_locked': 'errors.daily.hint_locked',
+  'daily.nothing_to_keep': 'errors.daily.nothing_to_keep',
   'daily.already_played': 'errors.daily.already_played',
   'daily.challenge_exists': 'errors.daily.challenge_exists',
   'daily.challenge_missing': 'errors.daily.challenge_missing',
@@ -140,6 +141,7 @@ export const ERROR_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'playlists.listened_duration_below_verified_minimum': 'errors.playlists.listened_duration_below_verified_minimum',
   'playlists.hint_locked': 'errors.playlists.hint_locked',
   'playlists.hint_limit_reached': 'errors.playlists.hint_limit_reached',
+  'playlists.nothing_to_keep': 'errors.playlists.nothing_to_keep',
 };
 
 /** Message affiché pour un code inconnu, toujours avec le `traceId` quand il existe. */

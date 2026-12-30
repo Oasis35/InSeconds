@@ -51,3 +51,32 @@ test.describe('Seconde tentative', () => {
     await game.finishGame(round, 4);
   });
 });
+
+test.describe('Garder sa réponse', () => {
+  test.beforeEach(async ({ api }) => {
+    await api.reseed();
+  });
+
+  test('artiste trouvé : « Garder » montre le résultat aux points du premier essai, même après une écoute plus longue', async ({ page }) => {
+    const game = new GamePage(page);
+    const round = new BlindRoundPage(page);
+    await game.startWithFakeClock();
+
+    await round.chooseDuration(1);
+    await round.waitForAnswerInput();
+    await round.typeAnswer('Eminem - zzz titre invalide zzz');
+    await round.submit();
+    await expect(round.retryVerdict).toBeVisible();
+    await expect(page.getByTestId('round-skip')).toHaveCount(0);
+
+    await round.listenMoreButton.click();
+    // La plus longue écoute (1,5 s) ne change pas les points gardés : ceux du premier essai, à 1 s.
+    await expect(round.timer).toHaveText(/^\s*1,5\s*s \/ 1,5\s*s\s*$/);
+    await expect(page.getByTestId('round-keep')).toContainText('425');
+    await page.getByTestId('round-keep').click();
+
+    expect(await round.readRoundScore()).toBe(425);
+    await round.goNext();
+    await game.finishGame(round, 4);
+  });
+});

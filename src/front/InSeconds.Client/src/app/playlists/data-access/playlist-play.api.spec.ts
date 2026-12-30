@@ -79,7 +79,7 @@ describe('PlaylistPlayApi', () => {
 
     expect(outcome.kind === 'ok' && outcome.play).toEqual({
       sessionId: 4, tracks: [{ position: 1, previewUrl: 'u' }], isCompleted: false, nextPosition: 2, answers: [{ ...answer, position: 1, coverUrl: null }],
-      currentTrack: { position: 2, listenedSeconds: 1, failedAttempts: 0, artistFound: false, titleFound: false, hint: { level: 1, facts: [{ kind: 'year', value: '1999' }] } },
+      currentTrack: { position: 2, listenedSeconds: 1, failedAttempts: 0, artistFound: false, titleFound: false, failedSeconds: null, hint: { level: 1, facts: [{ kind: 'year', value: '1999' }] } },
       hintsRemaining: 0, canRedraw: true, standing: null, progress: { previousBest: null },
     });
   });

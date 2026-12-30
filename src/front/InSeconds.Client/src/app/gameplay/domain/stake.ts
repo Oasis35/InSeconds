@@ -17,6 +17,11 @@ export function stakeAt(settings: RoundScoring, seconds: number, isRetry = false
   return isRetry ? roundHalfEvenRatio(found, settings.retryScorePercent) : found;
 }
 
+/** Ce que rapporte un seul des deux (artiste, titre) sur un palier qui vaut `base` : la moitié, arrondie comme le serveur. */
+export function halfStake(base: number): number {
+  return roundHalfEvenRatio(base, 50);
+}
+
 /** `score × percent ÷ 100` arrondi comme le serveur, sans flottant : une moitié exacte (reste de 50) va au pair le plus proche. */
 function roundHalfEvenRatio(score: number, percent: number): number {
   const whole = Math.floor((score * percent) / 100);

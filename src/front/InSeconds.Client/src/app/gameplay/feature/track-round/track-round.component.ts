@@ -106,12 +106,21 @@ import { ButtonComponent } from '../../../ui/button/button.component';
                   {{ phase === 'submitting' ? '…' : ((round.isRetry() ? 'gameplay.answer.validateRetry' : 'gameplay.answer.validate') | translate) }}
                 </button>
               }
+              @let kept = round.keptStake();
+              @if (kept !== null) {
+                <button appButton type="button" variant="accent" [block]="true" [disabled]="phase === 'submitting' || locked()" (click)="keepFound()" data-testid="round-keep">
+                  {{ 'gameplay.answer.keep' | translate: { points: kept } }}
+                </button>
+              }
               <!-- « Passer » est un lien discret, le même dans tous les modes (une action sans sens propre ne prend pas la place du bouton principal). -->
               <div class="flex flex-wrap justify-center gap-x-4">
-                <button type="button" class="inline-flex items-center min-h-11 px-2 text-[15px] underline underline-offset-4 touch-manipulation disabled:opacity-50 text-(--text-light)"
-                  [disabled]="phase === 'submitting' || locked()" (click)="round.askSkip()" data-testid="round-skip">
-                  {{ skipLabelKey() | translate }}
-                </button>
+                <!-- « Garder » prend la place de « Passer » : passer ferait perdre ce qui est trouvé. -->
+                @if (kept === null) {
+                  <button type="button" class="inline-flex items-center min-h-11 px-2 text-[15px] underline underline-offset-4 touch-manipulation disabled:opacity-50 text-(--text-light)"
+                    [disabled]="phase === 'submitting' || locked()" (click)="round.askSkip()" data-testid="round-skip">
+                    {{ skipLabelKey() | translate }}
+                  </button>
+                }
                 <!-- Le lien du mode à côté de « Passer » (un mode peut en poser un). -->
                 <ng-content select="[roundLinks]" />
               </div>
@@ -234,6 +243,12 @@ export class TrackRoundComponent {
     event.preventDefault();
     if (this.locked()) return;
     this.send(this.round.submit(this.search.answer()));
+  }
+
+  protected keepFound(): void {
+    if (this.locked()) return;
+    this.search.close();
+    this.send(this.round.keepFound());
   }
 
   protected confirm(): void {

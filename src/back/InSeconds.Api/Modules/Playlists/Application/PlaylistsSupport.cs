@@ -291,6 +291,9 @@ public static class PlaylistsErrorCodes
     /// <summary>Tous les indices du défi sont pris (piège 55).</summary>
     public const string HintLimitReached = "playlists.hint_limit_reached";
 
+    /// <summary>« Garder ma réponse » sans rien de trouvé à garder sur ce morceau.</summary>
+    public const string NothingToKeep = "playlists.nothing_to_keep";
+
     /// <summary>Deezer n'a pas répondu : rien ne se conclut de la playlist, on peut réessayer (piège 16).</summary>
     public const string DeezerUnavailable = "playlists.deezer_unavailable";
 
@@ -391,6 +394,9 @@ internal static class PlaylistsProblems
 
     public static ProblemDetails HintLocked() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.HintLocked, "Pas encore d'indice à cette durée d'écoute.");
+
+    public static ProblemDetails NothingToKeep() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.NothingToKeep, "Rien à garder sur ce morceau : répondre normalement.");
 
     public static ProblemDetails HintLimitReached() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.HintLimitReached, "Tous les indices de ce défi sont pris.");

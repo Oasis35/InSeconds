@@ -164,6 +164,10 @@ internal sealed class Gamer(GameApi game, Guid id, HttpClient client)
         (await Client.GetFromJsonAsync<TodayResponse>("/api/daily/today", Ct))!;
 
     /// <summary>Répond juste (artiste et titre) au morceau de cette position du défi de ce jour.</summary>
+    /// <summary>« Garder ma réponse » : ce que la tentative ratée avait trouvé, sans retenter.</summary>
+    public Task<HttpResponseMessage> KeepAsync(int sessionId, int position, decimal seconds) =>
+        Client.PostAsJsonAsync($"/api/daily/sessions/{sessionId}/answers", new SubmitAnswer(position, seconds, false, null, null, KeepFound: true), Ct);
+
     public async Task<SubmitAnswerResponse> AnswerCorrectlyAsync(int sessionId, int position, decimal seconds, DateOnly? day = null)
     {
         var trackId = await game.TrackAtAsync(day ?? DailyApi.Today, position);

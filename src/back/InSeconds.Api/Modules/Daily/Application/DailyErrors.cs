@@ -70,6 +70,9 @@ internal static class DailyProblems
     public static ProblemDetails ListenedBelowMinimum() =>
         ApiProblem.Of(StatusCodes.Status400BadRequest, DailyErrorCodes.ListenedBelowMinimum, "La durée annoncée est inférieure à la durée réellement écoutée sur ce morceau.");
 
+    public static ProblemDetails NothingToKeep() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, DailyErrorCodes.NothingToKeep, "Rien à garder sur ce morceau : répondre normalement.");
+
     public static ProblemDetails HintLocked() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, DailyErrorCodes.HintLocked, "Pas encore d'indice à cette durée d'écoute.");
 

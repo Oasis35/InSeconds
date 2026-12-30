@@ -13,6 +13,8 @@ export interface ResumedRound {
   /** À la seconde tentative : ce qui était juste à la première (le serveur le garde), pour les pastilles. */
   readonly artistFound: boolean;
   readonly titleFound: boolean;
+  /** À la seconde tentative : le palier de la première, celui que paie « Garder ma réponse ». */
+  readonly failedSeconds?: number | null;
 }
 
 export interface RoundConfigInput {
@@ -48,6 +50,7 @@ export function roundConfigOf(input: RoundConfigInput): RoundConfig {
     listenedFloor: listened > 0 ? listened : null,
     failedAttempts: resumed?.failedAttempts ?? 0,
     retryVerdict: resumed && resumed.failedAttempts > 0 ? { artistFound: resumed.artistFound, titleFound: resumed.titleFound } : null,
+    keptSeconds: resumed && resumed.failedAttempts > 0 ? (resumed.failedSeconds ?? null) : null,
     refreshPreviewUrl: input.refreshPreviewUrl,
   };
 }

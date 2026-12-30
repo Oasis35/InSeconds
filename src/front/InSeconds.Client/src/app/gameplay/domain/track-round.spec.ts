@@ -1,6 +1,6 @@
 import {
   RoundConfig, TrackRound, askSkip, beginListening, cancelConfirm, confirmPending,
-  createRound, isAnswering, listenMore, maxStep, nextStep, onAudio, previewWithdrawn, replacePreviewUrl, retryOffered, retryPlayback, retrySubmission, reveal, showsInput,
+  createRound, isAnswering, keepFound, keptStakeOf, listenMore, maxStep, nextStep, onAudio, previewWithdrawn, replacePreviewUrl, retryOffered, retryPlayback, retrySubmission, reveal, showsInput,
   skipUnplayable, stakeOf, submissionFailed, submitAnswer, timeUp,
 } from './track-round';
 
@@ -399,5 +399,29 @@ describe('envoi et révélation', () => {
       expect(nextStep(second)).toBe(1);
       expect(listenMore(second).chosenSeconds).toBe(1);
     });
+  });
+});
+
+describe('garder sa réponse', () => {
+  const stake = (seconds: number, isRetry: boolean) => (seconds === 0.5 ? 1000 : 850) * (isRetry ? 0.7 : 1);
+  const refused = (verdict: { artistFound: boolean; titleFound: boolean }) =>
+    retryOffered(submitAnswer(listened(started({ listen: { steps: [0.5, 1], extendable: true, stake } })), answer), 'finished', verdict);
+
+  it('offre les points du premier essai, sans la réduction, même après une plus longue écoute', () => {
+    const second = refused({ artistFound: true, titleFound: false });
+    expect(keptStakeOf(second)).toBe(500);
+    expect(keptStakeOf(listenMore(second))).toBe(500);
+  });
+
+  it('envoie une réponse sans saisie, marquée à garder', () => {
+    expect(keepFound(refused({ artistFound: false, titleFound: true })).submission)
+      .toEqual({ trackId: 7, listenedSeconds: 0.5, wasExtended: false, artist: null, title: null, keepFound: true });
+  });
+
+  it('n\'est pas offert sans rien de trouvé, ni avant une tentative ratée', () => {
+    expect(keptStakeOf(refused({ artistFound: false, titleFound: false }))).toBeNull();
+    const first = listened(started({ listen: { steps: [0.5], extendable: false, stake } }));
+    expect(keptStakeOf(first)).toBeNull();
+    expect(keepFound(first)).toBe(first);
   });
 });

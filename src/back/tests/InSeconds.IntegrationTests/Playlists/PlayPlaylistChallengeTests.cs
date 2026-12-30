@@ -564,6 +564,22 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task GarderSaReponse_LaMoitieDuPalier_SansReduction_SinonRefus()
+    {
+        var start = await StartAsync();
+        var nothing = await _player.Client.PostAsJsonAsync(
+            $"/api/playlists/sessions/{start.SessionId}/answers", new SubmitPlaylistAnswer(1, 2m, null, null, KeepFound: true), Ct);
+        await AnsweredAsync(start.SessionId, 1, 2m, "Artiste 1", "Faux");
+
+        var kept = await _player.Client.PostAsJsonAsync(
+            $"/api/playlists/sessions/{start.SessionId}/answers", new SubmitPlaylistAnswer(1, 2m, null, null, KeepFound: true), Ct);
+
+        Assert.Equal(PlaylistsErrorCodes.NothingToKeep, await CodeOfAsync(nothing));
+        var answer = (await kept.Content.ReadFromJsonAsync<PlaylistAnswerResponse>(Ct))!;
+        Assert.Equal((false, true, false, 275), (answer.Retry, answer.ArtistCorrect, answer.TitleCorrect, answer.Score));
+    }
+
+    [Fact]
     public async Task Piege51_LaReprise_RouvreLaSecondeTentative_AvecCeQuiEtaitTrouve()
     {
         var start = await StartAsync();

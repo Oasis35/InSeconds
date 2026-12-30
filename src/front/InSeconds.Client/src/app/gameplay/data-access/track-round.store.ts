@@ -2,7 +2,7 @@ import { DestroyRef, Injector, computed, effect, inject, untracked } from '@angu
 import { patchState, signalStore, signalStoreFeature, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import {
   RetryVerdict, RoundAnswer, RoundConfig, RoundSubmission, TrackRound, askSkip, beginListening,
-  cancelConfirm, confirmPending, createRound, listenMore, maxStep, nextStep, onAudio, previewWithdrawn, replacePreviewUrl, retryOffered, retryPlayback, retrySubmission, reveal,
+  cancelConfirm, confirmPending, createRound, keepFound, keptStakeOf, listenMore, maxStep, nextStep, onAudio, previewWithdrawn, replacePreviewUrl, retryOffered, retryPlayback, retrySubmission, reveal,
   showsInput, skipUnplayable, stakeOf, submissionFailed, submitAnswer, timeUp,
 } from '../domain/track-round';
 import { ErrorReportingService } from '../../core/errors/error-reporting.service';
@@ -49,6 +49,8 @@ export function withTrackRound() {
       showsInput: computed(() => { const r = round(); return r ? showsInput(r) : false; }),
       /** Les points en jeu (barème du palier) ; `null` si le mode n'a pas de barème. */
       stake: computed(() => { const r = round(); return r ? stakeOf(r) : null; }),
+      /** Les points de « Garder ma réponse » ; `null` quand ce n'est pas offert. */
+      keptStake: computed(() => { const r = round(); return r ? keptStakeOf(r) : null; }),
       /** La seconde tentative est en cours (une réponse a été refusée sans être comptée). */
       isRetry: computed(() => (round()?.failedAttempts ?? 0) > 0),
       /** Ce que la tentative ratée avait de juste (artiste, titre) ; `null` à la première tentative et à la reprise d'une partie. */
@@ -215,6 +217,9 @@ export function withTrackRound() {
 
         /** Valide la saisie ; une saisie vide demande confirmation (`pendingConfirm`) et ne rend rien. */
         submit: (answer: RoundAnswer): RoundSubmission | null => submissionOf(apply(round => submitAnswer(round, answer))),
+
+        /** « Garder ma réponse » : envoie ce que la tentative ratée avait trouvé, sans retenter. */
+        keepFound: (): RoundSubmission | null => submissionOf(apply(keepFound)),
 
         /** Confirme « Passer » ou la réponse vide. */
         confirm: (answer: RoundAnswer): RoundSubmission | null => submissionOf(apply(round => confirmPending(round, answer))),

@@ -379,6 +379,18 @@ describe('TrackRoundComponent', () => {
       expect(fixture.componentInstance.answered).toHaveLength(2);
     });
 
+    it('une moitié trouvée : « Garder » prend la place de « Passer » et envoie la réponse sans saisie', () => {
+      start({ listen: { ...CONFIG.listen, stake: () => 850 } });
+      type('Daft Punk - Zzz');
+      submitForm();
+      store.retryOffered({ artistFound: true, titleFound: false });
+      refresh();
+
+      expect(element.querySelector('[data-testid="round-skip"]')).toBeNull();
+      element.querySelector<HTMLButtonElement>('[data-testid="round-keep"]')!.click();
+      expect(fixture.componentInstance.answered.at(-1)).toMatchObject({ artist: null, title: null, keepFound: true });
+    });
+
     it('deux moitiés fausses : deux croix', () => {
       type('Zzz - Yyy');
       submitForm();
