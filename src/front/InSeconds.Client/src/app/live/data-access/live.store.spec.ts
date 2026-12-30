@@ -8,7 +8,7 @@ import { TrackRoundStore } from '../../gameplay/data-access/track-round.store';
 import { LiveOutcome } from './live.api';
 import { LiveState, LiveStop } from '../domain/live-state';
 import { LIVE_POLL_MS, LIVE_SAFETY_POLL_MS, LiveStore, RIDER_NEWS_MS } from './live.store';
-import { FakeLiveApi, FakeLiveFeed, LIVE_ABOARD, LIVE_ANSWERED, LIVE_PARKED, LIVE_PLAYING, LIVE_STOP, ok, players, provideFakeLiveApi } from './testing/fake-live-api';
+import { FakeLiveApi, FakeLiveFeed, LIVE_ABOARD, LIVE_ANSWERED, LIVE_BOARD, LIVE_PARKED, LIVE_PLAYING, LIVE_STOP, ok, players, provideFakeLiveApi } from './testing/fake-live-api';
 
 const LIVE_DONE: LiveState = { ...LIVE_ANSWERED, trip: { ...LIVE_ANSWERED.trip!, completed: true, recordBefore: 600 } };
 /** Le train est reparti sans ce joueur. */
@@ -501,5 +501,42 @@ describe('LiveStore', () => {
     await store.leave();
     expect(api.calls).toContain('leave');
     expect(round.phase()).toBeNull();
+  });
+
+  describe('le classement de la partie', () => {
+    const DONE = { ...LIVE_ANSWERED, stop: { ...LIVE_ANSWERED.stop!, board: LIVE_BOARD } };
+    const totals = () => store.tripRanking().map(l => [l.pseudo, l.total, l.state]);
+    const join = async (state: LiveState) => { api.boarded = ok(state); await store.board(); await pass(0); };
+
+    it('avant sa réponse, les points d\'avant ; après, ceux du morceau en plus', async () => {
+      await join({ ...LIVE_PLAYING, stop: { ...LIVE_STOP, board: LIVE_BOARD } });
+      expect(totals()).toEqual([['Léa', 700, 'searching'], ['', 0, 'searching'], ['Tom', 0, 'answered']]);
+      expect(store.found()).toEqual([]);
+      await reads(DONE);
+      expect(totals()).toEqual([['Tom', 1000, 'done'], ['', 850, 'done'], ['Léa', 700, 'searching']]);
+      expect(store.found().find(s => s.seconds === 1)?.you).toBe(true);
+      expect(store.reactions().map(r => r.pseudo)).toEqual(['Tom']);
+    });
+
+    it('le jeu repart sans lui : qui cherchait encore disparaît, qui avait fini reste', async () => {
+      await join(DONE);
+      await reads({ ...DONE, stop: WITHOUT_ME });
+      expect(totals().map(l => l[0])).toEqual(['Tom', '']);
+    });
+
+    it('sa partie finie à l\'écran, les autres terminent : le classement les suit', async () => {
+      const last = { ...DONE, trip: LIVE_DONE.trip };
+      await join(last);
+      store.showEnd();
+      await reads({ ...last, stop: { ...last.stop, others: last.stop.others.map(o => ({ ...o, done: true, score: o.pseudo === 'Léa' ? 550 : o.score })) } });
+      expect(totals()).toEqual([['Léa', 1250, 'done'], ['Tom', 1000, 'done'], ['', 850, 'done']]);
+    });
+
+    it('l\'écart à son record se dit après chaque résultat, jamais sans record', async () => {
+      await join(DONE);
+      expect(store.toRecord()).toBeNull();
+      await reads({ ...DONE, trip: { ...DONE.trip!, recordBefore: 3100 } });
+      expect(store.toRecord()).toEqual({ kind: 'below', gap: 2250 });
+    });
   });
 });

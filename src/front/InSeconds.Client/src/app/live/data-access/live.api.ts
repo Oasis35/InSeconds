@@ -157,6 +157,7 @@ function toStop(stop: LiveStopResponse): LiveStop {
       pseudo: o.pseudo, friend: o.friend, done: o.done, artistCorrect: o.artistCorrect, titleCorrect: o.titleCorrect, score: o.score, listenedSeconds: o.listenedSeconds, reaction: asReaction(o.reaction),
     })),
     answered: stop.answered.map(toPlayer),
+    board: stop.board.map(({ pseudo, friend, answered, points, since }) => ({ pseudo, friend, answered, points, since })),
     reaction: asReaction(stop.reaction),
     sent: stop.sent,
     vote: asVote(stop.vote),

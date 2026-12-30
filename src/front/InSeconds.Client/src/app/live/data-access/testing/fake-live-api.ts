@@ -1,5 +1,5 @@
 import { LiveStandings, NO_STANDINGS } from '../../domain/live-standings';
-import { LiveOther, LivePlayer, LiveReveal, LiveState, LiveStop } from '../../domain/live-state';
+import { LiveBoardPlayer, LiveOther, LivePlayer, LiveReveal, LiveState, LiveStop } from '../../domain/live-state';
 import { RoundSubmission } from '../../../gameplay/domain/track-round';
 import { LiveApi, LiveEntry, LiveOutcome } from '../live.api';
 import { LiveFeed } from '../live.feed';
@@ -14,7 +14,7 @@ export const LIVE_OTHERS: readonly LiveOther[] = [
 ];
 
 export const LIVE_STOP: LiveStop = {
-  number: 7, remainingSeconds: 60, totalSeconds: 60, playing: true, previewUrl: 'https://cdn.example/a.mp3', waveform: null, listenedSeconds: 0, reveal: null, players: 3, others: [], answered: [], reaction: null, sent: false, vote: null,
+  number: 7, remainingSeconds: 60, totalSeconds: 60, playing: true, previewUrl: 'https://cdn.example/a.mp3', waveform: null, listenedSeconds: 0, reveal: null, players: 3, others: [], answered: [], board: [], reaction: null, sent: false, vote: null,
 };
 
 /** Des joueurs par leur pseudo ; un `*` au bout : un ami. */
@@ -29,6 +29,12 @@ export const LIVE_PARKED: LiveState = {
   durationScores: [{ seconds: 0.5, score: 1000 }, { seconds: 1, score: 850 }, { seconds: 3, score: 550 }],
   push: false, sequence: 0, riders: [],
 };
+
+/** Le classement de la partie avant ce morceau. */
+export const LIVE_BOARD: readonly LiveBoardPlayer[] = [
+  { pseudo: 'Léa', friend: true, answered: false, points: 700, since: 1 },
+  { pseudo: 'Tom', friend: false, answered: true, points: 0, since: 2 },
+];
 
 /** À bord, le premier morceau va partir. */
 export const LIVE_ABOARD: LiveState = { ...LIVE_PARKED, phase: 'countdown', aboard: true, nextInSeconds: 5, trip: { length: 5, totalScore: 0, completed: false, averageAnswerSeconds: null, averageWaitSeconds: null, recordBefore: null, stops: [] } };

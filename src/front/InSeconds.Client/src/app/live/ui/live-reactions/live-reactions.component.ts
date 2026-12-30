@@ -10,7 +10,7 @@ import { LIVE_REACTIONS, LiveReaction } from '../../domain/live-state';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <div class="flex justify-center gap-2" role="group" [attr.aria-label]="'live.reactions.heading' | translate" data-testid="live-reactions">
+    <div class="flex flex-wrap justify-center gap-2" role="group" [attr.aria-label]="'live.reactions.heading' | translate" data-testid="live-reactions">
       @for (reaction of reactions; track reaction) {
         <button appButton type="button" size="sm" class="min-h-11!" [variant]="chosen() === reaction ? 'accent' : 'neutral'"
           [attr.aria-pressed]="chosen() === reaction" [attr.data-testid]="'live-react-' + reaction" (click)="react.emit(reaction)">

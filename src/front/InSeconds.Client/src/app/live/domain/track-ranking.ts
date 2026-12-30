@@ -26,15 +26,18 @@ export function rankTrack(you: LiveOther, others: readonly LiveOther[]): readonl
 const TOP = 4;
 
 /** Ce qui tient à l'écran : les premiers, le joueur et ses amis ; les autres sont comptés là où ils se trouvent (un seul se montre, il ne prend pas plus de place). */
-export function shortRanking(ranking: readonly RankedPlayer[]): readonly RankingLine[] {
-  const lines: RankingLine[] = [];
-  let hidden: RankedPlayer[] = [];
+export const shortRanking = (ranking: readonly RankedPlayer[]): readonly RankingLine[] => shorten(ranking, TOP, line => line.you || line.player.friend);
+
+/** Les `top` premières lignes et celles à garder (`keep`) ; les autres en nombre, à leur place. */
+export function shorten<T extends object>(ranking: readonly T[], top: number, keep: (line: T) => boolean): readonly (T | HiddenPlayers)[] {
+  const lines: (T | HiddenPlayers)[] = [];
+  let hidden: T[] = [];
   const flush = () => {
     if (hidden.length) lines.push(hidden.length === 1 ? hidden[0] : { hidden: hidden.length });
     hidden = [];
   };
   ranking.forEach((line, i) => {
-    if (i >= TOP && !line.you && !line.player.friend) {
+    if (i >= top && !keep(line)) {
       hidden.push(line);
       return;
     }
