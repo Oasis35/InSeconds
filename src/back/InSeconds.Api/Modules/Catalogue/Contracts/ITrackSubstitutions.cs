@@ -19,6 +19,8 @@ public enum SubstitutionOrigin
 
     /// <summary>Le pool du catalogue (réservé au chantier B6 : le pool du Daily n'est jamais remplacé en silence).</summary>
     Catalogue = 4,
+
+    AppleMusicPlaylist = 5,
 }
 
 /// <summary>

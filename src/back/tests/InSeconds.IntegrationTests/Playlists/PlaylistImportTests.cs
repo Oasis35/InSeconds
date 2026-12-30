@@ -90,6 +90,8 @@ public class PlaylistImportTests(PostgresFixture postgres) : IAsyncLifetime
         var ready = await MineUntilAsync(alice, m => m.Imports!.Count == 0 && m.Playlists.Count == 1);
         Assert.Equal("Ma playlist verte", ready.Playlists[0].Title);
         Assert.Equal(0, await CountAsync("playlist_imports"));
+        // La conversion patiente en file, hors transaction ; la création, dans la sienne, lit sans patienter.
+        Assert.Equal((1, 2), (_deezer.QueuedReads, _deezer.Reads));
     }
 
     [Fact]
@@ -173,7 +175,7 @@ public class PlaylistImportTests(PostgresFixture postgres) : IAsyncLifetime
         {
             "notConvertible" => new ConversionPreview.NotConvertible(),
             "notFound" => new ConversionPreview.NotFound(),
-            _ => new ConversionPreview.Unavailable(),
+            _ => new ConversionPreview.Unavailable(PlaylistService.Spotify),
         };
         var alice = await NewTesterAsync("Alice");
 

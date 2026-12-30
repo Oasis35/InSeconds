@@ -206,6 +206,22 @@ public class PlaylistDeletionTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("playlists.deleted_playlist_not_found", await CodeOfProblemAsync(again));
     }
 
+    [Theory]
+    [InlineData("https://open.spotify.com/playlist/37i9dQZF1DX8a1tdzq5tbM", "spotify")]
+    [InlineData("https://music.apple.com/fr/playlist/pl.f4d106fed2bd41149aaacabb233eb5eb", "apple_music")]
+    public async Task Admin_VoitLeServiceDUnePlaylistSupprimee_MemeSansSesDefis(string origin, string kind)
+    {
+        var alice = await NewTesterAsync("Alice");
+        var spotify = ((PlaylistReading.Found)ScriptedPlaylistSource.FoundFromSpotify("Road trip", 12, 14)).Playlist;
+        _source.Reading = new PlaylistReading.Found(spotify with { Origin = new PlaylistOrigin(origin) });
+        var created = (await (await alice.Client.PostAsJsonAsync("/api/playlists", new CreatePlaylistChallenge(origin), Ct)).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+        Assert.Equal(kind, Assert.Single((await alice.Client.GetFromJsonAsync<MyPlaylistsResponse>("/api/playlists/mine", Ct))!.Playlists).Kind);
+
+        await alice.Client.DeleteAsync($"/api/playlists/{created.Code}", Ct);
+
+        Assert.Equal(kind, Assert.Single((await _game.App.Admin().GetFromJsonAsync<AdminDeletedPlaylistsResponse>("/api/admin/playlists/deleted", Ct))!.Playlists).Kind);
+    }
+
     [Fact]
     public async Task Admin_NePeutPasEffacerUnePlaylistQuiSertEncore()
     {

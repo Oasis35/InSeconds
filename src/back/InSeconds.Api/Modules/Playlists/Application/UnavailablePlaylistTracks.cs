@@ -45,17 +45,17 @@ public static class GetUnavailablePlaylistTracksEndpoint
             .Select(a => new PooledTrack(a.DeezerTrackId, a.Artist, a.Title, !a.IsDrawable, a.SourceKey)).ToList();
         var applied = await substitutions.PeekAsync([.. pool.Where(p => p.Silent).Select(p => p.DeezerTrackId)], ct);
         if (challenge.HandMade)
-            return loaded with { Response = ToResponse(UnavailableTracks.Of("hand", null, pool, applied), pool.Count, false) };
+            return loaded with { Response = ToResponse(UnavailableTracks.Of(PlaylistKind.Hand, null, pool, applied), pool.Count, false) };
 
         // Ouvrir le « i » n'appelle ni Deezer ni Spotify et n'écrit rien : seulement ce que le cache garde de la liste.
         var content = await source.PeekAsync(challenge.PlaylistId, challenge.OriginReference, rules.MaxPlaylistTracksRead, ct);
         var announced = content?.AnnouncedTrackCount ?? (await sources.FindAsync([challenge.PlaylistId], ct)).GetValueOrDefault(challenge.PlaylistId)?.AnnouncedTracks;
-        var kind = challenge.OriginReference is null ? "deezer" : "spotify";
+        var kind = PlaylistKind.Of(challenge.HandMade, challenge.OriginReference);
         return loaded with
         {
             Response = ToResponse(
                 UnavailableTracks.Of(kind, content, pool, applied), announced is { } size ? Math.Min(size, rules.MaxPlaylistTracksRead) : null,
-                content?.SourceTracks >= PlaylistContent.ConversionTrackLimit),
+                content?.IsSourceCapped == true),
         };
     }
 

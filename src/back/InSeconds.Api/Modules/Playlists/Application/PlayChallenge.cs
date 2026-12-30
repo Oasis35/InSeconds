@@ -132,7 +132,7 @@ public static class SilentPreviews
 
         // Le défi lui-même porte la date, pour toute source : c'est ce qui permet de prévenir le créateur d'un titre muet dans un défi envoyé.
         await challenges.NoteSilentTracksAsync(challenge.CreatorId, challenge.PlaylistId, silent, playable, now, ct);
-        if (silent.Count > 0 && (challenge.HandMade || challenge.OriginReference is not null))
+        if (silent.Count > 0 && PlaylistKind.HasPool(PlaylistKind.Of(challenge.HandMade, challenge.OriginReference)))
             await pool.MarkSilentAsync(challenge.CreatorId, challenge.PlaylistId, silent, now, ct);
         // Un titre vu muet au jeu : on lui cherche une version jouable en arrière-plan (la partie en cours ne change jamais de morceau, le prochain tirage en profite).
         await PoolSubstitutions.QueueAsync(

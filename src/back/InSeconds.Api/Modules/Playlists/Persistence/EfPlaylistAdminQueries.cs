@@ -117,7 +117,7 @@ public sealed class EfPlaylistAdminQueries(InSecondsDbContext db) : IPlaylistAdm
             var counts = g.Select(c => sessions.GetValueOrDefault(c.Id)).Where(s => s is not null).ToList();
             var lastTracks = tracks.GetValueOrDefault(latest.Id);
             return new AdminPlaylistRow(
-                latest.Id, latest.CreatorId, latest.PlaylistId, latest.PlaylistTitle, latest.HandMade ? "hand" : latest.OriginReference is not null ? "spotify" : "deezer",
+                latest.Id, latest.CreatorId, latest.PlaylistId, latest.PlaylistTitle, PlaylistKind.Of(latest.HandMade, latest.OriginReference),
                 g.Min(c => c.CreatedAt), g.Max(c => c.LastPlayedAt), g.Max(c => c.LastPlayedAt ?? c.CreatedAt), g.Count(), counts.Sum(s => s!.Started), counts.Sum(s => s!.Finished), counts.Sum(s => s!.Abandoned),
                 latest.PlayableTracks, latest.AnnouncedTracks, lastTracks?.Replaced ?? 0, lastTracks?.Silent ?? 0);
         })];

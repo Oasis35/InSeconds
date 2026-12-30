@@ -1,3 +1,5 @@
+using InSeconds.Api.Modules.Catalogue.Contracts;
+
 namespace InSeconds.Api.Modules.Playlists.Domain;
 
 /// <summary>
@@ -51,6 +53,12 @@ public sealed class PlaylistSource
     /// publique, sans lien avec un joueur.
     /// </summary>
     public string? Title { get; private set; }
+
+    /// <summary>
+    /// Le service de la playlist, gardé au même moment que <see cref="Title"/> : tant qu'elle sert, ses défis le disent (leur lien d'origine) ; ensuite, plus rien d'autre que cette
+    /// ligne. <c>null</c> sur une playlist qui sert encore.
+    /// </summary>
+    public PlaylistService? Service { get; private set; }
 
     /// <summary>
     /// Quand le dernier créateur a supprimé cette playlist : plus aucun défi ne s'en sert, la ligne est gardée pour l'admin (taille, muets, journal des vérifications) jusqu'à sa suppression
@@ -116,7 +124,7 @@ public interface IPlaylistSourceStore
     /// Un créateur vient de supprimer ses défis sur cette playlist : si plus aucun défi (d'aucun créateur) ne s'en sert, la ligne est marquée supprimée à <paramref name="now"/> et garde le nom
     /// (<paramref name="title"/>) pour l'admin ; sinon, ou sans ligne (playlist faite à la main), rien ne change. Écriture immédiate.
     /// </summary>
-    Task MarkDeletedAsync(long playlistId, string title, DateTimeOffset now, CancellationToken ct);
+    Task MarkDeletedAsync(long playlistId, string title, PlaylistService service, DateTimeOffset now, CancellationToken ct);
 
     /// <summary>Les playlists supprimées par leur dernier créateur, la plus récemment supprimée d'abord (aucune ne sert plus à un défi).</summary>
     Task<IReadOnlyList<DeletedPlaylistInfo>> ListDeletedAsync(CancellationToken ct);

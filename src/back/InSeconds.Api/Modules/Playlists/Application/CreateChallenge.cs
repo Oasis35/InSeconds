@@ -96,7 +96,7 @@ public static class ChallengeCreationFlow
     }
 
     /// <summary>
-    /// Une playlist Spotify : le pool compte aussi les morceaux que le créateur a retrouvés à la main (ils s'ajoutent à ceux de la conversion, sans doublon).
+    /// Une playlist convertie (Spotify) : le pool compte aussi les morceaux que le créateur a retrouvés à la main (ils s'ajoutent à ceux de la conversion, sans doublon).
     /// Une playlist Deezer, ou une lecture qui n'a pas abouti, reste telle quelle.
     /// </summary>
     private static async Task<PlaylistReading> WithAdditionsAsync(
@@ -109,7 +109,7 @@ public static class ChallengeCreationFlow
         var added = all.Where(a => a.IsDrawable).ToList();
         if (all.Count == 0)
             return reading;
-        var replacements = await PoolSubstitutions.ReplacementsAsync(all, substitutions, SubstitutionOrigin.SpotifyPlaylist, ct);
+        var replacements = await PoolSubstitutions.ReplacementsAsync(all, substitutions, PlaylistKind.SubstitutionOriginOf(PlaylistKind.Of(false, playlist.Origin!.Reference)), ct);
         return new PlaylistReading.Found(playlist with
         {
             Tracks = [.. playlist.Tracks.Concat(added.Select(a => a.ToTrack())).Concat(replacements).DistinctBy(t => t.DeezerTrackId)],
@@ -125,7 +125,7 @@ public static class ChallengeCreationFlow
         { Reading: PlaylistReading.NotAPlaylist } => PlaylistsProblems.InvalidPlaylist(),
         { Reading: PlaylistReading.NotFound } => PlaylistsProblems.PlaylistNotFound(),
         { Reading: PlaylistReading.Unavailable } => PlaylistsProblems.DeezerUnavailable(),
-        { Reading: PlaylistReading.SpotifyUnavailable } => PlaylistsProblems.SpotifyUnavailable(),
+        { Reading: PlaylistReading.SourceUnavailable down } => PlaylistsProblems.SourceUnavailable(down.Service),
         { Reading: PlaylistReading.Found { Playlist.Tracks.Count: var playable } } when playable < rules.MinPlayableTracks =>
             PlaylistsProblems.NotEnoughTracks(rules.MinPlayableTracks),
         _ => WolverineContinue.NoProblems,

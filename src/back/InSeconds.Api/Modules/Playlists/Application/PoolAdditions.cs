@@ -17,7 +17,7 @@ namespace InSeconds.Api.Modules.Playlists.Application;
 /// <param name="Challenge"><c>null</c> : défi inconnu, mal écrit ou d'un autre joueur (même réponse, sans dire s'il existe).</param>
 public sealed record PoolAccess(Guid PlayerId, bool Allowed, Challenge? Challenge)
 {
-    public bool IsConverted => Challenge?.OriginReference is not null;
+    public bool IsConverted => Challenge is not null && PlaylistKind.IsConverted(PlaylistKind.Of(Challenge.HandMade, Challenge.OriginReference));
 
     /// <summary>Le premier refus, ou <c>null</c> : accès au mode, défi du joueur, défi tiré de Spotify.</summary>
     public ProblemDetails? Refusal() => this switch

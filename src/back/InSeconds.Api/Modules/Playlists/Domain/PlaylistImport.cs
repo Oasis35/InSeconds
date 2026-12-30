@@ -15,8 +15,8 @@ public sealed class PlaylistImport
     /// <summary>En file depuis plus que cela sans avoir commencé : le message est perdu, la préparation se dit en échec.</summary>
     public static readonly TimeSpan StaleWaitingAfter = TimeSpan.FromHours(2);
 
-    /// <summary>Commencée depuis plus que cela sans aboutir (une conversion a 5 minutes au plus) : en échec.</summary>
-    public static readonly TimeSpan StaleRunningAfter = TimeSpan.FromMinutes(10);
+    /// <summary>Commencée depuis plus que cela sans aboutir (une conversion en file a 15 min au plus) : en échec.</summary>
+    public static readonly TimeSpan StaleRunningAfter = TimeSpan.FromMinutes(20);
 
     /// <summary>Au-delà, la purge de nuit la retire : avec la purge d'une nuit à l'autre, une semaine au plus (<c>/privacy</c>).</summary>
     public static readonly TimeSpan KeptFor = TimeSpan.FromDays(6);

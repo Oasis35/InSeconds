@@ -1,5 +1,6 @@
 using System.Net.Mail;
 using InSeconds.Api.Modules.Players.Contracts;
+using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Playlists.Domain;
 using InSeconds.Api.Infrastructure.Errors;
 using InSeconds.Api.Modules.Gameplay.Contracts;
@@ -300,6 +301,14 @@ public static class PlaylistsErrorCodes
     /// <summary>Spotify n'a pas répondu (ou sa page a changé) : rien ne se conclut de la playlist, on peut réessayer.</summary>
     public const string SpotifyUnavailable = "playlists.spotify_unavailable";
 
+    /// <summary>Le code qui dit que ce service ne répond pas (un par service : le front nomme le sien).</summary>
+    public static string SourceUnavailable(PlaylistService service) => service switch
+    {
+        PlaylistService.Deezer => DeezerUnavailable,
+        PlaylistService.Spotify => SpotifyUnavailable,
+        _ => throw new ArgumentOutOfRangeException(nameof(service), service, "Ce service n'a pas encore son code."),
+    };
+
     /// <summary>Retrouver un morceau à la main n'a de sens que pour un défi tiré d'une playlist Spotify.</summary>
     public const string NotASpotifyPlaylist = "playlists.not_a_spotify_playlist";
 
@@ -437,8 +446,9 @@ internal static class PlaylistsProblems
     public static ProblemDetails ReportFailed() =>
         ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, PlaylistsErrorCodes.ReportFailed, "Ton message n'est pas parti. Réessaie dans un instant.");
 
-    public static ProblemDetails SpotifyUnavailable() =>
-        ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, PlaylistsErrorCodes.SpotifyUnavailable, "Spotify ne répond pas pour le moment. Réessaie dans un instant.");
+    /// <summary>Le service d'une playlist à convertir n'a pas répondu, ou une autre conversion tient la place trop longtemps.</summary>
+    public static ProblemDetails SourceUnavailable(PlaylistService service) =>
+        ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, PlaylistsErrorCodes.SourceUnavailable(service), $"{PlaylistKind.ServiceNameOf(PlaylistKind.Of(service))} ne répond pas pour le moment. Réessaie dans un instant.");
 }
 
 /// <summary>

@@ -49,6 +49,17 @@ internal sealed class ScriptedPlaylistSource : IPlaylistSource
         return Reading;
     }
 
+    /// <summary>Parmi <see cref="Reads"/>, celles demandées par un travail en file, qui patiente plus longtemps.</summary>
+    public int QueuedReads => Volatile.Read(ref _queuedReads);
+
+    private int _queuedReads;
+
+    public Task<PlaylistReading> ReadQueuedAsync(string input, int maxTracks, CancellationToken ct)
+    {
+        Interlocked.Increment(ref _queuedReads);
+        return ReadAsync(input, maxTracks, ct);
+    }
+
     /// <summary>Les lectures « sans attendre Deezer » (le nouveau tirage) : elles rendent la même lecture que <see cref="ReadAsync"/>, comptées à part.</summary>
     public int CachedReads => Volatile.Read(ref _cachedReads);
 

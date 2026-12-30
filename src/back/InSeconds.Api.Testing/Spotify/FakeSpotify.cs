@@ -1,3 +1,5 @@
+using InSeconds.Api.Modules.Catalogue.Persistence;
+using InSeconds.Api.Modules.Catalogue.Persistence.Conversion;
 using InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
 using InSeconds.Api.Testing.Deezer;
 
@@ -21,16 +23,16 @@ public sealed class FakeSpotifyPlaylists : ISpotifyPlaylists
     /// <summary>L'adresse de l'image de la playlist : le test E2E l'intercepte, rien n'est lu chez Spotify.</summary>
     public const string CoverUrl = "https://i.scdn.co/image/e2e-cover";
 
-    public Task<SpotifyLookup> ReadAsync(string playlistId, CancellationToken ct) => Task.FromResult<SpotifyLookup>(playlistId switch
+    public Task<SourceLookup> ReadAsync(string playlistId, CancellationToken ct) => Task.FromResult<SourceLookup>(playlistId switch
     {
-        KnownPlaylistId => new SpotifyLookup.Found(new SpotifyPlaylist(
+        KnownPlaylistId => new SourceLookup.Found(new SourcePlaylist(
             playlistId, "Sons du week-end",
             [
-                .. Enumerable.Range(0, FoundTracks).Select(i => new SpotifyTrack("E2E Artist", $"E2E Track {FakeDeezerHandler.PlaylistFirstTrackId + i}")),
-                .. Enumerable.Range(1, LostTracks).Select(i => new SpotifyTrack($"Artiste perdu {i}", $"Chanson perdue {i}")),
+                .. Enumerable.Range(0, FoundTracks).Select(i => new SourceTrack("E2E Artist", $"E2E Track {FakeDeezerHandler.PlaylistFirstTrackId + i}")),
+                .. Enumerable.Range(1, LostTracks).Select(i => new SourceTrack($"Artiste perdu {i}", $"Chanson perdue {i}")),
             ], CoverUrl)),
-        UnavailableId => new SpotifyLookup.Unavailable(),
-        _ => new SpotifyLookup.NotFound(),
+        UnavailableId => new SourceLookup.Unavailable(),
+        _ => new SourceLookup.NotFound(),
     });
 }
 

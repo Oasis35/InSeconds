@@ -44,7 +44,7 @@ public static class PreparePlaylistEndpoint
         { Reading: PlaylistReading.NotAPlaylist } => PlaylistsProblems.InvalidPlaylist(),
         { Reading: PlaylistReading.NotFound } => PlaylistsProblems.PlaylistNotFound(),
         { Reading: PlaylistReading.Unavailable } => PlaylistsProblems.DeezerUnavailable(),
-        { Reading: PlaylistReading.SpotifyUnavailable } => PlaylistsProblems.SpotifyUnavailable(),
+        { Reading: PlaylistReading.SourceUnavailable down } => PlaylistsProblems.SourceUnavailable(down.Service),
         _ => WolverineContinue.NoProblems,
     };
 
