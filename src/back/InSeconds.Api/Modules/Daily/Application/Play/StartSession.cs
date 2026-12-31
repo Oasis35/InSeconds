@@ -67,7 +67,7 @@ public sealed record StartSessionResponse(
     int HintsRemaining);
 
 /// <summary>Ce que le démarrage a trouvé : le défi du jour (peut-être généré à l'instant) et la partie du joueur, s'il en a une.</summary>
-public sealed record StartContext(Guid PlayerId, DailyChallenge? Challenge, DailySession? Session);
+public sealed record StartContext(Guid PlayerId, DailyChallenge? Challenge, DailySession? Session, bool AdminLocked = false);
 
 public static class StartSessionEndpoint
 {
@@ -105,20 +105,24 @@ public static class StartSessionEndpoint
         }
 
         var session = challenge is null ? null : await store.FindSessionAsync(playerId, challenge.Id, ct);
-        return new StartContext(playerId, challenge, session);
+        var adminLocked = current.IsAdmin && session is null && challenge is not null && await AdminForcedTrackLock.AppliesAsync(store, challenge, ct);
+        return new StartContext(playerId, challenge, session, adminLocked);
     }
 
     public static ProblemDetails Validate(StartContext context)
     {
         if (context.Challenge is null)
             return DailyProblems.NoChallenge();
+        if (context.AdminLocked)
+            return DailyProblems.AdminForcedTracks();
         return context.Session is { Status: not SessionStatus.Pending } session ? DailyProblems.NotPending(session.Status) : WolverineContinue.NoProblems;
     }
 
     /// <summary>
     /// <c>POST /api/daily/sessions</c> : démarre la partie du jour, ou la reprend si elle est en cours (le front l'appelle au clic « Commencer »
     /// ou « Reprendre », jamais à l'arrivée sur la page). Le navigateur a d'abord une identité (<c>POST /api/players/guest</c>) : 401 sinon. 409
-    /// <c>daily.already_played</c> / <c>daily.abandoned</c> si la partie du jour est finie, 503 <c>daily.no_challenge</c> si le pool ne permet
+    /// <c>daily.already_played</c> / <c>daily.abandoned</c> si la partie du jour est finie, 409 <c>daily.admin_forced_tracks</c> pour un admin
+    /// quand le défi compte un morceau imposé, 503 <c>daily.no_challenge</c> si le pool ne permet
     /// pas de défi.
     /// </summary>
     [Authorize]

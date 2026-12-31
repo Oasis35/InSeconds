@@ -160,4 +160,89 @@ public class ForcedTracksTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(40, next!.EligibleCount);
     }
+
+    /// <summary>Le compte admin du client de test, présent en base (une partie et ses droits le référencent).</summary>
+    private async Task<HttpClient> AdminPlayerAsync()
+    {
+        var id = TestUser.Admin.PlayerId;
+        await _game.Api.ExecuteAsync($"INSERT INTO players.players (id, created_at) VALUES ('{id}', now())");
+        await _game.Api.ExecuteAsync($"INSERT INTO players.accounts (player_id, email, pseudo) VALUES ('{id}', 'admin@example.com', 'Admin')");
+        await _game.Api.ExecuteAsync($"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{id}', 'players.admin', now())");
+        return _game.App.Admin();
+    }
+
+    /// <summary>Impose, tire le défi de demain, puis passe à demain.</summary>
+    private async Task ForceAndReachTomorrowAsync(params int[] ids)
+    {
+        await PutAsync(ids);
+        await _game.GenerateAsync(Tomorrow);
+        _game.Time.Advance(TimeSpan.FromDays(1));
+    }
+
+    private static async Task<string> TodayStateAsync(HttpClient client) =>
+        (await client.GetFromJsonAsync<TodayResponse>("/api/daily/today", Ct))!.State;
+
+    [Fact]
+    public async Task Admin_DefiAvecUnImpose_NeJouePas_LesAutresJoueursOui()
+    {
+        var admin = await AdminPlayerAsync();
+        var player = await _game.NewPlayerAsync();
+        await ForceAndReachTomorrowAsync(7);
+
+        Assert.Equal(TodayResponse.AdminLocked, await TodayStateAsync(admin));
+        var response = await admin.PostAsync("/api/daily/sessions", null, Ct);
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("daily.admin_forced_tracks", await CodeAsync(response));
+
+        Assert.Equal(TodayResponse.CanStart, await TodayStateAsync(player.Client));
+        await player.StartAsync();
+    }
+
+    [Fact]
+    public async Task Admin_ImposeRemplaceParUneReparation_Joue()
+    {
+        var admin = await AdminPlayerAsync();
+        await ForceAndReachTomorrowAsync(7);
+        var position = (await _game.App.TracksOfAsync(Tomorrow)).ToList().IndexOf(7) + 1;
+
+        var repair = await admin.PostAsync($"/api/admin/daily/today/tracks/{position}/replace", null, Ct);
+
+        Assert.Equal(HttpStatusCode.NoContent, repair.StatusCode);
+        Assert.Equal(TodayResponse.CanStart, await TodayStateAsync(admin));
+    }
+
+    [Fact]
+    public async Task Admin_ImposeGenereALaVolee_EstAussiBloque()
+    {
+        var admin = await AdminPlayerAsync();
+        await PutAsync(7);
+        _game.Time.Advance(TimeSpan.FromDays(1));
+
+        var response = await admin.PostAsync("/api/daily/sessions", null, Ct);
+
+        Assert.Equal("daily.admin_forced_tracks", await CodeAsync(response));
+    }
+
+    [Fact]
+    public async Task Admin_ImposesRetiresAvantLeTirage_Joue()
+    {
+        var admin = await AdminPlayerAsync();
+        await PutAsync(7, 21);
+        await ForceAndReachTomorrowAsync();
+
+        Assert.Equal(TodayResponse.CanStart, await TodayStateAsync(admin));
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync("/api/daily/sessions", null, Ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_SeulImposeRemplaceParLeTirage_Joue()
+    {
+        var admin = await AdminPlayerAsync();
+        await PutAsync(7);
+        await _game.Api.ExecuteAsync("UPDATE catalogue.tracks SET disabled_at = now() WHERE id = 7");
+        await _game.GenerateAsync(Tomorrow);
+        _game.Time.Advance(TimeSpan.FromDays(1));
+
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync("/api/daily/sessions", null, Ct)).StatusCode);
+    }
 }

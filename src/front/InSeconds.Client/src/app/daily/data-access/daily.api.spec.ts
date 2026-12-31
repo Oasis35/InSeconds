@@ -71,6 +71,7 @@ describe('DailyApi', () => {
       ['daily.already_played', { kind: 'already_played', abandoned: false }],
       ['daily.abandoned', { kind: 'already_played', abandoned: true }],
       ['daily.no_challenge', { kind: 'no_challenge' }],
+      ['daily.admin_forced_tracks', { kind: 'admin_locked' }],
       ['common.unexpected', { kind: 'error' }],
     ])('un refus %s est une issue du jeu, pas une erreur', async (code, expected) => {
       client['startSession'].mockReturnValue(throwError(() => problem(409, code)));

@@ -45,6 +45,7 @@
   "common.unauthorized",
   "common.unexpected",
   "daily.abandoned",
+  "daily.admin_forced_tracks",
   "daily.already_answered",
   "daily.already_played",
   "daily.archive_not_available",
