@@ -11,6 +11,9 @@ public static class DailyErrorCodes
     /// <summary>Le joueur a abandonné (bouton) ou laissé expirer la partie du jour : il ne la rejoue pas.</summary>
     public const string Abandoned = "daily.abandoned";
 
+    /// <summary>Le défi du jour compte un morceau imposé : un compte admin ne le joue pas.</summary>
+    public const string AdminForcedTracks = "daily.admin_forced_tracks";
+
     public const string SessionNotFound = "daily.session_not_found";
 
     public const string TrackNotFound = "daily.track_not_found";

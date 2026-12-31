@@ -20,6 +20,8 @@ export interface ScreenChange {
 export function screenAfterToday(state: TodayState): ScreenChange {
   switch (state) {
     case 'can_start':
+    // Même carte que « à jouer », bouton désactivé.
+    case 'admin_locked':
       return { screen: 'welcome', abandoned: null };
     case 'resumable':
       return { screen: 'resume_prompt', abandoned: null };

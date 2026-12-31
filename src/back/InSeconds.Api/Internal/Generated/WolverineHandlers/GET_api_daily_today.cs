@@ -42,6 +42,7 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
+            var efDailyStore = new InSeconds.Api.Modules.Daily.Persistence.EfDailyStore(inSecondsDbContext);
             var efDailyHistoryQueries = new InSeconds.Api.Modules.Daily.Persistence.EfDailyHistoryQueries(inSecondsDbContext);
             var efDailyStatsQueries = new InSeconds.Api.Modules.Daily.Persistence.EfDailyStatsQueries(inSecondsDbContext);
             var efDailyQueries = new InSeconds.Api.Modules.Daily.Persistence.EfDailyQueries(inSecondsDbContext);
@@ -49,7 +50,7 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Daily.Application.GetTodayEndpoint").SetTag("http.route", "/api/daily/today").SetTag("http.request.method", "GET");
             
             // The actual HTTP request handler execution
-            var todayResponse_response = await InSeconds.Api.Modules.Daily.Application.GetTodayEndpoint.Get(claimsCurrentPlayer, efDailyQueries, efDailyStatsQueries, efDailyHistoryQueries, efPlayerDirectory, _gameCalendar, _dailyRules, httpContext.RequestAborted).ConfigureAwait(false);
+            var todayResponse_response = await InSeconds.Api.Modules.Daily.Application.GetTodayEndpoint.Get(claimsCurrentPlayer, efDailyQueries, efDailyStatsQueries, efDailyHistoryQueries, efDailyStore, efPlayerDirectory, _gameCalendar, _dailyRules, httpContext.RequestAborted).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, todayResponse_response, 404);

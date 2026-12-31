@@ -69,7 +69,9 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
         }
 
         <!-- Une phrase juste au-dessus du bouton, toujours : le libellé du bouton lui répond. La phrase du jour d'un habitué, la règle pour qui n'a fini aucune partie, sinon une phrase simple. -->
-        @if (line(); as l) {
+        @if (adminLocked()) {
+          <p class="mx-auto mt-3.5 max-w-72 text-center text-base font-bold leading-snug text-(--text-hi)" data-testid="home-admin-locked">{{ 'daily.homeCard.adminLocked' | translate }}</p>
+        } @else if (line(); as l) {
           @let parts = split(l.phraseKey | translate: { value: marker });
           <p class="mx-auto mt-3.5 max-w-72 text-center text-[18px] font-bold leading-snug text-(--text-hi)" data-testid="home-line">
             {{ parts.before }}@if (parts.hasValue) {<b class="tabular-nums" style="font-family:var(--font-score)" [style.color]="l.kind === 'below' ? 'var(--text-hi)' : 'var(--color-accent-3)'">{{ l.kind === 'eve' || l.kind === 'week' ? l.value : (l.value | appPoints) }}</b>}{{ parts.after }}
@@ -81,7 +83,7 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
         }
       }
 
-      <button appButton type="button" size="lg" [block]="true" [class]="paused() ? 'mt-4' : 'mt-2.5'" (click)="startGame.emit()" data-testid="home-start">
+      <button appButton type="button" size="lg" [block]="true" [class]="paused() ? 'mt-4' : 'mt-2.5'" [disabled]="adminLocked()" (click)="startGame.emit()" data-testid="home-start">
         {{ buttonKey() | translate }}
       </button>
       @if (paused()) {
@@ -131,6 +133,8 @@ export class HomeChallengeCardComponent {
   /** Aucune partie finie : la règle en une phrase sous le titre. */
   readonly firstGame = input(false);
   readonly abandonLoading = input(false);
+  /** Compte admin, défi avec un morceau imposé : le bouton est désactivé et une phrase le dit. */
+  readonly adminLocked = input(false);
   readonly startGame = output<void>();
   readonly abandon = output<void>();
   readonly openStreak = output<void>();

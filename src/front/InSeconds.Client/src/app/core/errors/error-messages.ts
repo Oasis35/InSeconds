@@ -70,6 +70,7 @@ export const ERROR_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'daily.listened_duration_below_verified_minimum': 'errors.daily.listened_duration_below_verified_minimum',
   'daily.no_challenge': 'errors.daily.no_challenge',
   'daily.pool_insufficient': 'errors.daily.pool_insufficient',
+  'daily.admin_forced_tracks': 'errors.daily.admin_forced_tracks',
   'daily.forced_track_unavailable': 'errors.daily.forced_track_unavailable',
   'daily.forced_tracks_closed': 'errors.daily.forced_tracks_closed',
   'daily.forced_tracks_too_many': 'errors.daily.forced_tracks_too_many',

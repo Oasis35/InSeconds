@@ -104,6 +104,7 @@
       "pool_insufficient": "Pas assez de morceaux jouables hors cooldown pour ce tirage.",
       "forced_track_unavailable": "Un des morceaux n'est pas tirable demain (cooldown, désactivé ou sans extrait).",
       "forced_tracks_closed": "Le défi de demain est déjà tiré.",
+      "admin_forced_tracks": "Des morceaux ont été imposés au défi du jour : les admins ne le jouent pas.",
       "forced_tracks_too_many": "Pas plus de morceaux imposés qu'un défi n'en compte.",
       "repair_sessions_in_progress": "Des parties sont en cours sur ce défi : aucun morceau ne peut changer sous elles.",
       "repair_sessions_started": "Des parties ont déjà commencé sur ce défi : il ne se refait plus.",
@@ -2068,6 +2069,7 @@
       "target": "Score à battre"
     },
     "homeCard": {
+      "adminLocked": "Pas de défi pour les admins aujourd'hui",
       "tracks": "{{ count }} morceaux",
       "rule": "Chaque seconde d’écoute te coûte des points.",
       "target": "À battre",
