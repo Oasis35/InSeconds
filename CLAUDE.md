@@ -53,7 +53,7 @@ Une API (`InSeconds.Api`) découpée en modules (`Modules/<Module>/`), chacun av
 | Module | Rôle | Genre |
 |---|---|---|
 | `Players` | invités, comptes, appareils, cookie, lien magique, rôle admin, droits RGPD | noyau |
-| `Catalogue` | le pool de morceaux, leurs métadonnées Deezer, l'état de l'extrait, le sas « À valider », les thèmes | noyau |
+| `Catalogue` | le pool de morceaux, leurs métadonnées Deezer, l'état de l'extrait, le sas « À valider » | noyau |
 | `Social` | groupes entre amis, classements du Défi du jour dans les groupes | noyau |
 | `Notifications` | les notifications sur le téléphone (web push), pour tout joueur : abonnements des appareils, clés qui signent les envois ; chaque mode déclare les siennes par `INotificationSource` | noyau |
 | `Gameplay` | la mécanique d'un morceau (manche, correction, tirage) : logique pure, ni table ni route | partagé |
@@ -111,7 +111,7 @@ Base `inseconds` en prod, `inseconds_staging` au staging, un schéma par module,
 | Schéma | Tables |
 |---|---|
 | `players` | `players`, `accounts`, `account_permissions`, `device_sessions`, `legacy_tokens`, `auth_tokens`, `day_activity` |
-| `catalogue` | `tracks`, `candidates`, `candidate_proposals`, `candidate_votes`, `candidate_vote_history`, `followed_playlists`, `track_release_years`, `answer_suggestions`, `deezer_substitutions`, `genres`, `track_genres`, `themes`, `track_themes` |
+| `catalogue` | `tracks`, `candidates`, `candidate_proposals`, `candidate_votes`, `candidate_vote_history`, `followed_playlists`, `track_release_years`, `answer_suggestions`, `deezer_substitutions`, `genres`, `track_genres` |
 | `daily` | `challenges`, `challenge_tracks`, `forced_tracks`, `sessions`, `answers`, `streaks`, `challenge_day_stats` |
 | `social` | `groups`, `group_members` |
 | `notifications` | `subscriptions`, `deliveries`, `vapid_keys` |
@@ -245,7 +245,7 @@ Les numéros sont stables : le code et les tests y renvoient (`PiegeNN_…`, « 
 
 ## Ce que fait l'application
 
-Une ligne par surface ; le détail fonctionnel est dans la doc citée, les libellés dans `public/i18n/{fr,en}.json`.
+Une ligne par surface ; le détail fonctionnel est dans la doc citée, les libellés dans `public/i18n/{fr,en}.json` (admin et confidentialité : `public/i18n/{admin,privacy}/`).
 
 - **Défi du jour** (`/` pour l'accueil, qui porte aussi le résultat du jour, `/daily` pour la manche) : paliers, seconde tentative, indices (piège 55), autocomplétion, révélation, partage (texte, ou image en story), série et gels (comptes seulement). [`docs/regles-du-jeu.md`](docs/regles-du-jeu.md).
 - **Historique du défi** (`/history/daily`, un jour passé, `a-reecouter`, `profil`) : calendrier du mois, réponses publiées dès le lendemain (**rien sous 5 joueurs**), morceaux ratés, profil d'oreille. Pas de mode entraînement. [`docs/regles-du-jeu.md`](docs/regles-du-jeu.md).
@@ -255,7 +255,7 @@ Une ligne par surface ; le détail fonctionnel est dans la doc citée, les libel
 - **Groupes et classements** (`/ranking`, `?period=today`, `/ranking/new`, `/ranking/join/<code>`) : ouverts à tout compte ; le classement d'un groupe est celui du Défi du jour (« Cette semaine », « Aujourd'hui » fermé tant que le joueur n'a pas fini son défi) ; seuls les membres d'un groupe voient ses pseudos (au Live, à part, tous les joueurs se voient) ; il n'y a pas de classement général. [`docs/regles-du-jeu.md`](docs/regles-du-jeu.md#les-groupes).
 - **Contribuer** (`/contribuer`, `/contribuer/voter`, droit `catalogue.contribute`) : proposer un morceau et voter (piège 54) ; au premier accès une popup dit pourquoi, et l'accueil invite à proposer une fois le défi fait. `.claude/rules/front/contribution.md`.
 - **Compte** (`/account/**`) : lien magique (alerte par email à chaque connexion à un compte existant), pseudo, changement d'email, appareils, « Tes données » (export, suppression). [`docs/conformite/rgpd.md`](docs/conformite/rgpd.md).
-- **Admin** (`/admin/**`, droit `players.admin`), quatre domaines : **Pilotage** (Jour, Système, Réglages), **Jeux** (Défi, Playlists, Live), **Contenu** (À valider, Morceaux, Thèmes, Sources, Remplacements), **Communauté** (Joueurs, Audience, Groupes), et une recherche globale. `.claude/rules/front/admin.md`.
+- **Admin** (`/admin/**`, droit `players.admin`), quatre domaines : **Pilotage** (Jour, Système, Réglages), **Jeux** (Défi, Playlists, Live), **Contenu** (À valider, Morceaux, Sources, Remplacements), **Communauté** (Joueurs, Audience, Groupes), et une recherche globale. `.claude/rules/front/admin.md`.
 - **Notifications** (tout joueur, invité compris) : web push activé dans la bulle de la cloche de l'accueil (qui porte aussi le résultat du lundi des groupes, les nouvelles des défis de groupe et l'installation de l'appli), à 9 h (heure de Paris) rappel du défi (ou gel en cours, ou le lundi résultat des groupes), à 20 h « série en danger » ou veille de jalon ; l'admin voit qui a activé (Joueurs, Audience) et, depuis la fiche d'un joueur, envoie un essai ou réinitialise ses abonnements. `.claude/rules/front/account.md`, `.claude/rules/back/notifications.md`.
 - **Transverse** : FR/EN, PWA (nouvelle version appliquée à un moment sûr, proposition d'installation), overlay « Service indisponible », pages `/legal`, `/privacy` et `/how-it-works` (prérendue ; le barème par défaut y est recopié), anciennes adresses redirigées en gardant la query string. `.claude/rules/front/core-pwa.md`.
 - **Observabilité** : OpenTelemetry vers Grafana Cloud **en prod seulement** ; **jamais d'email, de pseudo, de réponse saisie, de cookie ni d'`Authorization` dans la télémétrie** (testé : `LogParameterRulesTests` refuse un paramètre ou un emplacement de journal qui porte un tel nom, `PlayerDataLogsTests` lit les journaux d'un parcours complet). Tableaux dans `deploy/grafana/` : renommer une métrique ou un texte de journal qu'ils lisent les vide (`GrafanaDashboardsTests` refuse une métrique `inseconds_*` ou un texte de journal que les tableaux lisent et que le code ne déclare plus).

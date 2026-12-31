@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { config, throwError } from 'rxjs';
 import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
@@ -118,6 +119,20 @@ describe('PageMetaService', () => {
     service.resetPageText();
     expect(TestBed.inject(Title).getTitle()).toBe('InSeconds - Blind test musical du jour');
     expect(content('name', 'description')).toBe('Description du site');
+  });
+
+  it('garde le titre du site quand les textes ne se chargent pas, sans erreur relancée', async () => {
+    const translate = TestBed.inject(TranslateService);
+    vi.spyOn(translate, 'get').mockReturnValue(throwError(() => new Error('réseau')));
+    const thrown = vi.fn();
+    config.onUnhandledError = thrown;
+
+    service.apply('/legal');
+    await new Promise(resolve => setTimeout(resolve));
+    config.onUnhandledError = null;
+
+    expect(thrown).not.toHaveBeenCalled();
+    expect(TestBed.inject(Title).getTitle()).toBe('InSeconds - Blind test musical du jour');
   });
 
   it('normalise les adresses', () => {

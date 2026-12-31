@@ -32,10 +32,10 @@ describe('contrôle segmenté de l\'admin', () => {
   const contenu = ADMIN_DOMAINS[2];
 
   it('les pages du domaine, la page ouverte allumée', () => {
-    const { hrefs, lit } = render(AdminSegmentsComponent, { domain: contenu, page: 'themes', counts: { candidates: null } });
+    const { hrefs, lit } = render(AdminSegmentsComponent, { domain: contenu, page: 'catalogue', counts: { candidates: null } });
 
-    expect(hrefs).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/remplacements']);
-    expect(lit).toEqual(['/admin/themes']);
+    expect(hrefs).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/sources', '/admin/remplacements']);
+    expect(lit).toEqual(['/admin/catalogue']);
   });
 
   it('le nombre de candidats à traiter s\'affiche quand il est connu et non nul', () => {
@@ -64,7 +64,7 @@ describe('point d\'attention des Sources dans le contrôle segmenté', () => {
     const { element } = render(AdminSegmentsComponent, { domain: contenu, counts, attention: ['sources'] });
 
     expect(element.querySelector('[data-testid="segment-sources"] [data-testid="section-alert"]')).not.toBeNull();
-    expect(element.querySelector('[data-testid="segment-themes"] [data-testid="section-alert"]')).toBeNull();
+    expect(element.querySelector('[data-testid="segment-catalogue"] [data-testid="section-alert"]')).toBeNull();
   });
 });
 
@@ -72,7 +72,7 @@ describe('rail de l\'admin', () => {
   it('le logo puis les pages des quatre domaines, la page ouverte allumée', () => {
     const { hrefs, lit } = render(AdminRailComponent, { activeDomain: 'communaute', page: 'groupes', counts: { candidates: null } });
 
-    expect(hrefs).toEqual(['/', '/admin/dashboard', '/admin/systeme', '/admin/reglages', '/admin/historique', '/admin/playlists', '/admin/live', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/remplacements', '/admin/joueurs', '/admin/audience', '/admin/groupes']);
+    expect(hrefs).toEqual(['/', '/admin/dashboard', '/admin/systeme', '/admin/reglages', '/admin/historique', '/admin/playlists', '/admin/live', '/admin/a-valider', '/admin/catalogue', '/admin/sources', '/admin/remplacements', '/admin/joueurs', '/admin/audience', '/admin/groupes']);
     expect(lit).toEqual(['/admin/groupes']);
   });
 

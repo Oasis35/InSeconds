@@ -36,7 +36,7 @@ public static class DatabaseServiceCollectionExtensions
                 (RelationalEventId.CommandError, LogLevel.Warning)));
 
     /// <summary>
-    /// Ajoute le schéma <c>extensions</c> au chemin de recherche. Les opérateurs de <c>citext</c>
+    /// Ajoute le schéma <c>extensions</c> au chemin de recherche (<c>search_path</c>). Les opérateurs de <c>citext</c>
     /// (dont <c>=</c>) y vivent : sans lui, PostgreSQL retombe sans erreur sur la comparaison
     /// du type <c>text</c>, sensible à la casse, et « Bob@x.fr » ne retrouverait plus « bob@x.fr ».
     /// </summary>

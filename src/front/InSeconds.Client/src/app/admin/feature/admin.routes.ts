@@ -70,7 +70,6 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'dashboard', loadComponent: () => import('./dashboard/dashboard.page').then(m => m.DashboardPage) },
       { path: 'defis', pathMatch: 'full', redirectTo: challengesToDashboard },
       { path: 'catalogue', loadComponent: () => import('./pool/catalogue.page').then(m => m.CataloguePage) },
-      { path: 'themes', loadComponent: () => import('./themes/themes.page').then(m => m.ThemesPage) },
       { path: 'a-valider', loadComponent: () => import('./candidates/candidates.page').then(m => m.CandidatesPage) },
       {
         path: 'playlists',

@@ -97,7 +97,7 @@ test.describe('Admin - chargement paresseux par onglet', () => {
     expect((await read).status()).toBe(200);
     await bottom.getByRole('link', { name: 'Contenu' }).click();
     await expect(page).toHaveURL(/\/admin\/catalogue$/);
-    await expect(page.getByTestId('admin-segments').getByRole('link')).toHaveText(['À valider', 'Morceaux', 'Thèmes', 'Sources', 'Remplacés']);
+    await expect(page.getByTestId('admin-segments').getByRole('link')).toHaveText(['À valider', 'Morceaux', 'Sources', 'Remplacés']);
     await bottom.getByRole('link', { name: 'Jeux' }).click();
     await expect(page).toHaveURL(/\/admin\/historique$/);
     await expect(page.getByTestId('admin-segments').getByRole('link')).toHaveText(['Défi', 'Playlists', 'Live']);

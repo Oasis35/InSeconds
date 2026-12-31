@@ -1,5 +1,5 @@
 import { Provider } from '@angular/core';
-import { DeezerResult, PoolTheme, PoolTrack, PreviewRecheckResult, ThemeAssignment } from '../../domain/pool-track';
+import { DeezerResult, PoolTrack, PreviewRecheckResult } from '../../domain/pool-track';
 import { ArtistTrack, Candidate, CandidateSort } from '../../domain/candidates';
 import { CandidateVideos, VideoDetail, VideoOutcome } from '../../domain/videos';
 import { CheckedPlaylist, FollowedPlaylist, Sources } from '../../domain/sources';
@@ -104,14 +104,6 @@ function defaults() {
       ids => Promise.resolve(ids.map(id => ({ id, preview: 'available' as const, previewMissingSince: null, answered: true }))),
     ),
     deleteTrack: vi.fn<(id: number) => Promise<void>>(() => Promise.resolve()),
-    listThemes: vi.fn<() => Promise<PoolTheme[]>>(() => Promise.resolve([])),
-    addTheme: vi.fn<(name: string) => Promise<void>>(() => Promise.resolve()),
-    renameTheme: vi.fn<(id: number, name: string) => Promise<void>>(() => Promise.resolve()),
-    setThemeIcon: vi.fn<(id: number, icon: string | null) => Promise<void>>(() => Promise.resolve()),
-    deleteTheme: vi.fn<(id: number) => Promise<void>>(() => Promise.resolve()),
-    clearTheme: vi.fn<(id: number) => Promise<number>>(() => Promise.resolve(0)),
-    setTrackThemes: vi.fn<(id: number, themeIds: readonly number[]) => Promise<void>>(() => Promise.resolve()),
-    assignTracksToThemes: vi.fn<(assignments: readonly ThemeAssignment[]) => Promise<number>>(a => Promise.resolve(a.reduce((n, x) => n + x.trackIds.length, 0))),
     listCandidates: vi.fn<(sort?: CandidateSort) => Promise<Candidate[]>>(() => Promise.resolve([])),
     rereadCandidates: vi.fn<() => Promise<number>>(() => Promise.resolve(0)),
     rereadCandidateFans: vi.fn<() => Promise<number>>(() => Promise.resolve(0)),

@@ -5,7 +5,7 @@ namespace InSeconds.IntegrationTests.Daily;
 
 /// <summary>
 /// Le pont entre les réglages annoncés par l'API et les textes du front : le libellé et l'aide d'un réglage sont des **clés** (<c>settings.Daily.X.label</c>),
-/// le titre de sa rubrique est <c>admin.settings.group.&lt;rubrique&gt;</c>. Un réglage annoncé sans texte en français ou en anglais s'afficherait sous sa clé brute.
+/// le titre de sa rubrique est <c>admin.settings.group.&lt;rubrique&gt;</c>. Ces textes sont dans le fichier de l'admin (<c>i18n/admin/</c>), chargé avec ses écrans. Un réglage annoncé sans texte en français ou en anglais s'afficherait sous sa clé brute.
 /// </summary>
 [Trait("Lit", "front")]
 public class AdminSettingsI18nTests(PostgresFixture postgres) : IAsyncLifetime
@@ -24,7 +24,7 @@ public class AdminSettingsI18nTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task ChaqueReglageAnnonce_ALibelleAideEtRubrique_DansLaLangue(string language)
     {
         var settings = (await _game.App.Admin().GetFromJsonAsync<HotSettingsResponse>("/api/admin/settings", Ct))!.Settings;
-        using var translations = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(I18nDirectory(), $"{language}.json"), Ct));
+        using var translations = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(I18nDirectory(), "admin", $"{language}.json"), Ct));
 
         var missing = settings
             .SelectMany(s => new[] { s.LabelKey, s.HelpKey, $"admin.settings.group.{s.Group}" })

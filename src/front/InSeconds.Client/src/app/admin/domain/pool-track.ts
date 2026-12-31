@@ -46,8 +46,6 @@ export interface PoolTrack {
   readonly genres: readonly string[];
   /** Autres titres acceptés comme bonne réponse (saisis par l'admin), jamais montrés aux joueurs : vide, aucun. */
   readonly altTitles: readonly string[];
-  /** Les thèmes du morceau (identifiants de la liste de l'admin) : vide tant qu'il n'est classé nulle part. */
-  readonly themeIds: readonly number[];
   /** Ce que les joueurs du Live en pensent après l'avoir entendu ; `null` : aucun vote. */
   readonly feedback: TrackFeedback | null;
   /** `null` : personne ne l'a entendu au Live. */
@@ -55,24 +53,6 @@ export interface PoolTrack {
   /** Dans le défi du jour d'un mode : peut être renommé (avec un avertissement) mais pas désactivé. */
   readonly inCurrentChallenge: boolean;
 }
-
-/** Un thème de la liste de l'admin : un morceau peut en avoir plusieurs. */
-export interface PoolTheme {
-  readonly id: number;
-  readonly name: string;
-  /** Combien de morceaux l'ont : un thème sans morceau seulement se supprime. */
-  readonly trackCount: number;
-  /** Le nom Lucide de son icône (stock de `ui/theme-icon`) ; `null` : aucune. */
-  readonly icon: string | null;
-}
-
-/** Des morceaux à mettre dans un thème. */
-export interface ThemeAssignment {
-  readonly themeId: number;
-  readonly trackIds: readonly number[];
-}
-
-export const THEME_MAX_LENGTH = 60;
 
 const DAY_MS = 86_400_000;
 

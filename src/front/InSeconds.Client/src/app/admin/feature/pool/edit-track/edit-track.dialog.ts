@@ -57,20 +57,6 @@ function parseAltTitles(text: string): string[] {
           <p class="text-xs text-(--text-faint)" data-testid="edit-track-alt-titles-hint">{{ 'admin.editModal.altTitlesHint' | translate }}</p>
         </div>
 
-        <fieldset class="flex flex-col gap-1.5">
-          <legend class="text-xs mb-1 text-(--text-muted)">{{ 'admin.editModal.themes' | translate }}</legend>
-          <div class="flex flex-wrap gap-2" data-testid="edit-track-themes">
-            @for (theme of pool.themes(); track theme.id) {
-              <button type="button" role="checkbox" class="px-3 py-1 rounded-full text-xs font-bold" [attr.aria-checked]="isThemeSelected(theme.id)"
-                [attr.data-theme-id]="theme.id" (click)="toggleTheme(theme.id)"
-                [style.border]="isThemeSelected(theme.id) ? '1px solid var(--color-accent)' : '1px solid var(--border-neutral)'"
-                [style.color]="isThemeSelected(theme.id) ? 'var(--color-accent)' : 'var(--text-light)'">{{ theme.name }}</button>
-            } @empty {
-              <span class="text-xs text-(--text-faint)">{{ 'admin.editModal.themesNone' | translate }}</span>
-            }
-          </div>
-        </fieldset>
-
         <p class="text-xs text-(--text-muted)">{{ 'admin.editModal.hint' | translate }}</p>
 
         @if (errorMessage(); as key) {
@@ -117,22 +103,6 @@ export class EditTrackDialog {
     return now.length !== this.originalAltTitles.length || now.some((title, i) => title !== this.originalAltTitles[i]);
   }
 
-  /** Les thèmes cochés ; l'état d'origine sert à ne rien envoyer quand rien ne change. */
-  private readonly originalThemes = [...this.track.themeIds].sort((a, b) => a - b);
-  protected readonly themeIds = signal<readonly number[]>(this.originalThemes);
-  private readonly themesChanged = computed(() => {
-    const now = [...this.themeIds()].sort((a, b) => a - b);
-    return now.length !== this.originalThemes.length || now.some((id, i) => id !== this.originalThemes[i]);
-  });
-
-  protected isThemeSelected(id: number): boolean {
-    return this.themeIds().includes(id);
-  }
-
-  protected toggleTheme(id: number): void {
-    this.themeIds.update(ids => (ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]));
-  }
-
   protected readonly saving = signal(false);
   private readonly error = signal<AppError | null>(null);
   protected readonly errorMessage = computed(() => {
@@ -144,7 +114,7 @@ export class EditTrackDialog {
   protected readonly saveDisabled = computed(() => {
     const { artist, title, genre } = this.nameForm().value();
     return this.nameForm().invalid() || this.saving()
-      || (artist.trim() === this.track.artist && title.trim() === this.track.title && genre.trim() === this.originalGenre && !this.altTitlesChanged() && !this.themesChanged());
+      || (artist.trim() === this.track.artist && title.trim() === this.track.title && genre.trim() === this.originalGenre && !this.altTitlesChanged());
   });
 
   protected async save(): Promise<void> {
@@ -152,13 +122,12 @@ export class EditTrackDialog {
     this.saving.set(true);
     this.error.set(null);
     const { artist, title, genre, altTitles } = this.nameForm().value();
-    // Le genre et les autres titres ne sont envoyés que s'ils ont changé : enregistrer l'artiste seul ne remplace jamais les genres de Deezer. Les thèmes aussi seulement s'ils changent.
+    // Le genre et les autres titres ne sont envoyés que s'ils ont changé : enregistrer l'artiste seul ne remplace jamais les genres de Deezer.
     const namesChanged = artist.trim() !== this.track.artist || title.trim() !== this.track.title || genre.trim() !== this.originalGenre || this.altTitlesChanged();
     const genreToSend = genre.trim() === this.originalGenre ? undefined : genre;
     const altTitlesToSend = this.altTitlesChanged() ? parseAltTitles(altTitles) : undefined;
     let error: AppError | null = null;
     if (namesChanged) error = await this.pool.rename(this.track.id, artist, title, genreToSend, altTitlesToSend);
-    if (!error && this.themesChanged()) error = await this.pool.setTrackThemes(this.track.id, this.themeIds());
     this.saving.set(false);
     if (error) this.error.set(error);
     else this.dialog.close(true);

@@ -1,6 +1,6 @@
 # RGPD : ce qui est en place
 
-Ce que l'application fait des données des joueurs, défi du jour et groupes compris. Le texte public est la page `/privacy` (traductions `privacy.*` de `public/i18n/fr.json` et `en.json`), les mentions légales (éditeur, hébergeur, Deezer) sont sur `/legal` (`legal.*`) : toute évolution du traitement des données doit y être reportée.
+Ce que l'application fait des données des joueurs, défi du jour et groupes compris. Le texte public est la page `/privacy` (traductions `privacy.*` de `public/i18n/privacy/{fr,en}.json` ; titre et description dans `public/i18n/{fr,en}.json`), les mentions légales (éditeur, hébergeur, Deezer) sont sur `/legal` (`legal.*`) : toute évolution du traitement des données doit y être reportée.
 
 ## Accès aux données
 
@@ -37,7 +37,7 @@ Panneau technique de l'admin : lecture anonyme de l'API publique de GitHub (`api
 
 ## Mémos du navigateur
 
-Des préférences et des « déjà vu » restent dans le navigateur, jamais envoyés au serveur (`localStorage` sauf mention) : sons coupés (`inseconds.sounds`), rappel du son déjà montré (`inseconds.soundHintSeen`), série perdue déjà annoncée (`inseconds.lostStreakNudgeSeen`), bilan de la semaine fermé (`inseconds.weekReviewDismissed`), résultat des groupes du lundi déjà vu (`inseconds.groupWeekSeen`, la date de la semaine), joueur (invité compris) qui a activé les notifications sur ce navigateur (`inseconds.notifications-on`, l'identifiant du joueur), et les heures des derniers rechargements de mise à jour (`inseconds.version.*ReloadAt`, `sessionStorage`), la langue choisie (`lang`) et le nombre de thèmes par page de l'admin (`inseconds.admin.themePageSize`). L'ancienne clé `inseconds.install-line-dismissed` n'est plus lue. Les autres clés sont décrites avec leur fonction, ailleurs sur cette page.
+Des préférences et des « déjà vu » restent dans le navigateur, jamais envoyés au serveur (`localStorage` sauf mention) : sons coupés (`inseconds.sounds`), rappel du son déjà montré (`inseconds.soundHintSeen`), série perdue déjà annoncée (`inseconds.lostStreakNudgeSeen`), bilan de la semaine fermé (`inseconds.weekReviewDismissed`), résultat des groupes du lundi déjà vu (`inseconds.groupWeekSeen`, la date de la semaine), joueur (invité compris) qui a activé les notifications sur ce navigateur (`inseconds.notifications-on`, l'identifiant du joueur), et les heures des derniers rechargements de mise à jour (`inseconds.version.*ReloadAt`, `sessionStorage`), et la langue choisie (`lang`). L'ancienne clé `inseconds.install-line-dismissed` n'est plus lue. Les autres clés sont décrites avec leur fonction, ailleurs sur cette page.
 
 ## Droits du joueur
 

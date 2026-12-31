@@ -1,5 +1,7 @@
 import fr from '../../../../../public/i18n/fr.json';
 import en from '../../../../../public/i18n/en.json';
+import adminFr from '../../../../../public/i18n/admin/fr.json';
+import adminEn from '../../../../../public/i18n/admin/en.json';
 
 type Tree = { [key: string]: string | Tree };
 
@@ -14,5 +16,5 @@ function has(tree: Tree, path: string): boolean {
 
 /** La clé de traduction existe, non vide, en français et en anglais. */
 export function isTranslated(key: string): { fr: boolean; en: boolean } {
-  return { fr: has(fr as Tree, key), en: has(en as Tree, key) };
+  return { fr: has({ ...fr, ...adminFr } as Tree, key), en: has({ ...en, ...adminEn } as Tree, key) };
 }

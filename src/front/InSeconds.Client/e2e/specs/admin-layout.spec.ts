@@ -4,7 +4,7 @@ import { AdminPage } from '../pages/admin.page';
 // Mise en page de l'admin avec le bandeau « DEV » du staging (drapeau `__envBanner`) : une page courte ne défile jamais, une page longue
 // défile et son fond couvre tout (le bandeau fait 2 rem dans le flux, les pages la retranchent de 100dvh par `--env-banner-h`).
 // Sources n'en est plus une : regroupée par source (deux intitulés) avec cinq tuiles, elle dépasse un téléphone (la page longue la couvre).
-const SHORT_PAGES = ['themes', 'a-valider', 'groupes', 'joueurs'];
+const SHORT_PAGES = ['a-valider', 'groupes', 'joueurs'];
 const SIZES = [{ name: 'PC', width: 1280, height: 800 }, { name: 'téléphone', width: 375, height: 812 }];
 
 test.describe('Admin - mise en page sous le bandeau DEV', () => {
@@ -44,7 +44,7 @@ test.describe('Admin - mise en page sous le bandeau DEV', () => {
 
   test('PC : le rail se colle sous le bandeau et tient dans la fenêtre', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/admin/themes');
+    await page.goto('/admin/groupes');
     const banner = (await page.getByTestId('env-banner').boundingBox())!;
     const aside = (await page.getByTestId('admin-aside').boundingBox())!;
     expect(aside.y).toBeGreaterThanOrEqual(banner.y + banner.height - 1);

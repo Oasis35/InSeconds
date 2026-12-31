@@ -2041,409 +2041,6 @@
         }
       }
     },
-    "/api/admin/catalogue/themes": {
-      "get": {
-        "tags": [
-          "Catalogue"
-        ],
-        "operationId": "listThemes",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ThemeItem"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Catalogue"
-        ],
-        "operationId": "addTheme",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ThemeName"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ThemeItem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/catalogue/themes/{id}": {
-      "patch": {
-        "tags": [
-          "Catalogue"
-        ],
-        "operationId": "renameTheme",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ThemeName"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ThemeItem"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Catalogue"
-        ],
-        "operationId": "deleteTheme",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/catalogue/themes/{id}/tracks": {
-      "delete": {
-        "tags": [
-          "Catalogue"
-        ],
-        "operationId": "clearTheme",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ClearThemeResult"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/catalogue/themes/{id}/icon": {
-      "put": {
-        "tags": [
-          "Catalogue"
-        ],
-        "operationId": "setThemeIcon",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ThemeIcon"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/catalogue/tracks/{id}/themes": {
-      "put": {
-        "tags": [
-          "Catalogue"
-        ],
-        "operationId": "setTrackThemes",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SetTrackThemes"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/catalogue/themes/assignments": {
-      "post": {
-        "tags": [
-          "Catalogue"
-        ],
-        "operationId": "assignTracksToThemes",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AssignTracksToThemes"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AssignTracksToThemesResult"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/admin/catalogue/votes/summary": {
       "get": {
         "tags": [
@@ -2893,32 +2490,6 @@
               "string"
             ],
             "format": "date"
-          }
-        }
-      },
-      "AssignTracksToThemes": {
-        "required": [
-          "assignments"
-        ],
-        "type": "object",
-        "properties": {
-          "assignments": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ThemeAssignment"
-            }
-          }
-        }
-      },
-      "AssignTracksToThemesResult": {
-        "required": [
-          "added"
-        ],
-        "type": "object",
-        "properties": {
-          "added": {
-            "type": "integer",
-            "format": "int32"
           }
         }
       },
@@ -3378,18 +2949,6 @@
           },
           "alreadyFollowed": {
             "type": "boolean"
-          }
-        }
-      },
-      "ClearThemeResult": {
-        "required": [
-          "removed"
-        ],
-        "type": "object",
-        "properties": {
-          "removed": {
-            "type": "integer",
-            "format": "int32"
           }
         }
       },
@@ -4126,21 +3685,6 @@
           }
         }
       },
-      "SetTrackThemes": {
-        "required": [
-          "themeIds"
-        ],
-        "type": "object",
-        "properties": {
-          "themeIds": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        }
-      },
       "SimilarTrack": {
         "required": [
           "title",
@@ -4474,75 +4018,6 @@
           }
         }
       },
-      "ThemeAssignment": {
-        "required": [
-          "themeId",
-          "trackIds"
-        ],
-        "type": "object",
-        "properties": {
-          "themeId": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "trackIds": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        }
-      },
-      "ThemeIcon": {
-        "type": "object",
-        "properties": {
-          "icon": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        }
-      },
-      "ThemeItem": {
-        "required": [
-          "id",
-          "name",
-          "trackCount"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "name": {
-            "type": "string"
-          },
-          "trackCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "icon": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        }
-      },
-      "ThemeName": {
-        "required": [
-          "name"
-        ],
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string"
-          }
-        }
-      },
       "TrackDisabledResponse": {
         "required": [
           "id",
@@ -4662,16 +4137,6 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
-          },
-          "themeIds": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "type": "integer",
-              "format": "int32"
             }
           },
           "altTitles": {
@@ -5100,25 +4565,16 @@
       "name": "AddCandidatesEndpoint"
     },
     {
-      "name": "AddThemeEndpoint"
-    },
-    {
       "name": "AddTrackEndpoint"
     },
     {
       "name": "AdminDeezerSearchEndpoint"
     },
     {
-      "name": "AssignTracksToThemesEndpoint"
-    },
-    {
       "name": "CastVoteEndpoint"
     },
     {
       "name": "CheckPlaylistEndpoint"
-    },
-    {
-      "name": "ClearThemeEndpoint"
     },
     {
       "name": "ConfirmSubstitutionEndpoint"
@@ -5131,9 +4587,6 @@
     },
     {
       "name": "CountVotesEndpoint"
-    },
-    {
-      "name": "DeleteThemeEndpoint"
     },
     {
       "name": "DeleteTrackEndpoint"
@@ -5190,9 +4643,6 @@
       "name": "ListSubstitutionsEndpoint"
     },
     {
-      "name": "ListThemesEndpoint"
-    },
-    {
       "name": "ListVotesEndpoint"
     },
     {
@@ -5209,9 +4659,6 @@
     },
     {
       "name": "RemoveCandidateVideoEndpoint"
-    },
-    {
-      "name": "RenameThemeEndpoint"
     },
     {
       "name": "RenameTrackEndpoint"
@@ -5241,13 +4688,7 @@
       "name": "SetCandidateVideoEndpoint"
     },
     {
-      "name": "SetThemeIconEndpoint"
-    },
-    {
       "name": "SetTrackDisabledEndpoint"
-    },
-    {
-      "name": "SetTrackThemesEndpoint"
     },
     {
       "name": "SubmitCandidatesToVoteEndpoint"

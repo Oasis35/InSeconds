@@ -15,20 +15,12 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
             .Select(t => new TrackRow(
                 t.Id, t.DeezerTrackId, t.Artist, t.Title, t.CoverHash, t.ReleaseYear, t.DeezerRank,
                 t.PreviewStatus, t.PreviewCheckedAt, t.PreviewMissingSince, t.DisabledAt != null,
-                t.Genres.OrderBy(g => g.Name).Select(g => g.Name).ToList(), t.Themes.OrderBy(x => x.Id).Select(x => x.Id).ToList(), t.AltTitles))
-            // Deux collections (genres, thèmes) : sans AsSplitQuery, un seul SELECT multiplie genres par thèmes pour chaque morceau du pool.
-            .AsSplitQuery()
+                t.Genres.OrderBy(g => g.Name).Select(g => g.Name).ToList(), t.AltTitles))
             .ToListAsync(ct);
 
     public async Task<IReadOnlyList<YearCount>> ListPoolYearCountsAsync(CancellationToken ct) =>
         await db.Set<Track>().AsNoTracking().Where(t => t.DisabledAt == null && t.ReleaseYear != null)
             .GroupBy(t => t.ReleaseYear!.Value).Select(g => new YearCount(g.Key, g.Count())).ToListAsync(ct);
-
-    public async Task<IReadOnlyList<ThemeItem>> ListThemesAsync(CancellationToken ct) =>
-        await db.Set<Theme>().AsNoTracking()
-            .OrderBy(t => t.Name)
-            .Select(t => new ThemeItem(t.Id, t.Name, db.Set<Track>().Count(track => track.Themes.Any(x => x.Id == t.Id)), t.Icon))
-            .ToListAsync(ct);
 
     public async Task<IReadOnlyList<CandidateItem>> ListCandidatesAsync(CancellationToken ct)
     {
@@ -240,12 +232,6 @@ public sealed class EfTrackDirectory(InSecondsDbContext db, IOptionsMonitor<Cata
             .Select(t => t.Id)
             .ToListAsync(ct);
 
-    public async Task<IReadOnlyDictionary<int, string>> ListThemesAsync(CancellationToken ct) =>
-        await db.Set<Theme>().AsNoTracking().ToDictionaryAsync(t => t.Id, t => t.Name, ct);
-
-    public async Task<IReadOnlyDictionary<int, string>> ListThemeIconsAsync(CancellationToken ct) =>
-        await db.Set<Theme>().AsNoTracking().Where(t => t.Icon != null).ToDictionaryAsync(t => t.Id, t => t.Icon!, ct);
-
     public async Task<IReadOnlyDictionary<int, TrackInfo>> GetAsync(IReadOnlyCollection<int> trackIds, CancellationToken ct)
     {
         var ids = trackIds.ToArray();
@@ -262,16 +248,13 @@ public sealed class EfTrackDirectory(InSecondsDbContext db, IOptionsMonitor<Cata
                 t.DeezerRank,
                 t.ArtistCountry,
                 t.AltTitles,
-                ThemeIds = t.Themes.OrderBy(x => x.Id).Select(x => x.Id).ToList(),
                 Genres = t.Genres.OrderBy(g => g.Name).Select(g => g.Name).ToList(),
             })
-            // Mêmes deux collections que ListTracksAsync : une requête par collection (EF Core avertit sinon, MultipleCollectionIncludeWarning).
-            .AsSplitQuery()
             .ToListAsync(ct);
 
         var catalogue = options.CurrentValue;
         return tracks.ToDictionary(
             t => t.Id,
-            t => new TrackInfo(t.Id, t.DeezerTrackId, t.Artist, t.Title, TrackTitles.CleanDisplayTitle(t.Title), catalogue.CoverUrl(t.CoverHash), t.ReleaseYear, t.DeezerRank, t.Genres, t.ThemeIds, t.AltTitles, t.ArtistCountry));
+            t => new TrackInfo(t.Id, t.DeezerTrackId, t.Artist, t.Title, TrackTitles.CleanDisplayTitle(t.Title), catalogue.CoverUrl(t.CoverHash), t.ReleaseYear, t.DeezerRank, t.Genres, t.AltTitles, t.ArtistCountry));
     }
 }

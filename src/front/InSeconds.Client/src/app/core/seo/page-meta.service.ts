@@ -75,8 +75,11 @@ export class PageMetaService {
   private applyTitle(path: string): void {
     const keys = TEXT_KEYS[path];
     if (keys) {
-      this.translate.get([keys.title, keys.description]).subscribe(t =>
-        this.setPageText(`${t[keys.title]} - InSeconds`, t[keys.description]));
+      // Textes illisibles : le titre d'index.html reste. Sans `error`, rxjs relance l'erreur et arrête le processus du rendu serveur.
+      this.translate.get([keys.title, keys.description]).subscribe({
+        next: t => this.setPageText(`${t[keys.title]} - InSeconds`, t[keys.description]),
+        error: () => this.resetPageText(),
+      });
       this.titled = true;
     } else if (this.titled) {
       this.resetPageText();

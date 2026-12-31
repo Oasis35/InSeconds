@@ -19,10 +19,10 @@ describe('AdminSegmentsComponent', () => {
   }
 
   it('montre une cible tactile par page du domaine et marque seulement la page ouverte', () => {
-    const element = render('themes');
+    const element = render('remplacements');
 
     expect(element.querySelectorAll('a')).toHaveLength(contenu.sections.length);
-    expect(element.querySelector('[data-testid="segment-themes"]')!.getAttribute('aria-current')).toBe('page');
+    expect(element.querySelector('[data-testid="segment-remplacements"]')!.getAttribute('aria-current')).toBe('page');
     expect(element.querySelector('[data-testid="segment-catalogue"]')!.getAttribute('aria-current')).toBeNull();
     expect(element.querySelector('a')!.classList).toContain('min-h-11');
   });
@@ -45,7 +45,7 @@ describe('AdminSegmentsComponent', () => {
   });
 
   it('ne coupe aucun libellé : la barre défile à l\'horizontale', () => {
-    const element = render('themes');
+    const element = render('remplacements');
 
     expect(element.querySelector('nav')!.classList).toContain('overflow-x-auto');
     expect(element.querySelector('a')!.classList).toContain('shrink-0');
