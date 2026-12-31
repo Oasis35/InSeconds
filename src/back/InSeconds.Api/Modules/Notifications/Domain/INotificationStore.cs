@@ -1,5 +1,8 @@
 namespace InSeconds.Api.Modules.Notifications.Domain;
 
+/// <summary>Une sorte partie vers un abonnement.</summary>
+public sealed record Delivered(int SubscriptionId, string TypeKey);
+
 /// <summary>Écritures des notifications. Les abonnements lus sont suivis par EF : leurs changements partent avec la transaction de l'appelant.</summary>
 public interface INotificationStore
 {
@@ -22,6 +25,9 @@ public interface INotificationStore
 
     /// <summary>Cette sorte est-elle déjà partie vers cet abonnement ce jour-là ?</summary>
     Task<bool> WasDeliveredAsync(int subscriptionId, string typeKey, DateOnly day, CancellationToken ct);
+
+    /// <summary>Ce qui est déjà parti ce jour-là.</summary>
+    Task<IReadOnlyList<Delivered>> ListDeliveredAsync(DateOnly day, CancellationToken ct);
 
     void Add(NotificationDelivery delivery);
 

@@ -133,6 +133,195 @@ export class NotificationsClient {
     /**
      * @return OK
      */
+    previewNotificationRelaunch(pass: string): Observable<RelaunchPreview> {
+        let url_ = this.baseUrl + "/api/admin/notifications/passes/{pass}/relaunch";
+        if (pass === undefined || pass === null)
+            throw new globalThis.Error("The parameter 'pass' must be defined.");
+        url_ = url_.replace("{pass}", encodeURIComponent("" + pass));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processPreviewNotificationRelaunch(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processPreviewNotificationRelaunch(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<RelaunchPreview>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<RelaunchPreview>;
+        }));
+    }
+
+    protected processPreviewNotificationRelaunch(response: HttpResponseBase): Observable<RelaunchPreview> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as RelaunchPreview;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return No Content
+     */
+    relaunchNotificationPass(pass: string): Observable<void> {
+        let url_ = this.baseUrl + "/api/admin/notifications/passes/{pass}/relaunch";
+        if (pass === undefined || pass === null)
+            throw new globalThis.Error("The parameter 'pass' must be defined.");
+        url_ = url_.replace("{pass}", encodeURIComponent("" + pass));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processRelaunchNotificationPass(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processRelaunchNotificationPass(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processRelaunchNotificationPass(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    getAdminNotificationRuns(): Observable<AdminNotificationRunsResponse> {
+        let url_ = this.baseUrl + "/api/admin/notifications/runs";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetAdminNotificationRuns(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetAdminNotificationRuns(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<AdminNotificationRunsResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<AdminNotificationRunsResponse>;
+        }));
+    }
+
+    protected processGetAdminNotificationRuns(response: HttpResponseBase): Observable<AdminNotificationRunsResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as AdminNotificationRunsResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
     getAdminNotificationSubscribers(): Observable<AdminSubscribersResponse> {
         let url_ = this.baseUrl + "/api/admin/notifications";
         url_ = url_.replace(/[?&]$/, "");
@@ -434,6 +623,46 @@ export class NotificationsClient {
     }
 }
 
+export interface AdminNotificationCount {
+    name: LocalizedText;
+    count: number;
+
+    [key: string]: any;
+}
+
+export interface AdminNotificationPass {
+    key: string;
+    name: LocalizedText;
+    kinds: LocalizedText[];
+    missedAt: Date | undefined;
+
+    [key: string]: any;
+}
+
+export interface AdminNotificationRun {
+    id: string;
+    at: Date;
+    pass: string | undefined;
+    passName: LocalizedText | undefined;
+    manual: boolean;
+    state: string;
+    sent: number | undefined;
+    removed: number | undefined;
+    failed: number | undefined;
+    kinds: AdminNotificationCount[];
+    errorCode: string | undefined;
+
+    [key: string]: any;
+}
+
+export interface AdminNotificationRunsResponse {
+    passes: AdminNotificationPass[];
+    runs: AdminNotificationRun[];
+    nextRunAt: Date | undefined;
+
+    [key: string]: any;
+}
+
 export interface AdminSubscriber {
     playerId: string;
     devices: string[];
@@ -472,6 +701,13 @@ export interface HttpValidationProblemDetails {
     [key: string]: any;
 }
 
+export interface LocalizedText {
+    fr: string;
+    en: string;
+
+    [key: string]: any;
+}
+
 export interface NotificationSettingsResponse {
     publicKey: string;
     subscribed: boolean;
@@ -485,6 +721,13 @@ export interface ProblemDetails {
     status?: number;
     detail?: string | undefined;
     instance?: string | undefined;
+
+    [key: string]: any;
+}
+
+export interface RelaunchPreview {
+    toSend: number;
+    alreadySent: number;
 
     [key: string]: any;
 }

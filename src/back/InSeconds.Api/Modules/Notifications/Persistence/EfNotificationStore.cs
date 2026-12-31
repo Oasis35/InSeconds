@@ -28,6 +28,9 @@ public sealed class EfNotificationStore(InSecondsDbContext db) : INotificationSt
     public Task<bool> WasDeliveredAsync(int subscriptionId, string typeKey, DateOnly day, CancellationToken ct) =>
         db.Set<NotificationDelivery>().AnyAsync(d => d.SubscriptionId == subscriptionId && d.Type == typeKey && d.Day == day, ct);
 
+    public async Task<IReadOnlyList<Delivered>> ListDeliveredAsync(DateOnly day, CancellationToken ct) =>
+        await db.Set<NotificationDelivery>().Where(d => d.Day == day).Select(d => new Delivered(d.SubscriptionId, d.Type)).ToListAsync(ct);
+
     public void Add(NotificationDelivery delivery) => db.Add(delivery);
 
     public async Task DeleteDeliveriesBeforeAsync(DateOnly day, CancellationToken ct) =>

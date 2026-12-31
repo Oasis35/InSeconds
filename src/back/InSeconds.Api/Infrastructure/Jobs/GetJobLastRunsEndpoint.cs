@@ -1,10 +1,7 @@
 using System.Text.Json;
 using Hangfire;
-using Hangfire.Common;
-using Hangfire.States;
 using Hangfire.Storage;
 using Hangfire.Storage.Monitoring;
-using InSeconds.Api.Infrastructure.Errors;
 using Microsoft.AspNetCore.Mvc;
 using Wolverine.Http;
 
@@ -48,62 +45,20 @@ public static class GetJobLastRunsEndpoint
 
     private static JobLastRun ToLastRun(RecurringJobDto job, JobDetailsDto? details)
     {
-        DateTimeOffset? next = job.NextExecution is { } nextExecution ? AsUtc(nextExecution) : null;
+        DateTimeOffset? next = job.NextExecution is { } nextExecution ? JobOutcome.AsUtc(nextExecution) : null;
         // Exécution expirée (plus de 7 jours) ou jamais lancée : rien d'autre à dire que le prochain passage.
         if (details is null || details.History.Count == 0)
             return new JobLastRun(job.Id, null, null, null, null, null, next);
 
-        // Historique du plus récent au plus ancien.
-        var current = details.History[0];
-        var lastFailure = details.History.FirstOrDefault(h => h.StateName == FailedState.StateName);
-        var state = ToState(current.StateName, retried: lastFailure is not null);
-
-        JsonElement? result = null;
-        if (current.StateName == SucceededState.StateName
-            && current.Data.TryGetValue("Result", out var json) && !string.IsNullOrEmpty(json))
-        {
-            using var document = JsonDocument.Parse(json);
-            result = document.RootElement.Clone();
-        }
-
-        string? errorCode = null;
-        DateTimeOffset? retryAt = null;
-        var at = AsUtc(current.CreatedAt);
-        if (lastFailure is not null && state is "failed" or "retry_scheduled")
-        {
-            errorCode = lastFailure.Data.TryGetValue("ExceptionType", out var type)
-                && type == typeof(JobFailedException).FullName
-                && lastFailure.Data.TryGetValue("ExceptionMessage", out var code)
-                    ? code
-                    : ErrorCodes.Unexpected;
-            at = AsUtc(lastFailure.CreatedAt);
-        }
-
-        if (state == "retry_scheduled"
-            && current.Data.TryGetValue("EnqueueAt", out var enqueueAt)
-            && JobHelper.DeserializeNullableDateTime(enqueueAt) is { } retry)
-            retryAt = AsUtc(retry);
-
-        return new JobLastRun(job.Id, state, at, result, errorCode, retryAt, next);
+        var outcome = JobOutcome.Of(details);
+        return new JobLastRun(job.Id, outcome.State, outcome.At, ToJson(outcome.Result), outcome.ErrorCode, outcome.RetryAt, next);
     }
 
-    private static string ToState(string hangfireState, bool retried)
+    private static JsonElement? ToJson(string? result)
     {
-        if (hangfireState == EnqueuedState.StateName || hangfireState == AwaitingState.StateName)
-            return "queued";
-        if (hangfireState == ScheduledState.StateName)
-            return retried ? "retry_scheduled" : "queued";
-        if (hangfireState == ProcessingState.StateName)
-            return "processing";
-        if (hangfireState == SucceededState.StateName)
-            return "succeeded";
-        if (hangfireState == FailedState.StateName)
-            return "failed";
-        if (hangfireState == DeletedState.StateName)
-            return "deleted";
-        return hangfireState.ToLowerInvariant();
+        if (result is null)
+            return null;
+        using var document = JsonDocument.Parse(result);
+        return document.RootElement.Clone();
     }
-
-    // Hangfire rend des dates UTC sans le préciser (Kind = Unspecified).
-    private static DateTimeOffset AsUtc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
 }

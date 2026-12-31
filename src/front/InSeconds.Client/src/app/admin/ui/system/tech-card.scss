@@ -1,0 +1,10 @@
+/* Une carte de la page Système et ses lignes, communes au panneau technique et à la carte des notifications. */
+.tech-card { background: var(--bg-surface); backdrop-filter: var(--blur-tile); -webkit-backdrop-filter: var(--blur-tile); border-radius: 0.75rem; padding: 1rem; min-width: 0; }
+.tech-title { font-size: 12px; font-weight: 600; margin-bottom: 0.25rem; color: var(--text-faint); }
+/* Une information par ligne, sans retour à la ligne : le libellé se coupe avant la valeur. */
+.tech-row { display: flex; align-items: center; gap: 0.375rem; padding: 0.125rem 0; white-space: nowrap; }
+.tech-icon { width: 0.75rem; flex: none; text-align: center; font-weight: 700; }
+.tech-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-light); }
+.tech-value { margin-left: auto; flex: none; font-variant-numeric: tabular-nums; }
+/* Un lien se touche du doigt : 44 px de haut au moins, sans agrandir la ligne autour (marges négatives). */
+.tap-link { display: inline-flex; align-items: center; min-height: 2.75rem; margin-block: -0.75rem; }

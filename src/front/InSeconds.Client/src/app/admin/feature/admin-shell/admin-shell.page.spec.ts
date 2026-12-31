@@ -18,6 +18,7 @@ import { ADMIN_ALERTS_LOADER } from '../../data-access/admin-status';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { FRONT_BUILD } from '../../data-access/system.store';
 import { provideJobsApiFake, fakeJobsApi } from '../../data-access/testing/fake-jobs-api';
+import { provideNotificationRunsApiFake } from '../../data-access/testing/fake-notification-runs-api';
 import { FakeSystemApi, fakeSystemApi, provideSystemApisFake } from '../../data-access/testing/fake-system-apis';
 import { ReloadMoment, VersionService } from '../../../core/version/version.service';
 import { AdminShellPage } from './admin-shell.page';
@@ -47,7 +48,7 @@ describe('AdminShellPage', () => {
     api = fakePlayersApi({ getMe: vi.fn(async () => player) });
     system = fakeSystemApi(options.systemOverrides);
     // Les fournisseurs de la route passent avant ceux du module de test : les faux de l'état technique sont ajoutés à la route.
-    const shell = { ...ADMIN_ROUTES[0], providers: [...(ADMIN_ROUTES[0].providers ?? []), provideSystemApisFake(system), provideJobsApiFake(fakeJobsApi()), ...(options.catalogue ? [provideCatalogueApiFake(options.catalogue)] : [])] };
+    const shell = { ...ADMIN_ROUTES[0], providers: [...(ADMIN_ROUTES[0].providers ?? []), provideSystemApisFake(system), provideJobsApiFake(fakeJobsApi()), provideNotificationRunsApiFake(), ...(options.catalogue ? [provideCatalogueApiFake(options.catalogue)] : [])] };
     const routes = [{ ...shell, children: [{ path: '**', component: ChildComponent }] }];
     TestBed.configureTestingModule({
       providers: [

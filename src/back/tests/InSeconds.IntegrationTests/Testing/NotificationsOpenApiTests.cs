@@ -8,6 +8,6 @@ public class NotificationsOpenApiTests(PostgresFixture postgres) : OpenApiDocume
     {
         var document = await ReadDocumentAsync();
 
-        Assert.Equal(["deleteNotificationSubscription", "getAdminNotificationSubscribers", "getNotificationSettings", "reportNotificationPrompt", "resetAdminNotificationSubscriptions", "saveNotificationSubscription", "sendAdminTestNotification"], OperationIds(document).Order(StringComparer.Ordinal));
+        Assert.Equal(["deleteNotificationSubscription", "getAdminNotificationRuns", "getAdminNotificationSubscribers", "getNotificationSettings", "previewNotificationRelaunch", "relaunchNotificationPass", "reportNotificationPrompt", "resetAdminNotificationSubscriptions", "saveNotificationSubscription", "sendAdminTestNotification"], OperationIds(document).Order(StringComparer.Ordinal));
     }
 }

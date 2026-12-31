@@ -1,5 +1,6 @@
 using InSeconds.Api.Infrastructure.Jobs;
 using InSeconds.Api.Modules.Notifications.Application;
+using InSeconds.Api.Modules.Notifications.Contracts;
 using InSeconds.Api.Modules.Notifications.Domain;
 using InSeconds.Api.Modules.Notifications.Persistence;
 using InSeconds.Api.Modules.Players.Contracts;
@@ -10,7 +11,7 @@ namespace InSeconds.Api.Modules.Notifications;
 /// <summary>
 /// Module Notifications : les notifications sur l'écran du téléphone (web push). Il garde les abonnements des appareils et la paire de
 /// clés qui signe les envois (schéma <c>notifications</c>). Un noyau : il ne connaît aucun mode ; chaque mode déclare ses notifications
-/// par <see cref="Contracts.INotificationSource"/>. Ouvert à tout joueur, invité compris.
+/// par <see cref="INotificationSource"/>. Ouvert à tout joueur, invité compris.
 /// </summary>
 public static class NotificationsModule
 {
@@ -26,7 +27,9 @@ public static class NotificationsModule
         services.AddHttpClient<IPushSender, WebPushSender>(client => client.Timeout = TimeSpan.FromSeconds(10))
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, ActivityHeadersPropagator = null })
             .RemoveAllLoggers();
-        services.AddScheduledJob<SendNotificationsJob>(SendNotificationsJob.Id, SendNotificationsJob.DefaultCron, timeZone: NotificationSchedule.TimeZone);
+        var plan = new NotificationPlan(NotificationPasses.All);
+        services.AddSingleton(plan);
+        services.AddScheduledJob<SendNotificationsJob>(SendNotificationsJob.Id, plan.Cron, timeZone: NotificationPlan.TimeZone);
         return services;
     }
 
