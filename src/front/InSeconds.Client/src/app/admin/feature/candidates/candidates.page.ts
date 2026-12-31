@@ -8,11 +8,13 @@ import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.co
 import { AdminActionBar } from '../../data-access/admin-action-bar';
 import { CandidateVideoFlowStore } from '../../data-access/candidate-video-flow.store';
 import { CandidatesStore } from '../../data-access/candidates.store';
-import { Candidate, CANDIDATE_PRIORITIES, CANDIDATE_SORTS, CANDIDATE_SOURCES, CandidateSource, PriorityFilter } from '../../domain/candidates';
+import { listenToKey } from '../../data-access/artist-track-listening';
+import { ArtistTrack, artistTrackKey, Candidate, CANDIDATE_PRIORITIES, CANDIDATE_SORTS, CANDIDATE_SOURCES, CandidateSource, PriorityFilter } from '../../domain/candidates';
 import { CandidateListComponent } from '../../ui/candidates/candidate-list/candidate-list.component';
 import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
 import { HelpBubbleComponent } from '../../../ui/help-bubble/help-bubble.component';
 import { ModalService } from '../../../ui/modal/modal.service';
+import { CandidateArtistAction, CandidateArtistDialogComponent, CandidateArtistDialogData } from './candidate-artist-dialog/candidate-artist-dialog.component';
 import { CandidateVideoDialogComponent, CandidateVideoDialogData } from './candidate-video-dialog/candidate-video-dialog.component';
 
 /**
@@ -130,6 +132,8 @@ import { CandidateVideoDialogComponent, CandidateVideoDialogData } from './candi
       <app-candidate-list [candidates]="store.shown()" [selecting]="selecting()" [selectedIds]="store.selectedIds()" [dismissedView]="store.view() === 'dismissed'"
         [activeId]="activeId()" [playing]="player.playing()" [loading]="loadingPreview()" [failedId]="failedId()" [busy]="store.busy()" [videos]="store.videoDetails()" [videosConfigured]="store.videosConfigured()" [videosLoading]="store.videosPending()" [videosUnavailable]="store.videosUnavailable()"
         (selectionToggle)="store.toggleSelection($event)" (listen)="listen($event)" (add)="addOne($event)" (dismiss)="dismissOne($event)" (restore)="restoreOne($event)" (vote)="voteOne($event)" (withdraw)="withdrawOne($event)"
+        [artistTracks]="store.artistTracks()" [activeKey]="player.key()" [failedKey]="failedKey()" (artistTracksRequested)="store.loadArtistTracks($event)"
+        (listenArtistTrack)="listenArtistTrack($event)" (compareRequested)="compare($event)" (rowClosed)="stopArtistTrack()"
         [videoFlows]="flows.flows()" (watchVideo)="watchVideo($event)" (videoPreviewRequested)="flows.preview($event.id, $event.value)"
         (videoSaveRequested)="flows.save($event.id, $event.value)" (videoRemoveRequested)="flows.remove($event)" (videoFlowReset)="flows.reset($event)" />
       @if (store.isFulfilled() && store.shown().length === 0) {
@@ -157,12 +161,15 @@ export class CandidatesPage {
   /** La ligne ouverte : celle dont le lecteur a la clé (l'identifiant du candidat). */
   protected readonly activeId = computed(() => {
     const key = this.player.key();
-    return key === null ? null : Number(key);
+    // Les morceaux de la liste de l'artiste ont leur propre clé (« artist:… ») : ils ne marquent aucune ligne.
+    return key === null || key.startsWith('artist:') ? null : Number(key);
   });
   /** Son adresse d'extrait est en cours de demande : rien n'est encore chargé dans le lecteur. */
   protected readonly loadingPreview = computed(() => this.activeId() !== null && this.player.url() === null);
   /** Le candidat dont l'extrait n'a pas pu être lu au dernier essai. */
   protected readonly failedId = signal<number | null>(null);
+  /** Le morceau de la liste de l'artiste dont l'extrait n'a pas pu être lu. */
+  protected readonly failedKey = signal<string | null>(null);
   protected readonly emptyKey = computed(() => {
     const view = this.store.view();
     if (view === 'todo') return 'admin.candidates.empty';
@@ -211,6 +218,7 @@ export class CandidatesPage {
     inject(DestroyRef).onDestroy(() => {
       this.actionBar.clear();
       this.videoDialog?.close();
+      this.artistDialog?.close();
     });
   }
 
@@ -310,12 +318,38 @@ export class CandidatesPage {
   protected async listen(candidate: Candidate): Promise<void> {
     const key = String(candidate.id);
     this.failedId.set(null);
-    await this.player.listen(key, () => this.store.previewUrl(candidate.id));
-    if (this.player.key() === key && this.player.url() === null) {
-      this.player.stop();
-      this.failedId.set(candidate.id);
-    }
+    if (!(await listenToKey(this.player, key, () => this.store.previewUrl(candidate.id)))) this.failedId.set(candidate.id);
   }
+
+  protected async listenArtistTrack(track: ArtistTrack): Promise<void> {
+    const key = artistTrackKey(track);
+    this.failedKey.set(null);
+    if (!(await listenToKey(this.player, key, () => this.store.artistPreviewUrl(track)))) this.failedKey.set(key);
+  }
+
+  protected stopArtistTrack(): void {
+    if (this.player.key()?.startsWith('artist:')) this.player.stop();
+  }
+
+  /** La fenêtre « Comparer » du téléphone : le candidat, les morceaux de l'artiste, puis Écarter ou Ajouter. */
+  protected compare(candidateId: number): void {
+    this.player.stop();
+    void this.store.loadArtistTracks(candidateId);
+    const ref = this.modal.openSheet<CandidateArtistAction, CandidateArtistDialogData, CandidateArtistDialogComponent>(CandidateArtistDialogComponent, {
+      data: { candidateId },
+      injector: this.injector,
+      closeOnBack: true,
+    });
+    this.artistDialog = ref;
+    ref.closed.subscribe(action => {
+      this.artistDialog = null;
+      this.player.stop();
+      if (action === 'add') void this.addOne(candidateId);
+      else if (action === 'dismiss') void this.dismissOne(candidateId);
+    });
+  }
+
+  private artistDialog: DialogRef<CandidateArtistAction, CandidateArtistDialogComponent> | null = null;
 
   private keyOf(error: AppError | null): string | null {
     return error ? errorMessageKey(error.code) : null;

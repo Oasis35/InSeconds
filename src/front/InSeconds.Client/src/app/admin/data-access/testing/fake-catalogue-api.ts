@@ -1,6 +1,6 @@
 import { Provider } from '@angular/core';
 import { DeezerResult, PoolTheme, PoolTrack, PreviewRecheckResult, ThemeAssignment } from '../../domain/pool-track';
-import { Candidate, CandidateSort } from '../../domain/candidates';
+import { ArtistTrack, Candidate, CandidateSort } from '../../domain/candidates';
 import { CandidateVideos, VideoDetail, VideoOutcome } from '../../domain/videos';
 import { CheckedPlaylist, FollowedPlaylist, Sources } from '../../domain/sources';
 import { Contributor, ContributionsSummary, VotesSummary } from '../../domain/contributions';
@@ -25,7 +25,7 @@ export function candidate(overrides: Partial<Candidate> = {}): Candidate {
     preview: 'available', inCatalogue: false, isDismissed: false, isAdding: false, proposalCount: 0, proposedBy: null,
     inVote: false, votes: { yes: 0, no: 0, unknown: 0 }, voters: { yes: [], no: [], unknown: [] }, voteResultReady: false,
     artistFans: null, playlistCount: null, artistFoundPercent: null, artistAnswerCount: 0, artistPoolTrackCount: 0,
-    youtubeVideoId: null, youtubeState: null, musicBrainz: null, ...overrides,
+    youtubeVideoId: null, youtubeState: null, musicBrainz: null, similar: null, ...overrides,
   };
 }
 
@@ -137,6 +137,7 @@ function defaults() {
     findClips: vi.fn<() => Promise<VideoOutcome<number>>>(() => Promise.resolve({ ok: true, value: 0 })),
     getContributionsSummary: vi.fn<() => Promise<ContributionsSummary>>(() => Promise.resolve(contributionsSummary())),
     getContributor: vi.fn<(playerId: string) => Promise<Contributor>>(playerId => Promise.resolve(contributor({ playerId }))),
+    candidateArtistTracks: vi.fn<(id: number) => Promise<ArtistTrack[]>>(() => Promise.resolve([])),
     candidatePreviewUrl: vi.fn<(id: number) => Promise<string>>(() => Promise.resolve('https://preview/candidate.mp3')),
     searchDeezer: vi.fn<(query: string) => Promise<DeezerResult[]>>(() => Promise.resolve([])),
     findReplacements: vi.fn<(track: Pick<PoolTrack, 'artist' | 'title' | 'deezerTrackId'>) => Promise<DeezerResult[]>>(() => Promise.resolve([])),

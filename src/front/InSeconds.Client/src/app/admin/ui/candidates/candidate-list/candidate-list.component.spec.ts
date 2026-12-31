@@ -411,4 +411,48 @@ describe('CandidateListComponent', () => {
     expect(rows()[0].querySelector('[data-testid="candidate-recording-tags"]')!.textContent).toContain('admin.candidates.recording.cover');
     expect(rows()[1].querySelector('[data-testid="candidate-recording-tags"]')).toBeNull();
   });
+
+  it('sans rien à comparer, ni bandeau ni note ; au mode sélection, pas de bandeau', () => {
+    const { rows } = render([candidate({ id: 1 })]);
+    expect(rows()[0].querySelector('[data-testid="candidate-compare"]')).toBeNull();
+    expect(rows()[0].querySelector('[data-testid="candidate-artist-note"]')).toBeNull();
+
+    TestBed.resetTestingModule();
+    const selecting = render([candidate({ id: 2, artistPoolTrackCount: 3 })], [], false, { selecting: true });
+    expect(selecting.rows()[0].querySelector('[data-testid="candidate-compare"]')).toBeNull();
+  });
+
+  it('au téléphone, le bandeau « Comparer » ou « Voir » est sous la ligne et demande la fenêtre', () => {
+    const { rows, fixture } = render([
+      candidate({ id: 1, similar: { title: 'Papaoutai', inSas: false } }),
+      candidate({ id: 2, artistPoolTrackCount: 3 }),
+    ]);
+    const asked: number[] = [];
+    fixture.componentInstance.compareRequested.subscribe(id => asked.push(id));
+    const band = (i: number) => rows()[i].querySelector<HTMLButtonElement>('[data-testid="candidate-compare"]')!;
+
+    expect(band(0).className).toContain('lg:hidden');
+    expect(band(0).textContent).toContain('admin.candidates.artist.compare');
+    expect(band(0).style.border).toContain('--color-warn');
+    expect(band(1).textContent).toContain('admin.candidates.artist.see');
+    band(1).click();
+    expect(asked).toEqual([2]);
+  });
+
+  it('sur PC, la ligne dépliée demande la liste et la montre sous YouTube ; repliée, elle le dit', () => {
+    const { rows, fixture } = render([candidate({ id: 7, artistPoolTrackCount: 2 })], [], false, { videosConfigured: true });
+    const asked: number[] = [];
+    const closed: number[] = [];
+    fixture.componentInstance.artistTracksRequested.subscribe(id => asked.push(id));
+    fixture.componentInstance.rowClosed.subscribe(id => closed.push(id));
+
+    toggleRow(rows()[0], fixture);
+
+    const tile = rows()[0].querySelector('[data-testid="candidate-artist-tile"]')!;
+    expect(tile.className).toContain('lg:block');
+    expect(tile.previousElementSibling!.tagName.toLowerCase()).toBe('app-candidate-indicators');
+    expect(asked).toEqual([7]);
+    toggleRow(rows()[0], fixture);
+    expect(closed).toEqual([7]);
+  });
 });

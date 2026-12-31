@@ -109,6 +109,17 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
             last, lastCount, waiting);
     }
 
+    public async Task<IReadOnlyList<TrackIdentity>> ListPoolIdentitiesAsync(CancellationToken ct) =>
+        await db.Set<Track>().AsNoTracking()
+            .Select(t => new TrackIdentity(t.Id, t.DeezerTrackId, t.Artist, t.Title, t.ReleaseYear, t.Isrc))
+            .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<TrackIdentity>> ListSasIdentitiesAsync(CancellationToken ct) =>
+        await db.Set<Candidate>().AsNoTracking()
+            .Where(c => c.Status == CandidateStatus.Ready && c.DismissedAt == null && c.Artist != null && c.Title != null)
+            .Select(c => new TrackIdentity(c.Id, c.DeezerTrackId, c.Artist!, c.Title!, c.ReleaseYear, c.Isrc))
+            .ToListAsync(ct);
+
     public async Task<IReadOnlyList<PoolTrackArtist>> ListPoolTrackArtistsAsync(CancellationToken ct) =>
         await db.Set<Track>().AsNoTracking().Select(t => new PoolTrackArtist(t.Id, t.Artist)).ToListAsync(ct);
 

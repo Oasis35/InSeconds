@@ -223,6 +223,71 @@ export class CatalogueClient {
     }
 
     /**
+     * @return OK
+     */
+    getCandidateArtistTracks(id: number): Observable<CandidateArtistTracks> {
+        let url_ = this.baseUrl + "/api/admin/catalogue/candidates/{id}/artist-tracks";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetCandidateArtistTracks(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetCandidateArtistTracks(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<CandidateArtistTracks>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<CandidateArtistTracks>;
+        }));
+    }
+
+    protected processGetCandidateArtistTracks(response: HttpResponseBase): Observable<CandidateArtistTracks> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as CandidateArtistTracks;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * @param sort (optional) 
      * @return OK
      */
@@ -3668,6 +3733,20 @@ export interface AddTrack {
     [key: string]: any;
 }
 
+export interface ArtistTrack {
+    id: number;
+    deezerTrackId: number;
+    artist: string;
+    title: string;
+    releaseYear: number | undefined;
+    match: string | undefined;
+    inSas: boolean;
+    usageCount: number;
+    lastUsedDate: Date | undefined;
+
+    [key: string]: any;
+}
+
 export interface AssignTracksToThemes {
     assignments: ThemeAssignment[];
 
@@ -3676,6 +3755,12 @@ export interface AssignTracksToThemes {
 
 export interface AssignTracksToThemesResult {
     added: number;
+
+    [key: string]: any;
+}
+
+export interface CandidateArtistTracks {
+    tracks: ArtistTrack[];
 
     [key: string]: any;
 }
@@ -3711,6 +3796,7 @@ export interface CandidateItem {
     youtubeState?: string | undefined;
     musicBrainz?: CandidateRecording | undefined;
     voters?: CandidateVoters | undefined;
+    similar?: SimilarTrack | undefined;
 
     [key: string]: any;
 }
@@ -4044,6 +4130,13 @@ export interface SetTrackDisabled {
 
 export interface SetTrackThemes {
     themeIds: number[];
+
+    [key: string]: any;
+}
+
+export interface SimilarTrack {
+    title: string;
+    inSas: boolean;
 
     [key: string]: any;
 }

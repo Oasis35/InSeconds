@@ -3,7 +3,7 @@ import { patchState, signalStore, withComputed, withHooks, withMethods, withStat
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { setError, setFulfilled, setPending, withRequestStatus } from '../../core/store/with-request-status';
 import {
-  Candidate, CandidateSort, CandidateView, PriorityFilter, SourceFilter, candidatesOf, isAddable, isVotable, sortCandidates, todoCount, voteCount,
+  ArtistTrack, ArtistTracksState, Candidate, CandidateSort, CandidateView, PriorityFilter, SourceFilter, candidatesOf, isAddable, isVotable, sortCandidates, todoCount, voteCount,
 } from '../domain/candidates';
 import { VideoDetail, VideoOutcome } from '../domain/videos';
 import { AdminCounts } from './admin-counts';
@@ -37,6 +37,8 @@ interface CandidatesState {
   lastVote: { changed: number; skipped: number; open: boolean } | null;
   /** Une action en cours d'envoi : les boutons attendent. */
   busy: boolean;
+  /** Les morceaux à comparer, par candidat, une fois demandés. */
+  artistTracks: ReadonlyMap<number, ArtistTracksState>;
 }
 
 /** Le résultat d'une écriture sur une vidéo : l'issue de YouTube (un refus attendu en fait partie), ou l'erreur d'une vraie panne. */
@@ -52,7 +54,7 @@ export type VideoWriteResult<T> = { readonly kind: 'outcome'; readonly outcome: 
 export const CandidatesStore = signalStore(
   withRequestStatus(),
   withState<CandidatesState>({
-    candidates: [], view: 'todo', priority: null, source: null, sort: 'default', selectedIds: [], lastAdd: null, lastVote: null, busy: false,
+    candidates: [], view: 'todo', priority: null, source: null, sort: 'default', selectedIds: [], lastAdd: null, lastVote: null, busy: false, artistTracks: new Map(),
   }),
   withCandidateVideos(),
   withComputed(({ candidates, view, priority, source, sort, selectedIds }) => {
@@ -147,6 +149,29 @@ export const CandidatesStore = signalStore(
       }
     }
 
+    function setArtistTracks(id: number, state: ArtistTracksState): void {
+      patchState(store, { artistTracks: new Map(store.artistTracks()).set(id, state) });
+    }
+
+    /** Lit les morceaux à comparer ; la liste déjà montrée reste en place pendant la relecture. */
+    async function loadArtistTracks(id: number): Promise<void> {
+      const known = store.artistTracks().get(id)?.tracks ?? [];
+      setArtistTracks(id, { status: known.length > 0 ? 'ready' : 'loading', tracks: known });
+      try {
+        setArtistTracks(id, { status: 'ready', tracks: await api.candidateArtistTracks(id) });
+      } catch {
+        setArtistTracks(id, { status: 'error', tracks: [] });
+      }
+    }
+
+    /** Après une action, le pool et le sas ont changé : les listes déjà lues le sont de nouveau, celles des candidats partis sont oubliées. */
+    async function refreshArtistTracks(): Promise<void> {
+      const present = new Set(store.candidates().map(c => c.id));
+      const kept = new Map([...store.artistTracks()].filter(([id]) => present.has(id)));
+      patchState(store, { artistTracks: kept });
+      await Promise.all([...kept.keys()].map(loadArtistTracks));
+    }
+
     /** Lance une action, relit la liste dans tous les cas (une partie a pu aboutir) et rend l'erreur, ou `null`. */
     async function act(action: () => Promise<void>): Promise<AppError | null> {
       idlePolls = 0;
@@ -159,6 +184,7 @@ export const CandidatesStore = signalStore(
       }
       patchState(store, { busy: false });
       await load(false);
+      void refreshArtistTracks();
       return error;
     }
 
@@ -250,6 +276,10 @@ export const CandidatesStore = signalStore(
       restoreOne: (id: number) => dismissIds([id], false, false),
       voteOne: (id: number) => voteIds([id], true, false),
       withdrawOne: (id: number) => voteIds([id], false, false),
+
+      loadArtistTracks,
+      /** L'adresse d'un extrait d'un morceau de la liste de l'artiste ; `null` : Deezer n'en rend pas. */
+      artistPreviewUrl: (track: ArtistTrack) => (track.inSas ? api.candidatePreviewUrl(track.id) : api.findPreviewUrl(track)),
 
       /** Relit les vidéos seules (YouTube vient d'annoncer qu'il n'est plus branché : le bloc doit disparaître). */
       reloadVideos: () => readVideos(),

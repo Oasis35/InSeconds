@@ -59,6 +59,47 @@ export interface Candidate {
   readonly youtubeState: ClipState | null;
   /** La fiche MusicBrainz ; `null` : pas demandée, ou MusicBrainz ne connaît pas le morceau. */
   readonly musicBrainz: CandidateRecording | null;
+  /** Le morceau proche, au pool ou au sas (autre version, même enregistrement) ; `null` : aucun. */
+  readonly similar: SimilarTrack | null;
+}
+
+export interface SimilarTrack {
+  readonly title: string;
+  /** Le proche est un autre candidat du sas, pas un morceau du pool. */
+  readonly inSas: boolean;
+}
+
+/** Un morceau à comparer à un candidat : au pool, ou un autre candidat qui lui ressemble. */
+export interface ArtistTrack {
+  /** Identifiant du morceau au pool, ou du candidat quand `inSas`. */
+  readonly id: number;
+  readonly deezerTrackId: number;
+  readonly artist: string;
+  readonly title: string;
+  readonly releaseYear: number | null;
+  /** Même titre, même enregistrement, ou `null` : seulement du même artiste. */
+  readonly match: 'title' | 'recording' | null;
+  readonly inSas: boolean;
+  readonly usageCount: number;
+  readonly lastUsedDate: string | null;
+}
+
+export interface ArtistTracksState {
+  readonly status: 'loading' | 'ready' | 'error';
+  readonly tracks: readonly ArtistTrack[];
+}
+
+/** Morceaux montrés avant « Voir tout ». */
+export const ARTIST_TRACKS_SHOWN = 5;
+
+/** Il y a de quoi comparer : un morceau proche, ou des morceaux de l'artiste au pool. */
+export function hasArtistCompare(candidate: Candidate): boolean {
+  return candidate.status === 'ready' && (candidate.similar !== null || candidate.artistPoolTrackCount > 0);
+}
+
+/** La clé du lecteur d'un morceau de la liste de l'artiste : à part des lignes du sas, dont la clé est l'identifiant seul. */
+export function artistTrackKey(track: Pick<ArtistTrack, 'id' | 'inSas'>): string {
+  return `artist:${track.inSas ? 'c' : 't'}${track.id}`;
 }
 
 /** Ce que MusicBrainz dit du morceau : un indice pour l'admin. */
