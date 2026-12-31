@@ -81,7 +81,8 @@ export class LiveApi {
       return { kind: 'ok', state: toState(await firstValueFrom(this.client.hintLive({ stopNumber }).pipe(timeout(STATE_TIMEOUT_MS)))) };
     } catch (error) {
       const { code } = await toAppError(error);
-      return { kind: code === 'live.hint_locked' ? 'locked' : code === 'live.hint_limit_reached' ? 'limit' : 'error' };
+      if (code === 'live.hint_locked') return { kind: 'locked' };
+      return { kind: code === 'live.hint_limit_reached' ? 'limit' : 'error' };
     }
   }
 
