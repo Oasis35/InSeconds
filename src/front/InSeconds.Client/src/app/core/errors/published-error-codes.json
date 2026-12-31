@@ -70,6 +70,8 @@
   "daily.track_not_found",
   "live.already_answered",
   "live.closed",
+  "live.hint_limit_reached",
+  "live.hint_locked",
   "live.listened_duration_below_verified_minimum",
   "live.not_allowed",
   "live.not_playing",

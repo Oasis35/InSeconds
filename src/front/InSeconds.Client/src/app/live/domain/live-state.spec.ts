@@ -57,7 +57,7 @@ describe('live-state', () => {
 
 describe('refreshDelay', () => {
   const countdown = (nextInSeconds: number | null, aboard = true): LiveState => ({
-    phase: 'countdown', aboard, nextInSeconds, pauseSeconds: 5, waitingForOthers: 0, stop: null, trip: null, durationScores: [], push: false, sequence: 0, riders: [],
+    phase: 'countdown', aboard, nextInSeconds, pauseSeconds: 5, waitingForOthers: 0, stop: null, trip: null, durationScores: [], push: false, sequence: 0, riders: [], hints: { perTrip: 2, remaining: 2, unlockSeconds: [1] },
   });
 
   it('vise la fin du compte à rebours quand elle vient avant la relecture habituelle', () => {

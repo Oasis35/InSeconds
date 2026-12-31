@@ -44,6 +44,14 @@ public sealed class AnswerLiveValidator : AbstractValidator<AnswerLive>
     }
 }
 
+/// <summary>Le joueur prend l'indice du morceau en cours. Aucun niveau dans la demande : le serveur le déduit de l'écoute qu'il a vue (piège 35).</summary>
+public sealed record HintLive(int StopNumber);
+
+public sealed class HintLiveValidator : AbstractValidator<HintLive>
+{
+    public HintLiveValidator() => RuleFor(x => x.StopNumber).GreaterThan(0);
+}
+
 /// <summary>Une réaction au morceau, choisie parmi <see cref="LiveReactions.All"/>.</summary>
 public sealed record ReactLive(int StopNumber, string Reaction);
 
@@ -207,6 +215,30 @@ public static class AnswerLiveEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public static LiveStateResponse Post(AnswerLive request, LiveStateReader reader) => reader.Read();
+}
+
+public static class HintLiveEndpoint
+{
+    public static Task<LiveTurn> LoadAsync(HintLive request, LiveGate gate, LiveRules rules, CancellationToken ct) =>
+        gate.EnterAsync((train, playerId, now) => train.TakeHint(playerId, request.StopNumber, rules.HintUnlockSeconds, rules.HintsPerTrip, now), ct);
+
+    public static ProblemDetails Validate(LiveTurn turn) => LiveProblems.For(turn);
+
+    /// <summary>
+    /// <c>POST /api/live/hints</c> : prend l'indice du morceau en cours (piège 55). La réponse rend l'état, indice compris ; les autres joueurs n'en savent rien
+    /// et aucun point n'est retiré.
+    /// </summary>
+    [NonTransactional]
+    [Authorize]
+    [WolverinePost("/api/live/hints", OperationId = "hintLive")]
+    [EnableRateLimiting(RateLimitPolicies.LivePlay)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public static LiveStateResponse Post(HintLive request, LiveStateReader reader) => reader.Read();
 }
 
 public static class ReactLiveEndpoint

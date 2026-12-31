@@ -30,6 +30,12 @@ public enum LiveRefusal
 
     /// <summary>Le palier annoncé est sous ce que le serveur a vu écouter (piège 35).</summary>
     BelowFloor,
+
+    /// <summary>L'écoute vue par le serveur n'ouvre encore aucun indice (piège 55).</summary>
+    HintLocked,
+
+    /// <summary>Tous les indices de la partie sont pris.</summary>
+    HintLimitReached,
 }
 
 /// <summary>
@@ -252,7 +258,29 @@ public sealed class LiveTrain(ISimulatedCrowd? crowd = null)
         return refusal;
     }
 
-    /// <summary>Corrige et note la réponse du joueur, définitive : ni seconde tentative, ni indice dans le live.</summary>
+    /// <summary>
+    /// Prend l'indice du morceau en cours, comme au Défi du jour (piège 55) : un stock pour toute la partie, un niveau déduit de l'écoute vue par le
+    /// serveur et figé à la prise. Redemandé sur le même morceau, rien ne change et le stock n'est pas entamé.
+    /// </summary>
+    public LiveRefusal TakeHint(Guid playerId, int stopNumber, IReadOnlyList<decimal> unlockSeconds, int hintsPerTrip, DateTimeOffset now)
+    {
+        var refusal = RefusalFor(playerId, stopNumber, now);
+        if (refusal != LiveRefusal.None)
+            return refusal;
+
+        var passenger = _passengers[playerId];
+        if (passenger.HintLevel > 0)
+            return LiveRefusal.None;
+        var level = RoundRuleChecks.HintLevelAt(unlockSeconds, passenger.Round.ListenedSeconds);
+        if (level == 0)
+            return LiveRefusal.HintLocked;
+        if (!RoundRuleChecks.CanTakeHint(passenger.HintLevel, passenger.HintsUsed, hintsPerTrip))
+            return LiveRefusal.HintLimitReached;
+        passenger.TakeHint(level);
+        return LiveRefusal.None;
+    }
+
+    /// <summary>Corrige et note la réponse du joueur, définitive : pas de seconde tentative dans le live.</summary>
     /// <param name="claimedSeconds">Le palier annoncé, comparé à ce que le serveur a vu (piège 35).</param>
     public LiveRefusal Answer(
         Guid playerId, int stopNumber, decimal claimedSeconds, string? artist, string? title, IAnswerMatcher matcher, IScoringPolicy scoring, DateTimeOffset now)

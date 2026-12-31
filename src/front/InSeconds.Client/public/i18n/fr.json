@@ -133,7 +133,9 @@
       "not_playing": "Tu ne joues pas ce morceau : attends le suivant.",
       "track_over": "Le temps est écoulé pour ce morceau.",
       "already_answered": "Tu as déjà répondu à ce morceau.",
-      "listened_duration_below_verified_minimum": "La durée annoncée est inférieure à celle déjà écoutée."
+      "listened_duration_below_verified_minimum": "La durée annoncée est inférieure à celle déjà écoutée.",
+      "hint_locked": "Écoute un peu plus pour avoir un indice.",
+      "hint_limit_reached": "Tu as pris tous les indices de la partie."
     },
     "playlists": {
       "not_allowed": "La création de défis sur playlist n'est pas encore ouverte à ton compte.",

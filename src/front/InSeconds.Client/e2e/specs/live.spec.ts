@@ -34,6 +34,13 @@ test.describe('Live', () => {
     await expect(progress).toHaveAttribute('data-current', '1', { timeout: 15_000 });
     await expect(page.getByTestId('live-clock')).toBeVisible();
     await round.waitForAutoStart();
+
+    // Les indices du défi : grisé avant une seconde d'écoute, puis pris au clic, sur le stock de la partie.
+    await expect(round.hintLocked).toBeVisible();
+    await round.listenUpTo(1);
+    await round.hintButton.click();
+    await expect(round.hintTaken).toBeVisible();
+    await expect(round.hintStock).toHaveAttribute('data-remaining', '1');
     await round.submitEmpty();
 
     // Seul à bord : le résultat, puis le compte à rebours, et le morceau suivant arrive de lui-même.
