@@ -22,6 +22,7 @@ import { WeekReview } from '../domain/week-review';
 const ALREADY_PLAYED = 'daily.already_played';
 const ABANDONED = 'daily.abandoned';
 const NO_CHALLENGE = 'daily.no_challenge';
+const ADMIN_FORCED_TRACKS = 'daily.admin_forced_tracks';
 /** Refus d'un indice : écoute sous le premier seuil, ou tous les indices du défi pris. */
 const HINT_LOCKED = 'daily.hint_locked';
 const HINT_LIMIT_REACHED = 'daily.hint_limit_reached';
@@ -54,6 +55,7 @@ export class DailyApi {
       if (code === ALREADY_PLAYED) return { kind: 'already_played', abandoned: false };
       if (code === ABANDONED) return { kind: 'already_played', abandoned: true };
       if (code === NO_CHALLENGE) return { kind: 'no_challenge' };
+      if (code === ADMIN_FORCED_TRACKS) return { kind: 'admin_locked' };
       return { kind: 'error' };
     }
   }

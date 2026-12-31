@@ -45,7 +45,7 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
       </div>
 
       @if (!paused()) {
-        @if (hasScore() || remaining()) {
+        @if (hasScore() || (remaining() && !adminLocked())) {
           <!-- Une ligne d'état, centrée et discrète : le record (jamais en gros : un petit score ne se met pas sous le nez de qui l'a) et le temps qu'il reste. -->
           <div class="mt-5 text-center text-[15px] text-(--text-muted)" data-testid="home-status">
             @if (bestScore() !== null) {
@@ -55,7 +55,7 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
               <!-- La médiane d'hier (violet : les autres joueurs), pour qui n'a pas encore de record. -->
               <span class="whitespace-nowrap" data-testid="welcome-target">{{ 'daily.homeCard.target' | translate }} <b class="font-bold tabular-nums text-(--text-indigo)">{{ yesterdayMedian() ?? 0 | appPoints }}</b></span>
             }
-            @if (remaining(); as left) {
+            @if (!adminLocked() && remaining(); as left) {
               @if (hasScore()) {
                 <span class="mx-2.5" style="color:rgb(var(--rgb-text) / 0.4)" aria-hidden="true">·</span>
               }
@@ -69,7 +69,9 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
         }
 
         <!-- Une phrase juste au-dessus du bouton, toujours : le libellé du bouton lui répond. La phrase du jour d'un habitué, la règle pour qui n'a fini aucune partie, sinon une phrase simple. -->
-        @if (line(); as l) {
+        @if (adminLocked()) {
+          <p class="mx-auto mt-3.5 max-w-72 text-center text-base font-bold leading-snug text-(--text-hi)" data-testid="home-admin-locked">{{ 'daily.homeCard.adminLocked' | translate }}</p>
+        } @else if (line(); as l) {
           @let parts = split(l.phraseKey | translate: { value: marker });
           <p class="mx-auto mt-3.5 max-w-72 text-center text-[18px] font-bold leading-snug text-(--text-hi)" data-testid="home-line">
             {{ parts.before }}@if (parts.hasValue) {<b class="tabular-nums" style="font-family:var(--font-score)" [style.color]="l.kind === 'below' ? 'var(--text-hi)' : 'var(--color-accent-3)'">{{ l.kind === 'eve' || l.kind === 'week' ? l.value : (l.value | appPoints) }}</b>}{{ parts.after }}
@@ -81,7 +83,7 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
         }
       }
 
-      <button appButton type="button" size="lg" [block]="true" [class]="paused() ? 'mt-4' : 'mt-2.5'" (click)="startGame.emit()" data-testid="home-start">
+      <button appButton type="button" size="lg" [block]="true" [class]="paused() ? 'mt-4' : 'mt-2.5'" [disabled]="adminLocked()" (click)="startGame.emit()" data-testid="home-start">
         {{ buttonKey() | translate }}
       </button>
       @if (paused()) {
@@ -131,6 +133,8 @@ export class HomeChallengeCardComponent {
   /** Aucune partie finie : la règle en une phrase sous le titre. */
   readonly firstGame = input(false);
   readonly abandonLoading = input(false);
+  /** Compte admin, défi avec un morceau imposé : le bouton est désactivé et une phrase le dit. */
+  readonly adminLocked = input(false);
   readonly startGame = output<void>();
   readonly abandon = output<void>();
   readonly openStreak = output<void>();
@@ -143,6 +147,8 @@ export class HomeChallengeCardComponent {
     this.habit() ? homeLine({ recap: this.recap(), bestScore: this.bestScore(), streak: this.streak(), today: this.today() }) : null);
   protected readonly buttonKey = computed(() => {
     if (this.paused()) return 'gameplay.resume.resume';
+    // Désactivé : le libellé simple, pas une réplique à une phrase qui n'est plus là.
+    if (this.adminLocked()) return 'daily.welcome.start';
     const lineKey = this.line()?.buttonKey;
     if (lineKey) return lineKey;
     return this.habit() ? 'daily.homeLine.default' : 'daily.welcome.start';

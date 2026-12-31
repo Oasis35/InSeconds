@@ -101,6 +101,7 @@
       "pool_insufficient": "Pas assez de morceaux jouables hors cooldown pour ce tirage.",
       "forced_track_unavailable": "Un des morceaux n'est pas tirable demain (cooldown, désactivé ou sans extrait).",
       "forced_tracks_closed": "Le défi de demain est déjà tiré.",
+      "admin_forced_tracks": "Des morceaux ont été imposés au défi du jour : les admins ne le jouent pas.",
       "forced_tracks_too_many": "Pas plus de morceaux imposés qu'un défi n'en compte.",
       "repair_sessions_in_progress": "Des parties sont en cours sur ce défi : aucun morceau ne peut changer sous elles.",
       "repair_sessions_started": "Des parties ont déjà commencé sur ce défi : il ne se refait plus.",
@@ -130,7 +131,9 @@
       "not_playing": "Tu ne joues pas ce morceau : attends le suivant.",
       "track_over": "Le temps est écoulé pour ce morceau.",
       "already_answered": "Tu as déjà répondu à ce morceau.",
-      "listened_duration_below_verified_minimum": "La durée annoncée est inférieure à celle déjà écoutée."
+      "listened_duration_below_verified_minimum": "La durée annoncée est inférieure à celle déjà écoutée.",
+      "hint_locked": "Écoute un peu plus pour avoir un indice.",
+      "hint_limit_reached": "Tu as pris tous les indices de la partie."
     },
     "playlists": {
       "not_allowed": "La création de défis sur playlist n'est pas encore ouverte à ton compte.",
@@ -652,6 +655,7 @@
       "target": "Score à battre"
     },
     "homeCard": {
+      "adminLocked": "Pas de défi pour les admins aujourd'hui",
       "tracks": "{{ count }} morceaux",
       "rule": "Chaque seconde d’écoute te coûte des points.",
       "target": "À battre",
@@ -1185,7 +1189,11 @@
     }
   },
   "playlists": {
-    "sheet": {"options": "Options de {{title}}", "edit": "Modifier la liste", "delete": "Supprimer cette playlist"},
+    "sheet": {
+      "options": "Options de {{title}}",
+      "edit": "Modifier la liste",
+      "delete": "Supprimer cette playlist"
+    },
     "delete": {
       "title": "Supprimer « {{ title }} » ?",
       "body": "Ta playlist et tes défis dessus sont effacés, avec les parties jouées. Ça ne se défait pas.",
@@ -1193,13 +1201,27 @@
       "cancel": "Annuler",
       "activeTitle": "Des liens sont encore actifs",
       "activeIntro": "Si tu supprimes « {{ title }} », ça s'arrête pour tes amis :",
-      "links": {"one": "{{ count }} lien déjà joué par un ami ne marchera plus.", "other": "{{ count }} liens déjà joués par des amis ne marcheront plus."},
-      "groups": {"one": "{{ count }} défi de groupe en cours sera annulé.", "other": "{{ count }} défis de groupe en cours seront annulés."},
-      "sessions": {"one": "{{ count }} partie d'ami sera effacée avec son score.", "other": "{{ count }} parties d'amis seront effacées avec leurs scores."},
+      "links": {
+        "one": "{{ count }} lien déjà joué par un ami ne marchera plus.",
+        "other": "{{ count }} liens déjà joués par des amis ne marcheront plus."
+      },
+      "groups": {
+        "one": "{{ count }} défi de groupe en cours sera annulé.",
+        "other": "{{ count }} défis de groupe en cours seront annulés."
+      },
+      "sessions": {
+        "one": "{{ count }} partie d'ami sera effacée avec son score.",
+        "other": "{{ count }} parties d'amis seront effacées avec leurs scores."
+      },
       "confirmAnyway": "Supprimer quand même",
       "failed": "La suppression a échoué, réessaie dans un instant."
     },
-    "info": {"seen": "Titres déjà sortis dans tes défis : {{ seen }}. Les prochains tirages prennent d'abord les autres.", "allSeen": "Tous les titres disponibles sont déjà sortis. Les prochains tirages reprennent ceux sortis il y a le plus longtemps.", "capped": "Spotify ne nous laisse lire que les 100 premiers morceaux d'une playlist.", "cappedAppleMusic": "Apple Music ne nous laisse lire que les 300 premiers morceaux d'une playlist."},
+    "info": {
+      "seen": "Titres déjà sortis dans tes défis : {{ seen }}. Les prochains tirages prennent d'abord les autres.",
+      "allSeen": "Tous les titres disponibles sont déjà sortis. Les prochains tirages reprennent ceux sortis il y a le plus longtemps.",
+      "capped": "Spotify ne nous laisse lire que les 100 premiers morceaux d'une playlist.",
+      "cappedAppleMusic": "Apple Music ne nous laisse lire que les 300 premiers morceaux d'une playlist."
+    },
     "unavailable": {
       "many": "{{ count }} titres de ta playlist ne sont pas disponibles : ils ne sortiront pas dans le jeu.",
       "one": "1 titre de ta playlist n'est pas disponible : il ne sortira pas dans le jeu.",
@@ -1218,12 +1240,20 @@
       "search": "Chercher une playlist",
       "more": "+ {{count}} autres",
       "noMatch": "Aucune playlist ne correspond.",
-      "kind": { "deezer": "Deezer", "spotify": "Spotify", "apple_music": "Apple Music", "hand": "À la main" },
+      "kind": {
+        "deezer": "Deezer",
+        "spotify": "Spotify",
+        "apple_music": "Apple Music",
+        "hand": "À la main"
+      },
       "loading": "Lecture de la playlist…",
       "gone": "Introuvable (supprimée ou privée)",
       "down": "Ne répond pas",
       "play": "Jouer {{title}}",
-      "fresh": { "one": "+1 nouveau", "other": "+{{ count }} nouveaux" },
+      "fresh": {
+        "one": "+1 nouveau",
+        "other": "+{{ count }} nouveaux"
+      },
       "count": "{{ count }} titres"
     },
     "challenges": {
@@ -1423,7 +1453,8 @@
       "groupSentShort": "défi lancé",
       "groupBusy": "{{ group }} a déjà un défi en cours.",
       "groupBusyShort": "défi en cours",
-      "groupFailed": "Le défi n'a pas pu être lancé. Réessaie dans un instant.", "groupFollow": "Suivre le défi",
+      "groupFailed": "Le défi n'a pas pu être lancé. Réessaie dans un instant.",
+      "groupFollow": "Suivre le défi",
       "creatorScoreBy": "{{ pseudo }} :",
       "tracks": "Tes {{ count }} morceaux",
       "foundIn": " reconnu en ",

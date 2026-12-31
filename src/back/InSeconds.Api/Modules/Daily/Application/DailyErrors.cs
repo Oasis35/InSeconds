@@ -12,6 +12,9 @@ internal static class DailyProblems
     public static ProblemDetails NoChallenge() =>
         ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, DailyErrorCodes.NoChallenge, "Aucun défi disponible pour aujourd'hui.");
 
+    public static ProblemDetails AdminForcedTracks() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, DailyErrorCodes.AdminForcedTracks, "Des morceaux ont été imposés au défi du jour : les admins ne le jouent pas.");
+
     /// <summary>Un recalcul de toutes les photos figées tourne déjà (admin).</summary>
     public static ProblemDetails RecomputeInProgress() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, DailyAdminErrorCodes.RecomputeInProgress, "Un recalcul des statistiques figées est déjà en cours.");

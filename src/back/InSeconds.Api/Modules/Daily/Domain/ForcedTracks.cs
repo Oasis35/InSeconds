@@ -22,6 +22,19 @@ public sealed class ForcedTrack
     public int TrackId { get; private set; }
 }
 
+/// <summary>
+/// Un admin ne joue pas le défi d'un jour qui compte au moins un morceau imposé : en les choisissant, l'équipe d'administration les connaît. Cela
+/// vaut pour tout compte admin, quel que soit celui qui a imposé. Rien de plus n'est stocké : on croise les imposés restants avec les morceaux du
+/// défi, donc un imposé retiré, ou remplacé (par le tirage à minuit, ou par une réparation), ne bloque pas.
+/// </summary>
+public static class AdminForcedTrackLock
+{
+    public static bool Applies(IReadOnlyCollection<int> forced, IEnumerable<int> challengeTracks) => challengeTracks.Any(forced.Contains);
+
+    public static async Task<bool> AppliesAsync(IDailyStore store, DailyChallenge challenge, CancellationToken ct) =>
+        Applies(await store.GetForcedTrackIdsAsync(challenge.Date, ct), challenge.Tracks.Select(t => t.TrackId));
+}
+
 /// <summary>Le tirage d'un défi quand l'admin a imposé des morceaux : les imposés encore éligibles d'abord, le reste tiré par le sélecteur.</summary>
 public static class ForcedTrackSelection
 {

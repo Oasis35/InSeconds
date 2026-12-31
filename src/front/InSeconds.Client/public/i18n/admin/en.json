@@ -29,14 +29,26 @@
       "empty": "No replacement to review for now.",
       "noMatch": "No replacement matches these filters.",
       "usedIn": "Used in",
-      "usedInMore": { "one": "and {{ count }} more", "other": "and {{ count }} more" },
+      "usedInMore": {
+        "one": "and {{ count }} more",
+        "other": "and {{ count }} more"
+      },
       "playlist": {
         "label": "Playlist",
         "remove": "Remove the playlist filter",
         "empty": "No track of this playlist has a replacement.",
-        "replaced": { "one": "{{ count }} replaced", "other": "{{ count }} replaced" },
-        "replacedOf": { "one": "{{ count }} replaced out of {{ announced }}", "other": "{{ count }} replaced out of {{ announced }}" },
-        "reviewed": { "one": "{{ count }} reviewed", "other": "{{ count }} reviewed" }
+        "replaced": {
+          "one": "{{ count }} replaced",
+          "other": "{{ count }} replaced"
+        },
+        "replacedOf": {
+          "one": "{{ count }} replaced out of {{ announced }}",
+          "other": "{{ count }} replaced out of {{ announced }}"
+        },
+        "reviewed": {
+          "one": "{{ count }} reviewed",
+          "other": "{{ count }} reviewed"
+        }
       },
       "view": {
         "all": "All",
@@ -419,25 +431,52 @@
       "colCounts": "Playable / silent",
       "colGames": "Games",
       "colChecked": "Checked",
-      "kind": { "deezer": "Deezer", "spotify": "Spotify", "apple_music": "Apple Music", "hand": "Hand-made" },
-      "view": { "all": "All", "problems": "With problems", "neverPlayed": "Never played", "stale": "Old" },
+      "kind": {
+        "deezer": "Deezer",
+        "spotify": "Spotify",
+        "apple_music": "Apple Music",
+        "hand": "Hand-made"
+      },
+      "view": {
+        "all": "All",
+        "problems": "With problems",
+        "neverPlayed": "Never played",
+        "stale": "Old"
+      },
       "byOwner": "By submitter",
       "ownerClear": "Clear the submitter filter",
       "ownerSearch": "Search a pseudo",
       "ownersOnlyProblems": "With problems",
       "ownersEmpty": "No submitter.",
-      "ownerPlaylists": { "one": "{{ count }} playlist", "other": "{{ count }} playlists" },
-      "ownerProblems": { "one": "{{ count }} with problems", "other": "{{ count }} with problems" },
+      "ownerPlaylists": {
+        "one": "{{ count }} playlist",
+        "other": "{{ count }} playlists"
+      },
+      "ownerProblems": {
+        "one": "{{ count }} with problems",
+        "other": "{{ count }} with problems"
+      },
       "deleted": {
         "chip": "Deleted",
         "untitled": "Untitled playlist",
         "byCreator": "deleted by its creator",
         "titles": "{{ count }} tracks",
         "today": "Deleted today",
-        "ago": { "one": "Deleted yesterday", "other": "Deleted {{ count }} days ago" },
-        "erase": { "one": "automatic erasure tomorrow", "other": "automatic erasure in {{ count }} days", "action": "Delete for good" },
+        "ago": {
+          "one": "Deleted yesterday",
+          "other": "Deleted {{ count }} days ago"
+        },
+        "erase": {
+          "one": "automatic erasure tomorrow",
+          "other": "automatic erasure in {{ count }} days",
+          "action": "Delete for good"
+        },
         "eraseLabel": "Delete {{ title }} for good",
-        "confirm": { "title": "Delete \"{{ title }}\" for good?", "body": "The known size, the check journal and the title are erased. Nothing is left of this playlist. If a player adds it again, it starts from scratch.", "cancel": "Cancel" }
+        "confirm": {
+          "title": "Delete \"{{ title }}\" for good?",
+          "body": "The known size, the check journal and the title are erased. Nothing is left of this playlist. If a player adds it again, it starts from scratch.",
+          "cancel": "Cancel"
+        }
       },
       "gone": "Gone",
       "gamesCount": "Games: {{ count }}",
@@ -457,7 +496,12 @@
         "silentOnly": "Silent without a fix only",
         "challenges": "Draws",
         "alert": "Creator alert",
-        "menu": { "silent": "Silent tracks", "tracks": "Latest draw", "pool": "Added by hand", "history": "Check history" },
+        "menu": {
+          "silent": "Silent tracks",
+          "tracks": "Latest draw",
+          "pool": "Added by hand",
+          "history": "Check history"
+        },
         "muted": {
           "search": "Artist or title",
           "export": "Export silent tracks (CSV)",
@@ -473,17 +517,32 @@
           "csvArtist": "Artist",
           "csvTitle": "Title",
           "csvStatus": "Status",
-          "reason": { "not_found": "Not found", "refused": "Version refused" }
+          "reason": {
+            "not_found": "Not found",
+            "refused": "Version refused"
+          }
         },
         "refresh": "Refresh",
         "refreshing": "Checking…",
         "refreshQueued": "Check started: the page updates in a few seconds.",
         "conversionQueued": "Check started: the list has to be rebuilt, which can take several minutes. The page updates by itself.",
-        "alertValue": { "one": "{{ count }} track skipped for their friends", "other": "{{ count }} tracks skipped for their friends" },
-        "viewReplacements": { "one": "See its replacement", "other": "See its {{ count }} replacements" },
+        "alertValue": {
+          "one": "{{ count }} track skipped for their friends",
+          "other": "{{ count }} tracks skipped for their friends"
+        },
+        "viewReplacements": {
+          "one": "See its replacement",
+          "other": "See its {{ count }} replacements"
+        },
         "gap": {
-          "duplicates": { "one": "{{ count }} duplicate track, counted only once.", "other": "{{ count }} duplicate tracks, counted only once." },
-          "overLimit": { "one": "{{ count }} track beyond the reading limit.", "other": "{{ count }} tracks beyond the reading limit." }
+          "duplicates": {
+            "one": "{{ count }} duplicate track, counted only once.",
+            "other": "{{ count }} duplicate tracks, counted only once."
+          },
+          "overLimit": {
+            "one": "{{ count }} track beyond the reading limit.",
+            "other": "{{ count }} tracks beyond the reading limit."
+          }
         },
         "maskedTitle": "Hidden title",
         "maskTitle": "Hide title",
@@ -516,18 +575,43 @@
       },
       "history": {
         "empty": "No change since the first check.",
-        "scope": { "source": "Playlist", "pool": "List and previews" },
+        "scope": {
+          "source": "Playlist",
+          "pool": "List and previews"
+        },
         "forced": "requested",
         "announced": "Announced",
         "playable": "playable",
         "silent": "silent",
-        "changedTracks": { "one": "{{ count }} track", "other": "{{ count }} tracks" },
+        "changedTracks": {
+          "one": "{{ count }} track",
+          "other": "{{ count }} tracks"
+        },
         "noTracks": "No track involved.",
-        "change": { "added": "Added", "removed": "Removed", "turned_silent": "Turned silent", "playable_again": "Playable again", "replaced": "Replaced", "no_version": "No version" }
+        "change": {
+          "added": "Added",
+          "removed": "Removed",
+          "turned_silent": "Turned silent",
+          "playable_again": "Playable again",
+          "replaced": "Replaced",
+          "no_version": "No version"
+        }
       },
-      "trackState": { "playable": "Playable", "silent": "Silent", "replaced": "Replaced" },
-      "poolState": { "unknown": "Not checked", "playable": "Playable", "silent": "Silent, no fix", "replaced": "Silent, replaceable" },
-      "substitution": { "same_isrc": "same recording", "close_version": "close version" },
+      "trackState": {
+        "playable": "Playable",
+        "silent": "Silent",
+        "replaced": "Replaced"
+      },
+      "poolState": {
+        "unknown": "Not checked",
+        "playable": "Playable",
+        "silent": "Silent, no fix",
+        "replaced": "Silent, replaceable"
+      },
+      "substitution": {
+        "same_isrc": "same recording",
+        "close_version": "close version"
+      },
       "figures": {
         "playable": "playable",
         "playableOne": "playable",
@@ -610,7 +694,11 @@
       "notificationResetTitle": "Reset notifications?",
       "notificationResetBody": "{{pseudo}}’s subscriptions are deleted. A device where this account had turned them on takes a new one next time it opens.",
       "notificationResetYes": "Reset",
-      "notificationOutcome": {"sent": "sent", "gone": "dead subscription, removed", "failed": "refused or service unreachable"},
+      "notificationOutcome": {
+        "sent": "sent",
+        "gone": "dead subscription, removed",
+        "failed": "refused or service unreachable"
+      },
       "notifiedCount": "Notifications · {{count}}",
       "title": "Registered accounts",
       "filterPlaceholder": "Filter by username or email",
@@ -928,6 +1016,7 @@
       "warning": {
         "purge": "Challenges without a game for longer than this will be deleted with their games at the night purge, and it cannot be undone.",
         "nextChallenge": "Takes effect with the next challenge, generated at midnight UTC: today's challenge and games already started keep the previous rules.",
+        "hints": "Applies to the daily challenge from the next one, generated at midnight UTC. Live mode applies it at once, even to a game already started.",
         "youtube": "If it stays closed for more than 30 days, clips are no longer re-checked, which YouTube requires within 30 days.",
         "suggestionIndex": "If it is closed, all answer search goes back through Deezer: more calls on the shared quota."
       },
@@ -1129,7 +1218,13 @@
         "youtube": "YouTube",
         "musicbrainz": "MusicBrainz"
       },
-      "recording": { "cover": "Cover", "live": "Live", "firstRelease": "First release", "open": "Open", "openLong": "Open on MusicBrainz" },
+      "recording": {
+        "cover": "Cover",
+        "live": "Live",
+        "firstRelease": "First release",
+        "open": "Open",
+        "openLong": "Open on MusicBrainz"
+      },
       "indicator": {
         "youtubeMissing": "not found",
         "youtubeGone": "video unavailable",
@@ -1540,7 +1635,10 @@
       }
     },
     "Playlists": {
-      "OpenToAll": { "label": "Playlists open to everyone", "help": "On: every account can create playlist challenges. Off: testers only. Playing through a link is always open." },
+      "OpenToAll": {
+        "label": "Playlists open to everyone",
+        "help": "On: every account can create playlist challenges. Off: testers only. Playing through a link is always open."
+      },
       "TracksPerChallenge": {
         "label": "Tracks per challenge",
         "help": "Tracks drawn per challenge; a playlist must offer at least as many playable ones."

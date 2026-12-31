@@ -29,14 +29,26 @@
       "empty": "Aucun remplacement à relire pour l'instant.",
       "noMatch": "Aucun remplacement ne correspond à ces filtres.",
       "usedIn": "Utilisé dans",
-      "usedInMore": { "one": "et {{ count }} autre", "other": "et {{ count }} autres" },
+      "usedInMore": {
+        "one": "et {{ count }} autre",
+        "other": "et {{ count }} autres"
+      },
       "playlist": {
         "label": "Playlist",
         "remove": "Retirer le filtre par playlist",
         "empty": "Aucun titre de cette playlist n'a de remplacement.",
-        "replaced": { "one": "{{ count }} remplacé", "other": "{{ count }} remplacés" },
-        "replacedOf": { "one": "{{ count }} remplacé sur {{ announced }}", "other": "{{ count }} remplacés sur {{ announced }}" },
-        "reviewed": { "one": "{{ count }} relu", "other": "{{ count }} relus" }
+        "replaced": {
+          "one": "{{ count }} remplacé",
+          "other": "{{ count }} remplacés"
+        },
+        "replacedOf": {
+          "one": "{{ count }} remplacé sur {{ announced }}",
+          "other": "{{ count }} remplacés sur {{ announced }}"
+        },
+        "reviewed": {
+          "one": "{{ count }} relu",
+          "other": "{{ count }} relus"
+        }
       },
       "view": {
         "toReview": "À relire",
@@ -419,25 +431,52 @@
       "colCounts": "Jouables / muets",
       "colGames": "Parties",
       "colChecked": "Vérifiée",
-      "kind": { "deezer": "Deezer", "spotify": "Spotify", "apple_music": "Apple Music", "hand": "À la main" },
-      "view": { "all": "Toutes", "problems": "En problème", "neverPlayed": "Jamais jouées", "stale": "Anciennes" },
+      "kind": {
+        "deezer": "Deezer",
+        "spotify": "Spotify",
+        "apple_music": "Apple Music",
+        "hand": "À la main"
+      },
+      "view": {
+        "all": "Toutes",
+        "problems": "En problème",
+        "neverPlayed": "Jamais jouées",
+        "stale": "Anciennes"
+      },
       "byOwner": "Par déposant",
       "ownerClear": "Retirer le filtre déposant",
       "ownerSearch": "Chercher un pseudo",
       "ownersOnlyProblems": "Avec problèmes",
       "ownersEmpty": "Aucun déposant.",
-      "ownerPlaylists": { "one": "{{ count }} playlist", "other": "{{ count }} playlists" },
-      "ownerProblems": { "one": "{{ count }} en problème", "other": "{{ count }} en problème" },
+      "ownerPlaylists": {
+        "one": "{{ count }} playlist",
+        "other": "{{ count }} playlists"
+      },
+      "ownerProblems": {
+        "one": "{{ count }} en problème",
+        "other": "{{ count }} en problème"
+      },
       "deleted": {
         "chip": "Supprimées",
         "untitled": "Playlist sans titre",
         "byCreator": "supprimée par son créateur",
         "titles": "{{ count }} titres",
         "today": "Supprimée aujourd'hui",
-        "ago": { "one": "Supprimée hier", "other": "Supprimée il y a {{ count }} jours" },
-        "erase": { "one": "effacement automatique demain", "other": "effacement automatique dans {{ count }} jours", "action": "Supprimer définitivement" },
+        "ago": {
+          "one": "Supprimée hier",
+          "other": "Supprimée il y a {{ count }} jours"
+        },
+        "erase": {
+          "one": "effacement automatique demain",
+          "other": "effacement automatique dans {{ count }} jours",
+          "action": "Supprimer définitivement"
+        },
         "eraseLabel": "Supprimer définitivement {{ title }}",
-        "confirm": { "title": "Supprimer « {{ title }} » pour de bon ?", "body": "On efface la taille connue, le journal des vérifications et le titre. Il ne restera rien de cette playlist. Si un joueur la dépose de nouveau, elle repart de zéro.", "cancel": "Annuler" }
+        "confirm": {
+          "title": "Supprimer « {{ title }} » pour de bon ?",
+          "body": "On efface la taille connue, le journal des vérifications et le titre. Il ne restera rien de cette playlist. Si un joueur la dépose de nouveau, elle repart de zéro.",
+          "cancel": "Annuler"
+        }
       },
       "gone": "Disparue",
       "gamesCount": "Parties : {{ count }}",
@@ -457,7 +496,12 @@
         "silentOnly": "Muets sans solution seulement",
         "challenges": "Tirages",
         "alert": "Alerte créateur",
-        "menu": { "silent": "Titres muets", "tracks": "Dernier tirage", "pool": "Ajoutés à la main", "history": "Historique des vérifications" },
+        "menu": {
+          "silent": "Titres muets",
+          "tracks": "Dernier tirage",
+          "pool": "Ajoutés à la main",
+          "history": "Historique des vérifications"
+        },
         "muted": {
           "search": "Artiste ou titre",
           "export": "Exporter les muets (CSV)",
@@ -473,17 +517,32 @@
           "csvArtist": "Artiste",
           "csvTitle": "Titre",
           "csvStatus": "Statut",
-          "reason": { "not_found": "Introuvable", "refused": "Version refusée" }
+          "reason": {
+            "not_found": "Introuvable",
+            "refused": "Version refusée"
+          }
         },
         "refresh": "Actualiser",
         "refreshing": "Vérification en cours…",
         "refreshQueued": "Vérification lancée : la page se met à jour dans quelques secondes.",
         "conversionQueued": "Vérification lancée : la liste est à refaire, cela peut prendre plusieurs minutes. La page se met à jour seule.",
-        "alertValue": { "one": "{{ count }} titre sauté chez ses amis", "other": "{{ count }} titres sautés chez ses amis" },
-        "viewReplacements": { "one": "Voir son remplacement", "other": "Voir ses {{ count }} remplacements" },
+        "alertValue": {
+          "one": "{{ count }} titre sauté chez ses amis",
+          "other": "{{ count }} titres sautés chez ses amis"
+        },
+        "viewReplacements": {
+          "one": "Voir son remplacement",
+          "other": "Voir ses {{ count }} remplacements"
+        },
         "gap": {
-          "duplicates": { "one": "{{ count }} titre en double, compté une seule fois.", "other": "{{ count }} titres en double, comptés une seule fois." },
-          "overLimit": { "one": "{{ count }} titre au-delà de la limite de lecture.", "other": "{{ count }} titres au-delà de la limite de lecture." }
+          "duplicates": {
+            "one": "{{ count }} titre en double, compté une seule fois.",
+            "other": "{{ count }} titres en double, comptés une seule fois."
+          },
+          "overLimit": {
+            "one": "{{ count }} titre au-delà de la limite de lecture.",
+            "other": "{{ count }} titres au-delà de la limite de lecture."
+          }
         },
         "maskedTitle": "Titre masqué",
         "maskTitle": "Masquer le titre",
@@ -516,18 +575,43 @@
       },
       "history": {
         "empty": "Aucun changement depuis la première vérification.",
-        "scope": { "source": "Playlist", "pool": "Liste et extraits" },
+        "scope": {
+          "source": "Playlist",
+          "pool": "Liste et extraits"
+        },
         "forced": "demandée",
         "announced": "Annoncés",
         "playable": "jouables",
         "silent": "muets",
-        "changedTracks": { "one": "{{ count }} morceau", "other": "{{ count }} morceaux" },
+        "changedTracks": {
+          "one": "{{ count }} morceau",
+          "other": "{{ count }} morceaux"
+        },
         "noTracks": "Aucun morceau concerné.",
-        "change": { "added": "Ajouté", "removed": "Retiré", "turned_silent": "Devenu muet", "playable_again": "Redevenu jouable", "replaced": "Remplacé", "no_version": "Sans version" }
+        "change": {
+          "added": "Ajouté",
+          "removed": "Retiré",
+          "turned_silent": "Devenu muet",
+          "playable_again": "Redevenu jouable",
+          "replaced": "Remplacé",
+          "no_version": "Sans version"
+        }
       },
-      "trackState": { "playable": "Jouable", "silent": "Muet", "replaced": "Remplacé" },
-      "poolState": { "unknown": "Pas vérifié", "playable": "Jouable", "silent": "Muet, sans solution", "replaced": "Muet, remplaçable" },
-      "substitution": { "same_isrc": "même enregistrement", "close_version": "version proche" },
+      "trackState": {
+        "playable": "Jouable",
+        "silent": "Muet",
+        "replaced": "Remplacé"
+      },
+      "poolState": {
+        "unknown": "Pas vérifié",
+        "playable": "Jouable",
+        "silent": "Muet, sans solution",
+        "replaced": "Muet, remplaçable"
+      },
+      "substitution": {
+        "same_isrc": "même enregistrement",
+        "close_version": "version proche"
+      },
       "figures": {
         "playable": "jouables",
         "playableOne": "jouable",
@@ -610,7 +694,11 @@
       "notificationResetTitle": "Réinitialiser les notifications ?",
       "notificationResetBody": "Les abonnements de {{pseudo}} sont effacés. Un appareil où ce compte les avait activées en reprend un à sa prochaine ouverture.",
       "notificationResetYes": "Réinitialiser",
-      "notificationOutcome": {"sent": "envoyé", "gone": "abonnement mort, supprimé", "failed": "refusé ou service injoignable"},
+      "notificationOutcome": {
+        "sent": "envoyé",
+        "gone": "abonnement mort, supprimé",
+        "failed": "refusé ou service injoignable"
+      },
       "notifiedCount": "Notifications · {{count}}",
       "title": "Comptes inscrits",
       "filterPlaceholder": "Filtrer par pseudo ou email",
@@ -928,6 +1016,7 @@
       "warning": {
         "purge": "Les défis sans partie depuis plus de ce délai seront supprimés avec leurs parties à la purge de la nuit, sans retour possible.",
         "nextChallenge": "Prend effet au prochain défi, généré à minuit UTC : le défi du jour et les parties commencées gardent les règles d'avant.",
+        "hints": "Vaut pour le défi du jour à partir du prochain, généré à minuit UTC. Le Live l'applique tout de suite, même à une partie commencée.",
         "youtube": "S'il est fermé plus de 30 jours, les clips ne sont plus revérifiés, ce que YouTube exige avant 30 jours.",
         "suggestionIndex": "S'il est fermé, toute la recherche de réponses repasse par Deezer : plus d'appels sur le quota partagé."
       },
@@ -1129,7 +1218,13 @@
         "youtube": "YouTube",
         "musicbrainz": "MusicBrainz"
       },
-      "recording": { "cover": "Reprise", "live": "Live", "firstRelease": "1re sortie", "open": "Ouvrir", "openLong": "Ouvrir sur MusicBrainz" },
+      "recording": {
+        "cover": "Reprise",
+        "live": "Live",
+        "firstRelease": "1re sortie",
+        "open": "Ouvrir",
+        "openLong": "Ouvrir sur MusicBrainz"
+      },
       "indicator": {
         "youtubeMissing": "introuvable",
         "youtubeGone": "vidéo indisponible",
@@ -1342,7 +1437,7 @@
       },
       "HintsPerChallenge": {
         "label": "Indices par défi",
-        "help": "Indices qu'un joueur peut prendre sur tout le défi, à placer où il veut ; 0 les désactive."
+        "help": "Indices qu'un joueur peut prendre sur tout le défi (ou sur une partie du Live), à placer où il veut ; 0 les désactive."
       },
       "HintUnlockDurationsSeconds": {
         "label": "Seuils d'écoute des indices (s)",
@@ -1540,7 +1635,10 @@
       }
     },
     "Playlists": {
-      "OpenToAll": { "label": "Playlists ouvertes à tous", "help": "Ouvert : tous les comptes créent des défis sur playlist. Fermé : les testeurs seulement. Le jeu par le lien reste ouvert à tous." },
+      "OpenToAll": {
+        "label": "Playlists ouvertes à tous",
+        "help": "Ouvert : tous les comptes créent des défis sur playlist. Fermé : les testeurs seulement. Le jeu par le lien reste ouvert à tous."
+      },
       "TracksPerChallenge": {
         "label": "Morceaux par défi",
         "help": "Morceaux tirés par défi ; une playlist doit en offrir au moins autant de jouables."

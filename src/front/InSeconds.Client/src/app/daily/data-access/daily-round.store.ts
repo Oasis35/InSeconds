@@ -253,6 +253,11 @@ export const DailyRoundStore = signalStore(
             patchState(store, { phase: 'ended' });
             home.fail('no_challenge');
             return 'home';
+          case 'admin_locked':
+            patchState(store, { phase: 'ended' });
+            // L'accueil relit l'état du jour : sa carte montre le bouton désactivé.
+            void home.init();
+            return 'home';
           default:
             patchState(store, { phase: 'ended' });
             home.fail('error');

@@ -138,6 +138,38 @@ describe('LiveStore', () => {
     expect(store.reaction()).toBe('love');
   });
 
+  it('prend l\'indice du morceau après avoir envoyé l\'écoute, et garde celui que le serveur rend', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    const hint = { level: 1, facts: [{ kind: 'decade' as const, value: '1990' }] };
+    api.hinted = { kind: 'ok', state: { ...LIVE_PLAYING, stop: { ...LIVE_STOP, hint }, hints: { ...LIVE_PLAYING.hints, remaining: 1 } } };
+    round.listenMore();
+    TestBed.tick();
+
+    await store.takeHint();
+
+    expect(api.calls.some(c => c.startsWith('listened:7:'))).toBe(true);
+    expect(api.calls.findIndex(c => c.startsWith('listened:7:'))).toBeLessThan(api.calls.indexOf('hint:7'));
+    expect(store.hint()).toEqual(hint);
+    expect(store.hintsRemaining()).toBe(1);
+    await store.takeHint();
+    expect(api.calls.filter(c => c === 'hint:7')).toHaveLength(1);
+  });
+
+  it('un indice refusé se dit ; « plus d\'indice » relit le stock', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    api.hinted = { kind: 'locked' };
+    await store.takeHint();
+    expect(store.hintError()).toBe('locked');
+
+    api.hinted = { kind: 'limit' };
+    api.current = ok({ ...LIVE_PLAYING, hints: { ...LIVE_PLAYING.hints, remaining: 0 } });
+    await store.takeHint();
+    expect(store.hintError()).toBeNull();
+    expect(store.hintsRemaining()).toBe(0);
+  });
+
   it('vote sur le morceau dont il voit le résultat, même seul, et garde le vote que le serveur rend', async () => {
     await store.board();
     await reads(LIVE_PLAYING);

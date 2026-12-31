@@ -3,7 +3,7 @@ import { RoundHint } from '../../gameplay/domain/hint';
 import { Streak } from './streak';
 
 /** Ce que le serveur dit de la partie du jour pour ce navigateur (`GET /api/daily/today`). */
-export type TodayState = 'no_challenge' | 'can_start' | 'resumable' | 'already_played' | 'abandoned';
+export type TodayState = 'no_challenge' | 'admin_locked' | 'can_start' | 'resumable' | 'already_played' | 'abandoned';
 
 export interface DailyToday {
   readonly state: TodayState;
@@ -188,4 +188,5 @@ export type StartOutcome =
   | { readonly kind: 'ok'; readonly session: StartedSession }
   | { readonly kind: 'already_played'; readonly abandoned: boolean }
   | { readonly kind: 'no_challenge' }
+  | { readonly kind: 'admin_locked' }
   | { readonly kind: 'error' };

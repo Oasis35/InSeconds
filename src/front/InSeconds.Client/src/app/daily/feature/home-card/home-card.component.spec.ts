@@ -41,7 +41,7 @@ class StubGuestTile {}
 
 function setup(screen: DailyScreen, extra: Record<string, unknown> = {}, starting = false) {
   const store = {
-    screen: signal(screen), stale: () => false, init: vi.fn(), linked: () => false, guestTile: () => null, abandoned: () => false,
+    screen: signal(screen), today: () => null, stale: () => false, init: vi.fn(), linked: () => false, guestTile: () => null, abandoned: () => false,
     stats: () => null, toasts: () => ({ gelEarned: false, gelUsed: false }),
     peekTracksCount: () => 5, peekCompletedCount: () => 0, pillStreak: () => 0, bestScore: () => null, yesterdayMedian: () => null, recap: () => null,
     firstGame: () => true, gamesPlayed: () => 0, maxScore: () => 0, dayVerdict: () => null, countdown: () => '', canShare: () => true, freezesUsed: () => 0,

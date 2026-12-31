@@ -569,6 +569,96 @@
         }
       }
     },
+    "/api/live/hints": {
+      "post": {
+        "tags": [
+          "Live"
+        ],
+        "operationId": "hintLive",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HintLive"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveStateResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/live/reactions": {
       "post": {
         "tags": [
@@ -1015,6 +1105,18 @@
           }
         }
       },
+      "HintLive": {
+        "required": [
+          "stopNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "stopNumber": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "ListenLive": {
         "required": [
           "stopNumber",
@@ -1150,6 +1252,65 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          }
+        }
+      },
+      "LiveHintFactResponse": {
+        "required": [
+          "kind",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      },
+      "LiveHintResponse": {
+        "required": [
+          "level",
+          "facts"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiveHintFactResponse"
+            }
+          }
+        }
+      },
+      "LiveHintStockResponse": {
+        "required": [
+          "perTrip",
+          "remaining",
+          "unlockSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "perTrip": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "remaining": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unlockSeconds": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
             }
           }
         }
@@ -1347,7 +1508,8 @@
           "durations",
           "push",
           "sequence",
-          "riders"
+          "riders",
+          "hints"
         ],
         "type": "object",
         "properties": {
@@ -1410,6 +1572,9 @@
             "items": {
               "$ref": "#/components/schemas/LiveRiderResponse"
             }
+          },
+          "hints": {
+            "$ref": "#/components/schemas/LiveHintStockResponse"
           }
         }
       },
@@ -1509,6 +1674,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "hint": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiveHintResponse"
+              }
             ]
           }
         }
@@ -1690,6 +1865,9 @@
     },
     {
       "name": "GetLiveStandingsEndpoint"
+    },
+    {
+      "name": "HintLiveEndpoint"
     },
     {
       "name": "LeaveLiveEndpoint"

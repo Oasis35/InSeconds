@@ -1,5 +1,14 @@
+import { RoundHint } from '../../gameplay/domain/hint';
 import { RoundResult } from '../../gameplay/domain/round-result';
 import { RoundScoring } from '../../gameplay/domain/stake';
+
+/** Les indices de sa partie, comme au Défi du jour : un stock pour les cinq morceaux, et les écoutes qui ouvrent chaque niveau. */
+export interface LiveHintStock {
+  /** 0 : pas d'indices, la rangée ne se montre pas. */
+  readonly perTrip: number;
+  readonly remaining: number;
+  readonly unlockSeconds: readonly number[];
+}
 
 /** Où en est le train : à l'arrêt, un morceau va partir, un morceau se joue. */
 export type LivePhase = 'parked' | 'countdown' | 'playing';
@@ -88,6 +97,8 @@ export interface LiveStop {
   readonly sent: boolean;
   /** Son vote sur ce morceau, vu de lui seul. */
   readonly vote: LiveVote | null;
+  /** L'indice qu'il a pris sur ce morceau, vu de lui seul. */
+  readonly hint: RoundHint | null;
 }
 
 export interface LiveTripStop {
@@ -127,6 +138,7 @@ export interface LiveState {
   readonly sequence: number;
   /** Les autres joueurs à bord, amis d'abord, connus aussi avant de monter. */
   readonly riders: readonly LivePlayer[];
+  readonly hints: LiveHintStock;
 }
 
 /** Qui est monté et qui est descendu entre deux états. */
