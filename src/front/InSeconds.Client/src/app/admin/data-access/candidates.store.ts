@@ -14,7 +14,7 @@ export { CANDIDATES_VIDEOS_GRACE_POLLS } from './with-candidate-videos';
 
 /** Tant que des candidats attendent leur lecture chez Deezer ou leur ajout, la liste est relue à ce rythme. */
 /** Ce qui, en changeant, change les morceaux à comparer. */
-const candidatesSignature = (list: readonly Candidate[]) => list.map(c => `${c.id}${c.isDismissed ? 'x' : ''}`).sort().join();
+const candidatesSignature = (list: readonly Candidate[]) => list.map(c => `${c.id}${c.isDismissed ? 'x' : ''}`).sort((a, b) => a.localeCompare(b)).join();
 
 export const CANDIDATES_POLL_MS = 3000;
 /**
