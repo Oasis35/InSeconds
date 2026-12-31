@@ -13,6 +13,9 @@ import { withCandidateVideos } from './with-candidate-videos';
 export { CANDIDATES_VIDEOS_GRACE_POLLS } from './with-candidate-videos';
 
 /** Tant que des candidats attendent leur lecture chez Deezer ou leur ajout, la liste est relue à ce rythme. */
+/** Ce qui, en changeant, change les morceaux à comparer. */
+const candidatesSignature = (list: readonly Candidate[]) => list.map(c => `${c.id}${c.isDismissed ? 'x' : ''}`).sort().join();
+
 export const CANDIDATES_POLL_MS = 3000;
 /**
  * Les fans de l'artiste arrivent un peu **après** la lecture du morceau (le même message les lit, une pause plus loin) : à l'ouverture de la page et à chaque
@@ -133,9 +136,12 @@ export const CandidatesStore = signalStore(
         const candidates = await api.listCandidates(store.sort());
         if (mine !== latest) return;
         const known = new Set(candidates.map(c => c.id));
+        const changed = candidatesSignature(candidates) !== candidatesSignature(store.candidates());
         counts.setCandidates(todoCount(candidates));
         patchState(store, { candidates, selectedIds: store.selectedIds().filter(id => known.has(id)) }, setFulfilled());
         store.syncVideosPending();
+        // Un candidat parti, ajouté ou écarté : le pool et le sas ont changé (l'ajout se fait en arrière-plan, d'où la relecture au sondage).
+        if (changed) void refreshArtistTracks();
       } catch (error) {
         const appError = await toAppError(error);
         if (mine === latest) patchState(store, setError(appError));
@@ -184,7 +190,6 @@ export const CandidatesStore = signalStore(
       }
       patchState(store, { busy: false });
       await load(false);
-      void refreshArtistTracks();
       return error;
     }
 

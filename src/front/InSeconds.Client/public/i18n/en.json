@@ -1578,6 +1578,7 @@
         "inPool": "{{ count }} in the catalogue",
         "compare": "Compare",
         "see": "View",
+        "nonePool": "Nothing by {{ artist }} in the catalogue",
         "heading": "{{ artist }} in the catalogue · {{ count }}",
         "sameTitle": "same title",
         "sameRecording": "same recording",

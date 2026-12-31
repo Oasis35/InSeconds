@@ -19,7 +19,7 @@ describe('CandidateArtistTracksComponent', () => {
     const listened: number[] = [];
     let retried = 0;
     fixture.componentInstance.listen.subscribe(t => listened.push(t.id));
-    fixture.componentInstance.retry.subscribe(() => retried++);
+    fixture.componentInstance.needed.subscribe(() => retried++);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const rows = () => Array.from(el.querySelectorAll<HTMLElement>('[data-testid="artist-track"]'));
@@ -36,6 +36,12 @@ describe('CandidateArtistTracksComponent', () => {
     const { el, retried } = render({ status: 'error', tracks: [] });
     el.querySelector<HTMLButtonElement>('[data-testid="artist-tracks-retry"]')!.click();
     expect(retried()).toBe(1);
+  });
+
+  it('demande la liste dès qu\'il s\'affiche sans l\'avoir, et pas quand il l\'a', () => {
+    expect(render(null).retried()).toBe(1);
+    TestBed.resetTestingModule();
+    expect(render({ status: 'ready', tracks: [] }).retried()).toBe(0);
   });
 
   it('encadre le morceau proche et dit pourquoi, et date le dernier défi', () => {

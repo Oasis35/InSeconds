@@ -218,11 +218,8 @@ export class SubstitutionsPage {
   protected async listen(item: AdminSubstitution): Promise<void> {
     const key = String(item.id);
     this.failedId.set(null);
-    await this.player.listen(key, () => this.catalogue.findPreviewUrl({ artist: item.replacementArtist, title: item.replacementTitle, deezerTrackId: item.replacementDeezerTrackId }));
-    if (this.player.key() === key && this.player.url() === null) {
-      this.player.stop();
-      this.failedId.set(item.id);
-    }
+    const found = await this.player.tryListen(key, () => this.catalogue.findPreviewUrl({ artist: item.replacementArtist, title: item.replacementTitle, deezerTrackId: item.replacementDeezerTrackId }));
+    if (!found) this.failedId.set(item.id);
   }
 
   /** « Changer » : la fenêtre centrée où l'admin choisit lui-même le remplaçant (le lecteur et le store de la page lui sont fournis par l'injecteur). */

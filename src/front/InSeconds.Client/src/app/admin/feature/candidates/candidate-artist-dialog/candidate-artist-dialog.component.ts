@@ -4,7 +4,6 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AudioPreviewPlayer } from '../../../../core/audio-preview/audio-preview.player';
 import { ButtonComponent } from '../../../../ui/button/button.component';
 import { ModalFrameComponent } from '../../../../ui/modal/modal-frame.component';
-import { listenToKey } from '../../../data-access/artist-track-listening';
 import { CandidatesStore } from '../../../data-access/candidates.store';
 import { ArtistTrack, artistTrackKey, isAddable } from '../../../domain/candidates';
 import { CandidateArtistTracksComponent } from '../../../ui/candidates/candidate-artist-tracks/candidate-artist-tracks.component';
@@ -38,7 +37,7 @@ export type CandidateArtistAction = 'add' | 'dismiss';
           }
         </div>
         <app-candidate-artist-tracks [candidate]="c" [state]="store.artistTracks().get(c.id) ?? null" [activeKey]="player.key()" [playing]="player.playing()"
-          [failedKey]="failedKey()" (listen)="listenTrack($event)" (retry)="store.loadArtistTracks(c.id)" />
+          [failedKey]="failedKey()" (listen)="listenTrack($event)" (needed)="store.loadArtistTracks(c.id)" />
         @if (!c.isDismissed) {
           <div modalActions class="grid grid-cols-2 gap-2 mt-4">
             <button appButton type="button" variant="neutral" [disabled]="store.busy()" (click)="ref.close('dismiss')" data-testid="artist-dialog-dismiss">{{ 'admin.candidates.dismiss' | translate }}</button>
@@ -80,6 +79,6 @@ export class CandidateArtistDialogComponent {
 
   private async listen(key: string, url: () => Promise<string | null>): Promise<void> {
     this.failedKey.set(null);
-    if (!(await listenToKey(this.player, key, url))) this.failedKey.set(key);
+    if (!(await this.player.tryListen(key, url))) this.failedKey.set(key);
   }
 }

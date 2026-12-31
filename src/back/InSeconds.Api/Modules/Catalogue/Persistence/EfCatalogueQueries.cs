@@ -116,8 +116,8 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
 
     public async Task<IReadOnlyList<TrackIdentity>> ListSasIdentitiesAsync(CancellationToken ct) =>
         await db.Set<Candidate>().AsNoTracking()
-            .Where(c => c.Status == CandidateStatus.Ready && c.DismissedAt == null && c.Artist != null && c.Title != null)
-            .Select(c => new TrackIdentity(c.Id, c.DeezerTrackId, c.Artist!, c.Title!, c.ReleaseYear, c.Isrc))
+            .Where(c => c.Status == CandidateStatus.Ready && c.Artist != null && c.Title != null)
+            .Select(c => new TrackIdentity(c.Id, c.DeezerTrackId, c.Artist!, c.Title!, c.ReleaseYear, c.Isrc, c.DismissedAt != null))
             .ToListAsync(ct);
 
     public async Task<IReadOnlyList<PoolTrackArtist>> ListPoolTrackArtistsAsync(CancellationToken ct) =>

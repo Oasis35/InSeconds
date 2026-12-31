@@ -99,7 +99,13 @@ export function hasArtistCompare(candidate: Candidate): boolean {
 
 /** La clé du lecteur d'un morceau de la liste de l'artiste : à part des lignes du sas, dont la clé est l'identifiant seul. */
 export function artistTrackKey(track: Pick<ArtistTrack, 'id' | 'inSas'>): string {
-  return `artist:${track.inSas ? 'c' : 't'}${track.id}`;
+  return `${ARTIST_KEY_PREFIX}${track.inSas ? 'c' : 't'}${track.id}`;
+}
+
+const ARTIST_KEY_PREFIX = 'artist:';
+
+export function isArtistTrackKey(key: string | null): boolean {
+  return key !== null && key.startsWith(ARTIST_KEY_PREFIX);
 }
 
 /** Ce que MusicBrainz dit du morceau : un indice pour l'admin. */

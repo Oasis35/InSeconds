@@ -8,8 +8,7 @@ import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.co
 import { AdminActionBar } from '../../data-access/admin-action-bar';
 import { CandidateVideoFlowStore } from '../../data-access/candidate-video-flow.store';
 import { CandidatesStore } from '../../data-access/candidates.store';
-import { listenToKey } from '../../data-access/artist-track-listening';
-import { ArtistTrack, artistTrackKey, Candidate, CANDIDATE_PRIORITIES, CANDIDATE_SORTS, CANDIDATE_SOURCES, CandidateSource, PriorityFilter } from '../../domain/candidates';
+import { ArtistTrack, artistTrackKey, isArtistTrackKey, Candidate, CANDIDATE_PRIORITIES, CANDIDATE_SORTS, CANDIDATE_SOURCES, CandidateSource, PriorityFilter } from '../../domain/candidates';
 import { CandidateListComponent } from '../../ui/candidates/candidate-list/candidate-list.component';
 import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
 import { HelpBubbleComponent } from '../../../ui/help-bubble/help-bubble.component';
@@ -162,12 +161,14 @@ export class CandidatesPage {
   protected readonly activeId = computed(() => {
     const key = this.player.key();
     // Les morceaux de la liste de l'artiste ont leur propre clé (« artist:… ») : ils ne marquent aucune ligne.
-    return key === null || key.startsWith('artist:') ? null : Number(key);
+    return key === null || isArtistTrackKey(key) ? null : Number(key);
   });
   /** Son adresse d'extrait est en cours de demande : rien n'est encore chargé dans le lecteur. */
   protected readonly loadingPreview = computed(() => this.activeId() !== null && this.player.url() === null);
   /** Le candidat dont l'extrait n'a pas pu être lu au dernier essai. */
   protected readonly failedId = signal<number | null>(null);
+  /** Le candidat sous lequel on écoute un morceau de l'artiste. */
+  private readonly artistOwner = signal<number | null>(null);
   /** Le morceau de la liste de l'artiste dont l'extrait n'a pas pu être lu. */
   protected readonly failedKey = signal<string | null>(null);
   protected readonly emptyKey = computed(() => {
@@ -182,6 +183,13 @@ export class CandidatesPage {
     effect(() => {
       const id = this.activeId();
       if (id !== null && !this.store.shown().some(c => c.id === id)) untracked(() => this.player.stop());
+    });
+    // La liste de l'artiste part avec sa ligne (autre vue, filtre, écartement groupé) : son écoute aussi.
+    effect(() => {
+      const owner = this.artistOwner();
+      if (isArtistTrackKey(this.player.key()) && owner !== null && !this.store.shown().some(c => c.id === owner)) {
+        untracked(() => this.player.stop());
+      }
     });
     // Une sélection remplace la barre de segments de la coque par ses actions groupées.
     effect(() => {
@@ -318,17 +326,18 @@ export class CandidatesPage {
   protected async listen(candidate: Candidate): Promise<void> {
     const key = String(candidate.id);
     this.failedId.set(null);
-    if (!(await listenToKey(this.player, key, () => this.store.previewUrl(candidate.id)))) this.failedId.set(candidate.id);
+    if (!(await this.player.tryListen(key, () => this.store.previewUrl(candidate.id)))) this.failedId.set(candidate.id);
   }
 
-  protected async listenArtistTrack(track: ArtistTrack): Promise<void> {
+  protected async listenArtistTrack({ candidateId, track }: { candidateId: number; track: ArtistTrack }): Promise<void> {
+    this.artistOwner.set(candidateId);
     const key = artistTrackKey(track);
     this.failedKey.set(null);
-    if (!(await listenToKey(this.player, key, () => this.store.artistPreviewUrl(track)))) this.failedKey.set(key);
+    if (!(await this.player.tryListen(key, () => this.store.artistPreviewUrl(track)))) this.failedKey.set(key);
   }
 
   protected stopArtistTrack(): void {
-    if (this.player.key()?.startsWith('artist:')) this.player.stop();
+    if (isArtistTrackKey(this.player.key())) this.player.stop();
   }
 
   /** La fenêtre « Comparer » du téléphone : le candidat, les morceaux de l'artiste, puis Écarter ou Ajouter. */

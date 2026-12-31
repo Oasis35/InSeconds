@@ -86,9 +86,9 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
               [disabled]="!toggles(c) || !hasDetail(c)" (click)="toggleOpen(c.id)">{{ isOpen(c.id) ? '▴' : '▾' }}</button>
           </div>
           @if (compare(c) && !selecting()) {
-            <button type="button" class="lg:hidden mt-2 w-full min-h-11 px-3.5 flex items-center justify-between gap-2 text-left text-sm rounded-(--radius-button) cursor-pointer" data-testid="candidate-compare"
+            <button type="button" class="lg:hidden mt-2 w-full min-h-11 py-1.5 px-3.5 flex items-center justify-between gap-2 text-left text-sm rounded-(--radius-button) cursor-pointer" data-testid="candidate-compare"
               style="background:var(--bg-surface)" [style.border]="'1px solid ' + (c.similar ? 'var(--color-warn)' : 'var(--border-neutral)')" (click)="compareRequested.emit(c.id)">
-              <span class="min-w-0 truncate" [style.color]="c.similar ? 'var(--color-warn)' : 'var(--text-light)'">
+              <span class="min-w-0 line-clamp-2" [style.color]="c.similar ? 'var(--color-warn)' : 'var(--text-light)'">
                 <span aria-hidden="true">{{ c.similar ? '⚠' : '♪' }}</span> {{ artistKey(c) | translate: artistParams(c) }}
               </span>
               <span class="shrink-0 text-(--text-hi)">{{ (c.similar ? 'admin.candidates.artist.compare' : 'admin.candidates.artist.see') | translate }} ›</span>
@@ -103,7 +103,7 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
               @if (compare(c)) {
                 <div class="hidden lg:block" data-testid="candidate-artist-tile">
                   <app-candidate-artist-tracks [candidate]="c" [state]="artistTracks().get(c.id) ?? null" [activeKey]="activeKey()" [playing]="playing()"
-                    [failedKey]="failedKey()" (listen)="listenArtistTrack.emit($event)" (retry)="artistTracksRequested.emit(c.id)" />
+                    [failedKey]="failedKey()" (listen)="listenArtistTrack.emit({ candidateId: c.id, track: $event })" (needed)="artistTracksRequested.emit(c.id)" />
                 </div>
               }
               @if (voteAction(c)) {
@@ -201,7 +201,7 @@ export class CandidateListComponent {
   readonly activeKey = input<string | null>(null);
   readonly failedKey = input<string | null>(null);
   readonly artistTracksRequested = output<number>();
-  readonly listenArtistTrack = output<ArtistTrack>();
+  readonly listenArtistTrack = output<{ candidateId: number; track: ArtistTrack }>();
   /** « Comparer » du bandeau (au téléphone). */
   readonly compareRequested = output<number>();
   /** Une ligne se replie : son écoute de la liste de l'artiste s'arrête. */
@@ -260,8 +260,6 @@ export class CandidateListComponent {
       this.rowClosed.emit(id);
     } else {
       next.add(id);
-      const candidate = this.candidates().find(c => c.id === id);
-      if (candidate && hasArtistCompare(candidate)) this.artistTracksRequested.emit(id);
     }
     this.opened.set(next);
   }

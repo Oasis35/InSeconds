@@ -51,7 +51,7 @@ public static class GetCandidateArtistTracksEndpoint
             .Where(t => t.Match != TrackMatch.None || (artistKey.Length > 0 && TrackNameKey.OfArtist(t.Track.Artist) == artistKey))
             .ToList();
         var sas = plan.Sas
-            .Where(t => t.Id != candidate.Id && t.DeezerTrackId != candidate.DeezerTrackId)
+            .Where(t => t.Id != candidate.Id && !t.IsDismissed)
             .Select(t => (Track: t, Match: CandidateSimilarity.Match(me, t)))
             .Where(t => t.Match != TrackMatch.None);
 

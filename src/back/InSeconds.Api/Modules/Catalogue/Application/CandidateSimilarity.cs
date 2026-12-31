@@ -2,7 +2,7 @@ namespace InSeconds.Api.Modules.Catalogue.Application;
 
 /// <summary>Un morceau du pool ou du sas, avec ce qui permet de le reconnaître sous un autre identifiant Deezer.</summary>
 /// <param name="Id">Identifiant du morceau (pool) ou du candidat (sas).</param>
-public sealed record TrackIdentity(int Id, long DeezerTrackId, string Artist, string Title, int? ReleaseYear, string? Isrc);
+public sealed record TrackIdentity(int Id, long DeezerTrackId, string Artist, string Title, int? ReleaseYear, string? Isrc, bool IsDismissed = false);
 
 /// <summary>Pourquoi deux morceaux se ressemblent : même enregistrement (ISRC), ou même artiste et même titre (<see cref="TrackNameKey"/>).</summary>
 public enum TrackMatch
@@ -24,6 +24,8 @@ public static class CandidateSimilarity
 {
     public static TrackMatch Match(TrackIdentity candidate, TrackIdentity other)
     {
+        if (candidate.DeezerTrackId == other.DeezerTrackId)
+            return TrackMatch.None;
         if (candidate.Isrc is not null && string.Equals(candidate.Isrc, other.Isrc, StringComparison.OrdinalIgnoreCase))
             return TrackMatch.Recording;
         return NameKey(candidate) is { } key && key == NameKey(other) ? TrackMatch.Title : TrackMatch.None;
@@ -37,7 +39,8 @@ public static class CandidateSimilarity
         IReadOnlyCollection<TrackIdentity> candidates, IReadOnlyCollection<TrackIdentity> pool, IReadOnlyCollection<TrackIdentity> sas)
     {
         var inPool = new Index(pool);
-        var inSas = new Index(sas);
+        // Un écarté est jugé, mais ne sert pas de repère.
+        var inSas = new Index([.. sas.Where(t => !t.IsDismissed)]);
         var found = new Dictionary<int, SimilarTrack>();
         foreach (var candidate in candidates)
         {

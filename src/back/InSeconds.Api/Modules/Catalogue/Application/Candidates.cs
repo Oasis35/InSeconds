@@ -83,7 +83,7 @@ public static class ListCandidatesEndpoint
     {
         var pool = await queries.ListPoolIdentitiesAsync(ct);
         var sas = await queries.ListSasIdentitiesAsync(ct);
-        // Les écartés aussi sont jugés (leur vue les montre), contre le pool et le sas à traiter.
+        // Les écartés aussi sont jugés (leur vue les montre), avec leur ISRC, contre le pool et le sas à traiter.
         var codes = sas.ToDictionary(c => c.Id, c => c.Isrc);
         var judged = items.Where(i => i is { Artist: not null, Title: not null })
             .Select(i => new TrackIdentity(i.Id, i.DeezerTrackId, i.Artist!, i.Title!, i.ReleaseYear, codes.GetValueOrDefault(i.Id)))

@@ -74,6 +74,17 @@ public class CandidateArtistTracksTests(PostgresFixture postgres) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task Liste_UnEcarteGardeLaComparaisonParIsrc()
+    {
+        await InsertTrackAsync(1, "Autre nom", "Autre titre", "FRAAA0000002");
+        await InsertCandidateAsync(101, "Aya", "Djadja", "FRAAA0000002", dismissed: true);
+
+        var list = await ListAsync();
+
+        Assert.Equal(new SimilarTrack("Autre titre", InSas: false), Assert.Single(list).Similar);
+    }
+
+    [Fact]
     public async Task ArtistTracks_CandidatInconnu_404()
     {
         var response = await _app.Admin().GetAsync($"{Candidates}/999/artist-tracks", Ct);

@@ -847,6 +847,19 @@ describe('CandidatesPage', () => {
       expect(page.player.key()).toBeNull();
     });
 
+    it('coupe l\'écoute d\'un morceau de l\'artiste quand sa ligne quitte la vue', async () => {
+      const page = await render({ ...api_(), findPreviewUrl: vi.fn(async () => 'https://cdn/extrait.mp3') });
+      page.q('candidate-title-toggle').click();
+      await page.settle();
+      page.q('artist-track-listen').click();
+      await page.settle();
+
+      page.q('candidates-view-dismissed').click();
+      await page.settle();
+
+      expect(page.player.key()).toBeNull();
+    });
+
     it('dit l\'extrait introuvable d\'un morceau de la liste', async () => {
       const page = await render({ ...api_(), findPreviewUrl: vi.fn(async () => null) });
       page.q('candidate-title-toggle').click();

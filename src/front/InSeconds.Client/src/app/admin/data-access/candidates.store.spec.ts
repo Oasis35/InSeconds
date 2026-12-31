@@ -578,4 +578,33 @@ describe('CandidatesStore', () => {
       expect((await store.removeVideo(1))?.code).toBe('common.unavailable');
     });
   });
+
+  describe('morceaux à comparer', () => {
+    const tracks = [{ id: 9, deezerTrackId: 90, artist: 'A', title: 'T', releaseYear: null, match: null, inSas: false, usageCount: 0, lastUsedDate: null }];
+
+    it('lit la liste, puis la relit quand la liste des candidats change et oublie les partis', async () => {
+      let list = [a, b];
+      await setup(list, { listCandidates: vi.fn(async () => list), candidateArtistTracks: vi.fn(async () => tracks) });
+      await store.loadArtistTracks(1);
+      await store.loadArtistTracks(2);
+      expect(store.artistTracks().get(1)).toEqual({ status: 'ready', tracks });
+      vi.mocked(api.candidateArtistTracks).mockClear();
+
+      await store.load();
+      expect(api.candidateArtistTracks).not.toHaveBeenCalled();
+
+      list = [a];
+      await store.load();
+      expect(vi.mocked(api.candidateArtistTracks).mock.calls).toEqual([[1]]);
+      expect([...store.artistTracks().keys()]).toEqual([1]);
+    });
+
+    it('dit une liste illisible', async () => {
+      await setup([a], { candidateArtistTracks: vi.fn(async () => { throw problem(500, 'common.unexpected'); }) });
+
+      await store.loadArtistTracks(1);
+
+      expect(store.artistTracks().get(1)).toEqual({ status: 'error', tracks: [] });
+    });
+  });
 });
