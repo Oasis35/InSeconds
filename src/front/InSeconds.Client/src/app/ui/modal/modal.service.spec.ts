@@ -189,6 +189,27 @@ describe('ModalService', () => {
     });
   });
 
+  describe('openSheet avec closeOnBack', () => {
+    it('se ferme par le geste retour d\'Android (CloseWatcher)', async () => {
+      let watcher: EventTarget | undefined;
+      vi.stubGlobal('CloseWatcher', class extends EventTarget {
+        readonly destroy = vi.fn();
+        constructor() {
+          super();
+          watcher = this;
+        }
+      });
+      TestBed.inject(ModalService).openSheet(SampleContentComponent, { closeOnBack: true });
+      await settle();
+
+      watcher!.dispatchEvent(new Event('close'));
+      await settle();
+
+      expect(dialogElement()).toBeNull();
+      vi.unstubAllGlobals();
+    });
+  });
+
   describe('confirm', () => {
     const data = { title: 'Abandonner ?', body: 'La partie sera perdue.', confirmLabel: 'Abandonner', cancelLabel: 'Continuer', tone: 'danger' as const };
 

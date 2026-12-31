@@ -1,5 +1,5 @@
 import { candidate } from '../data-access/testing/fake-catalogue-api';
-import { DATA_SOURCES, candidatesOf, hasVoteAction, recordingTags, recordingUrl, hasIndicatorDetail, isAddable, isVotable, sortCandidates, sourcesWithData, voteCount, voteTotal } from './candidates';
+import { DATA_SOURCES, candidatesOf, hasVoteAction, recordingTags, recordingUrl, hasIndicatorDetail, isAddable, isVotable, sortCandidates, sourcesWithData, voteCount, voteTotal, artistTrackKey, hasArtistCompare, Candidate } from './candidates';
 
 describe('candidats', () => {
   it('trie A, B, C, sans priorité, puis par rang décroissant', () => {
@@ -161,3 +161,20 @@ describe('candidats', () => {
     expect(hasVoteAction(candidate(), true)).toBe(false);
   });
 });
+
+describe('hasArtistCompare et artistTrackKey', () => {
+  const base = { status: 'ready', similar: null, artistPoolTrackCount: 0 } as unknown as Candidate;
+
+  it('compare quand il y a un proche ou des morceaux de l\'artiste, jamais pour un candidat pas encore lu', () => {
+    expect(hasArtistCompare(base)).toBe(false);
+    expect(hasArtistCompare({ ...base, artistPoolTrackCount: 1 })).toBe(true);
+    expect(hasArtistCompare({ ...base, similar: { title: 'x', inSas: true } })).toBe(true);
+    expect(hasArtistCompare({ ...base, status: 'pending', artistPoolTrackCount: 1 })).toBe(false);
+  });
+
+  it('donne une clé à part du pool et du sas', () => {
+    expect(artistTrackKey({ id: 3, inSas: false })).toBe('artist:t3');
+    expect(artistTrackKey({ id: 3, inSas: true })).toBe('artist:c3');
+  });
+});
+

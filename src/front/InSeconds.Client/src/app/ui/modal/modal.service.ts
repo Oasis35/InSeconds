@@ -19,6 +19,8 @@ export interface ModalOptions<D> {
   injector?: Injector;
   /** Classe de panneau en plus de celle de la modale (un style propre à une fenêtre, par exemple son alignement). */
   panelClass?: string;
+  /** Panneau bas : le geste « retour » d'Android le ferme au lieu de quitter la page. */
+  closeOnBack?: boolean;
 }
 
 /** Entre le bouton et sa bulle, et entre la bulle et les bords de l'écran (px). */
@@ -76,7 +78,7 @@ export class ModalService {
   }
 
   openSheet<R, D = unknown, C = unknown>(component: ComponentType<C>, options: ModalOptions<D> = {}): DialogRef<R, C> {
-    return this.dialog.open<R, D, C>(component, {
+    const ref = this.dialog.open<R, D, C>(component, {
       data: options.data,
       disableClose: options.disableClose ?? false,
       injector: options.injector,
@@ -89,6 +91,8 @@ export class ModalService {
       restoreFocus: true,
       ariaModal: true,
     });
+    if (options.closeOnBack) closeOnBackGesture(ref);
+    return ref;
   }
 
   /**

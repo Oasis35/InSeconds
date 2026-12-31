@@ -1,4 +1,5 @@
-import { JobLastRun } from './job';
+import { JobLastRun, JobTone } from './job';
+import { LocalizedText, NotificationHistory, runTone } from './notification-runs';
 
 /**
  * L'état technique que l'admin affiche dans son panneau (barre de gauche sur PC, menu repliable sur téléphone) : le déploiement
@@ -116,12 +117,6 @@ export const POOL_INSUFFICIENT_CODE = 'admin.pool_insufficient';
  * aucun passage connu est aussi en retard.
  */
 export const NIGHTLY_JOB_MAX_AGE_HOURS = 26;
-
-/**
- * La couleur d'une tâche : réussie, à surveiller (pool insuffisant, extraits que Deezer n'a pas rendus), en échec, en cours, jamais lancée,
- * ou en retard (attendue dans cet environnement, pas relancée dans sa fenêtre).
- */
-export type JobTone = 'ok' | 'warn' | 'error' | 'running' | 'none' | 'late' | 'off';
 
 export function jobTone(run: JobLastRun | undefined): JobTone {
   if (run?.state == null || run.state === 'deleted' || run.at === null) return 'none';
@@ -301,15 +296,27 @@ export interface AlertInputs {
   readonly watchStale?: boolean;
   /** Le défi de demain, s'il est lu ; un échec de la génération compte déjà par sa tâche. */
   readonly nextChallenge?: NextChallengeState | null;
+  /** Les passages de l'envoi des notifications ; absents tant qu'ils ne sont pas lus, ou là où rien n'est attendu (local, E2E). */
+  readonly notifications?: NotificationHistory | null;
 }
 
-/** Une alerte : sa clé (`admin.system.alert.<key>`) et son sujet (la tâche, la branche) quand il y en a un. */
+/** Une alerte : sa clé (`admin.system.alert.<key>`) et son sujet quand il y en a un : la tâche ou la branche, ou un nom donné par l'API (`name`). */
 export interface SystemAlert {
   readonly key: string;
   readonly subject?: string;
+  readonly name?: LocalizedText;
 }
 
 const JOB_ALERT_KEY: Partial<Record<JobTone, string>> = { error: 'jobError', warn: 'jobWarn', late: 'jobLate' };
+
+/** Une alerte par passage manqué, ou dont la dernière exécution a échoué ; le relancer avec succès la lève. */
+export function notificationAlerts({ passes, runs }: NotificationHistory): SystemAlert[] {
+  return passes.flatMap(pass => {
+    if (pass.missedAt) return [{ key: 'notificationsMissed', name: pass.name }];
+    const last = runs.find(run => run.pass === pass.key);
+    return last && runTone(last) === 'error' ? [{ key: 'notificationsFailed', name: pass.name }] : [];
+  });
+}
 
 function backupAlertOf(prefix: 'backup' | 'restore', tone: BackupTone, expected: boolean): SystemAlert[] {
   if (tone === 'failed') return [{ key: `${prefix}Failed` }];
@@ -319,9 +326,9 @@ function backupAlertOf(prefix: 'backup' | 'restore', tone: BackupTone, expected:
 
 /**
  * Les alertes : déploiement désaligné ou en retard, API injoignable, sauvegarde ou contrôle de restauration en échec, manqué ou jamais
- * réussi (en prod), tâche en échec, à surveiller ou en retard, CI rouge, pas assez de morceaux pour le défi de demain.
+ * réussi (en prod), tâche en échec, à surveiller ou en retard, passage des notifications en échec ou manqué, CI rouge, pas assez de morceaux pour le défi de demain.
  */
-export function alertList({ verdict, apiDown, backup, restoreTest, backupExpected: expected = false, jobs, ci, watch, watchStale: stale, nextChallenge }: AlertInputs): SystemAlert[] {
+export function alertList({ verdict, apiDown, backup, restoreTest, backupExpected: expected = false, jobs, ci, watch, watchStale: stale, nextChallenge, notifications }: AlertInputs): SystemAlert[] {
   return [
     ...(verdict === 'mismatch' ? [{ key: 'deployMismatch' }] : []),
     ...(verdict === 'pending' ? [{ key: 'deployPending' }] : []),
@@ -333,6 +340,7 @@ export function alertList({ verdict, apiDown, backup, restoreTest, backupExpecte
       const key = JOB_ALERT_KEY[job.tone];
       return key ? [{ key, subject: job.id }] : [];
     }),
+    ...(notifications ? notificationAlerts(notifications) : []),
     ...ci.flatMap(run => (run?.state === 'failure' ? [{ key: 'ciFailure', subject: run.branch }] : [])),
     ...(watch?.state === 'failure' ? [{ key: 'watchFailure' }] : []),
     ...(stale ? [{ key: 'watchStale' }] : []),

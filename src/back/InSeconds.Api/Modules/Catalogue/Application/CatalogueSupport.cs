@@ -273,6 +273,12 @@ public interface ICatalogueQueries
     /// <summary>Les thèmes de l'admin, par nom, chacun avec le nombre de morceaux qui l'ont.</summary>
     Task<IReadOnlyList<ThemeItem>> ListThemesAsync(CancellationToken ct);
 
+    /// <summary>Tous les morceaux du pool (désactivés compris) avec de quoi les reconnaître sous un autre identifiant.</summary>
+    Task<IReadOnlyList<TrackIdentity>> ListPoolIdentitiesAsync(CancellationToken ct);
+
+    /// <summary>Les candidats du sas lus et non écartés, avec de quoi les reconnaître sous un autre identifiant.</summary>
+    Task<IReadOnlyList<TrackIdentity>> ListSasIdentitiesAsync(CancellationToken ct);
+
     /// <summary>Les candidats du sas (écartés compris), dans l'ordre d'import, chacun avec son état : déjà au pool ou non.</summary>
     Task<IReadOnlyList<CandidateItem>> ListCandidatesAsync(CancellationToken ct);
 
@@ -365,7 +371,8 @@ public sealed record CandidateItem(
     bool InCatalogue, bool IsDismissed, bool IsAdding, string Source, int ProposalCount = 0, string? ProposedBy = null, bool InVote = false,
     int VotesYes = 0, int VotesNo = 0, int VotesUnknown = 0, bool VoteResultReady = false, int? ArtistFans = null, int? PlaylistCount = null,
     int? ArtistFoundPercent = null, int ArtistAnswerCount = 0, int ArtistPoolTrackCount = 0, DateTimeOffset? AddedAt = null,
-    string? YoutubeVideoId = null, string? YoutubeState = null, CandidateRecording? MusicBrainz = null, CandidateVoters? Voters = null);
+    string? YoutubeVideoId = null, string? YoutubeState = null, CandidateRecording? MusicBrainz = null, CandidateVoters? Voters = null,
+    SimilarTrack? Similar = null);
 
 /// <summary>Une voix sur un candidat du sas.</summary>
 public sealed record CandidateBallot(int CandidateId, Guid PlayerId, VoteChoice Choice);

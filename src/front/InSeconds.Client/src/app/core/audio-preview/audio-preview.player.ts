@@ -83,6 +83,16 @@ export class AudioPreviewPlayer {
     if (this._key() === key) this.toggle(url);
   }
 
+  /** Comme `listen`, mais rend `false` quand aucune adresse n'a pu être obtenue : le lecteur est alors arrêté. */
+  async tryListen(key: string, loadUrl: () => Promise<string | null>): Promise<boolean> {
+    await this.listen(key, loadUrl);
+    if (this.key() === key && this.url() === null) {
+      this.stop();
+      return false;
+    }
+    return true;
+  }
+
   /** Coupe la lecture et libère l'extrait (et sa clé). */
   stop(): void {
     this.release();

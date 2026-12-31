@@ -2,8 +2,10 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, input, output, signal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
-import { Candidate, hasIndicatorDetail, hasVoteAction, isAddable, isVotable, recordingTags, voteTotal } from '../../../domain/candidates';
+import { Candidate, hasIndicatorDetail, hasVoteAction, isAddable, isVotable, recordingTags, voteTotal, ArtistTrack, ArtistTracksState, hasArtistCompare,
+} from '../../../domain/candidates';
 import { VideoDetail, VideoFlow } from '../../../domain/videos';
+import { CandidateArtistTracksComponent } from '../candidate-artist-tracks/candidate-artist-tracks.component';
 import { CandidateIndicatorsComponent } from '../candidate-indicators/candidate-indicators.component';
 import { CandidateFiguresComponent } from '../candidate-figures/candidate-figures.component';
 
@@ -21,7 +23,7 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
  */
 @Component({
   selector: 'app-candidate-list',
-  imports: [NgTemplateOutlet, TranslatePipe, ButtonComponent, CandidateIndicatorsComponent, CandidateFiguresComponent],
+  imports: [NgTemplateOutlet, TranslatePipe, ButtonComponent, CandidateIndicatorsComponent, CandidateFiguresComponent, CandidateArtistTracksComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul class="flex flex-col" data-testid="candidates-list">
@@ -83,12 +85,27 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
             <button type="button" class="hidden lg:inline-flex shrink-0 w-6 min-h-11 items-center justify-center text-(--text-muted) cursor-pointer disabled:invisible" tabindex="-1" aria-hidden="true"
               [disabled]="!toggles(c) || !hasDetail(c)" (click)="toggleOpen(c.id)">{{ isOpen(c.id) ? '▴' : '▾' }}</button>
           </div>
+          @if (compare(c) && !selecting()) {
+            <button type="button" class="lg:hidden mt-2 w-full min-h-11 py-1.5 px-3.5 flex items-center justify-between gap-2 text-left text-sm rounded-(--radius-button) cursor-pointer" data-testid="candidate-compare"
+              style="background:var(--bg-surface)" [style.border]="'1px solid ' + (c.similar ? 'var(--color-warn)' : 'var(--border-neutral)')" (click)="compareRequested.emit(c.id)">
+              <span class="min-w-0 line-clamp-2" [style.color]="c.similar ? 'var(--color-warn)' : 'var(--text-light)'">
+                <span aria-hidden="true">{{ c.similar ? '⚠' : '♪' }}</span> {{ artistKey(c) | translate: artistParams(c) }}
+              </span>
+              <span class="shrink-0 text-(--text-hi)">{{ (c.similar ? 'admin.candidates.artist.compare' : 'admin.candidates.artist.see') | translate }} ›</span>
+            </button>
+          }
           @if (isOpen(c.id) && toggles(c)) {
             <div class="flex flex-col gap-2 pt-2 lg:pl-14">
               <app-candidate-indicators [candidate]="c" [video]="videos().get(c.id) ?? null" [videosConfigured]="videosConfigured()" [videosLoading]="videosLoading()" [videosUnavailable]="videosUnavailable()"
                 [videoFlow]="videoFlows().get(c.id) ?? null"
                 (watchVideo)="watchVideo.emit(c.id)" (videoPreviewRequested)="videoPreviewRequested.emit({ id: c.id, value: $event })" (videoSaveRequested)="videoSaveRequested.emit({ id: c.id, value: $event })"
                 (videoRemoveRequested)="videoRemoveRequested.emit(c.id)" (videoFlowReset)="videoFlowReset.emit(c.id)" />
+              @if (compare(c)) {
+                <div class="hidden lg:block" data-testid="candidate-artist-tile">
+                  <app-candidate-artist-tracks [candidate]="c" [state]="artistTracks().get(c.id) ?? null" [activeKey]="activeKey()" [playing]="playing()"
+                    [failedKey]="failedKey()" (listen)="listenArtistTrack.emit({ candidateId: c.id, track: $event })" (needed)="artistTracksRequested.emit(c.id)" />
+                </div>
+              }
               @if (voteAction(c)) {
                 <span class="lg:hidden" data-testid="candidate-detail-vote">
                   <button type="button" appButton variant="neutral" size="sm" class="w-full" style="min-height:2.75rem" [disabled]="busy()" (click)="press(c.id, c.inVote ? 'withdraw' : 'vote')">
@@ -106,6 +123,11 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
         @if (c.status === 'ready') {
           <span class="text-sm line-clamp-2 lg:line-clamp-1 text-(--text-hi)">{{ c.title }}</span>
           <span class="truncate text-xs text-(--text-muted)">{{ c.artist }}@if (c.releaseYear !== null) { · <span data-testid="candidate-year-line">{{ c.releaseYear }}</span>}</span>
+          @if (compare(c)) {
+            <span class="hidden lg:block truncate text-xs" data-testid="candidate-artist-note" [style.color]="c.similar ? 'var(--color-warn)' : 'var(--text-light)'">
+              <span aria-hidden="true">{{ c.similar ? '⚠' : '♪' }}</span> {{ artistKey(c) | translate: artistParams(c) }}@if (!c.similar) { ›}
+            </span>
+          }
         } @else {
           <span class="truncate text-sm text-(--text-muted)">{{ c.deezerTrackId }}</span>
         }
@@ -173,6 +195,17 @@ export class CandidateListComponent {
   /** L'étape d'un candidat est à oublier : son champ s'ouvre ou se referme, ou sa ligne se replie. */
   readonly videoFlowReset = output<number>();
   readonly listen = output<Candidate>();
+  /** Les morceaux à comparer, par candidat (la tuile du détail, sur PC). */
+  readonly artistTracks = input<ReadonlyMap<number, ArtistTracksState>>(new Map());
+  /** La clé du lecteur et celle d'un extrait illisible, pour la tuile. */
+  readonly activeKey = input<string | null>(null);
+  readonly failedKey = input<string | null>(null);
+  readonly artistTracksRequested = output<number>();
+  readonly listenArtistTrack = output<{ candidateId: number; track: ArtistTrack }>();
+  /** « Comparer » du bandeau (au téléphone). */
+  readonly compareRequested = output<number>();
+  /** Une ligne se replie : son écoute de la liste de l'artiste s'arrête. */
+  readonly rowClosed = output<number>();
   readonly add = output<number>();
   readonly dismiss = output<number>();
   readonly restore = output<number>();
@@ -180,6 +213,16 @@ export class CandidateListComponent {
   readonly withdraw = output<number>();
 
   protected addable = isAddable;
+  protected compare = hasArtistCompare;
+
+  protected artistKey(candidate: Candidate): string {
+    if (!candidate.similar) return 'admin.candidates.artist.inPool';
+    return candidate.similar.inSas ? 'admin.candidates.artist.similarInSas' : 'admin.candidates.artist.similar';
+  }
+
+  protected artistParams(candidate: Candidate): Record<string, string | number> {
+    return candidate.similar ? { title: candidate.similar.title } : { count: candidate.artistPoolTrackCount };
+  }
   protected tags = recordingTags;
   protected votable = isVotable;
 
@@ -194,7 +237,7 @@ export class CandidateListComponent {
 
   /** Une source a un détail à montrer (sur PC, où le vote est sur la ligne, c'est la seule raison de la déplier). */
   protected hasDetail(candidate: Candidate): boolean {
-    return hasIndicatorDetail(candidate, this.videosConfigured());
+    return hasIndicatorDetail(candidate, this.videosConfigured()) || hasArtistCompare(candidate);
   }
 
   protected voteAction(candidate: Candidate): boolean {
@@ -212,8 +255,12 @@ export class CandidateListComponent {
 
   protected toggleOpen(id: number): void {
     const next = new Set(this.opened());
-    if (next.delete(id)) this.videoFlowReset.emit(id);
-    else next.add(id);
+    if (next.delete(id)) {
+      this.videoFlowReset.emit(id);
+      this.rowClosed.emit(id);
+    } else {
+      next.add(id);
+    }
     this.opened.set(next);
   }
 

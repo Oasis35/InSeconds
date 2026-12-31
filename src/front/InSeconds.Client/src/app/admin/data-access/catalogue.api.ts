@@ -4,7 +4,7 @@ import {
   CandidateItem, CandidateVideoDetail, VideoPreview, VoteHistoryItem, CatalogueClient, CheckedPlaylist as ApiCheckedPlaylist, ContributorResponse, DeezerTrackResult, FollowedPlaylistItem, ProposalHistoryItem, RecheckedTrack, SourcesResponse, TrackListItem, TrackModeUsage,
 } from '../../api/catalogue/api.generated';
 import { toAppError } from '../../core/errors/app-error';
-import { Candidate, CandidatePriority, CandidateSort, CandidateSource, CandidateStatus } from '../domain/candidates';
+import { ArtistTrack, Candidate, CandidatePriority, CandidateSort, CandidateSource, CandidateStatus } from '../domain/candidates';
 import { CandidateVideos, ClipState, VideoDetail, VideoOutcome, VideoRefusal } from '../domain/videos';
 import { CheckedPlaylist, FollowedPlaylist, Sources } from '../domain/sources';
 import { Contributor, ContributionsSummary, GivenVote, VoteChoice, VotesSummary, Proposal, ProposalOutcome } from '../domain/contributions';
@@ -87,6 +87,16 @@ export class CatalogueApi {
       assignments: assignments.map(a => ({ themeId: a.themeId, trackIds: [...a.trackIds] })),
     }));
     return result.added;
+  }
+
+  /** Les morceaux à comparer à un candidat : ceux de son artiste au pool, et ses proches au sas. */
+  async candidateArtistTracks(id: number): Promise<ArtistTrack[]> {
+    const { tracks } = await firstValueFrom(this.client.getCandidateArtistTracks(id));
+    return tracks.map(t => ({
+      id: t.id, deezerTrackId: t.deezerTrackId, artist: t.artist, title: t.title, releaseYear: t.releaseYear ?? null,
+      match: t.match === 'title' || t.match === 'recording' ? t.match : null, inSas: t.inSas, usageCount: t.usageCount,
+      lastUsedDate: t.lastUsedDate ? toDay(t.lastUsedDate) : null,
+    }));
   }
 
   /** Le sas « À valider » : tous les candidats (écartés compris), sans l'adresse d'un extrait (elle expire : voir `candidatePreviewUrl`). */
@@ -236,6 +246,7 @@ export class CatalogueApi {
 
 function toCandidate(item: CandidateItem): Candidate {
   return {
+    similar: item.similar ? { title: item.similar.title, inSas: item.similar.inSas } : null,
     id: item.id,
     deezerTrackId: item.deezerTrackId,
     priority: item.priority === 'A' || item.priority === 'B' || item.priority === 'C' ? (item.priority as CandidatePriority) : null,

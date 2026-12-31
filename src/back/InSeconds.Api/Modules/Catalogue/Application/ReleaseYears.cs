@@ -10,7 +10,7 @@ using Wolverine.Attributes;
 namespace InSeconds.Api.Modules.Catalogue.Application;
 
 // L'année des morceaux hors pool, en deux temps : Deezer d'abord (quelques appels, l'année de secours est là tout de suite), puis MusicBrainz, une requête
-// toutes les 1,2 s. Deux files : la première étape d'un défi neuf n'attend pas les secondes de MusicBrainz des précédents.
+// toutes les 2 s. Deux files : la première étape d'un défi neuf n'attend pas les secondes de MusicBrainz des précédents.
 
 /// <summary>Les morceaux mis en file il y a peu : un lien très joué ne remet pas la même recherche à chaque partie. En mémoire, un redémarrage l'oublie.</summary>
 public sealed class ReleaseYearRequests(TimeProvider time)
@@ -101,6 +101,8 @@ public sealed record ResolveMusicBrainzYears(IReadOnlyList<long> DeezerTrackIds)
 
 public static class ResolveMusicBrainzYearsHandler
 {
+    // Jusqu'à 20 morceaux d'un défi, à 2 s chacun au mieux et sans découpage : plus que les 60 s par défaut.
+    [MessageTimeout(180)]
     [NonTransactional]
     public static async Task Handle(
         ResolveMusicBrainzYears message, IReleaseYearStore store, IRecordingLookup musicBrainz, IOptionsMonitor<MusicBrainzOptions> options,

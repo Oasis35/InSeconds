@@ -54,6 +54,7 @@ public static class JobsSetup
             .WithJobExpirationTimeout(ExecutionRetention));
 
         services.AddHostedService<RecurringJobsRegistrar>();
+        services.AddSingleton<JobHistory>();
 
         services.AddOptions<HealthchecksOptions>().BindConfiguration(HealthchecksOptions.Section);
         services.AddHttpClient<JobHeartbeat>(client => client.Timeout = HeartbeatTimeout);

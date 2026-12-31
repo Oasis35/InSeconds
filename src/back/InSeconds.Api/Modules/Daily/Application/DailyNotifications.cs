@@ -5,7 +5,7 @@ using InSeconds.Api.Modules.Notifications.Contracts;
 namespace InSeconds.Api.Modules.Daily.Application;
 
 /// <summary>
-/// Les notifications du défi du jour. Deux sortes seulement, une par créneau : le texte change selon la situation du joueur, jamais de
+/// Les notifications du défi du jour. Deux sortes seulement, une par passage : le texte change selon la situation du joueur, jamais de
 /// message en plus.
 /// </summary>
 public sealed class DailyNotifications(
@@ -17,8 +17,20 @@ public sealed class DailyNotifications(
     /// <summary>Le soir : un jalon de série à portée, ou la série va se perdre.</summary>
     public const string StreakAtRisk = "daily.streak";
 
+    private static readonly NotificationKind ChallengeReady = new("daily.ready", new("rappel", "reminder"), new("rappels", "reminders"));
+
+    private static readonly NotificationKind Freeze = new("daily.freeze", new("gel", "freeze"), new("gels", "freezes"));
+
+    private static readonly NotificationKind AtRisk =
+        new("daily.at_risk", new("série en danger", "streak at risk"), new("séries en danger", "streaks at risk"));
+
+    private static readonly NotificationKind Milestone = new("daily.milestone", new("jalon", "milestone"), new("jalons", "milestones"));
+
     public IReadOnlyList<NotificationType> Types { get; } =
-        [new(Reminder, NotificationSlot.Morning), new(StreakAtRisk, NotificationSlot.Evening)];
+    [
+        new(Reminder, NotificationPasses.Morning, [ChallengeReady, Freeze, GroupWeekMessage.Kind]),
+        new(StreakAtRisk, NotificationPasses.Evening, [AtRisk, Milestone]),
+    ];
 
     /// <summary>Personne n'est prévenu s'il n'y a pas de défi aujourd'hui.</summary>
     public async Task<IReadOnlyDictionary<Guid, NotificationMessage>> ComposeAsync(
@@ -44,8 +56,8 @@ public sealed class DailyNotifications(
     {
         var started = (await queries.GetSessionStatusesAsync(challenge.Id, playerIds, ct)).Keys;
         var reminder = english
-            ? new NotificationMessage("Today's challenge is up", $"{challenge.Tracks.Count} tracks to guess.", "/")
-            : new NotificationMessage("Le défi du jour est là", $"{challenge.Tracks.Count} morceaux à deviner.", "/");
+            ? new NotificationMessage(ChallengeReady, "Today's challenge is up", $"{challenge.Tracks.Count} tracks to guess.", "/")
+            : new NotificationMessage(ChallengeReady, "Le défi du jour est là", $"{challenge.Tracks.Count} morceaux à deviner.", "/");
         var messages = playerIds.Except(started).ToDictionary(playerId => playerId, _ => reminder);
 
         foreach (var s in await queries.ListStreaksAsync([.. messages.Keys], ct))
@@ -68,10 +80,10 @@ public sealed class DailyNotifications(
         var lastChance = DailyStreak.IsAtRisk(s.CurrentStreak, s.LastPlayedDate, s.Freezes, calendar.Today);
         return english
             ? new NotificationMessage(
-                $"A freeze is holding your {s.CurrentStreak}-day streak",
+                Freeze, $"A freeze is holding your {s.CurrentStreak}-day streak",
                 lastChance ? "Play today or you lose it." : "Play today to keep it.", "/")
             : new NotificationMessage(
-                $"Un gel protège ta série de {s.CurrentStreak} jours",
+                Freeze, $"Un gel protège ta série de {s.CurrentStreak} jours",
                 lastChance ? "Joue aujourd'hui, sinon tu la perds." : "Joue aujourd'hui pour la garder.", "/");
     }
 
@@ -94,14 +106,14 @@ public sealed class DailyNotifications(
             if (milestone is { } days)
             {
                 messages[s.PlayerId] = english
-                    ? new NotificationMessage($"Tonight your streak hits {days}", "Play today's challenge to get there.", "/")
-                    : new NotificationMessage($"Ce soir ta série passe à {days} jours", "Joue le défi du jour pour y arriver.", "/");
+                    ? new NotificationMessage(Milestone, $"Tonight your streak hits {days}", "Play today's challenge to get there.", "/")
+                    : new NotificationMessage(Milestone, $"Ce soir ta série passe à {days} jours", "Joue le défi du jour pour y arriver.", "/");
             }
             else if (atRisk)
             {
                 messages[s.PlayerId] = english
-                    ? new NotificationMessage($"Your {s.CurrentStreak}-day streak is at risk", "Play tonight's challenge to keep it.", "/")
-                    : new NotificationMessage($"Ta série de {s.CurrentStreak} jours est en danger", "Joue le défi ce soir pour la garder.", "/");
+                    ? new NotificationMessage(AtRisk, $"Your {s.CurrentStreak}-day streak is at risk", "Play tonight's challenge to keep it.", "/")
+                    : new NotificationMessage(AtRisk, $"Ta série de {s.CurrentStreak} jours est en danger", "Joue le défi ce soir pour la garder.", "/");
             }
         }
 

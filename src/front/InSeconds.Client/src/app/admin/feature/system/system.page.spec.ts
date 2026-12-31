@@ -12,16 +12,18 @@ import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { provideAdminApi } from '../../data-access/admin-api.providers';
 import { FRONT_BUILD, SystemStore } from '../../data-access/system.store';
 import { fakeJobsApi, provideJobsApiFake } from '../../data-access/testing/fake-jobs-api';
+import { FakeNotificationRunsApi, MORNING, fakeNotificationRunsApi, notificationRun, provideNotificationRunsApiFake } from '../../data-access/testing/fake-notification-runs-api';
 import { fakeSystemApi, provideSystemApisFake } from '../../data-access/testing/fake-system-apis';
+import { NotificationHistory } from '../../domain/notification-runs';
 import { SystemPage } from './system.page';
 
 describe('SystemPage', () => {
-  async function render(options: { wide?: boolean } = {}) {
+  async function render(options: { wide?: boolean; notifications?: FakeNotificationRunsApi } = {}) {
     const api = fakePlayersApi({ getMe: vi.fn(async () => ({ ...linkedPlayer, isAdmin: true })) });
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(), provideHttpClient(), provideHttpClientTesting(), provideRouter([]), providePlayersApiFake(api), provideAdminApi(),
-        provideSystemApisFake(fakeSystemApi()), provideJobsApiFake(fakeJobsApi()),
+        provideSystemApisFake(fakeSystemApi()), provideJobsApiFake(fakeJobsApi()), provideNotificationRunsApiFake(options.notifications),
         { provide: FRONT_BUILD, useValue: { deployedAt: '2026-11-04T09:12:00Z', commit: null, branch: null } },
         { provide: WIDE_SCREEN, useValue: signal(options.wide ?? true) },
         SystemStore, ProfileStore,
@@ -52,6 +54,35 @@ describe('SystemPage', () => {
 
     expect(check).toHaveBeenCalled();
     check.mockRestore();
+  });
+
+  it('« Relancer » ouvre la fenêtre, envoie, puis relit les passages, même après une coupure, jusqu\'à la fin de l\'envoi', async () => {
+    const history: NotificationHistory = { passes: [MORNING], runs: [], nextRunAt: null };
+    const notifications = fakeNotificationRunsApi({ getHistory: vi.fn(async () => history) });
+    const { fixture, element } = await render({ notifications });
+    element.querySelector<HTMLElement>('[data-testid="notification-relaunch"]')!.click();
+    const send = await vi.waitFor(() => {
+      const button = document.querySelector<HTMLButtonElement>('[data-testid="relaunch-send"]:not(:disabled)');
+      expect(button).not.toBeNull();
+      return button!;
+    });
+    const running = notificationRun({ manual: true, state: 'queued', totals: null });
+    const done = notificationRun({ at: new Date().toISOString(), manual: true });
+    notifications.getHistory.mockRejectedValueOnce(new Error('coupure')).mockResolvedValueOnce({ ...history, runs: [running] }).mockResolvedValue({ ...history, runs: [done] });
+
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    try {
+      send.click();
+      await vi.advanceTimersByTimeAsync(10_000);
+    } finally {
+      vi.useRealTimers();
+    }
+    fixture.detectChanges();
+
+    expect(notifications.relaunch).toHaveBeenCalledWith('morning');
+    // À l'ouverture, juste après l'envoi (coupure), en cours, puis fini.
+    expect(notifications.getHistory).toHaveBeenCalledTimes(4);
+    expect(element.querySelector('[data-testid="notification-run"]')?.textContent).toContain('· 9');
   });
 
   it('PC : « Demain » est dans le rail, pas dans la page', async () => {

@@ -6,4 +6,8 @@ namespace InSeconds.Api.Modules.Notifications.Application;
 public sealed class NotificationCatalogue(IEnumerable<INotificationSource> sources)
 {
     public IReadOnlyList<INotificationSource> Sources { get; } = [.. sources];
+
+    /// <summary>Les sortes qui partent à ce passage.</summary>
+    public IReadOnlyList<NotificationType> TypesOf(NotificationPass pass) =>
+        [.. Sources.SelectMany(source => source.Types).Where(type => type.Pass.Key == pass.Key)];
 }

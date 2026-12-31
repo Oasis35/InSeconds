@@ -123,6 +123,10 @@
       "group_not_found": "This group no longer exists.",
       "invalid_date": "This day doesn't exist, or it hasn't happened yet."
     },
+    "notifications": {
+      "quiet_hours": "Nothing is sent between 11 pm and 5 am (Paris time).",
+      "unknown_pass": "This run no longer exists."
+    },
     "live": {
       "closed": "Live is closed for now.",
       "not_allowed": "Live is only open to testers.",
@@ -1400,6 +1404,48 @@
       "nextChallengeRetryAt": "failed · next try at {{ time }}",
       "nextChallengeFailed": "failed",
       "todayChallenge": "Today's challenge",
+      "notifications": {
+        "title": "Notifications",
+        "window24h": "24 h",
+        "window7d": "7 days",
+        "show7d": "Show 7 days",
+        "show24h": "Back to 24 h",
+        "relaunch": "Run again",
+        "next": "Next",
+        "noNext": "paused",
+        "byHand": "by hand",
+        "noPass": "Outside runs",
+        "none": "No run",
+        "failed": "failed",
+        "running": "running",
+        "failedDetail": "Nothing was sent",
+        "removed": {
+          "one": "{{ count }} removed",
+          "other": "{{ count }} removed"
+        },
+        "notSent": {
+          "one": "{{ count }} failure",
+          "other": "{{ count }} failures"
+        },
+        "loadError": "The runs could not be read.",
+        "dialog": {
+          "title": "Run again",
+          "choice": "Run to send again",
+          "toSend": {
+            "one": "{{ count }} device to notify",
+            "other": "{{ count }} devices to notify"
+          },
+          "nobody": "No one to notify",
+          "alreadySent": {
+            "one": "{{ count }} already notified today",
+            "other": "{{ count }} already notified today"
+          },
+          "counting": "Counting...",
+          "cancel": "Cancel",
+          "send": "Send",
+          "sendTo": "Send to {{ count }}"
+        }
+      },
       "alertsLabel": "Alerts",
       "alert": {
         "deployMismatch": "Front and API are not on the same commit",
@@ -1416,6 +1462,8 @@
         "diversityRelaxed": "Daily challenge drawn without all diversity rules (artist, genre, decade)",
         "jobLate": "Task not run for more than 26 h: {{ subject }}",
         "ciFailure": "CI failing: {{ subject }}",
+        "notificationsFailed": "Notifications failed: {{ subject }}",
+        "notificationsMissed": "Notifications not sent: {{ subject }}",
         "watchFailure": "External services watch failed",
         "watchStale": "External services watch has not run for more than 8 days",
         "nextChallengeInsufficient": "Not enough tracks for tomorrow's challenge"
@@ -1572,6 +1620,25 @@
       "empty": "Nothing to review right now.",
       "emptyDismissed": "No dismissed track.",
       "emptyVote": "No track in the vote.",
+      "artist": {
+        "similar": "Close to “{{ title }}”",
+        "similarInSas": "Close to “{{ title }}” (awaiting review)",
+        "inPool": "{{ count }} in the catalogue",
+        "compare": "Compare",
+        "see": "View",
+        "nonePool": "Nothing by {{ artist }} in the catalogue",
+        "heading": "{{ artist }} in the catalogue · {{ count }}",
+        "sameTitle": "same title",
+        "sameRecording": "same recording",
+        "inSas": "awaiting review",
+        "lastUsed": "last challenge {{ date }}",
+        "used": "already played",
+        "neverUsed": "never played",
+        "showAll": "Show all ({{ count }})",
+        "loading": "Loading…",
+        "error": "List unavailable.",
+        "retry": "Retry"
+      },
       "voteOne": "To vote",
       "withdrawOne": "Withdraw from vote",
       "voteBar": "Vote ({{ count }})",

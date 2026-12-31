@@ -17,6 +17,7 @@ import { JobsApi } from './jobs.api';
 import { GithubCiApi } from './github-ci.api';
 import { AdminGroupsApi } from './groups.api';
 import { AdminPlayersApi } from './players.api';
+import { NotificationRunsApi } from './notification-runs.api';
 import { SystemApi } from './system.api';
 
 describe('provideAdminApi', () => {
@@ -46,7 +47,7 @@ describe('provideAdminApi', () => {
   it("fournit les adaptateurs de l'admin, qui ne sont pas des services de la racine", () => {
     const injector = routeInjector();
 
-    const apis: Type<unknown>[] = [ForcedTracksApi, TodayRepairApi, CatalogueApi, ChallengesApi, DashboardApi, JobsApi, AdminPlayersApi, AdminGroupsApi, SystemApi, GithubCiApi];
+    const apis: Type<unknown>[] = [ForcedTracksApi, TodayRepairApi, CatalogueApi, ChallengesApi, DashboardApi, JobsApi, AdminPlayersApi, AdminGroupsApi, SystemApi, NotificationRunsApi, GithubCiApi];
     for (const api of apis) {
       expect(injector.get(api)).toBeInstanceOf(api);
       expect(() => TestBed.inject(api)).toThrow();
