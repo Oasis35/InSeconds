@@ -45,7 +45,7 @@ public static class ListCandidatesEndpoint
     /// sont <c>pending</c> ou en cours d'ajout. Un candidat proposé par des contributeurs porte le nombre de propositions et le pseudo du premier
     /// proposant (absent si son compte a été effacé : ses propositions ont disparu avec lui). Un candidat au vote qui a des voix porte les pseudos des votants
     /// par réponse. Chaque candidat porte aussi les fans de son artiste, le
-    /// nombre de playlists suivies qui le contenaient et le taux « Trouvé » des morceaux de son artiste déjà au pool (calculé ici, rien de stocké).
+    /// nombre de playlists suivies qui le contenaient, le morceau proche (au pool ou au sas) et le taux « Trouvé » des morceaux de son artiste déjà au pool (calculé ici, rien de stocké).
     /// 400 <c>catalogue.invalid_candidate_sort</c> pour un tri inconnu.
     /// </summary>
     [WolverineGet("/api/admin/catalogue/candidates", OperationId = "listCandidates")]
@@ -57,6 +57,7 @@ public static class ListCandidatesEndpoint
         var minVotes = votes.CurrentValue.EffectiveMinVotes;
         // Un résultat de vote n'est assez solide qu'à partir du minimum réglé de voix.
         var items = await WithVotesAsync(await queries.ListCandidatesAsync(ct), queries, directory, minVotes, ct);
+        items = await WithSimilarAsync(items, queries, ct);
         var rates = await ArtistRates.ComputeAsync(items.Select(i => i.Artist), queries, usage, ct);
         items =
         [
@@ -75,6 +76,20 @@ public static class ListCandidatesEndpoint
                     : i),
             ],
             sort);
+    }
+
+    /// <summary>Le morceau proche de chaque candidat (<see cref="CandidateSimilarity"/>) : d'abord au pool, sinon au sas.</summary>
+    private static async Task<List<CandidateItem>> WithSimilarAsync(IReadOnlyList<CandidateItem> items, ICatalogueQueries queries, CancellationToken ct)
+    {
+        var pool = await queries.ListPoolIdentitiesAsync(ct);
+        var sas = await queries.ListSasIdentitiesAsync(ct);
+        // Les écartés aussi sont jugés (leur vue les montre), avec leur ISRC, contre le pool et le sas à traiter.
+        var codes = sas.ToDictionary(c => c.Id, c => c.Isrc);
+        var judged = items.Where(i => i is { Artist: not null, Title: not null })
+            .Select(i => new TrackIdentity(i.Id, i.DeezerTrackId, i.Artist!, i.Title!, i.ReleaseYear, codes.GetValueOrDefault(i.Id)))
+            .ToList();
+        var similar = CandidateSimilarity.FindAll(judged, pool, sas);
+        return [.. items.Select(i => similar.TryGetValue(i.Id, out var track) ? i with { Similar = track } : i)];
     }
 
     /// <summary>

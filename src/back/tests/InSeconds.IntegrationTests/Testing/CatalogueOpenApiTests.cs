@@ -15,7 +15,7 @@ public class CatalogueOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
             [
                 "addCandidates", "addTheme", "addTrack", "assignTracksToThemes", "checkPlaylist", "clearTheme", "confirmSubstitution", "contribCastVote", "contribCountVotes",
                 "contribListProposals", "contribListVotes", "contribProposalPreview", "contribPropose", "contribSearch", "contribStatus", "contribVotePreview", "contribWithdrawProposal",
-                "deleteTheme", "deleteTrack", "dismissCandidates", "findClips", "followPlaylist", "getCandidatePreview", "getCatalogueHealth", "getContributionsSummary", "getContributor",
+                "deleteTheme", "deleteTrack", "dismissCandidates", "findClips", "followPlaylist", "getCandidateArtistTracks", "getCandidatePreview", "getCatalogueHealth", "getContributionsSummary", "getContributor",
                 "getSources", "getVotesSummary", "listCandidateVideos", "listCandidates", "listSubstitutions", "listThemes", "listTracks", "previewVideo", "recheckTrackPreviews",
                 "rejectSubstitution", "removeCandidateVideo", "renameTheme", "renameTrack", "replaceSubstitution", "rereadCandidateFans", "rereadCandidates", "restoreSubstitution",
                 "runSuggestions", "searchDeezer", "searchTracks", "sendTrackToVote", "setCandidateVideo", "setThemeIcon", "setTrackDisabled", "setTrackThemes", "submitCandidatesToVote",

@@ -175,4 +175,11 @@ describe('AudioPreviewPlayer', () => {
     expect(created).toHaveLength(0);
     expect(player.playingKey()).toBeNull();
   });
+
+  it('tryListen : faux et lecteur arrêté sans adresse, vrai avec', async () => {
+    expect(await player.tryListen('a', async () => null)).toBe(false);
+    expect(player.key()).toBeNull();
+    expect(await player.tryListen('b', async () => 'https://preview/2.mp3')).toBe(true);
+    expect(player.key()).toBe('b');
+  });
 });

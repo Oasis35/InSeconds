@@ -9,6 +9,7 @@ import { Candidate } from '../../domain/candidates';
 import { CANDIDATES_POLL_MS, CANDIDATES_VIDEOS_GRACE_POLLS, CandidatesStore } from '../../data-access/candidates.store';
 import { CandidatesPage } from './candidates.page';
 import { CandidateVideoDialogComponent } from './candidate-video-dialog/candidate-video-dialog.component';
+import { CandidateArtistDialogComponent } from './candidate-artist-dialog/candidate-artist-dialog.component';
 import { flushMicrotasks } from '../../../core/testing/settle';
 import { ModalService } from '../../../ui/modal/modal.service';
 
@@ -807,6 +808,67 @@ describe('CandidatesPage', () => {
       await page.settle();
 
       expect(page.q('candidate-youtube-error')).not.toBeNull();
+    });
+  });
+
+  describe('comparer avec l\'artiste', () => {
+    const similar = [candidate({ id: 1, deezerTrackId: 11, artist: 'Stromae', title: 'Papaoutai', similar: { title: 'Papaoutai (Radio)', inSas: false } })];
+    const tracks = [{ id: 40, deezerTrackId: 400, artist: 'Stromae', title: 'Papaoutai', releaseYear: 2013, match: 'title' as const, inSas: false, usageCount: 0, lastUsedDate: null }];
+    const api_ = () => ({ listCandidates: vi.fn(async () => similar), candidateArtistTracks: vi.fn(async () => tracks) });
+
+    it('le bandeau ouvre la fenêtre, lit la liste, puis fait l\'action rendue à la fermeture', async () => {
+      const page = await render(api_());
+      const closed = new Subject<string>();
+      const openSheet = vi.fn(() => ({ closed, close: vi.fn() }));
+      Object.assign(TestBed.inject(ModalService), { openSheet });
+
+      page.q('candidate-compare').click();
+      await page.settle();
+
+      expect(openSheet).toHaveBeenCalledWith(CandidateArtistDialogComponent, expect.objectContaining({ data: { candidateId: 1 }, closeOnBack: true }));
+      expect(api.candidateArtistTracks).toHaveBeenCalledWith(1);
+      closed.next('dismiss');
+      await page.settle();
+      expect(api.dismissCandidates).toHaveBeenCalledWith([1], true);
+    });
+
+    it('l\'écoute d\'un morceau de l\'artiste ne marque aucune ligne et s\'arrête quand on replie', async () => {
+      const page = await render({ ...api_(), findPreviewUrl: vi.fn(async () => 'https://cdn/extrait.mp3') });
+      page.q('candidate-title-toggle').click();
+      await page.settle();
+
+      page.q('artist-track-listen').click();
+      await page.settle();
+      expect(page.player.key()).toBe('artist:t40');
+      expect(page.player.playing()).toBe(true);
+
+      page.q('candidate-title-toggle').click();
+      await page.settle();
+      expect(page.player.key()).toBeNull();
+    });
+
+    it('coupe l\'écoute d\'un morceau de l\'artiste quand sa ligne quitte la vue', async () => {
+      const page = await render({ ...api_(), findPreviewUrl: vi.fn(async () => 'https://cdn/extrait.mp3') });
+      page.q('candidate-title-toggle').click();
+      await page.settle();
+      page.q('artist-track-listen').click();
+      await page.settle();
+
+      page.q('candidates-view-dismissed').click();
+      await page.settle();
+
+      expect(page.player.key()).toBeNull();
+    });
+
+    it('dit l\'extrait introuvable d\'un morceau de la liste', async () => {
+      const page = await render({ ...api_(), findPreviewUrl: vi.fn(async () => null) });
+      page.q('candidate-title-toggle').click();
+      await page.settle();
+
+      page.q('artist-track-listen').click();
+      await page.settle();
+
+      expect(page.q('artist-tracks').textContent).toContain('admin.candidates.listenFailed');
     });
   });
 });
