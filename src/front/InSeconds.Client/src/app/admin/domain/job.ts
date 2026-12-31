@@ -17,6 +17,12 @@ export interface JobLastRun {
   readonly nextRunAt: string | null;
 }
 
+/**
+ * La couleur d'une tâche : réussie, à surveiller (pool insuffisant, extraits que Deezer n'a pas rendus, envois ratés), en échec, en cours,
+ * jamais lancée, en retard (attendue dans cet environnement, pas relancée dans sa fenêtre) ou désactivée.
+ */
+export type JobTone = 'ok' | 'warn' | 'error' | 'running' | 'none' | 'late' | 'off';
+
 const STATES: readonly JobState[] = ['queued', 'processing', 'succeeded', 'failed', 'retry_scheduled', 'deleted'];
 
 /** Pas d'état : rien à montrer. Un état inconnu de l'API (une version plus récente) est traité comme « en cours ». */

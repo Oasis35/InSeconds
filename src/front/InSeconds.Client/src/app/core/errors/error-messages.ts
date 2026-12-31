@@ -112,6 +112,8 @@ export const ERROR_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'live.track_over': 'errors.live.track_over',
   'live.already_answered': 'errors.live.already_answered',
   'live.listened_duration_below_verified_minimum': 'errors.live.listened_duration_below_verified_minimum',
+  'notifications.quiet_hours': 'errors.notifications.quiet_hours',
+  'notifications.unknown_pass': 'errors.notifications.unknown_pass',
   'playlists.not_allowed': 'errors.playlists.not_allowed',
   'playlists.invalid_playlist': 'errors.playlists.invalid_playlist',
   'playlists.playlist_not_found': 'errors.playlists.playlist_not_found',

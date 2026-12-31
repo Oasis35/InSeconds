@@ -1,0 +1,2 @@
+/* Au doigt, une ligne qui se déplie fait 44 px ; à la souris elle reste aussi dense que les tâches. */
+@media (pointer: coarse) { .run-row { min-height: 2.75rem; } }

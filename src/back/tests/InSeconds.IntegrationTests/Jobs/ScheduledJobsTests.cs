@@ -99,6 +99,8 @@ public class ScheduledJobsTests(PostgresFixture postgres)
         // « Commencer » génère le défi à la volée.
         Assert.Equal("30 0 * * *", jobs["daily-generate-challenge"].Cron);
         Assert.Equal("35 0 * * *", jobs["daily-close-day"].Cron);
+        // Seule la minute est écrite pour le staging : les heures suivent la liste des passages.
+        Assert.Equal("30 9,20 * * *", jobs["notifications-send"].Cron);
     }
 
     [Fact]

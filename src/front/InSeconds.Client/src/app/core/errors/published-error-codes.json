@@ -74,6 +74,8 @@
   "live.not_allowed",
   "live.not_playing",
   "live.track_over",
+  "notifications.quiet_hours",
+  "notifications.unknown_pass",
   "players.email_taken",
   "players.guest_forbidden",
   "players.invalid_date",

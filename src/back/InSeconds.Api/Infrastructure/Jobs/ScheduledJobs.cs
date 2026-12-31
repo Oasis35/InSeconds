@@ -32,8 +32,13 @@ public sealed class JobFailedException(string code) : Exception(code)
 public sealed record ScheduledJobDefinition(
     string Id, string DefaultCron, Type JobType, Action<IRecurringJobManager, string> Register, bool SignalHealthchecks = true)
 {
-    /// <summary>Cron effectif : <c>Jobs:&lt;id&gt;:Cron</c> s'il est configuré, sinon le cron par défaut.</summary>
-    public string CronFrom(IConfiguration configuration) => configuration[$"Jobs:{Id}:Cron"] ?? DefaultCron;
+    /// <summary>
+    /// Cron effectif : <c>Jobs:&lt;id&gt;:Cron</c> s'il est configuré, sinon le cron par défaut, décalé à la minute
+    /// <c>Jobs:&lt;id&gt;:Minute</c> si elle l'est (le staging suit alors les heures du code sans les recopier).
+    /// </summary>
+    public string CronFrom(IConfiguration configuration) =>
+        configuration[$"Jobs:{Id}:Cron"]
+        ?? (configuration.GetValue<int?>($"Jobs:{Id}:Minute") is { } minute ? $"{minute}{DefaultCron[DefaultCron.IndexOf(' ')..]}" : DefaultCron);
 }
 
 public static class ScheduledJobsServiceCollectionExtensions
