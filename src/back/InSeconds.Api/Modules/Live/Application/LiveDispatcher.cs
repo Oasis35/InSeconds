@@ -89,7 +89,7 @@ public sealed class LiveDraw(
             {
                 var shape = (await waveforms.GetAsync([id], ct)).GetValueOrDefault(id);
                 var rate = await results.FindFoundRateAsync(id, SimulatedCrowd.EnoughPlays, ct);
-                return new LiveTrack(id, info.DeezerTrackId, new TrackNames(info.Artist, info.Title, info.AltTitles), info.DisplayTitle, info.CoverUrl, url, shape, rate);
+                return new LiveTrack(id, info.DeezerTrackId, new TrackNames(info.Artist, info.Title, info.AltTitles), info.DisplayTitle, info.CoverUrl, url, shape, rate, info.ReleaseYear, info.ArtistCountry);
             }
 
             // Seul « pas d'extrait » dit quelque chose du morceau ; une panne de Deezer, rien (piège 16).

@@ -125,6 +125,48 @@ public class LiveTrainTests
         Assert.Equal(total, _train.Find(_lea)!.BestBefore);
     }
 
+    private static readonly decimal[] Unlock = [1m, 3m, 5m, 10m];
+
+    private LiveRefusal Hint(Guid player, int perTrip = 2, decimal listened = 1m)
+    {
+        var number = _train.Stop!.Number;
+        _train.Listen(player, number, listened, _now);
+        return _train.TakeHint(player, number, Unlock, perTrip, _now);
+    }
+
+    [Fact]
+    public void LIndice_PrendLeNiveauDeLEcouteVue_EtSeFige_SansEntamerLeStockDeuxFois()
+    {
+        Board(_lea);
+        Run(6, _lea);
+
+        Assert.Equal(LiveRefusal.HintLocked, Hint(_lea, listened: 0.5m));
+        Assert.Equal(LiveRefusal.None, Hint(_lea, listened: 3m));
+        Assert.Equal(LiveRefusal.None, Hint(_lea, listened: 10m));
+        Assert.Equal((2, 1), (_train.Find(_lea)!.HintLevel, _train.Find(_lea)!.HintsUsed));
+
+        Answer(_lea, seconds: 10m);
+        Assert.Equal(LiveRefusal.AlreadyAnswered, _train.TakeHint(_lea, _train.Stop!.Number, Unlock, 2, _now));
+    }
+
+    [Fact]
+    public void LeStockDIndices_VautPourTouteLaPartie_EtRepartAvecLaSuivante()
+    {
+        Board(_lea);
+        for (var stop = 1; stop <= LiveTrain.StopsPerTrip; stop++)
+        {
+            Run(6, _lea);
+            Assert.Equal(stop <= 2 ? LiveRefusal.None : LiveRefusal.HintLimitReached, Hint(_lea));
+            Assert.Equal(stop <= 2 ? 1 : 0, _train.Find(_lea)!.HintLevel);
+            Answer(_lea, seconds: 1m);
+        }
+
+        Board(_lea);
+        Run(6, _lea);
+        Assert.Equal(LiveRefusal.None, Hint(_lea));
+        Assert.Equal(1, _train.Find(_lea)!.HintsUsed);
+    }
+
     private int Trip(bool right = true)
     {
         for (var stop = 1; stop <= LiveTrain.StopsPerTrip; stop++)

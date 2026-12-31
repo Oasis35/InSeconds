@@ -314,6 +314,34 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Piege55_LIndiceDuLive_SuitLEcouteVue_ResteASoi_EtNeRetireAucunPoint()
+    {
+        await BoardAsync(_lea);
+        await BoardAsync(_tom);
+        var playing = await DepartAsync(_lea, _tom);
+        Assert.Equal((2, 2), (playing.Hints.PerTrip, playing.Hints.Remaining));
+        Assert.Null(playing.Stop!.Hint);
+        await AssertRefusedAsync(HttpStatusCode.Conflict, "live.hint_locked", HintRawAsync(_lea, 1));
+
+        await ListenAsync(_lea, 1, 3m);
+        var lea = await ReadAsync(HintRawAsync(_lea, 1));
+        Assert.Equal((2, 1), (lea.Stop!.Hint!.Level, lea.Hints.Remaining));
+        Assert.Contains(lea.Stop.Hint.Facts, f => f.Kind == "artist_initials");
+        Assert.Null(lea.Stop.Reveal);
+
+        var tom = await StateAsync(_tom);
+        Assert.Null(tom.Stop!.Hint);
+        Assert.Equal(2, tom.Hints.Remaining);
+
+        var id = CurrentTrack();
+        var answered = await ReadAsync(AnswerRawAsync(_lea, 1, 3m, $"Artiste {id}", $"Titre {id}"));
+        Assert.Equal(answered.Durations.Single(d => d.Seconds == 3m).Score, answered.Stop!.Reveal!.Score);
+    }
+
+    private static Task<HttpResponseMessage> HintRawAsync(Gamer gamer, int stop) =>
+        gamer.Client.PostAsJsonAsync("/api/live/hints", new HintLive(stop), Ct);
+
+    [Fact]
     public async Task LeLive_EstReserveAuxTesteurs_EtSeFermeParLeReglage()
     {
         var max = await _game.NewPlayerAsync("Max");

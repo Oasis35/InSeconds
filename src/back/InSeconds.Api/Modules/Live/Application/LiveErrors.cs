@@ -24,6 +24,12 @@ public static class LiveErrorCodes
 
     /// <summary>Le palier annoncé est sous ce que le serveur a vu écouter (piège 35).</summary>
     public const string ListenedBelowMinimum = "live.listened_duration_below_verified_minimum";
+
+    /// <summary>L'écoute vue par le serveur n'ouvre encore aucun indice (piège 55).</summary>
+    public const string HintLocked = "live.hint_locked";
+
+    /// <summary>Tous les indices de la partie sont pris.</summary>
+    public const string HintLimitReached = "live.hint_limit_reached";
 }
 
 /// <summary>Problèmes du live, en <c>ProblemDetails</c> avec leur code.</summary>
@@ -39,6 +45,8 @@ internal static class LiveProblems
         { Refusal: LiveRefusal.AlreadyAnswered } => Conflict(LiveErrorCodes.AlreadyAnswered, "Tu as déjà répondu à ce morceau."),
         { Refusal: LiveRefusal.BelowFloor } => ApiProblem.Of(
             StatusCodes.Status400BadRequest, LiveErrorCodes.ListenedBelowMinimum, "La durée annoncée est inférieure à celle déjà écoutée."),
+        { Refusal: LiveRefusal.HintLocked } => Conflict(LiveErrorCodes.HintLocked, "Écoute un peu plus pour avoir un indice."),
+        { Refusal: LiveRefusal.HintLimitReached } => Conflict(LiveErrorCodes.HintLimitReached, "Tu as pris tous les indices de la partie."),
         _ => WolverineContinue.NoProblems,
     };
 
