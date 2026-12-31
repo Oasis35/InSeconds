@@ -26,6 +26,7 @@
 
 - Play as a guest, no sign-up. An account is optional (passwordless magic link) and keeps your history and daily streak across devices, with streak freezes.
 - Friend groups (with an account): a private ranking on the daily challenge, today and this week, joined by invite link.
+- Your own playlist as a blind test (with an account), played by anyone who has the link.
 - Past days, your answers and your "ear profile" are in the history. Share your score, as text or as a story picture, without spoiling the tracks.
 - French and English, installable on your phone (PWA). With an account, you can download or delete your data from your profile. What you type as an answer is never stored.
 
@@ -51,7 +52,16 @@ flowchart LR
     api_modules --> ext["Deezer, MusicBrainz, YouTube"]
 ```
 
-Three choices that shape the code: the server computes every score, no audio is ever stored, and a module only uses another through its contracts (checked in CI). Playlist challenges, live play and notifications are in the code but still restricted.
+Three choices that shape the code: the server computes every score, no audio is ever stored, and a module only uses another through its contracts (checked in CI). Live play is in the code but still restricted to testers.
+
+## Built with coding agents
+
+I design and build InSeconds on my own, with Claude Code. I decide what gets built, check it on staging and ship it to production. The repository holds the framework the agents work in (written in French):
+
+- [rules for each module](.claude/rules), loaded only when the agent touches the code they cover;
+- [hooks](.claude/hooks) that block a commit on a protected branch or badly formatted code;
+- [four specialised reviewers](.claude/agents): bugs and tests, architecture, design, personal data;
+- [a CI](docs/exploitation/ci.md) that rejects a crossed module boundary or documentation that no longer matches the code.
 
 ## Run it locally
 
@@ -102,4 +112,4 @@ The detailed docs are in French.
 
 ## Contact
 
-<contact@inseconds.cc>
+Clément, developer: [LinkedIn](https://www.linkedin.com/in/crageau) · <contact@inseconds.cc>
