@@ -44,6 +44,11 @@
             </div>
           }
           <app-track-round [result]="store.roundResult()" [showStats]="false" [timeUp]="store.timeUp()" (answered)="onAnswered($event)">
+            <!-- Les indices de la partie, à la place et avec les règles de ceux du défi du jour. -->
+            @if (store.hintsPerTrip() > 0) {
+              <app-hint-bar roundAids [perChallenge]="store.hintsPerTrip()" [remaining]="store.hintsRemaining()" [levelOffered]="store.hintLevelOffered()"
+                [firstSeconds]="store.firstHintSeconds()" [hint]="store.hint()" [loading]="store.hintLoading() || store.waitingReveal()" [error]="store.hintError()" (take)="store.takeHint()" />
+            }
             <button roundLinks type="button" class="inline-flex items-center min-h-11 px-2 text-[15px] underline underline-offset-4 touch-manipulation text-(--text-light)" (click)="leave()" data-testid="live-leave">{{ 'live.leave' | translate }}</button>
             <app-round-score roundScore [score]="store.reveal()?.score ?? 0" [breakdown]="store.breakdown()" [deezerTrackId]="store.reveal()?.deezerTrackId ?? null" [lang]="language.current()" />
             <div roundNext class="w-full" data-testid="live-after">

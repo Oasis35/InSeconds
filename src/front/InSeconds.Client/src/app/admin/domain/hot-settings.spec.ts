@@ -34,7 +34,7 @@ describe('hot-settings', () => {
   it('les réglages qui ne se défont pas ou qui ne valent qu\'à partir du prochain défi portent un avertissement, pas les autres', () => {
     expect(warningKeyOf('Playlists:PurgeAfterDays')).toBe('admin.settings.warning.purge');
     expect(warningKeyOf('Daily:RetryScorePercent')).toBe('admin.settings.warning.nextChallenge');
-    expect(warningKeyOf('Daily:HintsPerChallenge')).toBe('admin.settings.warning.nextChallenge');
+    expect(warningKeyOf('Daily:HintsPerChallenge')).toBe('admin.settings.warning.hints');
     expect(warningKeyOf('Catalogue:Youtube:Enabled')).toBe('admin.settings.warning.youtube');
     expect(warningKeyOf('Daily:TracksPerChallenge')).toBeNull();
   });

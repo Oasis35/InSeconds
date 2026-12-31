@@ -174,8 +174,9 @@ Un groupe réunit des amis autour d'un classement du Défi du jour. Il exige un 
 ## Le Live (en test)
 
 - **Qui joue** : les testeurs, quand le mode est ouvert (`Live:Enabled`). **[Back]**
-- Un « train » où tous ceux qui sont à bord entendent **le même morceau au même moment**. Chacun joue pour son propre record sur **5 morceaux**, sans seconde tentative ni indice. Qui monte en cours de morceau attend le suivant. **[Back]**
+- Un « train » où tous ceux qui sont à bord entendent **le même morceau au même moment**. Chacun joue pour son propre record sur **5 morceaux**, sans seconde tentative. Qui monte en cours de morceau attend le suivant. **[Back]**
 - Un morceau dure 60 secondes au plus (`Live:TrackSeconds`) et se ferme dès que plus personne n'est attendu ; le suivant part après un compte à rebours de 5 secondes (`Live:PauseSeconds`). Les paliers et le barème sont ceux du défi du jour. **[Back]**
+- Les **indices** sont ceux du défi du jour (§ Indices), pour les cinq morceaux d'une partie : même stock (`Daily:HintsPerChallenge`), mêmes niveaux, aucun point en moins. Les autres joueurs ne savent pas qu'on en a pris un. **[Back + Front]**
 - Sur ordinateur (écran d'au moins 1 024 px), le même jeu en trois colonnes : le classement de la partie, compté depuis son propre premier morceau, à gauche ; le jeu au centre, avec ceux qui ont déjà répondu ; les réactions à droite. Les points du morceau en cours n'y entrent qu'après sa propre réponse. **[Back + Front]**
 - Après sa propre réponse, on voit les résultats des autres sur ce morceau, on peut réagir et voter « Encore » ou « Moins souvent ». Avec `Live:RevealTogether`, la réponse et les résultats attendent la fin du morceau. **[Back + Front]**
 - En fin de partie : la meilleure partie de la semaine dans son groupe et, si aucun ami n'a joué, les trois meilleures parties du jour (sinon des 7 derniers jours), à partir de 5 joueurs. Rien ne s'ajoute au défi du jour, à la série ni à ses classements. **[Back]**
@@ -208,7 +209,7 @@ Tous relus à chaud (`IOptionsMonitor`), sans redémarrage. L'API refuse de dém
 | `Daily:StreakFreezeEveryDays` / `StreakFreezeMax` / `StreakLostNudgeMinDays` | `7` / `2` / `2` | ✅ Back (gel de série, cf. § Série) |
 | `Catalogue:CoverUrlTemplate` | URL Deezer | ✅ Back (reconstruction des pochettes depuis leur hash) |
 | `Daily:RetryScorePercent` | `70` (de 0 à 100) | ✅ Back (score de la seconde tentative ; 0 = pas de seconde tentative), exposé aux réglages publics ; figé à la génération du défi (un changement vaut dès le défi suivant) |
-| `Daily:HintsPerChallenge` | `2` (de 0 à 5) | ✅ Back (indices pour tout le défi, 0 = aucun), exposé aux réglages publics, modifiable depuis la page Réglages de l'admin ; figé à la génération du défi (un changement vaut dès le défi suivant) |
-| `Daily:HintUnlockDurationsSeconds` | `[1,3,5,10]` | ✅ Back (durée d'écoute qui ouvre chaque niveau d'indice : de 1 à 4 valeurs positives et croissantes), exposé aux réglages publics, modifiable depuis la page Réglages de l'admin (une rangée de champs en secondes, de 0,01 à 99,99 chacun ; la liste s'écrit en entier et doit croître) ; figé à la génération du défi (un changement vaut dès le défi suivant) |
+| `Daily:HintsPerChallenge` | `2` (de 0 à 5) | ✅ Back (indices pour tout le défi, 0 = aucun), exposé aux réglages publics, modifiable depuis la page Réglages de l'admin ; figé à la génération du défi (un changement vaut dès le défi suivant ; le Live l'applique tout de suite) |
+| `Daily:HintUnlockDurationsSeconds` | `[1,3,5,10]` | ✅ Back (durée d'écoute qui ouvre chaque niveau d'indice : de 1 à 4 valeurs positives et croissantes), exposé aux réglages publics, modifiable depuis la page Réglages de l'admin (une rangée de champs en secondes, de 0,01 à 99,99 chacun ; la liste s'écrit en entier et doit croître) ; figé à la génération du défi (un changement vaut dès le défi suivant ; le Live l'applique tout de suite) |
 
 Mécanisme de chargement : [`CLAUDE.md`](../CLAUDE.md) (§ Réglages) et [`.claude/rules/back/reglages.md`](../.claude/rules/back/reglages.md).

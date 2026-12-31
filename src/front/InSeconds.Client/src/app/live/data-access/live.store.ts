@@ -4,6 +4,7 @@ import { patchState, signalStore, withComputed, withHooks, withMethods, withStat
 import { SoundService } from '../../core/sound/sound.service';
 import { ListeningReporter, followChosenListening } from '../../gameplay/data-access/round-listening';
 import { TrackRoundStore } from '../../gameplay/data-access/track-round.store';
+import { HintError, hintLevelAt, firstHintSeconds, RoundHint } from '../../gameplay/domain/hint';
 import { answerSound } from '../../gameplay/domain/answer-sound';
 import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
 import { stakeAt } from '../../gameplay/domain/stake';
@@ -47,6 +48,9 @@ interface LiveStoreState {
   boardFailed: boolean;
   /** Le numéro de l'arrêt dont la manche est lancée ; 0 avant. */
   startedStop: number;
+  hintLoading: boolean;
+  /** Ce qui a fait échouer la dernière demande d'indice sur cet arrêt. */
+  hintError: HintError | null;
   /** Le résultat de cet arrêt, gardé même si le train repart sans lui (son trajet est fini, les autres continuent). */
   reveal: LiveReveal | null;
   /** Les autres joueurs de cet arrêt, une fois son résultat connu ; gardés comme lui. */
@@ -72,11 +76,11 @@ interface LiveStoreState {
 }
 
 /** Aucune manche à l'écran : ce qui appartient à un arrêt s'oublie d'un bloc. */
-const NO_ROUND = { startedStop: 0, reveal: null, others: [], boardPlayers: [], ownReaction: null } satisfies Partial<LiveStoreState>;
+const NO_ROUND = { startedStop: 0, reveal: null, others: [], boardPlayers: [], ownReaction: null, hintError: null } satisfies Partial<LiveStoreState>;
 
 const initialState: LiveStoreState = {
   train: null, receivedAt: 0, now: 0, refusal: null, failures: 0, joined: false, boarding: false, boardFailed: false,
-  ...NO_ROUND, incomplete: false, companions: [], news: null, ended: null, standings: null, record: null, outcome: null,
+  ...NO_ROUND, hintLoading: false, incomplete: false, companions: [], news: null, ended: null, standings: null, record: null, outcome: null,
 };
 
 /**
@@ -147,6 +151,12 @@ export const LiveStore = signalStore(
       /** Son vote sur ce même morceau ; `canVote` : seul aussi, dès que son résultat est à l'écran. */
       vote: computed((): LiveVote | null => { const s = stop(); return s && s.number === store.startedStop() ? s.vote : null; }),
       canVote: computed(() => stop()?.number === store.startedStop() && store.reveal() !== null),
+      /** Les indices accordés pour la partie ; 0 : la rangée ne se montre pas. */
+      hintsPerTrip: computed(() => store.train()?.hints.perTrip ?? 0),
+      hintsRemaining: computed(() => store.train()?.hints.remaining ?? 0),
+      /** L'indice pris sur le morceau à l'écran. */
+      hint: computed((): RoundHint | null => { const s = stop(); return s && s.number === store.startedStop() ? s.hint : null; }),
+      firstHintSeconds: computed(() => firstHintSeconds(store.train()?.hints.unlockSeconds ?? [])),
       /** Sa réponse est partie, le résultat arrive pour tout le monde à la fin du morceau. */
       waitingReveal: computed(() => { const s = stop(); return !!s && s.number === store.startedStop() && s.sent && !store.reveal(); }),
       /** Qui a répondu au morceau qu'il cherche encore ; vide une fois son résultat à l'écran, qui en dit plus. */
@@ -174,6 +184,10 @@ export const LiveStore = signalStore(
       breakdown: computed(() => { const r = store.reveal(); return r ? scoreBreakdown({ durationScores: store.train()?.durationScores ?? [] }, r) : null; }),
     };
   }),
+  /** Le niveau d'indice que l'écoute choisie ouvre : il nomme le bouton, le serveur décide. */
+  withComputed((store, round = inject(TrackRoundStore)) => ({
+    hintLevelOffered: computed(() => hintLevelAt(store.train()?.hints.unlockSeconds ?? [], round.chosenSeconds())),
+  })),
   withMethods((store, api = inject(LiveApi), round = inject(TrackRoundStore), sounds = inject(SoundService), feed = inject(LiveFeed)) => {
     let disposed = false;
     /** Monte à chaque demande : seule la réponse à la dernière compte, une plus ancienne arrivée en retard rendrait un état dépassé. */
@@ -412,6 +426,27 @@ export const LiveStore = signalStore(
         const outcome = await api.react(store.startedStop(), reaction);
         epoch++;
         if (outcome.kind === 'ok') accept(outcome);
+      },
+
+      /** Comme au Défi du jour : l'écoute choisie part d'abord, c'est d'après elle que le serveur choisit le niveau (piège 55). */
+      async takeHint(): Promise<void> {
+        const stopNumber = store.startedStop();
+        if (stopNumber === 0 || store.hint() || store.hintLoading()) return;
+        patchState(store, { hintLoading: true, hintError: null });
+        try {
+          await listening.settled();
+          if (disposed || stopNumber !== store.startedStop()) return;
+          epoch++;
+          const outcome = await api.hint(stopNumber);
+          epoch++;
+          if (disposed || stopNumber !== store.startedStop()) return;
+          if (outcome.kind === 'ok') accept(outcome);
+          // Plus d'indice : le stock a changé sur un autre appareil, l'état le redit.
+          else if (outcome.kind === 'limit') await refresh();
+          else patchState(store, { hintError: outcome.kind });
+        } finally {
+          if (!disposed) patchState(store, { hintLoading: false });
+        }
       },
 
       /** Comme une réaction : perdu, le bouton ne s'allume pas et se retouche. */

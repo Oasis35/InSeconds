@@ -3,6 +3,7 @@ import { Observable, firstValueFrom, timeout } from 'rxjs';
 import { LiveClient, LiveRiderResponse, LiveStandingResponse, LiveStateResponse, LiveStopResponse } from '../../api/live/api.generated';
 import { toAppError } from '../../core/errors/app-error';
 import { retrySubmission } from '../../core/errors/retry-submission';
+import { HintFactKind } from '../../gameplay/domain/hint';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
 import { LiveStanding, LiveStandings } from '../domain/live-standings';
 import { LivePhase, LivePlayer, LiveState, LiveReaction, LiveStop, LiveVote, asReaction, asVote } from '../domain/live-state';
@@ -14,6 +15,11 @@ export const STATE_TIMEOUT_MS = 5000;
 export type LiveOutcome =
   | { readonly kind: 'ok'; readonly state: LiveState }
   | { readonly kind: 'closed' | 'not_allowed' | 'refused' | 'error' };
+
+/** Ce que donne la demande d'un indice : l'état, indice compris, ou pourquoi il n'y en a pas. */
+export type LiveHintOutcome =
+  | { readonly kind: 'ok'; readonly state: LiveState }
+  | { readonly kind: 'locked' | 'limit' | 'error' };
 
 /** Ce que l'accueil sait du live. */
 export interface LiveEntry {
@@ -67,6 +73,17 @@ export class LiveApi {
 
   board(): Promise<LiveOutcome> {
     return this.outcome(this.client.boardLive().pipe(timeout(STATE_TIMEOUT_MS)));
+  }
+
+  /** Sans nouvelle tentative : redemandé, le serveur rend le même indice sans entamer le stock. */
+  async hint(stopNumber: number): Promise<LiveHintOutcome> {
+    try {
+      return { kind: 'ok', state: toState(await firstValueFrom(this.client.hintLive({ stopNumber }).pipe(timeout(STATE_TIMEOUT_MS)))) };
+    } catch (error) {
+      const { code } = await toAppError(error);
+      if (code === 'live.hint_locked') return { kind: 'locked' };
+      return { kind: code === 'live.hint_limit_reached' ? 'limit' : 'error' };
+    }
   }
 
   /** Sans nouvelle tentative : une réaction perdue se renvoie d'un toucher. */
@@ -133,6 +150,7 @@ export function toState(response: LiveStateResponse): LiveState {
     push: response.push,
     sequence: response.sequence,
     riders: response.riders.map(toPlayer),
+    hints: { perTrip: response.hints.perTrip, remaining: response.hints.remaining, unlockSeconds: response.hints.unlockSeconds },
   };
 }
 
@@ -161,5 +179,6 @@ function toStop(stop: LiveStopResponse): LiveStop {
     reaction: asReaction(stop.reaction),
     sent: stop.sent,
     vote: asVote(stop.vote),
+    hint: stop.hint ? { level: stop.hint.level, facts: stop.hint.facts.map(f => ({ kind: f.kind as HintFactKind, value: f.value })) } : null,
   };
 }

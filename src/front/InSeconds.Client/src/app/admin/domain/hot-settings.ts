@@ -61,8 +61,8 @@ export const SETTING_DOMAINS: readonly { readonly id: string; readonly groups: r
 export const SETTING_WARNINGS: Readonly<Record<string, string>> = {
   'Playlists:PurgeAfterDays': 'admin.settings.warning.purge',
   'Daily:RetryScorePercent': 'admin.settings.warning.nextChallenge',
-  'Daily:HintsPerChallenge': 'admin.settings.warning.nextChallenge',
-  'Daily:HintUnlockDurationsSeconds': 'admin.settings.warning.nextChallenge',
+  'Daily:HintsPerChallenge': 'admin.settings.warning.hints',
+  'Daily:HintUnlockDurationsSeconds': 'admin.settings.warning.hints',
   'Catalogue:Youtube:Enabled': 'admin.settings.warning.youtube',
   'Catalogue:SuggestionIndex:Enabled': 'admin.settings.warning.suggestionIndex',
 };
