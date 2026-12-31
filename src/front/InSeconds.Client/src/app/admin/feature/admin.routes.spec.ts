@@ -87,8 +87,7 @@ describe('ADMIN_ROUTES', () => {
     expect(await landOn('/admin/actions')).toBe('/admin/catalogue');
   });
 
-  it('garde les Thèmes et le sas À valider à leur adresse', async () => {
-    expect(await landOn('/admin/themes?theme=3')).toBe('/admin/themes?theme=3');
+  it('garde le sas À valider à son adresse', async () => {
     expect(await landOn('/admin/a-valider')).toBe('/admin/a-valider');
   });
 

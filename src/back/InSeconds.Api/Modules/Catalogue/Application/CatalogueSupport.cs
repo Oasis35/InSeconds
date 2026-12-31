@@ -17,9 +17,6 @@ public static class CatalogueErrorCodes
     public const string ConcurrentAdd = "catalogue.concurrent_add";
     public const string NotFoundOnDeezer = "catalogue.not_found_on_deezer";
     public const string DeezerUnavailable = "catalogue.deezer_unavailable";
-    public const string ThemeNotFound = "catalogue.theme_not_found";
-    public const string ThemeNameTaken = "catalogue.theme_name_taken";
-    public const string ThemeInUse = "catalogue.theme_in_use";
     public const string CandidateNotFound = "catalogue.candidate_not_found";
     public const string SubstitutionNotFound = "catalogue.substitution_not_found";
     public const string SubstitutionNotActive = "catalogue.substitution_not_active";
@@ -49,9 +46,6 @@ internal static class CatalogueProblems
     public static ProblemDetails NotContributor() =>
         ApiProblem.Of(StatusCodes.Status403Forbidden, CatalogueErrorCodes.NotContributor, "Cette action est réservée aux contributeurs.");
 
-    public static ProblemDetails ThemeNotFound() =>
-        ApiProblem.Of(StatusCodes.Status404NotFound, CatalogueErrorCodes.ThemeNotFound, "Thème introuvable.");
-
     public static ProblemDetails SubstitutionNotFound() =>
         ApiProblem.Of(StatusCodes.Status404NotFound, CatalogueErrorCodes.SubstitutionNotFound, "Remplacement introuvable.");
 
@@ -77,12 +71,6 @@ internal static class CatalogueProblems
     /// <summary>Le morceau est lu mais Deezer n'a pas d'extrait : rien à écouter, 422 (la demande est bien formée).</summary>
     public static ProblemDetails CandidatePreviewMissing() =>
         ApiProblem.Of(StatusCodes.Status422UnprocessableEntity, CatalogueErrorCodes.CandidatePreviewMissing, "Deezer n'a pas d'extrait pour ce morceau.");
-
-    public static ProblemDetails ThemeNameTaken() =>
-        ApiProblem.Of(StatusCodes.Status409Conflict, CatalogueErrorCodes.ThemeNameTaken, "Un thème porte déjà ce nom.");
-
-    public static ProblemDetails ThemeInUse() =>
-        ApiProblem.Of(StatusCodes.Status409Conflict, CatalogueErrorCodes.ThemeInUse, "Des morceaux ont ce thème : retire-le d'abord de chacun.");
 
     public static ProblemDetails TrackInUse(string action) =>
         ApiProblem.Of(StatusCodes.Status409Conflict, CatalogueErrorCodes.TrackInUse, $"Ce morceau est utilisé dans un défi et ne peut pas être {action}.");
@@ -180,13 +168,12 @@ public sealed record TrackSummary(
 /// <param name="IsUsed">Un mode au moins l'a joué (ou le déclare utilisé) : pas de suppression (409 <c>catalogue.track_in_use</c>), actualisation avec noms gardés.</param>
 /// <param name="Usages">Un élément par mode qui a quelque chose à dire du morceau, dans l'ordre d'enregistrement des modes.</param>
 /// <param name="Genres">Les genres de l'album du morceau (noms), vides tant qu'ils ne sont pas lus ou si l'album n'en a pas.</param>
-/// <param name="ThemeIds">Les thèmes de la liste de l'admin associés au morceau (plusieurs possibles), vides : aucun.</param>
 /// <param name="Feedback">L'avis des joueurs après l'avoir entendu (<see cref="ITrackFeedback"/>), vide : personne n'a voté.</param>
 /// <param name="Heard">Ce qu'il donne dans les modes qui mesurent sa difficulté (<see cref="ITrackDifficulty"/>), vide : personne ne l'y a entendu.</param>
 public sealed record TrackListItem(
     int Id, long DeezerTrackId, string Artist, string Title, string? CoverUrl, int? ReleaseYear, int? Rank,
     string PreviewStatus, DateTimeOffset? PreviewCheckedAt, DateTimeOffset? PreviewMissingSince, bool IsDisabled, bool IsUsed, IReadOnlyList<TrackModeUsage> Usages,
-    IReadOnlyList<string> Genres, IReadOnlyList<int>? ThemeIds = null, IReadOnlyList<string>? AltTitles = null,
+    IReadOnlyList<string> Genres, IReadOnlyList<string>? AltTitles = null,
     TrackFeedback? Feedback = null, TrackTotals? Heard = null);
 
 /// <summary>L'usage d'un morceau par un mode.</summary>
@@ -269,9 +256,6 @@ public interface ICatalogueQueries
 {
     /// <summary>Tous les morceaux du pool, par artiste puis titre.</summary>
     Task<IReadOnlyList<TrackRow>> ListTracksAsync(CancellationToken ct);
-
-    /// <summary>Les thèmes de l'admin, par nom, chacun avec le nombre de morceaux qui l'ont.</summary>
-    Task<IReadOnlyList<ThemeItem>> ListThemesAsync(CancellationToken ct);
 
     /// <summary>Tous les morceaux du pool (désactivés compris) avec de quoi les reconnaître sous un autre identifiant.</summary>
     Task<IReadOnlyList<TrackIdentity>> ListPoolIdentitiesAsync(CancellationToken ct);
@@ -391,16 +375,10 @@ public sealed record CandidateRecording(string RecordingId, int? Year, string? C
 /// <summary>Un morceau du pool et son artiste, pour retrouver les morceaux d'un même artiste.</summary>
 public sealed record PoolTrackArtist(int TrackId, string Artist);
 
-/// <summary>Un thème de la liste de l'admin.</summary>
-/// <param name="TrackCount">Les morceaux du pool qui ont ce thème (désactivés compris) ; la suppression n'est permise qu'à zéro.</param>
-/// <param name="Icon">Le nom de l'icône du thème (Lucide), vide : aucune.</param>
-public sealed record ThemeItem(int Id, string Name, int TrackCount, string? Icon = null);
-
 /// <summary>Un morceau tel que la base le lit, avant d'y joindre son usage.</summary>
 public sealed record TrackRow(
     int Id, long DeezerTrackId, string Artist, string Title, string? CoverHash, short? ReleaseYear, int? DeezerRank,
     PreviewStatus PreviewStatus, DateTimeOffset? PreviewCheckedAt, DateTimeOffset? PreviewMissingSince, bool IsDisabled, IReadOnlyList<string> Genres,
-    IReadOnlyList<int>? ThemeIds = null,
     IReadOnlyList<string>? AltTitles = null);
 
 /// <summary>

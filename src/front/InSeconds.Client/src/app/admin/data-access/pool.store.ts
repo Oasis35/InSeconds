@@ -7,7 +7,7 @@ import {
   StatusFilter, clampPage, filterTracks, nextSort, pageOf, sortTracks, totalPages,
 } from '../domain/pool-filters';
 import {
-  PoolTheme, PoolTrack, PreviewRecheckResult, RECHECK_MAX_PER_REQUEST, RecheckSummary, isUsed, summarizeRecheck,
+  PoolTrack, PreviewRecheckResult, RECHECK_MAX_PER_REQUEST, RecheckSummary, isUsed, summarizeRecheck,
 } from '../domain/pool-track';
 import { PoolHeadcounts, poolHeadcounts } from '../domain/pool-headcounts';
 import { CatalogueApi } from './catalogue.api';
@@ -43,8 +43,6 @@ interface PoolState {
   recheckSummary: RecheckSummary | null;
   /** Le dernier contrôle a échoué (réseau, erreur de l'API) : rien n'a été dit par Deezer, les états sont ceux d'avant. */
   recheckFailed: boolean;
-  /** La liste des thèmes de l'admin ; vide tant qu'elle n'est pas lue. */
-  themes: readonly PoolTheme[];
   /** L'instant de la dernière lecture du pool (millisecondes, jamais un objet `Date` dans l'état) : « tirables demain » se calcule sur lui, pas sur une horloge figée à la première évaluation. */
   readAt: number;
 }
@@ -59,7 +57,7 @@ export const PoolStore = signalStore(
   withRequestStatus(),
   withState<PoolState>({
     tracks: [], filters: NO_FILTERS, sort: null, requestedPage: 0, selectedIds: [], togglingIds: [], toggleError: null,
-    recheckingIds: [], recheckSummary: null, recheckFailed: false, themes: [], readAt: Date.now(),
+    recheckingIds: [], recheckSummary: null, recheckFailed: false, readAt: Date.now(),
   }),
   withComputed(({ tracks, filters, sort, requestedPage, selectedIds, readAt }) => {
     const filtered = computed(() => filterTracks(tracks(), filters()));
@@ -102,20 +100,9 @@ export const PoolStore = signalStore(
     let latestLoad = 0;
     let recheckTimer: ReturnType<typeof setTimeout> | undefined;
 
-    /** Les thèmes sont relus avec la liste (leur nombre de morceaux change avec elle) ; un échec ne bloque pas le pool. */
-    async function loadThemes(mine: number): Promise<void> {
-      try {
-        const themes = await api.listThemes();
-        if (mine === latestLoad) patchState(store, { themes });
-      } catch {
-        // la liste reste telle quelle
-      }
-    }
-
     async function load(): Promise<void> {
       const mine = ++latestLoad;
       patchState(store, setPending());
-      const themesRead = loadThemes(mine);
       try {
         const tracks = await api.listTracks();
         if (mine !== latestLoad) return;
@@ -129,7 +116,6 @@ export const PoolStore = signalStore(
         const appError = await toAppError(error);
         if (mine === latestLoad) patchState(store, setError(appError));
       }
-      await themesRead;
     }
 
     /** Supprime un morceau ; déjà supprimé (une première tentative a abouti avant l'échec d'un autre) : rien à refaire. */
@@ -150,18 +136,6 @@ export const PoolStore = signalStore(
       }
       await load();
       return null;
-    }
-
-    /** Comme `mutate`, pour une action en plusieurs appels : une partie a pu aboutir avant l'échec, le pool est donc relu dans tous les cas. */
-    async function mutateAndReload(action: () => Promise<void>): Promise<AppError | null> {
-      let error: AppError | null = null;
-      try {
-        await action();
-      } catch (error_) {
-        error = await toAppError(error_);
-      }
-      await load();
-      return error;
     }
 
     return {
@@ -203,32 +177,6 @@ export const PoolStore = signalStore(
 
       // --- actions ---
       add: (deezerTrackId: number) => mutate(() => api.addTrack(deezerTrackId)),
-      addTheme: (name: string) => mutate(() => api.addTheme(name.trim())),
-      renameTheme: (id: number, name: string) => mutate(() => api.renameTheme(id, name.trim())),
-      setThemeIcon: (id: number, icon: string | null) => mutate(() => api.setThemeIcon(id, icon)),
-      deleteTheme: (id: number) => mutate(() => api.deleteTheme(id)),
-      /** Retire le thème de tous ses morceaux en une requête (ils restent dans le pool, le thème reste dans la liste), puis relit. */
-      clearTheme: (id: number) => mutate(async () => { await api.clearTheme(id); }),
-      setTrackThemes: (id: number, themeIds: readonly number[]) => mutate(() => api.setTrackThemes(id, themeIds)),
-      /** Met ces morceaux du pool dans le thème en une requête (ceux qui l'ont déjà sont laissés), puis relit. */
-      addTracksToTheme: (themeId: number, trackIds: readonly number[]) => mutateAndReload(async () => {
-        const pending = trackIds.filter(id => !store.tracks().find(t => t.id === id)?.themeIds.includes(themeId));
-        if (pending.length > 0) await api.assignTracksToThemes([{ themeId, trackIds: pending }]);
-      }),
-      /** Retire le morceau du thème : il reste dans le pool et garde ses autres thèmes. */
-      removeTrackFromTheme: (themeId: number, trackId: number) => mutate(async () => {
-        const track = store.tracks().find(t => t.id === trackId);
-        if (track?.themeIds.includes(themeId)) await api.setTrackThemes(trackId, track.themeIds.filter(x => x !== themeId));
-      }),
-      /** Ajoute au pool le morceau de Deezer s'il n'y est pas encore, puis le met dans le thème. */
-      addDeezerTrackToTheme: (themeId: number, deezerTrackId: number) => mutateAndReload(async () => {
-        let track = store.tracks().find(t => t.deezerTrackId === deezerTrackId);
-        if (!track) {
-          await api.addTrack(deezerTrackId);
-          track = (await api.listTracks()).find(t => t.deezerTrackId === deezerTrackId);
-        }
-        if (track && !track.themeIds.includes(themeId)) await api.setTrackThemes(track.id, [...track.themeIds, themeId]);
-      }),
       /** Reprend le morceau depuis une autre version de Deezer qui a un extrait (refusé pour le morceau du défi du jour), puis relit. */
       replaceSource: (id: number, deezerTrackId: number) => mutate(() => api.replaceSource(id, deezerTrackId)),
       rename: (id: number, artist: string, title: string, genre?: string, altTitles?: readonly string[]) =>

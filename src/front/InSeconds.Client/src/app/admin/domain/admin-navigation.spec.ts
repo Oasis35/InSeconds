@@ -10,7 +10,7 @@ describe('navigation de l\'admin', () => {
   it('quatre domaines : Pilotage, Jeux, Contenu, Communauté', () => {
     expect(ADMIN_DOMAINS.map(d => d.id)).toEqual(['pilotage', 'jeux', 'contenu', 'communaute']);
     expect(ADMIN_DOMAINS.map(d => d.sections.map(s => s.path))).toEqual([
-      ['dashboard', 'systeme', 'reglages'], ['historique', 'playlists', 'live'], ['a-valider', 'catalogue', 'themes', 'sources', 'remplacements'], ['joueurs', 'audience', 'groupes'],
+      ['dashboard', 'systeme', 'reglages'], ['historique', 'playlists', 'live'], ['a-valider', 'catalogue', 'sources', 'remplacements'], ['joueurs', 'audience', 'groupes'],
     ]);
   });
 
@@ -42,15 +42,15 @@ describe('navigation de l\'admin', () => {
     for (const name of LEGACY_TAB_NAMES) expect(paths, name).toContain(name);
   });
 
-  it('Sources est une page de Contenu comme les autres, la quatrième', () => {
-    expect(ADMIN_DOMAINS[2].sections.map(s => s.path)).toEqual(['a-valider', 'catalogue', 'themes', 'sources', 'remplacements']);
+  it('Sources est une page de Contenu comme les autres, la troisième', () => {
+    expect(ADMIN_DOMAINS[2].sections.map(s => s.path)).toEqual(['a-valider', 'catalogue', 'sources', 'remplacements']);
     expect(sectionOfPage('sources')?.domain.id).toBe('contenu');
   });
 
   it('lit la page d\'une adresse, avec ou sans paramètres', () => {
     expect(adminPageOf('/admin/joueurs?x=1#y')).toBe('joueurs');
     expect(adminPageOf('/admin')).toBe('');
-    expect(sectionOfPage('themes')?.section?.path).toBe('themes');
+    expect(sectionOfPage('remplacements')?.section?.path).toBe('remplacements');
     expect(sectionOfPage('sources')?.domain.id).toBe('contenu');
     expect(sectionOfPage('sources')?.section.path).toBe('sources');
     expect(sectionOfPage('inconnue')).toBeNull();

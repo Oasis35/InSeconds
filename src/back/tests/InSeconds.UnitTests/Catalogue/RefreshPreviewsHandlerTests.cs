@@ -781,13 +781,6 @@ public class RefreshPreviewsHandlerTests
 
         public Task<bool> DeezerIdTakenAsync(long deezerTrackId, int? exceptTrackId, CancellationToken ct) => throw new NotSupportedException();
 
-        public Task<Track?> FindWithThemesAsync(int id, CancellationToken ct) => throw new NotSupportedException();
-
-        public Task<IReadOnlyList<Track>> FindManyWithThemesAsync(IReadOnlyCollection<int> ids, CancellationToken ct) => throw new NotSupportedException();
-        public Task<IReadOnlyList<Track>> FindWithThemeAsync(int themeId, CancellationToken ct) => throw new NotSupportedException();
-
-        public Task<IReadOnlyList<Theme>> FindThemesAsync(IReadOnlyCollection<int> ids, CancellationToken ct) => throw new NotSupportedException();
-
         public ValueTask AddCandidateAsync(Candidate candidate, CancellationToken ct) => throw new NotSupportedException();
 
         public void RemoveCandidate(Candidate candidate) => throw new NotSupportedException();
@@ -804,18 +797,6 @@ public class RefreshPreviewsHandlerTests
         public Task<IReadOnlyList<Candidate>> ListCandidatesToReadAsync(IReadOnlyCollection<int> ids, CancellationToken ct) => throw new NotSupportedException();
 
         public Task SaveCandidateReadsAsync(IReadOnlyCollection<Candidate> candidates, CancellationToken ct) => throw new NotSupportedException();
-
-        public ValueTask AddThemeAsync(Theme theme, CancellationToken ct) => throw new NotSupportedException();
-
-        public void RemoveTheme(Theme theme) => throw new NotSupportedException();
-
-        public Task<Theme?> FindThemeAsync(int id, CancellationToken ct) => throw new NotSupportedException();
-
-        public Task<bool> ThemeNameTakenAsync(string name, int? exceptThemeId, CancellationToken ct) => throw new NotSupportedException();
-
-        public Task<bool> ThemeInUseAsync(int themeId, CancellationToken ct) => throw new NotSupportedException();
-
-        public Task<int> CountThemeTracksAsync(int themeId, CancellationToken ct) => throw new NotSupportedException();
 
         // La forme : le faux garde le morceau, qui porte déjà ce que RecordWaveform y a écrit.
         public Task<bool> SaveMusicBrainzAsync(Track track, bool yearChanged, CancellationToken ct) => Task.FromResult(!Vanished.Contains(track.Id));

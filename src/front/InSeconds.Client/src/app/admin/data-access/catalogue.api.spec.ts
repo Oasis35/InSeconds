@@ -13,7 +13,6 @@ describe('CatalogueApi : extrait et versions d\'un morceau', () => {
   const client = {
     searchDeezer: vi.fn(() => of(results)),
     updateTrack: vi.fn(() => of({})),
-    clearTheme: vi.fn(() => of({ removed: 7 })),
     sendTrackToVote: vi.fn(() => of({ created: true })),
     getContributor: vi.fn(),
     listTracks: vi.fn(() => of([
@@ -59,11 +58,6 @@ describe('CatalogueApi : extrait et versions d\'un morceau', () => {
 
   it('lit ce que donne un morceau au Live, `null` si personne ne l\'y a entendu', async () => {
     expect((await api.listTracks()).map(t => t.heard)).toEqual([{ answers: 4, found: 1, listenedSeconds: 9.5 }, null]);
-  });
-
-  it('vide un thème en une requête et rend le nombre de liens retirés', async () => {
-    expect(await api.clearTheme(3)).toBe(7);
-    expect(client.clearTheme).toHaveBeenCalledWith(3);
   });
 
   it('envoie un morceau Deezer au vote et dit si le sas l\'a créé', async () => {

@@ -113,7 +113,7 @@ describe('AdminShellPage', () => {
     const { element } = await open(admin, '/admin/catalogue');
 
     expect(railLinks(element).map(a => a.getAttribute('href'))).toEqual([
-      '/', '/admin/dashboard', '/admin/systeme', '/admin/reglages', '/admin/historique', '/admin/playlists', '/admin/live', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/remplacements', '/admin/joueurs', '/admin/audience', '/admin/groupes',
+      '/', '/admin/dashboard', '/admin/systeme', '/admin/reglages', '/admin/historique', '/admin/playlists', '/admin/live', '/admin/a-valider', '/admin/catalogue', '/admin/sources', '/admin/remplacements', '/admin/joueurs', '/admin/audience', '/admin/groupes',
     ]);
     expect(current(railLinks(element))).toEqual(['/admin/catalogue']);
     expect(element.querySelector('[data-testid="admin-bottom-nav"]')).toBeNull();
@@ -127,10 +127,10 @@ describe('AdminShellPage', () => {
     expect(element.querySelector('[data-testid="rail-domain-contenu"] [data-testid="rail-sources"]')).not.toBeNull();
   });
 
-  it('téléphone : Sources est le quatrième segment de Contenu, pas des autres domaines, et s\'allume ouvert', async () => {
+  it('téléphone : Sources est le troisième segment de Contenu, pas des autres domaines, et s\'allume ouvert', async () => {
     const { element } = await open(admin, '/admin/sources', { wide: false });
 
-    expect(segments(element).map(a => a.getAttribute('href'))).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/remplacements']);
+    expect(segments(element).map(a => a.getAttribute('href'))).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/sources', '/admin/remplacements']);
     expect(current(segments(element))).toEqual(['/admin/sources']);
     TestBed.resetTestingModule();
     const joueurs = await open(admin, '/admin/joueurs', { wide: false });
@@ -152,12 +152,12 @@ describe('AdminShellPage', () => {
 
   it('sans playlist jamais lue, pas de point ; un échec de lecture ne dit rien ; un autre domaine ne lit rien', async () => {
     const calm = fakeCatalogueApi({ getSources: vi.fn(async () => sources({ playlists: [followedPlaylist({ lastReadAt: new Date('2026-12-01T09:00:00Z') })] })) });
-    const { element } = await open(admin, '/admin/themes', { wide: false, catalogue: calm });
+    const { element } = await open(admin, '/admin/remplacements', { wide: false, catalogue: calm });
     expect(element.querySelector('[data-testid="section-alert"]')).toBeNull();
     TestBed.resetTestingModule();
 
     const failing = fakeCatalogueApi({ getSources: vi.fn(async () => { throw new Error('boom'); }) });
-    const failed = await open(admin, '/admin/themes', { wide: false, catalogue: failing });
+    const failed = await open(admin, '/admin/remplacements', { wide: false, catalogue: failing });
     expect(failed.element.querySelector('[data-testid="section-alert"]')).toBeNull();
     TestBed.resetTestingModule();
 
@@ -167,12 +167,12 @@ describe('AdminShellPage', () => {
   });
 
   it('téléphone : la barre du bas a quatre domaines, celui de la page ouverte allumé ; les segments sont ceux du domaine', async () => {
-    const { element } = await open(admin, '/admin/themes?theme=3', { wide: false });
+    const { element } = await open(admin, '/admin/catalogue?page=3', { wide: false });
 
     expect(domains(element).map(a => a.getAttribute('href'))).toEqual(['/admin/dashboard', '/admin/historique', '/admin/catalogue', '/admin/joueurs']);
     expect(current(domains(element))).toEqual(['/admin/catalogue']);
-    expect(segments(element).map(a => a.getAttribute('href'))).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/remplacements']);
-    expect(current(segments(element))).toEqual(['/admin/themes']);
+    expect(segments(element).map(a => a.getAttribute('href'))).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/sources', '/admin/remplacements']);
+    expect(current(segments(element))).toEqual(['/admin/catalogue']);
     expect(element.querySelector('[data-testid="admin-rail"]')).toBeNull();
   });
 
@@ -202,7 +202,7 @@ describe('AdminShellPage', () => {
     const catalogue = fakeCatalogueApi({
       listCandidates: vi.fn(async () => [candidate({ id: 1 }), candidate({ id: 2 }), candidate({ id: 3, isDismissed: true })]),
     });
-    const { harness, element } = await open(admin, '/admin/themes', { wide: false, catalogue });
+    const { harness, element } = await open(admin, '/admin/remplacements', { wide: false, catalogue });
     harness.detectChanges();
 
     expect(catalogue.listCandidates).toHaveBeenCalledTimes(1);
