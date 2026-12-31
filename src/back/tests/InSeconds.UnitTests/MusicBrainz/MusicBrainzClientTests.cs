@@ -129,11 +129,11 @@ public class MusicBrainzClientTests
     }
 
     [Fact]
-    public void LesRequetes_SontEspaceesDePlusDUneSeconde()
+    public void LesRequetes_SontEspaceesDeDeuxSecondes()
     {
         new ServiceCollection().AddMusicBrainz();
 
-        Assert.Equal(1.2, Query.DelayBetweenRequests);
+        Assert.Equal(2, Query.DelayBetweenRequests);
     }
 
     [Fact]
