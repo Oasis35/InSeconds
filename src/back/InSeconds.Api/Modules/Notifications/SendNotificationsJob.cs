@@ -12,7 +12,7 @@ namespace InSeconds.Api.Modules.Notifications;
 /// <param name="Sent">Appareils prévenus.</param>
 /// <param name="Removed">Abonnements disparus, supprimés.</param>
 /// <param name="Pass">La clé du passage ; absente s'il n'y avait rien à envoyer à cette heure.</param>
-/// <param name="Kinds">Les envois par <see cref="NotificationKind.Key"/>.</param>
+/// <param name="Kinds">Les envois par <see cref="NotificationKind.Key"/> ; absents des comptes rendus d'avant qu'ils ne soient comptés.</param>
 public sealed record NotificationsRun(int Sent, int Removed, int Failed, string? Pass = null, Dictionary<string, int>? Kinds = null);
 
 /// <summary>
@@ -38,12 +38,15 @@ public sealed class SendNotificationsJob(
     [DisableConcurrentExecution(Lock, 600)]
     [AutomaticRetry(Attempts = 3)]
     public async Task<object?> RelaunchAsync(string pass, CancellationToken cancellationToken) =>
-        await SendAsync(NotificationPlan.IsQuiet(calendar.Now) ? null : plan.Find(pass), cancellationToken);
+        // Demandée avant 23 h, prise après : elle échoue, pour ne pas passer pour un envoi fait.
+        NotificationPlan.IsQuiet(calendar.Now)
+            ? throw new JobFailedException(NotificationsErrorCodes.QuietHours)
+            : await SendAsync(plan.Find(pass), cancellationToken);
 
     private async Task<NotificationsRun> SendAsync(NotificationPass? pass, CancellationToken cancellationToken)
     {
         if (pass is null)
-            return new NotificationsRun(0, 0, 0);
+            return new NotificationsRun(0, 0, 0, Kinds: []);
 
         await bus.InvokeAsync(new PurgeDeliveries(), cancellationToken);
         var due = await bus.InvokeAsync<DueNotifications>(new ListDueNotifications(pass.Key), cancellationToken);

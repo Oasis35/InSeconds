@@ -8,7 +8,11 @@ namespace InSeconds.Api.Modules.Notifications.Application;
 public sealed record ListDueNotifications(string Pass);
 
 /// <summary>Une notification à envoyer à un appareil.</summary>
-public sealed record SendNotification(int SubscriptionId, string TypeKey, string KindKey, DateOnly Day, string Title, string Body, string Path);
+public sealed record SendNotification(int SubscriptionId, string TypeKey, string KindKey, DateOnly Day, string Title, string Body, string Path)
+{
+    /// <summary>Wolverine écrit la commande dans ses journaux quand elle échoue : le texte peut porter un pseudo, il n'y va jamais.</summary>
+    public override string ToString() => $"{nameof(SendNotification)} {SubscriptionId} {KindKey}";
+}
 
 /// <summary>Réponse de <see cref="ListDueNotifications"/> : un objet, pas une liste, que Wolverine prendrait pour des messages en cascade.</summary>
 public sealed record DueNotifications(IReadOnlyList<SendNotification> Items);

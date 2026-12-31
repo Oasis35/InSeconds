@@ -30,7 +30,7 @@ export interface RelaunchPassData {
         <legend class="sr-only">{{ 'admin.system.notifications.dialog.choice' | translate }}</legend>
         @for (pass of data.passes; track pass.key) {
           @let active = selected() === pass.key;
-          <label class="flex flex-col items-center justify-center text-center rounded-xl px-3 py-2.5 min-h-11 cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2"
+          <label class="flex flex-col items-center justify-center text-center rounded-(--radius-button) px-3 py-2.5 min-h-11 cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--color-accent-3) has-disabled:opacity-45 has-disabled:cursor-not-allowed"
             style="border:1px solid" [style.border-color]="active ? 'var(--text-hi)' : 'var(--border-medium)'" [style.color]="active ? 'var(--text-hi)' : 'var(--text-muted)'"
             data-testid="relaunch-pass">
             <input type="radio" name="relaunch-pass" class="sr-only" [value]="pass.key" [checked]="active" [disabled]="sending()" (change)="select(pass.key)" />
@@ -56,8 +56,8 @@ export interface RelaunchPassData {
         }
       </div>
 
-      <div modalActions class="flex gap-3 pt-5">
-        <button appButton type="button" variant="secondary" class="flex-1" (click)="ref.close(false)">{{ 'admin.system.notifications.dialog.cancel' | translate }}</button>
+      <div modalActions class="flex flex-wrap gap-3 pt-5">
+        <button appButton type="button" variant="secondary" class="flex-1 px-2!" [disabled]="sending()" (click)="ref.close(false)">{{ 'admin.system.notifications.dialog.cancel' | translate }}</button>
         <button appButton type="button" class="flex-[1.6] px-2! whitespace-nowrap" [disabled]="!preview()?.toSend || sending()" (click)="send()" data-testid="relaunch-send">
           {{ (preview()?.toSend ? 'admin.system.notifications.dialog.sendTo' : 'admin.system.notifications.dialog.send') | translate: { count: preview()?.toSend } }}
         </button>
@@ -98,6 +98,8 @@ export class RelaunchPassDialog {
   protected async send(): Promise<void> {
     if (this.sending()) return;
     this.sending.set(true);
+    // L'envoi ne s'annule plus : la fenêtre attend sa réponse.
+    this.ref.disableClose = true;
     this.error.set(null);
     try {
       await this.api.relaunch(this.selected());
@@ -105,6 +107,7 @@ export class RelaunchPassDialog {
     } catch (error) {
       this.error.set(await toAppError(error));
       this.sending.set(false);
+      this.ref.disableClose = false;
     }
   }
 

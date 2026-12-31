@@ -10,7 +10,7 @@ namespace InSeconds.Api.Modules.Notifications.Application;
 
 /// <summary>Un passage de la journée, tel que l'admin l'affiche et le relance.</summary>
 /// <param name="Kinds">Ce que ses notifications peuvent dire.</param>
-/// <param name="MissedAt">L'heure de son dernier passage dû, s'il n'a pas eu lieu et n'a pas été relancé depuis.</param>
+/// <param name="MissedAt">L'heure de son dernier passage dû, s'il n'a pas eu lieu et n'a pas été relancé depuis (<see cref="NotificationPlan.MissedAt"/>) ; absente aussi si la tâche est en pause.</param>
 public sealed record AdminNotificationPass(string Key, LocalizedText Name, IReadOnlyList<LocalizedText> Kinds, DateTimeOffset? MissedAt);
 
 /// <param name="Name">Le nom à afficher, accordé avec <paramref name="Count"/>.</param>
@@ -48,19 +48,15 @@ public static class GetNotificationRunsEndpoint
         var kinds = catalogue.Sources.SelectMany(source => source.Types).SelectMany(type => type.Kinds)
             .DistinctBy(kind => kind.Key).ToList();
         var runs = history.List<SendNotificationsJob>(now - JobsSetup.ExecutionRetention).Select(execution => ToRun(execution, plan, kinds)).ToList();
+        var nextRunAt = history.NextRunAt(SendNotificationsJob.Id);
 
         return new AdminNotificationRunsResponse(
             [
                 .. plan.Passes.Select(pass => new AdminNotificationPass(
-                    pass.Key, pass.Name, [.. catalogue.TypesOf(pass).SelectMany(type => type.Kinds).Select(kind => kind.One)], MissedAt(pass, runs, now))),
+                    pass.Key, pass.Name, [.. catalogue.TypesOf(pass).SelectMany(type => type.Kinds).Select(kind => kind.One)],
+                    nextRunAt is null ? null : NotificationPlan.MissedAt(pass, runs.FirstOrDefault(run => run.Pass == pass.Key)?.At, now))),
             ],
-            runs, history.NextRunAt(SendNotificationsJob.Id));
-    }
-
-    private static DateTimeOffset? MissedAt(NotificationPass pass, IReadOnlyList<AdminNotificationRun> runs, DateTimeOffset now)
-    {
-        var due = NotificationPlan.LastDue(pass, now);
-        return runs.Any(run => run.Pass == pass.Key && run.At >= due) ? null : due;
+            runs, nextRunAt);
     }
 
     private static AdminNotificationRun ToRun(JobExecution execution, NotificationPlan plan, IReadOnlyList<NotificationKind> kinds)
@@ -70,7 +66,7 @@ public static class GetNotificationRunsEndpoint
             : null;
         var manual = execution.Method == nameof(SendNotificationsJob.RelaunchAsync);
         // Sans compte rendu (en cours, en échec, ou d'avant qu'il ne dise son passage) : celui demandé, sinon celui de l'heure.
-        var key = report?.Pass ?? (manual ? execution.Arguments[0] as string : plan.PassAt(execution.StartedAt)?.Key);
+        var key = report is { Kinds: not null } ? report.Pass : (manual ? execution.Arguments[0] as string : plan.PassAt(execution.StartedAt)?.Key);
         var counts = report?.Kinds ?? [];
         return new AdminNotificationRun(
             execution.Id, execution.StartedAt, key, NameOf(key, plan), manual, execution.State,

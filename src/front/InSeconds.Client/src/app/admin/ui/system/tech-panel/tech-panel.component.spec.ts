@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { TechPanelComponent } from './tech-panel.component';
 
 describe('TechPanelComponent', () => {
@@ -45,9 +45,13 @@ describe('TechPanelComponent', () => {
   });
 
   it('une alerte dont l\'API donne le nom l\'affiche dans la langue de l\'écran', () => {
-    const { byTestId } = render({ alerts: [{ key: 'notificationsFailed', name: { fr: 'Matin', en: 'Morning' } }] });
+    const { byTestId, fixture } = render({ lang: 'en', alerts: [{ key: 'notificationsFailed', name: { fr: 'Matin', en: 'Morning' } }] });
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', { admin: { system: { alert: { notificationsFailed: 'Failed: {{ subject }}' } } } });
+    translate.use('en');
+    fixture.detectChanges();
 
-    expect(byTestId('system-alert')?.textContent).toContain('admin.system.alert.notificationsFailed');
+    expect(byTestId('system-alert')?.textContent).toContain('Failed: Morning');
   });
 
   it('un build local : ni date, ni commits, ni branche', () => {

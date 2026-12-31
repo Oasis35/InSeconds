@@ -1,4 +1,4 @@
-import { JobTone } from '../../domain/system';
+import { JobTone } from '../../domain/job';
 
 /** L'indicateur d'une exécution (tâche de la nuit, passage des notifications), selon son ton. */
 export const JOB_ICON: Record<JobTone, { icon: string; color: string }> = {

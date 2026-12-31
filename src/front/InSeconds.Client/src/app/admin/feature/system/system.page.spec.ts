@@ -56,7 +56,7 @@ describe('SystemPage', () => {
     check.mockRestore();
   });
 
-  it('« Relancer » ouvre la fenêtre, envoie, puis relit les passages jusqu\'à la fin de l\'envoi', async () => {
+  it('« Relancer » ouvre la fenêtre, envoie, puis relit les passages, même après une coupure, jusqu\'à la fin de l\'envoi', async () => {
     const history: NotificationHistory = { passes: [MORNING], runs: [], nextRunAt: null };
     const notifications = fakeNotificationRunsApi({ getHistory: vi.fn(async () => history) });
     const { fixture, element } = await render({ notifications });
@@ -68,7 +68,7 @@ describe('SystemPage', () => {
     });
     const running = notificationRun({ manual: true, state: 'queued', totals: null });
     const done = notificationRun({ at: new Date().toISOString(), manual: true });
-    notifications.getHistory.mockResolvedValueOnce({ ...history, runs: [running] }).mockResolvedValue({ ...history, runs: [done] });
+    notifications.getHistory.mockRejectedValueOnce(new Error('coupure')).mockResolvedValueOnce({ ...history, runs: [running] }).mockResolvedValue({ ...history, runs: [done] });
 
     vi.useFakeTimers({ toFake: ['setTimeout'] });
     try {
@@ -80,8 +80,8 @@ describe('SystemPage', () => {
     fixture.detectChanges();
 
     expect(notifications.relaunch).toHaveBeenCalledWith('morning');
-    // À l'ouverture, juste après l'envoi, puis une fois l'envoi fini.
-    expect(notifications.getHistory).toHaveBeenCalledTimes(3);
+    // À l'ouverture, juste après l'envoi (coupure), en cours, puis fini.
+    expect(notifications.getHistory).toHaveBeenCalledTimes(4);
     expect(element.querySelector('[data-testid="notification-run"]')?.textContent).toContain('· 9');
   });
 

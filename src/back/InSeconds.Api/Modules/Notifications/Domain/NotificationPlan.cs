@@ -51,9 +51,17 @@ public sealed class NotificationPlan
     }
 
     /// <summary>
-    /// L'heure du dernier passage dû, une fois laissé le temps de commencer : sans exécution depuis, il a été manqué.
+    /// L'heure du dernier passage dû s'il n'a pas eu lieu. Un passage qui n'a jamais tourné n'est pas manqué : il vient d'être ajouté.
     /// </summary>
-    public static DateTimeOffset LastDue(NotificationPass pass, DateTimeOffset now)
+    /// <param name="lastRunAt">Sa dernière exécution connue, planifiée ou à la main.</param>
+    public static DateTimeOffset? MissedAt(NotificationPass pass, DateTimeOffset? lastRunAt, DateTimeOffset now)
+    {
+        var due = LastDue(pass, now);
+        return lastRunAt < due ? due : null;
+    }
+
+    /// <summary>L'heure du dernier passage dû, une fois laissé le temps de commencer.</summary>
+    private static DateTimeOffset LastDue(NotificationPass pass, DateTimeOffset now)
     {
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, TimeZone).DateTime);
         var due = At(today, pass);

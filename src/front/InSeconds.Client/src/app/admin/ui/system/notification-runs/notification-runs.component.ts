@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LocalizedText, NotificationHistory, NotificationRun, lastDayRuns, localized, pluralForm, runTone } from '../../../domain/notification-runs';
@@ -10,7 +10,7 @@ import { JOB_ICON } from '../job-icon';
  */
 @Component({
   selector: 'app-notification-runs',
-  imports: [DatePipe, TranslatePipe],
+  imports: [DatePipe, NgTemplateOutlet, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -23,7 +23,15 @@ import { JOB_ICON } from '../job-icon';
       }
       @if (history(); as current) {
         <!-- La semaine est longue : le prochain passage y reste en tête. -->
+        <ng-template #next>
+          <p class="tech-row" data-testid="next-notification-run">
+            <span class="tech-icon text-(--text-faint)" aria-hidden="true">·</span>
+            <span class="tech-label">{{ 'admin.system.notifications.next' | translate }}</span>
+            <span class="tech-value">{{ current.nextRunAt ? (current.nextRunAt | date: 'dd/MM HH:mm') : ('admin.system.notifications.noNext' | translate) }}</span>
+          </p>
+        </ng-template>
         <div class="flex flex-col">
+          @if (week()) { <ng-container [ngTemplateOutlet]="next" /> }
           @for (run of runs(); track run.id) {
             @let icon = iconOf(run);
             @let open = opened() === run.id;
@@ -54,11 +62,7 @@ import { JOB_ICON } from '../job-icon';
               <span class="tech-label">{{ 'admin.system.notifications.none' | translate }}</span>
             </p>
           }
-          <p class="tech-row" [class.-order-1]="week()" data-testid="next-notification-run">
-            <span class="tech-icon text-(--text-faint)" aria-hidden="true">·</span>
-            <span class="tech-label">{{ 'admin.system.notifications.next' | translate }}</span>
-            <span class="tech-value">{{ current.nextRunAt ? (current.nextRunAt | date: 'dd/MM HH:mm') : ('admin.system.notifications.noNext' | translate) }}</span>
-          </p>
+          @if (!week()) { <ng-container [ngTemplateOutlet]="next" /> }
         </div>
         <div class="flex items-center justify-between mt-2">
           <button type="button" class="tap-link underline hover:text-(--text-hi)" (click)="week.set(!week())" data-testid="notification-window-toggle">

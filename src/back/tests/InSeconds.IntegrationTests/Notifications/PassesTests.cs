@@ -1,4 +1,6 @@
 using Hangfire;
+using Hangfire.Common;
+using Hangfire.States;
 using InSeconds.Api.Infrastructure.Jobs;
 using InSeconds.Api.Modules.Notifications;
 using InSeconds.Api.Modules.Notifications.Application;
@@ -41,8 +43,8 @@ public class PassesTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(new LocalizedText("info", "news"), Assert.Single(before.Passes[1].Kinds));
         Assert.Contains(NotificationPlan.TimeZone.GetUtcOffset(before.NextRunAt!.Value) + before.NextRunAt.Value.TimeOfDay,
             Plan.Passes.Select(pass => TimeSpan.FromHours(pass.Hour)));
-        // Aucune exécution connue : les trois sont dites manquées.
-        Assert.All(before.Passes, pass => Assert.NotNull(pass.MissedAt));
+        // Un passage qui n'a jamais tourné n'est pas manqué.
+        Assert.All(before.Passes, pass => Assert.Null(pass.MissedAt));
 
         _api.Services.GetRequiredService<IBackgroundJobClient>().Enqueue<SendNotificationsJob>(job => job.RelaunchAsync("noon", CancellationToken.None));
         var after = await Waiting.UntilAsync(() => RunsAsync(admin), runs => runs.Runs is [{ State: "succeeded" }], "La relance n'a pas abouti.", Ct,
@@ -50,7 +52,26 @@ public class PassesTests(PostgresFixture postgres) : IAsyncLifetime
 
         var run = Assert.Single(after.Runs);
         Assert.Equal(("noon", "Midi", true, 0), (run.Pass, run.PassName!.Fr, run.Manual, run.Sent));
-        Assert.Null(after.Passes[1].MissedAt);
+    }
+
+    [Fact]
+    public async Task LesTotaux_SontAccordes_EtUnAncienCompteRenduResteLisible()
+    {
+        var jobs = _api.Services.GetRequiredService<IBackgroundJobClient>();
+        var relaunch = Job.FromExpression<SendNotificationsJob>(job => job.RelaunchAsync("noon", CancellationToken.None));
+        jobs.Create(relaunch, new SucceededState(new NotificationsRun(2, 1, 0, "noon", new() { ["test.news"] = 2 }), 0, 0));
+        jobs.Create(relaunch, new SucceededState(new NotificationsRun(3, 0, 1), 0, 0));
+        // Lancée quand rien ne part : aucun passage n'a eu lieu.
+        jobs.Create(relaunch, new SucceededState(new NotificationsRun(0, 0, 0, Kinds: []), 0, 0));
+
+        var runs = (await RunsAsync(_api.CreateClient(TestUser.Admin))).Runs;
+
+        var counted = Assert.Single(runs, run => run.Sent == 2);
+        Assert.Equal(new AdminNotificationCount(new("infos", "news"), 2), Assert.Single(counted.Kinds));
+        var old = Assert.Single(runs, run => run.Sent == 3);
+        Assert.Equal(("noon", 1), (old.Pass, old.Failed));
+        Assert.Empty(old.Kinds);
+        Assert.Null(Assert.Single(runs, run => run.Sent == 0).Pass);
     }
 
     [Fact]

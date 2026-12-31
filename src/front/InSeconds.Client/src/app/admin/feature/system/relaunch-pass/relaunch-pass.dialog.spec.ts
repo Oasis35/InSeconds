@@ -8,10 +8,10 @@ describe('RelaunchPassDialog', () => {
   const noon = { key: 'noon', name: { fr: 'Midi', en: 'Noon' }, kinds: [{ fr: 'info', en: 'news' }], missedAt: null };
 
   async function render(api: FakeNotificationRunsApi, selected: string | null = null) {
-    const close = vi.fn();
+    const ref = { close: vi.fn(), disableClose: false };
     TestBed.configureTestingModule({
       providers: [
-        provideTranslateService(), provideNotificationRunsApiFake(api), { provide: DialogRef, useValue: { close } },
+        provideTranslateService(), provideNotificationRunsApiFake(api), { provide: DialogRef, useValue: ref },
         { provide: DIALOG_DATA, useValue: { passes: [MORNING, noon, EVENING], selected, lang: 'fr' } },
       ],
     });
@@ -19,7 +19,7 @@ describe('RelaunchPassDialog', () => {
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     const radios = () => Array.from(element.querySelectorAll<HTMLInputElement>('input[type="radio"]'));
-    return { fixture, element, close, radios, send: element.querySelector<HTMLButtonElement>('[data-testid="relaunch-send"]')! };
+    return { fixture, element, ref, close: ref.close, radios, send: element.querySelector<HTMLButtonElement>('[data-testid="relaunch-send"]')! };
   }
 
   it('un bloc par passage donné par l\'API, le dernier passé choisi ; le nombre suit le choix', async () => {
@@ -65,9 +65,19 @@ describe('RelaunchPassDialog', () => {
     expect(close).toHaveBeenCalledWith(true);
   });
 
+  it('pendant l\'envoi, ni « Annuler » ni la fermeture ne font croire qu\'il est annulé', async () => {
+    const { fixture, element, ref, send } = await render(fakeNotificationRunsApi({ relaunch: vi.fn(() => new Promise<void>(() => undefined)) }));
+
+    send.click();
+    await fixture.whenStable();
+
+    expect(ref.disableClose).toBe(true);
+    expect(Array.from(element.querySelectorAll<HTMLButtonElement>('[modalActions] button')).every(b => b.disabled)).toBe(true);
+  });
+
   it('un refus s\'affiche, et rien ne se ferme', async () => {
     const api = fakeNotificationRunsApi({ relaunch: vi.fn(() => Promise.reject(new Error('non'))) });
-    const { fixture, element, close, send } = await render(api);
+    const { fixture, element, ref, close, send } = await render(api);
 
     send.click();
     await fixture.whenStable();
@@ -75,5 +85,6 @@ describe('RelaunchPassDialog', () => {
     expect(element.querySelector('app-error-message')).not.toBeNull();
     expect(close).not.toHaveBeenCalled();
     expect(send.disabled).toBe(false);
+    expect(ref.disableClose).toBe(false);
   });
 });

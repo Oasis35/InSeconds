@@ -5,7 +5,7 @@ import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { GRAFANA_DASHBOARD_URL, JOBS_DASHBOARD_URL } from '../../data-access/admin-api.providers';
 import { WATCH_RUNS_PAGE, ciRunsPage } from '../../data-access/github-ci.api';
 import { SystemStore } from '../../data-access/system.store';
-import { isRunning } from '../../domain/notification-runs';
+import { NotificationHistory, relaunchSettled } from '../../domain/notification-runs';
 import { TomorrowReadinessComponent } from '../../ui/dashboard/tomorrow-readiness/tomorrow-readiness.component';
 import { NotificationRunsComponent } from '../../ui/system/notification-runs/notification-runs.component';
 import { CiLine, TechPanelComponent } from '../../ui/system/tech-panel/tech-panel.component';
@@ -79,15 +79,16 @@ export class SystemPage {
       maxWidth: '32rem', injector: this.injector,
     });
     ref.closed.subscribe(sent => {
-      if (sent) void this.followRelaunch();
+      if (sent) void this.followRelaunch(history);
     });
   }
 
-  private async followRelaunch(): Promise<void> {
+  private async followRelaunch(before: NotificationHistory): Promise<void> {
     for (let attempt = 0; attempt < FOLLOW_ATTEMPTS && !this.destroyed; attempt++) {
       await this.system.loadNotifications();
       const history = this.system.notifications();
-      if (history && !isRunning(history)) return;
+      // Une lecture ratée laisse l'ancien historique : la relance n'y est pas, on relit.
+      if (history && relaunchSettled(before, history)) return;
       await new Promise(resolve => setTimeout(resolve, FOLLOW_INTERVAL_MS));
     }
   }

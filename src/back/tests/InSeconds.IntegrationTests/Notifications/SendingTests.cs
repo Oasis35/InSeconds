@@ -216,10 +216,10 @@ public class SendingTests(PostgresFixture postgres) : IAsyncLifetime
         _time.SetUtcNow(NineInParis.AddHours(11));
         Assert.Equal(new NotificationsRun(0, 0, 0), await RunAsync());
 
-        // La nuit, rien ne part, même demandé.
-        await SubscriberAsync("nuit");
+        // Demandée avant 23 h, prise après : rien ne part, et elle ne passe pas pour réussie.
         _time.SetUtcNow(NineInParis.AddHours(14.5));
-        Assert.Equal(0, (await ReportAsync(job => job.RelaunchAsync("morning", Ct))).Sent);
+        var refused = await Assert.ThrowsAsync<JobFailedException>(() => ReportAsync(job => job.RelaunchAsync("morning", Ct)));
+        Assert.Equal(NotificationsErrorCodes.QuietHours, refused.Message);
     }
 
     [Fact]

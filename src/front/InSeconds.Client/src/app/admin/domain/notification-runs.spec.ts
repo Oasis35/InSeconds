@@ -1,5 +1,6 @@
 import { EVENING, MORNING, notificationRun } from '../data-access/testing/fake-notification-runs-api';
-import { isRunning, lastDayRuns, localized, notificationAlerts, pluralForm, runTone } from './notification-runs';
+import { NotificationRun, lastDayRuns, localized, pluralForm, relaunchSettled, runTone } from './notification-runs';
+import { notificationAlerts } from './system';
 
 const totals = (failed: number) => ({ sent: 3, removed: 0, failed, kinds: [] });
 
@@ -9,7 +10,18 @@ describe('notification-runs', () => {
     expect(runTone(notificationRun({ state: 'retry_scheduled', totals: null }))).toBe('error');
     expect(runTone(notificationRun({ totals: totals(1) }))).toBe('warn');
     expect(runTone(notificationRun({ totals: totals(0) }))).toBe('ok');
-    expect(isRunning({ passes: [], nextRunAt: null, runs: [notificationRun(), notificationRun({ state: 'processing', totals: null })] })).toBe(true);
+  });
+
+  it('une relance est finie quand sa propre exécution l\'est, sans nouvel essai à venir', () => {
+    const history = (...runs: NotificationRun[]) => ({ passes: [], nextRunAt: null, runs });
+    const before = history(notificationRun({ id: 'old', manual: true }));
+    const relaunched = (state: NotificationRun['state']) => history(notificationRun({ id: 'new', manual: true, state }), ...before.runs);
+
+    expect(relaunchSettled(before, before)).toBe(false);
+    expect(relaunchSettled(before, relaunched('processing'))).toBe(false);
+    expect(relaunchSettled(before, relaunched('retry_scheduled'))).toBe(false);
+    expect(relaunchSettled(before, relaunched('failed'))).toBe(true);
+    expect(relaunchSettled(before, relaunched('succeeded'))).toBe(true);
   });
 
   it('les 24 heures sont glissantes', () => {

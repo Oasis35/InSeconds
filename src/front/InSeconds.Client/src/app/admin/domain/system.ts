@@ -1,5 +1,5 @@
-import { JobLastRun } from './job';
-import { LocalizedText, NotificationHistory, notificationAlerts } from './notification-runs';
+import { JobLastRun, JobTone } from './job';
+import { LocalizedText, NotificationHistory, runTone } from './notification-runs';
 
 /**
  * L'état technique que l'admin affiche dans son panneau (barre de gauche sur PC, menu repliable sur téléphone) : le déploiement
@@ -117,12 +117,6 @@ export const POOL_INSUFFICIENT_CODE = 'admin.pool_insufficient';
  * aucun passage connu est aussi en retard.
  */
 export const NIGHTLY_JOB_MAX_AGE_HOURS = 26;
-
-/**
- * La couleur d'une tâche : réussie, à surveiller (pool insuffisant, extraits que Deezer n'a pas rendus), en échec, en cours, jamais lancée,
- * ou en retard (attendue dans cet environnement, pas relancée dans sa fenêtre).
- */
-export type JobTone = 'ok' | 'warn' | 'error' | 'running' | 'none' | 'late' | 'off';
 
 export function jobTone(run: JobLastRun | undefined): JobTone {
   if (run?.state == null || run.state === 'deleted' || run.at === null) return 'none';
@@ -314,6 +308,15 @@ export interface SystemAlert {
 }
 
 const JOB_ALERT_KEY: Partial<Record<JobTone, string>> = { error: 'jobError', warn: 'jobWarn', late: 'jobLate' };
+
+/** Une alerte par passage manqué, ou dont la dernière exécution a échoué ; le relancer avec succès la lève. */
+export function notificationAlerts({ passes, runs }: NotificationHistory): SystemAlert[] {
+  return passes.flatMap(pass => {
+    if (pass.missedAt) return [{ key: 'notificationsMissed', name: pass.name }];
+    const last = runs.find(run => run.pass === pass.key);
+    return last && runTone(last) === 'error' ? [{ key: 'notificationsFailed', name: pass.name }] : [];
+  });
+}
 
 function backupAlertOf(prefix: 'backup' | 'restore', tone: BackupTone, expected: boolean): SystemAlert[] {
   if (tone === 'failed') return [{ key: `${prefix}Failed` }];

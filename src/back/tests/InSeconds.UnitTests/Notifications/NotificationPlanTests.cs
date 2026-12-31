@@ -1,4 +1,5 @@
 using System.Globalization;
+using InSeconds.Api.Modules.Notifications.Application;
 using InSeconds.Api.Modules.Notifications.Contracts;
 using InSeconds.Api.Modules.Notifications.Domain;
 
@@ -36,11 +37,21 @@ public class NotificationPlanTests
     }
 
     [Theory]
-    [InlineData("2026-01-15T19:30:00Z", "2026-01-14T19:00:00Z")]
-    [InlineData("2026-01-15T20:00:00Z", "2026-01-15T19:00:00Z")]
-    [InlineData("2026-03-29T10:00:00Z", "2026-03-28T19:00:00Z")]
-    public void DernierPassageDu_UneFoisLaisseLeTempsDeCommencer(string now, string due) =>
-        Assert.Equal(At(due), NotificationPlan.LastDue(NotificationPasses.Evening, At(now)));
+    [InlineData("2026-01-15T19:30:00Z", "2026-01-14T19:00:05Z", null)]
+    [InlineData("2026-01-15T20:00:00Z", "2026-01-14T19:00:05Z", "2026-01-15T19:00:00Z")]
+    [InlineData("2026-01-15T20:00:00Z", "2026-01-15T19:40:00Z", null)]
+    [InlineData("2026-03-29T10:00:00Z", "2026-03-27T19:00:05Z", "2026-03-28T19:00:00Z")]
+    [InlineData("2026-01-15T20:00:00Z", null, null)]
+    public void Manque_SansExecutionDepuisSonHeure_SaufSIlNAJamaisTourne(string now, string? lastRun, string? missed) =>
+        Assert.Equal(missed is null ? null : At(missed), NotificationPlan.MissedAt(NotificationPasses.Evening, lastRun is null ? null : At(lastRun), At(now)));
+
+    [Fact]
+    public void LaCommandeDEnvoi_NeSEcritPasAvecSonTexte()
+    {
+        var command = new SendNotification(12, "daily.reminder", "daily.group_week", new DateOnly(2026, 1, 12), "Les Potes", "Alice gagne", "/ranking");
+
+        Assert.Equal("SendNotification 12 daily.group_week", command.ToString());
+    }
 
     [Fact]
     public void Refuse_LaNuit_EtDeuxPassagesALaMemeHeure()

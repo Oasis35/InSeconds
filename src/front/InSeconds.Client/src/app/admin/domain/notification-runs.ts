@@ -1,5 +1,4 @@
-import { JobState } from './job';
-import type { JobTone, SystemAlert } from './system';
+import { JobState, JobTone } from './job';
 
 /** Un texte que l'API donne dans les deux langues : un passage ajouté côté serveur s'affiche sans traduction à écrire ici. */
 export interface LocalizedText {
@@ -68,8 +67,13 @@ export function runTone(run: NotificationRun): JobTone {
   return run.totals && run.totals.failed > 0 ? 'warn' : 'ok';
 }
 
-export function isRunning(history: NotificationHistory): boolean {
-  return history.runs.some(run => runTone(run) === 'running');
+/**
+ * La relance demandée est finie : une exécution à la main absente de `before` est sortie de la file, sans nouvel essai à venir.
+ */
+export function relaunchSettled(before: NotificationHistory, after: NotificationHistory): boolean {
+  const known = new Set(before.runs.map(run => run.id));
+  const added = after.runs.filter(run => run.manual && !known.has(run.id));
+  return added.length > 0 && added.every(run => runTone(run) !== 'running' && run.state !== 'retry_scheduled');
 }
 
 const DAY_MS = 24 * 3_600_000;
@@ -77,13 +81,4 @@ const DAY_MS = 24 * 3_600_000;
 /** Les exécutions des 24 heures glissantes. */
 export function lastDayRuns(runs: readonly NotificationRun[], now: Date): readonly NotificationRun[] {
   return runs.filter(run => now.getTime() - new Date(run.at).getTime() < DAY_MS);
-}
-
-/** Une alerte par passage manqué, ou dont la dernière exécution a échoué ; le relancer avec succès la lève. */
-export function notificationAlerts({ passes, runs }: NotificationHistory): SystemAlert[] {
-  return passes.flatMap(pass => {
-    if (pass.missedAt) return [{ key: 'notificationsMissed', name: pass.name }];
-    const last = runs.find(run => run.pass === pass.key);
-    return last && runTone(last) === 'error' ? [{ key: 'notificationsFailed', name: pass.name }] : [];
-  });
 }
