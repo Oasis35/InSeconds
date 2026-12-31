@@ -104,7 +104,12 @@ export class BottomBarComponent {
     const asked = new Set<string>();
     const prerender = !isPlatformBrowser(inject(PLATFORM_ID));
     effect(() => {
-      if (prerender || this.section() === 'daily') return;
+      if (prerender) return;
+      if (this.section() === 'daily') {
+        // Le jeu du jour repart de zéro : quitté sans réponse, l'état est à relire même s'il l'avait déjà été.
+        asked.clear();
+        return;
+      }
       for (const source of sources) {
         if (this.chrome.challengePending(source.id) !== null || asked.has(source.id)) continue;
         asked.add(source.id);

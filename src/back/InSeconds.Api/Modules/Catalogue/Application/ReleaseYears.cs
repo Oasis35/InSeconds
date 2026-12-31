@@ -101,6 +101,8 @@ public sealed record ResolveMusicBrainzYears(IReadOnlyList<long> DeezerTrackIds)
 
 public static class ResolveMusicBrainzYearsHandler
 {
+    // Jusqu'à 20 morceaux d'un défi, à 2 s chacun au mieux et sans découpage : plus que les 60 s par défaut.
+    [MessageTimeout(180)]
     [NonTransactional]
     public static async Task Handle(
         ResolveMusicBrainzYears message, IReleaseYearStore store, IRecordingLookup musicBrainz, IOptionsMonitor<MusicBrainzOptions> options,
