@@ -58,10 +58,10 @@ Three choices that shape the code: the server computes every score, no audio is 
 
 I design and build InSeconds on my own, with Claude Code. I decide what gets built, check it on staging and ship it to production. The repository holds the framework the agents work in (written in French):
 
-- [rules for each module](.claude/rules), loaded only when the agent touches the code they cover;
+- [rules for each module or domain](.claude/rules), loaded only when the agent touches the code they cover;
 - [hooks](.claude/hooks) that block a commit on a protected branch or badly formatted code;
 - [four specialised reviewers](.claude/agents): bugs and tests, architecture, design, personal data;
-- [a CI](docs/exploitation/ci.md) that rejects a crossed module boundary or documentation that no longer matches the code.
+- [a CI](docs/exploitation/ci.md) that rejects a crossed module boundary or docs that cite a test, file or link that no longer exists.
 
 ## Run it locally
 

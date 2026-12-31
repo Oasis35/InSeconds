@@ -58,10 +58,10 @@ Trois choix qui structurent le code : le serveur calcule tous les scores, aucun 
 
 Je conçois et développe InSeconds seul, avec Claude Code. Je décide de ce qui se construit, je valide sur le staging et je mets en production. Le dépôt contient le cadre dans lequel les agents travaillent :
 
-- [des règles par module](.claude/rules), chargées seulement quand l'agent touche au code concerné ;
+- [des règles par module ou domaine](.claude/rules), chargées seulement quand l'agent touche au code concerné ;
 - [des hooks](.claude/hooks) qui bloquent un commit sur une branche protégée ou un code mal formaté ;
 - [quatre relecteurs spécialisés](.claude/agents) : bugs et tests, architecture, design, données personnelles ;
-- [une CI](docs/exploitation/ci.md) qui refuse une frontière de module franchie ou une doc devenue fausse.
+- [une CI](docs/exploitation/ci.md) qui refuse une frontière de module franchie ou une doc qui cite un test, un fichier ou un lien disparu.
 
 ## Lancer en local
 
