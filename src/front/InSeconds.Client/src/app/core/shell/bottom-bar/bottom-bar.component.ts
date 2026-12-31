@@ -98,12 +98,13 @@ export class BottomBarComponent {
 
   constructor() {
     // Arrivé directement sur le classement ou l'historique, la page d'un défi n'a rien dit : on lit chaque défi déclaré par un mode, pour le point qui s'agite.
+    // Sur l'accueil et la manche, le jeu du jour le dit lui-même : lire ici aussi ferait deux fois le même appel à l'ouverture.
     const sources = inject(CHALLENGE_STATUS_SOURCES);
     // Prérendu (construction) : pas de joueur, pas d'API.
     const asked = new Set<string>();
     const prerender = !isPlatformBrowser(inject(PLATFORM_ID));
     effect(() => {
-      if (prerender) return;
+      if (prerender || this.section() === 'daily') return;
       for (const source of sources) {
         if (this.chrome.challengePending(source.id) !== null || asked.has(source.id)) continue;
         asked.add(source.id);
