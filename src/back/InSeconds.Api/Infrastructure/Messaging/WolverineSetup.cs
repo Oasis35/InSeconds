@@ -54,6 +54,8 @@ public static class WolverineSetup
         opts.Durability.KeepAfterMessageHandling = MessageRetention.AfterHandling;
         opts.Durability.DeadLetterQueueExpirationEnabled = true;
         opts.Durability.DeadLetterQueueExpiration = MessageRetention.DeadLetters;
+        // Une trace toutes les 10 s pour dire que le seul serveur est toujours là : du bruit (voir aussi BackgroundQueryFilter).
+        opts.Durability.NodeAssignmentHealthCheckTracingEnabled = false;
         // Le sas des candidats : un lot après l'autre (quota de Deezer, et deux ajouts en même temps ne doivent pas créer le même genre neuf).
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.ReadCandidates>().Sequential();
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.AddCandidatesToCatalogue>().Sequential();
@@ -61,7 +63,7 @@ public static class WolverineSetup
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.SuggestNewTracks>().Sequential();
         // Les recherches de clips YouTube lot après lot (le passage de la tâche attend aussi son tour : ClipFinder).
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.LookupCandidateVideos>().Sequential();
-        // Les fiches MusicBrainz des candidats, un lot après l'autre (une requête toutes les 1,2 s).
+        // Les fiches MusicBrainz des candidats, un lot après l'autre (une requête toutes les 2 s).
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.LookupCandidateMusicBrainz>().Sequential();
         // « Vérifier » de l'écran Sources : lot après lot, un double clic ne fait pas deux passages de front.
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.VerifyPoolYears>().Sequential();
@@ -72,7 +74,7 @@ public static class WolverineSetup
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.FindClipsInBackground>().Sequential();
         // La recherche d'une version jouable appelle Deezer (même quota, piège 16) : jamais deux messages à la fois.
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.ResolveSubstitutions>().Sequential();
-        // L'année des morceaux de playlist : Deezer (même quota) puis MusicBrainz (une requête toutes les 1,2 s), un message à la fois chacun.
+        // L'année des morceaux de playlist : Deezer (même quota) puis MusicBrainz (une requête toutes les 2 s), un message à la fois chacun.
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.ResolveDeezerYears>().Sequential();
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.ResolveMusicBrainzYears>().Sequential();
 
