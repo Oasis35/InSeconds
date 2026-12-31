@@ -4,6 +4,7 @@ import { HealthService } from '../../core/health/health.service';
 import { JobLastRun } from '../domain/job';
 import { FRONT_BUILD, FrontBuild, SystemStore } from './system.store';
 import { fakeJobsApi, provideJobsApiFake } from './testing/fake-jobs-api';
+import { FakeNotificationRunsApi, MORNING, fakeNotificationRunsApi, notificationRun, provideNotificationRunsApiFake } from './testing/fake-notification-runs-api';
 import { FAKE_SYSTEM_INFO, FakeGithubCiApi, FakeSystemApi, fakeGithubCiApi, fakeSystemApi, provideSystemApisFake } from './testing/fake-system-apis';
 
 const COMMIT = FAKE_SYSTEM_INFO.commit as string;
@@ -30,6 +31,7 @@ describe('SystemStore', () => {
 
   async function create(options: {
     build?: Partial<FrontBuild>; system?: Partial<FakeSystemApi>; github?: Partial<FakeGithubCiApi>; runs?: JobLastRun[];
+    notifications?: Partial<FakeNotificationRunsApi>;
   } = {}) {
     system = fakeSystemApi(options.system);
     github = fakeGithubCiApi(options.github);
@@ -38,6 +40,7 @@ describe('SystemStore', () => {
         SystemStore,
         provideSystemApisFake(system, github),
         provideJobsApiFake(fakeJobsApi({ getLastRuns: vi.fn(() => Promise.resolve(options.runs ?? freshRuns())) })),
+        provideNotificationRunsApiFake(fakeNotificationRunsApi(options.notifications)),
         { provide: HealthService, useValue: health },
         { provide: FRONT_BUILD, useValue: { deployedAt: '2026-11-04T09:12:00Z', commit: COMMIT, branch: 'main', ...options.build } },
       ],
@@ -46,6 +49,29 @@ describe('SystemStore', () => {
     await store.load();
     return store;
   }
+
+  it('un passage des notifications en échec alerte là où l\'app est déployée, et la relance relue lève l\'alerte', async () => {
+    const failed = { passes: [MORNING], nextRunAt: null, runs: [notificationRun({ state: 'failed', totals: null })] };
+    const getHistory = vi.fn(async () => failed);
+    const store = await create({ notifications: { getHistory } });
+    expect(store.alertList()).toEqual([{ key: 'notificationsFailed', name: MORNING.name }]);
+
+    getHistory.mockResolvedValue({ ...failed, runs: [notificationRun({ id: '2', manual: true }), ...failed.runs] });
+    await store.loadNotifications();
+    expect(store.alerts()).toBe(0);
+  });
+
+  it('build local : aucune alerte de notifications ; une lecture en échec rend le nombre d\'alertes inconnu', async () => {
+    const local = await create({
+      build: { branch: null }, notifications: { getHistory: vi.fn(async () => ({ passes: [{ ...MORNING, missedAt: '2026-11-04T08:00:00Z' }], runs: [], nextRunAt: null })) },
+    });
+    expect(local.alerts()).toBe(0);
+
+    TestBed.resetTestingModule();
+    const unread = await create({ notifications: { getHistory: vi.fn(() => Promise.reject(new Error('panne'))) } });
+    expect(unread.notificationsFailed()).toBe(true);
+    expect(unread.readFailed()).toBe(true);
+  });
 
   it('lit l\'API, les tâches et la CI des deux branches ; tout est à jour, aucune alerte', async () => {
     const store = await create();
@@ -207,6 +233,7 @@ describe('SystemStore', () => {
         SystemStore,
         provideSystemApisFake(fakeSystemApi(), fakeGithubCiApi()),
         provideJobsApiFake(fakeJobsApi({ getLastRuns: failingRuns })),
+        provideNotificationRunsApiFake(),
         { provide: HealthService, useValue: health },
         { provide: FRONT_BUILD, useValue: { deployedAt: null, commit: null, branch: null } },
       ],

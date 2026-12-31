@@ -123,6 +123,10 @@
       "group_not_found": "Ce groupe n'existe plus.",
       "invalid_date": "Ce jour n'existe pas, ou il n'est pas encore passé."
     },
+    "notifications": {
+      "quiet_hours": "Aucun envoi entre 23 h et 5 h (heure de Paris).",
+      "unknown_pass": "Ce passage n'existe plus."
+    },
     "live": {
       "closed": "Le live est fermé pour le moment.",
       "not_allowed": "Le live est réservé aux testeurs.",
@@ -1400,6 +1404,48 @@
       "nextChallengeRetryAt": "échec · nouvel essai à {{ time }}",
       "nextChallengeFailed": "échec",
       "todayChallenge": "Défi du jour",
+      "notifications": {
+        "title": "Notifications",
+        "window24h": "24 h",
+        "window7d": "7 jours",
+        "show7d": "Voir les 7 jours",
+        "show24h": "Réduire à 24 h",
+        "relaunch": "Relancer",
+        "next": "Prochain",
+        "noNext": "en pause",
+        "byHand": "à la main",
+        "noPass": "Hors passage",
+        "none": "Aucun passage",
+        "failed": "échec",
+        "running": "en cours",
+        "failedDetail": "Aucun envoi n'a abouti",
+        "removed": {
+          "one": "{{ count }} retiré",
+          "other": "{{ count }} retirés"
+        },
+        "notSent": {
+          "one": "{{ count }} échec",
+          "other": "{{ count }} échecs"
+        },
+        "loadError": "Les passages n'ont pas pu être lus.",
+        "dialog": {
+          "title": "Relancer un passage",
+          "choice": "Passage à relancer",
+          "toSend": {
+            "one": "{{ count }} appareil à prévenir",
+            "other": "{{ count }} appareils à prévenir"
+          },
+          "nobody": "Personne à prévenir",
+          "alreadySent": {
+            "one": "{{ count }} déjà prévenu aujourd'hui",
+            "other": "{{ count }} déjà prévenus aujourd'hui"
+          },
+          "counting": "Calcul en cours...",
+          "cancel": "Annuler",
+          "send": "Envoyer",
+          "sendTo": "Envoyer à {{ count }}"
+        }
+      },
       "alertsLabel": "Alertes",
       "alert": {
         "deployMismatch": "Front et API ne viennent pas du même commit",
@@ -1416,6 +1462,8 @@
         "diversityRelaxed": "Défi du jour tiré sans toutes les règles de diversité (artiste, genre, décennie)",
         "jobLate": "Tâche pas relancée depuis plus de 26 h : {{ subject }}",
         "ciFailure": "CI en échec : {{ subject }}",
+        "notificationsFailed": "Notifications en échec : {{ subject }}",
+        "notificationsMissed": "Notifications non envoyées : {{ subject }}",
         "watchFailure": "Veille des services externes en échec",
         "watchStale": "Veille des services externes pas passée depuis plus de 8 jours",
         "nextChallengeInsufficient": "Pas assez de morceaux pour le défi de demain"

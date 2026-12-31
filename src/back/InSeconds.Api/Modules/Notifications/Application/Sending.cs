@@ -1,15 +1,14 @@
 using InSeconds.Api.Infrastructure.Time;
-using InSeconds.Api.Modules.Notifications.Contracts;
 using InSeconds.Api.Modules.Notifications.Domain;
 using InSeconds.Api.Modules.Players.Contracts;
 
 namespace InSeconds.Api.Modules.Notifications.Application;
 
-/// <summary>Qui prévenir à ce créneau, et avec quoi.</summary>
-public sealed record ListDueNotifications(NotificationSlot Slot);
+/// <summary>Qui prévenir à ce passage (sa clé), et avec quoi. Ceux qui l'ont déjà reçue aujourd'hui n'y sont plus.</summary>
+public sealed record ListDueNotifications(string Pass);
 
 /// <summary>Une notification à envoyer à un appareil.</summary>
-public sealed record SendNotification(int SubscriptionId, string TypeKey, DateOnly Day, string Title, string Body, string Path);
+public sealed record SendNotification(int SubscriptionId, string TypeKey, string KindKey, DateOnly Day, string Title, string Body, string Path);
 
 /// <summary>Réponse de <see cref="ListDueNotifications"/> : un objet, pas une liste, que Wolverine prendrait pour des messages en cascade.</summary>
 public sealed record DueNotifications(IReadOnlyList<SendNotification> Items);
@@ -35,18 +34,19 @@ public static class NotificationSendingHandler
         var today = calendar.Today;
         var subscriptions = (await Recipients.ListAsync(store, devices, ct)).Select(r => r.Subscription).ToList();
 
+        var delivered = (await store.ListDeliveredAsync(today, ct)).ToHashSet();
         var due = new List<SendNotification>();
         foreach (var source in catalogue.Sources)
         {
-            foreach (var type in source.Types.Where(type => type.Slot == query.Slot))
+            foreach (var type in source.Types.Where(type => type.Pass.Key == query.Pass))
             {
                 foreach (var language in subscriptions.GroupBy(s => s.Language))
                 {
                     var messages = await source.ComposeAsync(type.Key, language.Key, [.. language.Select(s => s.PlayerId).Distinct()], ct);
                     foreach (var subscription in language)
                     {
-                        if (messages.TryGetValue(subscription.PlayerId, out var message))
-                            due.Add(new SendNotification(subscription.Id, type.Key, today, message.Title, message.Body, message.Path));
+                        if (messages.TryGetValue(subscription.PlayerId, out var message) && !delivered.Contains(new(subscription.Id, type.Key)))
+                            due.Add(new SendNotification(subscription.Id, type.Key, message.Kind.Key, today, message.Title, message.Body, message.Path));
                     }
                 }
             }

@@ -44,6 +44,12 @@ describe('TechPanelComponent', () => {
     expect(byTestId('deployment-commits')).toBeNull();
   });
 
+  it('une alerte dont l\'API donne le nom l\'affiche dans la langue de l\'écran', () => {
+    const { byTestId } = render({ alerts: [{ key: 'notificationsFailed', name: { fr: 'Matin', en: 'Morning' } }] });
+
+    expect(byTestId('system-alert')?.textContent).toContain('admin.system.alert.notificationsFailed');
+  });
+
   it('un build local : ni date, ni commits, ni branche', () => {
     const { element, byTestId } = render();
 

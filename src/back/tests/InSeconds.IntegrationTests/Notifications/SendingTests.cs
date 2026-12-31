@@ -1,7 +1,9 @@
 using System.Buffers.Text;
 using System.Collections.Concurrent;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
+using InSeconds.Api.Infrastructure.Jobs;
 using InSeconds.Api.Modules.Daily.Application;
 using InSeconds.Api.Modules.Notifications;
 using InSeconds.Api.Modules.Notifications.Application;
@@ -50,10 +52,13 @@ public class SendingTests(PostgresFixture postgres) : IAsyncLifetime
         return device.PlayerId;
     }
 
-    private async Task<NotificationsRun> RunAsync()
+    /// <summary>Les totaux d'un passage ; <see cref="ReportAsync"/> pour le détail.</summary>
+    private async Task<NotificationsRun> RunAsync() => await ReportAsync(job => job.RunAsync(Ct)) with { Pass = null, Kinds = null };
+
+    private async Task<NotificationsRun> ReportAsync(Func<SendNotificationsJob, Task<object?>> run)
     {
         await using var scope = _app.Api.Services.CreateAsyncScope();
-        return (NotificationsRun)(await scope.ServiceProvider.GetRequiredService<SendNotificationsJob>().RunAsync(Ct))!;
+        return (NotificationsRun)(await run(scope.ServiceProvider.GetRequiredService<SendNotificationsJob>()))!;
     }
 
     [Fact]
@@ -185,6 +190,74 @@ public class SendingTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(("Les potes", 2, false), (line.Group, line.Rank, line.Tied));
         Assert.Equal(["Joueur1"], line.Winners);
     }
+
+    [Fact]
+    public async Task LeCompteRendu_DitLePassage_EtCompteParSorte()
+    {
+        await SubscriberAsync("rappel");
+        var held = await SubscriberAsync("gel");
+        await StreakAsync(held, 23, 1, "2027-01-13");
+
+        var report = await ReportAsync(job => job.RunAsync(Ct));
+
+        Assert.Equal("morning", report.Pass);
+        Assert.Equal(new Dictionary<string, int> { ["daily.ready"] = 1, ["daily.freeze"] = 1 }, report.Kinds);
+    }
+
+    [Fact]
+    public async Task Relancer_ChoisitLePassage_SansPrevenirDeuxFois()
+    {
+        var atRisk = await SubscriberAsync("risque");
+        await StreakAsync(atRisk, 4, 0);
+
+        // Le soir, lancé à 9 h ; puis 20 h ne le renvoie pas.
+        var evening = await ReportAsync(job => job.RelaunchAsync("evening", Ct));
+        Assert.Equal(("evening", 1), (evening.Pass, evening.Sent));
+        _time.SetUtcNow(NineInParis.AddHours(11));
+        Assert.Equal(new NotificationsRun(0, 0, 0), await RunAsync());
+
+        // La nuit, rien ne part, même demandé.
+        await SubscriberAsync("nuit");
+        _time.SetUtcNow(NineInParis.AddHours(14.5));
+        Assert.Equal(0, (await ReportAsync(job => job.RelaunchAsync("morning", Ct))).Sent);
+    }
+
+    [Fact]
+    public async Task LAdmin_VoitCeQueLaRelanceEnverrait_PuisLaLance()
+    {
+        await SubscriberAsync("deja");
+        await RunAsync();
+        await SubscriberAsync("nouveau");
+        var admin = _app.Api.CreateClient(TestUser.Admin);
+
+        Assert.Equal(new RelaunchPreview(1, 1), await admin.GetFromJsonAsync<RelaunchPreview>("/api/admin/notifications/passes/morning/relaunch", Ct));
+        Assert.Single(_push.Sent);
+
+        // Le serveur Hangfire ne tourne pas ici : la relance reste en file.
+        (await admin.PostAsync("/api/admin/notifications/passes/morning/relaunch", null, Ct)).EnsureSuccessStatusCode();
+        var run = Assert.Single(Executions());
+        Assert.Equal((nameof(SendNotificationsJob.RelaunchAsync), "morning", "queued"), (run.Method, run.Arguments[0], run.State));
+    }
+
+    [Fact]
+    public async Task Relancer_PassageInconnu_404_LaNuit_409()
+    {
+        var admin = _app.Api.CreateClient(TestUser.Admin);
+
+        var unknown = await admin.PostAsync("/api/admin/notifications/passes/inconnu/relaunch", null, Ct);
+        _time.SetUtcNow(NineInParis.AddHours(14.5));
+        var night = await admin.PostAsync("/api/admin/notifications/passes/morning/relaunch", null, Ct);
+
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Contains(NotificationsErrorCodes.UnknownPass, await unknown.Content.ReadAsStringAsync(Ct));
+        Assert.Equal(HttpStatusCode.Conflict, night.StatusCode);
+        Assert.Contains(NotificationsErrorCodes.QuietHours, await night.Content.ReadAsStringAsync(Ct));
+        Assert.Empty(Executions());
+    }
+
+    // Hangfire date ses exécutions à l'heure réelle, pas à celle du test.
+    private IReadOnlyList<JobExecution> Executions() =>
+        _app.Api.Services.GetRequiredService<JobHistory>().List<SendNotificationsJob>(DateTimeOffset.MinValue);
 
     [Fact]
     public async Task LAdmin_EnvoieUnEssai_PuisReinitialise()

@@ -60,6 +60,137 @@
         }
       }
     },
+    "/api/admin/notifications/passes/{pass}/relaunch": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "previewNotificationRelaunch",
+        "parameters": [
+          {
+            "name": "pass",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelaunchPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "relaunchNotificationPass",
+        "parameters": [
+          {
+            "name": "pass",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/notifications/runs": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "getAdminNotificationRuns",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminNotificationRunsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/notifications": {
       "get": {
         "tags": [
@@ -250,6 +381,161 @@
   },
   "components": {
     "schemas": {
+      "AdminNotificationCount": {
+        "required": [
+          "name",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AdminNotificationPass": {
+        "required": [
+          "key",
+          "name",
+          "kinds",
+          "missedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocalizedText"
+            }
+          },
+          "missedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "AdminNotificationRun": {
+        "required": [
+          "id",
+          "at",
+          "pass",
+          "passName",
+          "manual",
+          "state",
+          "sent",
+          "removed",
+          "failed",
+          "kinds",
+          "errorCode"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pass": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "passName": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LocalizedText"
+              }
+            ]
+          },
+          "manual": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string"
+          },
+          "sent": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "removed": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "failed": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminNotificationCount"
+            }
+          },
+          "errorCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AdminNotificationRunsResponse": {
+        "required": [
+          "passes",
+          "runs",
+          "nextRunAt"
+        ],
+        "type": "object",
+        "properties": {
+          "passes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminNotificationPass"
+            }
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminNotificationRun"
+            }
+          },
+          "nextRunAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "AdminSubscriber": {
         "required": [
           "playerId",
@@ -362,6 +648,21 @@
           }
         }
       },
+      "LocalizedText": {
+        "required": [
+          "fr",
+          "en"
+        ],
+        "type": "object",
+        "properties": {
+          "fr": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
       "NotificationSettingsResponse": {
         "required": [
           "publicKey",
@@ -407,6 +708,23 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "RelaunchPreview": {
+        "required": [
+          "toSend",
+          "alreadySent"
+        ],
+        "type": "object",
+        "properties": {
+          "toSend": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "alreadySent": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -458,7 +776,16 @@
       "name": "GetAdminSubscribersEndpoint"
     },
     {
+      "name": "GetNotificationRunsEndpoint"
+    },
+    {
       "name": "GetNotificationSettingsEndpoint"
+    },
+    {
+      "name": "PreviewRelaunchEndpoint"
+    },
+    {
+      "name": "RelaunchPassEndpoint"
     },
     {
       "name": "ReportNotificationPromptEndpoint"

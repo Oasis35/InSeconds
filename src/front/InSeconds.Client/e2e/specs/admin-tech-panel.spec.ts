@@ -22,6 +22,13 @@ test.describe('Admin - panneau technique', () => {
     // Les tâches sont en pause dans l'hôte de test : aucune n'a tourné.
     await expect(panel.getByTestId('nightly-job')).toHaveCount(8);
     await expect(panel.getByTestId('nightly-job').first()).toContainText('Extraits');
+    // Les passages des notifications : aucun n'a tourné, la fenêtre de relance montre ceux que l'API déclare (personne n'est abonné).
+    await expect(panel.getByTestId('no-notification-run')).toBeVisible();
+    await panel.getByTestId('notification-relaunch').click();
+    const dialog = page.getByRole('dialog', { name: 'Relancer un passage' });
+    await expect(dialog.getByRole('radio')).toHaveCount(2);
+    await expect(dialog.getByRole('radio', { name: /Matin/ })).toBeChecked();
+    await dialog.getByRole('button', { name: 'Annuler' }).click();
     await expect(panel.getByRole('link', { name: 'Hangfire' })).toHaveAttribute('href', /\/jobs$/);
     await expect(panel.getByTestId('ci-line')).toHaveCount(2);
     // Build local : ni sauvegarde ni tâche attendues, donc rien à signaler en tête de page.
