@@ -19,7 +19,7 @@ export class NotificationRunsApi {
   }
 
   /** Ce que la relance enverrait. N'envoie rien. */
-  async preview(pass: string): Promise<RelaunchPreview> {
+  preview(pass: string): Promise<RelaunchPreview> {
     return firstValueFrom(this.client.previewNotificationRelaunch(pass));
   }
 

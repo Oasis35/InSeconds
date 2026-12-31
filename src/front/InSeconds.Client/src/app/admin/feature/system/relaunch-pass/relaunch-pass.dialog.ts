@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AppError, toAppError } from '../../../../core/errors/app-error';
@@ -65,7 +65,7 @@ export interface RelaunchPassData {
     </app-modal-frame>
   `,
 })
-export class RelaunchPassDialog {
+export class RelaunchPassDialog implements OnInit {
   protected readonly data = inject<RelaunchPassData>(DIALOG_DATA);
   protected readonly ref = inject<DialogRef<boolean>>(DialogRef);
   private readonly api = inject(NotificationRunsApi);
@@ -77,7 +77,7 @@ export class RelaunchPassDialog {
   protected readonly sending = signal(false);
   protected readonly messageKey = errorMessageKey;
 
-  constructor() {
+  ngOnInit(): void {
     void this.select(this.selected());
   }
 
