@@ -199,6 +199,19 @@ public class ForcedTracksTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Admin_ImposeRemplaceParUneReparation_Joue()
+    {
+        var admin = await AdminPlayerAsync();
+        await ForceAndReachTomorrowAsync(7);
+        var position = (await _game.App.TracksOfAsync(Tomorrow)).ToList().IndexOf(7) + 1;
+
+        var repair = await admin.PostAsync($"/api/admin/daily/today/tracks/{position}/replace", null, Ct);
+
+        Assert.Equal(HttpStatusCode.NoContent, repair.StatusCode);
+        Assert.Equal(TodayResponse.CanStart, await TodayStateAsync(admin));
+    }
+
+    [Fact]
     public async Task Admin_ImposeGenereALaVolee_EstAussiBloque()
     {
         var admin = await AdminPlayerAsync();

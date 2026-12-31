@@ -30,7 +30,9 @@ describe('HomeChallengeCardComponent', () => {
   });
 
   it("admin, défi avec un morceau imposé : bouton désactivé et la phrase qui le dit", () => {
-    const { q } = render({ adminLocked: true });
+    const { q } = render({ adminLocked: true, remaining: { unit: 'hours', value: 6 } });
+    expect(q('home-remaining')).toBeNull();
+    expect(q('home-start')?.textContent?.trim()).toBe('daily.welcome.start');
     expect((q('home-start') as HTMLButtonElement).disabled).toBe(true);
     expect(q('home-admin-locked')?.textContent).toContain('daily.homeCard.adminLocked');
   });
