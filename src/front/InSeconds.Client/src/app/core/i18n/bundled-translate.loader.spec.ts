@@ -12,7 +12,7 @@ describe('BundledTranslateLoader', () => {
     });
     const http = TestBed.inject(HttpTestingController);
     const translate = TestBed.inject(TranslateService);
-    const open = (bundle: 'admin' | 'privacy') => TestBed.runInInjectionContext(() => translationBundle(bundle)(null!, null!)) as Promise<boolean>;
+    const open = (bundle: 'admin' | 'privacy') => TestBed.runInInjectionContext(() => translationBundle(bundle)(null!, null!)) as Promise<void>;
     const serve = (url: string, body: object) => http.expectOne(url).flush(body);
     return { http, translate, open, serve, loader: TestBed.inject(TranslateLoader) };
   }
@@ -111,7 +111,7 @@ describe('BundledTranslateLoader', () => {
 
     const failed = open('admin');
     http.expectOne('i18n/admin/fr.json').flush('', { status: 500, statusText: 'Erreur' });
-    expect(await failed).toBe(true);
+    await expect(failed).resolves.toBeUndefined();
 
     const again = open('admin');
     serve('i18n/admin/fr.json', { admin: { title: 'Administration' } });
