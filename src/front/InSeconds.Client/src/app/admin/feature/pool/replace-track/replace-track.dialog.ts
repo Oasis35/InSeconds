@@ -18,7 +18,7 @@ type SearchStatus = 'loading' | 'ready' | 'error';
 /**
  * Remplacer un morceau dont Deezer n'a plus d'extrait par une autre version du même titre qui en a un. Les versions viennent de la recherche
  * « artiste titre » de Deezer (celles qui ont un extrait, sans le morceau lui-même) ; le choix reprend l'identifiant, la pochette,
- * l'année, le rang et l'extrait de la version choisie, et les noms sauf si le morceau a déjà servi (l'historique les montre). Thèmes et titres
+ * l'année, le rang et l'extrait de la version choisie, et les noms sauf si le morceau a déjà servi (l'historique les montre). Les titres
  * alternatifs sont gardés. Refusé par l'API pour le morceau du défi du jour.
  */
 @Component({

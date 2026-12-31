@@ -1,6 +1,6 @@
 # RGPD : ce qui est en place
 
-Ce que l'application fait des données des joueurs, défi du jour et groupes compris. Le texte public est la page `/privacy` (traductions `privacy.*` de `public/i18n/fr.json` et `en.json`), les mentions légales (éditeur, hébergeur, Deezer) sont sur `/legal` (`legal.*`) : toute évolution du traitement des données doit y être reportée.
+Ce que l'application fait des données des joueurs, défi du jour et groupes compris. Le texte public est la page `/privacy` (traductions `privacy.*` de `public/i18n/privacy/{fr,en}.json` ; titre et description dans `public/i18n/{fr,en}.json`), les mentions légales (éditeur, hébergeur, Deezer) sont sur `/legal` (`legal.*`) : toute évolution du traitement des données doit y être reportée.
 
 ## Accès aux données
 

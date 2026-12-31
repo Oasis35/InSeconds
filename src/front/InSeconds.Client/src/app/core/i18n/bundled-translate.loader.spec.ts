@@ -68,6 +68,42 @@ describe('BundledTranslateLoader', () => {
     expect(translate.instant('admin.title')).toBe('Back office');
   });
 
+  it('une seconde ouverture pendant le chargement attend le même fichier', async () => {
+    const { translate, open, serve } = setup();
+    translate.use('fr');
+    serve('i18n/fr.json', {});
+
+    const first = open('admin');
+    let done = false;
+    const second = open('admin').then(() => (done = true));
+    await Promise.resolve();
+    expect(done).toBe(false);
+    serve('i18n/admin/fr.json', { admin: { title: 'Administration' } });
+    await Promise.all([first, second]);
+
+    expect(translate.instant('admin.title')).toBe('Administration');
+  });
+
+  it('un échec pendant un changement de langue se rattrape à la prochaine ouverture', async () => {
+    const { http, translate, open, serve } = setup();
+    translate.use('fr');
+    serve('i18n/fr.json', {});
+    const opened = open('admin');
+    serve('i18n/admin/fr.json', { admin: { title: 'Administration' } });
+    await opened;
+
+    translate.use('en');
+    serve('i18n/en.json', {});
+    http.expectOne('i18n/admin/en.json').flush('', { status: 500, statusText: 'Erreur' });
+
+    const again = open('admin');
+    await Promise.resolve();
+    serve('i18n/admin/fr.json', { admin: { title: 'Administration' } });
+    serve('i18n/admin/en.json', { admin: { title: 'Back office' } });
+    await again;
+    expect(translate.instant('admin.title')).toBe('Back office');
+  });
+
   it('un fichier d\'écran illisible n\'empêche pas la page, et se redemande à la prochaine ouverture', async () => {
     const { http, translate, open, serve } = setup();
     translate.use('fr');

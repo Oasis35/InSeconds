@@ -16,7 +16,8 @@
           "/media/*.woff2",
           "!/safety-worker.js",
           "!/worker-basic.min.js",
-          "/i18n/*.json"
+          "/i18n/*.json",
+          "/i18n/privacy/*.json"
         ]
       }
     },
@@ -26,7 +27,7 @@
       "updateMode": "prefetch",
       "resources": {
         "files": [
-          "/i18n/*/*.json",
+          "/i18n/admin/*.json",
           "/icons/**",
           "/sounds/**",
           "/logos/github.svg",

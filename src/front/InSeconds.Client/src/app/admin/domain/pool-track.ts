@@ -46,7 +46,6 @@ export interface PoolTrack {
   readonly genres: readonly string[];
   /** Autres titres acceptés comme bonne réponse (saisis par l'admin), jamais montrés aux joueurs : vide, aucun. */
   readonly altTitles: readonly string[];
-  /** Les thèmes du morceau (identifiants de la liste de l'admin) : vide tant qu'il n'est classé nulle part. */
   /** Ce que les joueurs du Live en pensent après l'avoir entendu ; `null` : aucun vote. */
   readonly feedback: TrackFeedback | null;
   /** `null` : personne ne l'a entendu au Live. */

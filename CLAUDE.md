@@ -53,7 +53,7 @@ Une API (`InSeconds.Api`) découpée en modules (`Modules/<Module>/`), chacun av
 | Module | Rôle | Genre |
 |---|---|---|
 | `Players` | invités, comptes, appareils, cookie, lien magique, rôle admin, droits RGPD | noyau |
-| `Catalogue` | le pool de morceaux, leurs métadonnées Deezer, l'état de l'extrait, le sas « À valider », les thèmes | noyau |
+| `Catalogue` | le pool de morceaux, leurs métadonnées Deezer, l'état de l'extrait, le sas « À valider » | noyau |
 | `Social` | groupes entre amis, classements du Défi du jour dans les groupes | noyau |
 | `Notifications` | les notifications sur le téléphone (web push), pour tout joueur : abonnements des appareils, clés qui signent les envois ; chaque mode déclare les siennes par `INotificationSource` | noyau |
 | `Gameplay` | la mécanique d'un morceau (manche, correction, tirage) : logique pure, ni table ni route | partagé |
@@ -245,7 +245,7 @@ Les numéros sont stables : le code et les tests y renvoient (`PiegeNN_…`, « 
 
 ## Ce que fait l'application
 
-Une ligne par surface ; le détail fonctionnel est dans la doc citée, les libellés dans `public/i18n/{fr,en}.json`.
+Une ligne par surface ; le détail fonctionnel est dans la doc citée, les libellés dans `public/i18n/{fr,en}.json` (admin et confidentialité : `public/i18n/{admin,privacy}/`).
 
 - **Défi du jour** (`/` pour l'accueil, qui porte aussi le résultat du jour, `/daily` pour la manche) : paliers, seconde tentative, indices (piège 55), autocomplétion, révélation, partage (texte, ou image en story), série et gels (comptes seulement). [`docs/regles-du-jeu.md`](docs/regles-du-jeu.md).
 - **Historique du défi** (`/history/daily`, un jour passé, `a-reecouter`, `profil`) : calendrier du mois, réponses publiées dès le lendemain (**rien sous 5 joueurs**), morceaux ratés, profil d'oreille. Pas de mode entraînement. [`docs/regles-du-jeu.md`](docs/regles-du-jeu.md).

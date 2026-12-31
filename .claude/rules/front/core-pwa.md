@@ -41,7 +41,7 @@ paths:
 
 ## Service worker et CSP
 
-- `provideServiceWorker('ngsw-worker.js')`, désactivé en dev. `ngsw-config.json` ne met en cache que les fichiers du front, **aucun `dataGroups`** (rien de l'API, aucun audio ni image Deezer : piège 47, règle de sécurité S10, vérifiée par `check-nginx-headers.sh`), et exclut `/jobs` des navigations. Les traductions communes (`i18n/*.json`) sont préchargées ; celles d'un écran à part (`i18n/*/*.json`, admin et confidentialité) ne sont mises en cache qu'à leur première lecture.
+- `provideServiceWorker('ngsw-worker.js')`, désactivé en dev. `ngsw-config.json` ne met en cache que les fichiers du front, **aucun `dataGroups`** (rien de l'API, aucun audio ni image Deezer : piège 47, règle de sécurité S10, vérifiée par `check-nginx-headers.sh`), et exclut `/jobs` des navigations. Les traductions communes (`i18n/*.json`) et celles de la page de confidentialité (lisible hors ligne) sont préchargées ; celles de l'admin ne sont mises en cache qu'à leur première lecture.
 - Couper le service worker chez tous les joueurs (bug grave) : servir `safety-worker.js` (copié à la racine du build) à la place de `ngsw-worker.js` et `worker-basic.min.js` ; il désinscrit le worker et vide ses caches.
 
 **Piège 49 : le service worker garde la CSP de son installation** - corps dans `.claude/rules/deploy.md` ; côté front, retenir que toute origine tierce lue par la page va aussi en `connect-src`.
