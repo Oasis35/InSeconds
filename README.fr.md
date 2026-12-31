@@ -26,6 +26,7 @@
 
 - On joue en invité, sans inscription. Le compte est optionnel (lien magique, sans mot de passe) et garde ton historique et ta série quotidienne d'un appareil à l'autre, avec des gels de série.
 - Les groupes entre amis (avec un compte) : un classement privé du défi du jour, aujourd'hui et sur la semaine, rejoint par un lien d'invitation.
+- Ta propre playlist en blind test (avec un compte), jouée par tous ceux qui ont le lien.
 - L'historique garde les jours passés, tes réponses et ton « profil d'oreille ». Le partage de ton score, en texte ou en image pour une story, ne dévoile pas les morceaux.
 - En français et en anglais, installable sur ton téléphone (PWA). Avec un compte, tu peux télécharger ou supprimer tes données depuis ton profil. Ce que tu tapes en réponse n'est jamais stocké.
 
@@ -51,7 +52,16 @@ flowchart LR
     api_modules --> ext["Deezer, MusicBrainz, YouTube"]
 ```
 
-Trois choix qui structurent le code : le serveur calcule tous les scores, aucun audio n'est stocké, et un module n'en utilise un autre que par ses contrats (vérifié en CI). Les défis sur playlist, le jeu en direct et les notifications sont dans le code mais encore réservés.
+Trois choix qui structurent le code : le serveur calcule tous les scores, aucun audio n'est stocké, et un module n'en utilise un autre que par ses contrats (vérifié en CI). Le jeu en direct est dans le code mais encore réservé aux testeurs.
+
+## Développé avec des agents de code
+
+Je conçois et développe InSeconds seul, avec Claude Code. Je décide de ce qui se construit, je valide sur le staging et je mets en production. Le dépôt contient le cadre dans lequel les agents travaillent :
+
+- [des règles par module ou domaine](.claude/rules), chargées seulement quand l'agent touche au code concerné ;
+- [des hooks](.claude/hooks) qui bloquent un commit sur une branche protégée ou un code mal formaté ;
+- [quatre relecteurs spécialisés](.claude/agents) : bugs et tests, architecture, design, données personnelles ;
+- [une CI](docs/exploitation/ci.md) qui refuse une frontière de module franchie ou une doc qui cite un test, un fichier ou un lien disparu.
 
 ## Lancer en local
 
@@ -100,4 +110,4 @@ Les PR visent `env/staging`, déployée sur le staging une fois le check **« CI
 
 ## Contact
 
-<contact@inseconds.cc>
+Clément, développeur : [LinkedIn](https://www.linkedin.com/in/crageau) · <contact@inseconds.cc>

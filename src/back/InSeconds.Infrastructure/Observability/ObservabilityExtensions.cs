@@ -44,6 +44,7 @@ public static class ObservabilityExtensions
                 })
                 .AddHttpClientInstrumentation()
                 .AddNpgsql()
+                .AddProcessor(new BackgroundQueryFilter())
                 .AddSource(TracedSources))
             .WithMetrics(metrics => metrics
                 .AddAspNetCoreInstrumentation()

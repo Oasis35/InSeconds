@@ -16,8 +16,9 @@ public sealed record LookupCandidateMusicBrainz(IReadOnlyList<int> CandidateIds,
 
 public static class LookupCandidateMusicBrainzHandler
 {
-    // Un message reste court : le reste de la liste repart dans un message suivant.
-    public const int BatchSize = 10;
+    // Un message tient sous le délai d'exécution de Wolverine (60 s), même quand « Vérifier » partage le rythme de MusicBrainz avec le pool :
+    // le reste de la liste repart dans un message suivant.
+    public const int BatchSize = 5;
 
     // Autant d'échecs de suite : MusicBrainz est en panne, le reste attendra la nuit suivante.
     private const int MaxConsecutiveFailures = 5;

@@ -130,6 +130,32 @@ describe('BottomBarComponent', () => {
     expect(tab?.getAttribute('aria-current')).toBe('page');
   });
 
+  it("sur l'accueil, il laisse le jeu du jour dire où il en est ; en le quittant sans réponse, il le lit", async () => {
+    const daily = vi.fn(async () => true);
+    TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([{ path: '**', children: [] }]), { provide: CHALLENGE_STATUS_SOURCES, multi: true, useValue: source(daily) }] });
+    await TestBed.inject(Router).navigateByUrl('/');
+    TestBed.createComponent(BottomBarComponent).detectChanges();
+    await flushMicrotasks();
+    expect(daily).not.toHaveBeenCalled();
+
+    await TestBed.inject(Router).navigateByUrl('/ranking');
+    TestBed.tick();
+    await flushMicrotasks();
+    expect(daily).toHaveBeenCalledTimes(1);
+    const chrome = TestBed.inject(ShellChromeStore);
+    expect(chrome.challengePending('daily')).toBe(true);
+
+    // Retour sur l'accueil, qui oublie l'état le temps de le relire, puis départ avant sa réponse.
+    await TestBed.inject(Router).navigateByUrl('/');
+    chrome.setChallengePending('daily', null);
+    TestBed.tick();
+    await TestBed.inject(Router).navigateByUrl('/ranking');
+    TestBed.tick();
+    await flushMicrotasks();
+    expect(daily).toHaveBeenCalledTimes(2);
+    expect(chrome.challengePending('daily')).toBe(true);
+  });
+
   it("arrivé directement sur une page de la barre, il lit si le défi du jour est joué, sans écraser ce que le jeu du jour a dit", async () => {
     const daily = vi.fn(async () => false);
     TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([{ path: '**', children: [] }]), { provide: CHALLENGE_STATUS_SOURCES, multi: true, useValue: source(daily) }] });
