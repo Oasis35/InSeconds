@@ -83,8 +83,10 @@ export class ArchivePage implements OnInit {
       if (!day) return;
       const date = formatGameDate(day.date, lang);
       this.translate.get(['daily.archive.pageTitle', 'daily.archive.pageDescription'], { date, artists: artistsSummary(day) })
-        .subscribe(t => {
-          this.pageMeta.setPageText(t['daily.archive.pageTitle'], t['daily.archive.pageDescription']);
+        .subscribe({
+          next: t => this.pageMeta.setPageText(t['daily.archive.pageTitle'], t['daily.archive.pageDescription']),
+          // Textes illisibles : le titre du site reste.
+          error: () => this.pageMeta.resetPageText(),
         });
     });
   }
