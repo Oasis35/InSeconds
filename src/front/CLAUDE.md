@@ -76,7 +76,7 @@ Un client par module dans `src/app/api/<module>/api.generated.ts` (fichier gén�
 
 ## Traductions
 
-`public/i18n/{fr,en}.json`, rangées par domaine. `core/i18n/translations.spec.ts` vérifie : mêmes clés en FR et EN, aucune valeur vide, chaque clé de premier niveau dans `DOMAINS` (à compléter pour un nouveau domaine), chaque clé de `ERROR_MESSAGE_KEYS` présente. Il ne vérifie **pas** qu'une clé utilisée dans un gabarit existe : une faute de clé s'affiche telle quelle à l'écran. Les clés qui ne servent plus sont à retirer.
+`public/i18n/{fr,en}.json`, rangées par domaine. Les textes d'un écran que peu de visiteurs ouvrent sont à part et ne se chargent qu'avec lui : `i18n/admin/` (`admin` et `settings`) et `i18n/privacy/` (le texte de la page ; son titre et sa description restent dans le fichier commun). La route le demande par le résolveur `translationBundle('<nom>')` (`core/i18n/`, chargeur `BundledTranslateLoader`) ; une clé `admin.*` ou `settings.*` affichée hors de l'admin resterait brute. `core/i18n/translations.spec.ts` vérifie : mêmes clés en FR et EN, aucune valeur vide, chaque clé de premier niveau dans `DOMAINS` (à compléter pour un nouveau domaine), chaque clé de `ERROR_MESSAGE_KEYS` présente. Il ne vérifie **pas** qu'une clé utilisée dans un gabarit existe : une faute de clé s'affiche telle quelle à l'écran. Les clés qui ne servent plus sont à retirer.
 
 ## Tests (Vitest)
 

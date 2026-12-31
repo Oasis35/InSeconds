@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { RedirectFunction, Router, Routes } from '@angular/router';
+import { translationBundle } from './core/i18n/translation-bundle.resolver';
 
 /**
  * Redirection qui garde la query string et le fragment : un lien magique
@@ -43,9 +44,9 @@ export const routes: Routes = [
   { path: 'live', loadChildren: () => import('./live/feature/live.routes').then(m => m.LIVE_ROUTES) },
   { path: 'account', loadChildren: () => import('./account/feature/account.routes').then(m => m.ACCOUNT_ROUTES) },
   { path: 'contribuer', loadChildren: () => import('./contribution/feature/contribution.routes').then(m => m.CONTRIBUTION_ROUTES) },
-  { path: 'admin', loadChildren: () => import('./admin/feature/admin.routes').then(m => m.ADMIN_ROUTES) },
+  { path: 'admin', resolve: { texts: translationBundle('admin') }, loadChildren: () => import('./admin/feature/admin.routes').then(m => m.ADMIN_ROUTES) },
   { path: 'legal', loadComponent: () => import('./core/shell/legal/legal.page').then(m => m.LegalPage) },
-  { path: 'privacy', loadComponent: () => import('./core/shell/privacy/privacy.page').then(m => m.PrivacyPage) },
+  { path: 'privacy', resolve: { texts: translationBundle('privacy') }, loadComponent: () => import('./core/shell/privacy/privacy.page').then(m => m.PrivacyPage) },
   { path: 'how-it-works', loadComponent: () => import('./core/shell/how-it-works/how-it-works.page').then(m => m.HowItWorksPage) },
   // La racine (l'accueil) et `/daily` (la manche) vont au même domaine, sous une coquille commune. Cette route vide vient après toutes les
   // autres : le routeur charge ses enfants pour essayer de la faire correspondre, et `/legal`, `/history`... ne doivent pas payer ce chargement.

@@ -26,6 +26,7 @@
       "updateMode": "prefetch",
       "resources": {
         "files": [
+          "/i18n/*/*.json",
           "/icons/**",
           "/sounds/**",
           "/logos/github.svg",
