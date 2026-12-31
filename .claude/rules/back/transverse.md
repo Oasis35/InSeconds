@@ -29,7 +29,7 @@ paths:
 
 ## Télémétrie (`InSeconds.Infrastructure/Observability`)
 
-- Export OTLP seulement si `OTEL_EXPORTER_OTLP_ENDPOINT` est défini (prod seulement). `/health` et `/jobs` hors des traces. Aucune capture d'en-têtes.
+- Export OTLP seulement si `OTEL_EXPORTER_OTLP_ENDPOINT` est défini (prod seulement). `/health` et `/jobs` hors des traces, comme les requêtes PostgreSQL sans parent (Wolverine et Hangfire qui interrogent leurs files, `BackgroundQueryFilter` ; une requête en échec reste) et le contrôle de présence de Wolverine (`NodeAssignmentHealthCheckTracingEnabled`). Aucune capture d'en-têtes.
 - Métriques : `AddMeter("InSeconds.*")` (`TelemetrySources.Meters`), l'infrastructure ne connaît pas les modules. Chaque module a sa classe singleton sur `IMeterFactory` (`DailyMetrics`, `PlayersMetrics`, `SocialMetrics`, `CatalogueTelemetry`, `PlaylistsMetrics`, `NotificationsMetrics`…), appelée à côté du journal de l'événement ; **étiquettes à cardinalité bornée, jamais un identifiant**. Renommer une métrique ou une étiquette vide les panneaux de `deploy/grafana/*.json` (le hook `grafana-reminder` le rappelle). Tests par `MetricCollector` branché sur l'`IMeterFactory` de l'API de test.
 - Source de traces d'une nouvelle zone : l'ajouter à `TelemetrySources` et à `ObservabilityExtensions.TracedSources`.
 - Journaux EF : `Microsoft.EntityFrameworkCore.Database.Command` en `Warning` en prod, staging et hôte de test ; une écriture refusée par la base (`SaveChangesFailed`, `CommandError`) en `Warning` (`DatabaseServiceCollectionExtensions`), la vraie panne reste en `Error` par le gestionnaire global. `System.Net.Http.HttpClient` en `Warning` en prod et staging (l'URL de ping healthchecks.io y apparaissait).
