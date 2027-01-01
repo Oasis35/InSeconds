@@ -132,3 +132,32 @@ export function revealAnswer(parts: AnswerReveal): () => void {
   if (bars.length) timeline.from(bars, { scaleY: 0, transformOrigin: '50% 100%', duration: 0.35, stagger: 0.045, ease: SETTLE, clearProps: 'transform' }, LANDING);
   return () => timeline.kill();
 }
+
+/**
+ * Une carte s'en va dans un petit trait : c'est une copie qui vole, posée par-dessus la page, sans prise au toucher ni aux lecteurs d'écran. L'original
+ * peut donc disparaître tout de suite, et ce qui le remplace n'attend rien.
+ */
+export function flyInto(card: HTMLElement, target: HTMLElement): void {
+  if (motionReduced()) return;
+  const from = card.getBoundingClientRect(), to = target.getBoundingClientRect();
+  const copy = card.cloneNode(true) as HTMLElement;
+  for (const element of [copy, ...Array.from(copy.querySelectorAll('[data-testid]'))]) element.removeAttribute('data-testid');
+  copy.setAttribute('aria-hidden', 'true');
+  copy.inert = true;
+  Object.assign(copy.style, { position: 'fixed', left: `${from.x}px`, top: `${from.y}px`, width: `${from.width}px`, margin: '0', zIndex: '30', pointerEvents: 'none' });
+  (card.closest('main') ?? document.body).append(copy);
+  gsap.to(copy, {
+    x: to.x + to.width / 2 - (from.x + from.width / 2), y: to.y + to.height / 2 - (from.y + from.height / 2), scale: 0.04, opacity: 0.2,
+    duration: 0.28, ease: 'power1.in',
+    onComplete: () => {
+      copy.remove();
+      pressIn(target);
+    },
+  });
+}
+
+/** L'écran suivant glisse depuis la droite jusqu'à sa place (le `overflow-x: clip` de la page cache ce qui dépasse), un instant après le départ du précédent : les deux ne se lisent pas l'un sur l'autre. */
+export function slideIn(element: HTMLElement): void {
+  if (motionReduced()) return;
+  gsap.fromTo(element, { xPercent: 110 }, { xPercent: 0, duration: 0.34, delay: 0.12, ease: SETTLE, clearProps: 'transform', overwrite: 'auto' });
+}

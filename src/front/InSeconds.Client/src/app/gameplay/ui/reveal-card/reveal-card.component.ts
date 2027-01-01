@@ -21,7 +21,7 @@ import { MembraneComponent } from '../membrane/membrane.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col items-stretch gap-6 text-left" data-testid="reveal">
-      <div class="flex flex-col gap-4 px-4" data-testid="reveal-tile">
+      <div class="flex flex-col gap-4 px-4" data-testid="reveal-tile" data-motion="reveal">
         <div class="flex items-center gap-3.5 min-w-0">
           @if (result().coverUrl; as cover) {
             <app-membrane class="z-10 shrink-0 m-[3px]" [level]="bass()" data-motion="cover">

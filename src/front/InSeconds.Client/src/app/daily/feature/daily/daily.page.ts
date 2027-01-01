@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { TrackRoundComponent } from '../../../gameplay/feature/track-round/track-round.component';
+import { animateTrackChange } from '../../../gameplay/ui/round-next/track-change';
 import { TrackRoundStore } from '../../../gameplay/data-access/track-round.store';
 import { RoundSubmission } from '../../../gameplay/domain/track-round';
 import { ConfirmDialogData } from '../../../ui/modal/confirm-dialog.component';
@@ -51,6 +52,8 @@ export class DailyPage implements OnInit {
   protected readonly language = inject(LanguageService);
   protected readonly sounds = inject(SoundService);
   protected readonly session = inject(SessionStore);
+  private readonly round = inject(TrackRoundStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly router = inject(Router);
   private readonly chrome = inject(ShellChromeStore);
   private readonly modal = inject(ModalService);
@@ -129,7 +132,10 @@ export class DailyPage implements OnInit {
 
   /** « Piste suivante » : le morceau suivant, ou le résultat sur l'accueil après le dernier. */
   protected nextTrack(): void {
-    this.leaveIfDone(this.store.nextTrack());
+    const exit = this.store.nextTrack();
+    // Après le lancement du son. Encore « révélé » : l'adresse du morceau suivant se redemande, sa réponse reste à l'écran et rien ne bouge.
+    if (exit === 'playing' && this.round.phase() !== 'revealed') animateTrackChange(this.host.nativeElement);
+    this.leaveIfDone(exit);
   }
 
   protected onVisibilityChange(): void {
