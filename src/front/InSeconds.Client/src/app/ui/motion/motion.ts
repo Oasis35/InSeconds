@@ -142,7 +142,7 @@ export function flyInto(card: HTMLElement, target: HTMLElement): void {
   if (motionReduced()) return;
   const from = card.getBoundingClientRect(), to = target.getBoundingClientRect();
   const copy = card.cloneNode(true) as HTMLElement;
-  for (const element of [copy, ...Array.from(copy.querySelectorAll('[data-testid]'))]) element.removeAttribute('data-testid');
+  for (const element of [copy, ...Array.from(copy.querySelectorAll<HTMLElement>('[data-testid]'))]) delete element.dataset['testid'];
   copy.setAttribute('aria-hidden', 'true');
   copy.inert = true;
   Object.assign(copy.style, { position: 'fixed', left: `${from.x}px`, top: `${from.y}px`, width: `${from.width}px`, margin: '0', zIndex: '30', pointerEvents: 'none' });
