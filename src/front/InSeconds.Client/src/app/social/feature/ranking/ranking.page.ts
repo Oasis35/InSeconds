@@ -132,7 +132,7 @@ export class RankingPage {
   private followRank(): void {
     const groupId = this.store.selectedId();
     const rank = this.view() === 'week' ? this.modes()?.[0]?.week.find(entry => entry.isMe)?.rank : null;
-    this.gained.set(groupId !== null && rank ? this.lastRank.gained(groupId, rank) : 0);
+    this.gained.set(groupId !== null && rank ? this.lastRank.takeGain(groupId, rank) : 0);
   }
 
   protected retry(): void {

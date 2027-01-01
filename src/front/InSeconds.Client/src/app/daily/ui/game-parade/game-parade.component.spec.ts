@@ -22,7 +22,10 @@ describe('GameParadeComponent', () => {
     return { fixture, events, host: fixture.nativeElement as HTMLElement };
   }
 
-  afterEach(() => delete flag.__disableAnimations);
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete flag.__disableAnimations;
+  });
 
   it('une carte par morceau, avec ses points, cachée aux lecteurs d\'écran', () => {
     const { host, events } = render();
@@ -34,15 +37,27 @@ describe('GameParadeComponent', () => {
   });
 
   it.each([['un toucher', (host: HTMLElement) => host.click()], ['une touche', () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))]])(
-    '%s passe à la fin : la page arrive tout de suite, puis le décor se retire, une seule fois', async (_, act) => {
-      const { host, events } = render();
+    '%s passe à la fin (sauf dans le premier instant) : la page arrive tout de suite, puis le décor se retire, une seule fois', async (_, act) => {
+      const { host, events, fixture } = render();
+      act(host);
+      expect(events).toEqual([]);
 
+      vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 400);
       act(host);
       act(host);
+      fixture.detectChanges();
+      expect(host.classList).toContain('pointer-events-none');
 
       expect(events).toEqual(['landed']);
       await vi.waitFor(() => expect(events).toEqual(['landed', 'closed']));
     });
+
+  it('une touche restée enfoncée depuis la manche ne passe rien', () => {
+    const { events } = render();
+    vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 400);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true }));
+    expect(events).toEqual([]);
+  });
 
   it('en mouvement réduit, tout est déjà fini', () => {
     flag.__disableAnimations = true;

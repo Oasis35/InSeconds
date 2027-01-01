@@ -1,4 +1,4 @@
-import { EMPTY_STREAK, Streak, dateKey, isFreezeStockFull, isStreakMilestone, isStreakProtected, pluralKey, streakMilestoneState, streakPillMode, toUtcDate } from './streak';
+import { EMPTY_STREAK, Streak, countsToday, dateKey, isFreezeStockFull, isStreakMilestone, isStreakProtected, pluralKey, streakMilestoneState, streakPillMode, toUtcDate } from './streak';
 
 const streak = (over: Partial<Streak>): Streak => ({ ...EMPTY_STREAK, ...over });
 
@@ -70,5 +70,13 @@ describe('jalons de série', () => {
     expect(streakMilestoneState({ ...base, streak: 6, status: 'protected', lastPlayedDate: '2026-11-24' }, '2026-11-26')).toBeNull();
     expect(streakMilestoneState(null, '2026-11-26')).toBeNull();
     expect(streakMilestoneState({ ...base, streak: 0 }, '2026-11-26')).toBeNull();
+  });
+});
+
+describe('countsToday', () => {
+  it('la série compte déjà la partie du jour, ou pas encore', () => {
+    expect(countsToday(streak({ streak: 3, lastPlayedDate: '2026-11-26T00:00:00Z' }), '2026-11-26')).toBe(true);
+    expect(countsToday(streak({ streak: 3, lastPlayedDate: '2026-11-25' }), '2026-11-26')).toBe(false);
+    expect(countsToday(EMPTY_STREAK, '2026-11-26')).toBe(false);
   });
 });

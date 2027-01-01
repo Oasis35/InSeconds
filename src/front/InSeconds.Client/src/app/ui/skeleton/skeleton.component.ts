@@ -41,7 +41,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     .wait { animation: arrive 0.2s 0.2s both, breathe 1.6s 0.4s ease-in-out infinite; }
     @keyframes arrive { from { opacity: 0; } }
     @keyframes breathe { 50% { opacity: 0.45; } }
-    @media (prefers-reduced-motion: reduce) { .wait { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .wait { animation: arrive 0.01s 0.2s both; } }
   `,
 })
 export class SkeletonComponent {

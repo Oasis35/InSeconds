@@ -18,7 +18,7 @@ import { WeekReviewNotice } from '../../data-access/week-review-notice';
 import { WeekReviewStore } from '../../data-access/week-review.store';
 import { isMonday, showWeekCard } from '../../domain/week-review';
 import { WeekReviewCardComponent } from '../../ui/week-review-card/week-review-card.component';
-import { formatGameDate, gameDayTile } from '../../domain/archive';
+import { GameDayTile, formatGameDate, gameDayTile } from '../../domain/archive';
 import { DailyGuestTileComponent } from '../../ui/guest-tile/daily-guest-tile.component';
 import { GameParadeComponent } from '../../ui/game-parade/game-parade.component';
 import { HomeAbandonedCardComponent } from '../../ui/home-abandoned-card/home-abandoned-card.component';
@@ -48,7 +48,7 @@ const DAY_MS = 86_400_000;
   providers: [WeekReviewStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Sans boîte propre : les blocs de la carte sont les enfants de la colonne de la page, comme avant son découpage.
-  host: { class: 'contents' },
+  host: { class: 'contents', '(document:visibilitychange)': 'wake()' },
   template: `
     @if (parading()) { <app-game-parade [rows]="result.rows()" (landed)="landed()" (closed)="parading.set(false)" /> }
     @switch (screen()) {
@@ -58,6 +58,7 @@ const DAY_MS = 86_400_000;
             [dateLabel]="dateLabel()"
             [dayTile]="dayTile()"
             [previousTile]="previousTile()"
+            [today]="today()"
             [trackCount]="store.peekTracksCount()"
             [streak]="store.pillStreak()"
             [bestScore]="store.bestScore()"
@@ -211,15 +212,16 @@ export class DailyHomeCardComponent implements OnInit {
    */
   protected readonly screen = computed(() => (this.launcher.starting() ? 'loading' : this.store.screen()));
 
-  protected readonly today = computed(() => todayUtc(new Date()));
-  protected readonly dateLabel = computed(() => formatGameDate(todayUtc(new Date()), this.language.current(), 'weekday'));
+  /** L'heure de la dernière fois où la page s'est montrée : l'appli rouverte le lendemain change de jour. */
+  private readonly now = signal(new Date());
+  protected readonly today = computed(() => todayUtc(this.now()));
+  protected readonly dateLabel = computed(() => formatGameDate(this.today(), this.language.current(), 'weekday'));
   /** La tuile du jour de la carte du défi : « ven. » et « 18 ». */
-  protected readonly dayTile = computed(() => gameDayTile(todayUtc(new Date()), this.language.current()));
-  /** Première ouverture du jour de jeu sur ce navigateur : la tuile part d'hier. Décidé à l'arrivée sur l'accueil. */
-  protected readonly previousTile = signal(
-    this.dayTurn.due(todayUtc(new Date())) ? gameDayTile(todayUtc(new Date(Date.now() - DAY_MS)), this.language.current()) : null);
+  protected readonly dayTile = computed(() => gameDayTile(this.today(), this.language.current()));
+  /** Première ouverture du jour de jeu sur ce navigateur : la tuile part d'hier. */
+  protected readonly previousTile = signal(this.yesterdayIfDue());
   /** Le temps qu'il reste pour jouer le défi, en cyan dans la ligne d'état de la carte (« 6 h restantes »). */
-  protected readonly remaining = computed(() => timeLeft(secondsUntilMidnightUtc(new Date())));
+  protected readonly remaining = computed(() => timeLeft(secondsUntilMidnightUtc(this.now())));
 
   /** On arrive de la manche, la partie finie : la fête se joue cette fois seulement (jamais en mouvement réduit). */
   protected readonly celebrate = signal(false);
@@ -229,7 +231,7 @@ export class DailyHomeCardComponent implements OnInit {
   /** « La semaine dernière » : le lundi seulement, pour un compte qui a joué la semaine passée et n'a pas fermé la carte. */
   protected readonly weekCard = computed(() => {
     const review = this.weekStore.review();
-    const shown = showWeekCard({ linked: this.store.linked(), today: todayUtc(new Date()), review, dismissedWeek: this.dismissedWeek() });
+    const shown = showWeekCard({ linked: this.store.linked(), today: this.today(), review, dismissedWeek: this.dismissedWeek() });
     return shown ? review : null;
   });
 
@@ -240,9 +242,13 @@ export class DailyHomeCardComponent implements OnInit {
       const screen = this.store.screen();
       if (screen === 'welcome' || screen === 'resume_prompt') this.launcher.prefetch();
     });
-    // La date a tourné pour aujourd'hui dès que la carte du défi s'est montrée une fois.
+    // La date a tourné pour aujourd'hui dès que la carte du défi s'est montrée ; une fois partie, elle ne tourne plus en revenant.
+    let shown = false;
     effect(() => {
-      if (this.screen() === 'welcome') this.dayTurn.remember(todayUtc(new Date()));
+      const showing = this.screen() === 'welcome';
+      if (showing) this.dayTurn.remember(this.today());
+      else if (shown) this.previousTile.set(null);
+      shown = showing;
     });
     // Sans défi, la carte relit l'état du jour toutes les minutes : le défi paraît dès qu'il est prêt, sans rien demander au joueur.
     effect(onCleanup => {
@@ -252,8 +258,21 @@ export class DailyHomeCardComponent implements OnInit {
     });
     // Le lundi, un compte lit le bilan de la semaine dernière (une fois) ; les autres jours, aucune requête.
     effect(() => {
-      if (this.store.linked() && isMonday(todayUtc(new Date()))) void this.weekStore.load();
+      if (this.store.linked() && isMonday(this.today())) void this.weekStore.load();
     });
+  }
+
+  private yesterdayIfDue(): GameDayTile | null {
+    const day = this.today();
+    return this.dayTurn.due(day) ? gameDayTile(todayUtc(new Date(Date.parse(day) - DAY_MS)), this.language.current()) : null;
+  }
+
+  /** La page revient au premier plan : le temps restant se remet à l'heure et, si le jour a changé, la date tourne. */
+  protected wake(): void {
+    if (document.visibilityState !== 'visible') return;
+    const before = this.today();
+    this.now.set(new Date());
+    if (this.today() !== before) this.previousTile.set(this.yesterdayIfDue());
   }
 
   /** La croix de la carte : cette semaine ne revient pas (gardé dans le navigateur). */

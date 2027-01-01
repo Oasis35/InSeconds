@@ -1,7 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, inject, input, output, signal } from '@angular/core';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { fadeAway, parade } from '../../../ui/motion/motion';
+import { verdictOf } from '../../../gameplay/domain/round-result';
+import { COVER_RING } from '../../../gameplay/ui/cover-ring';
 import { TrackResultRow } from '../../../gameplay/ui/track-results-list/track-results-list.component';
+
+/** Le défilé vient d'arriver : ce court instant n'est pas un geste pour le passer. */
+const SKIP_AFTER_MS = 300;
 
 /**
  * La fin du défi, devant l'accueil : les morceaux défilent avec leurs points pendant que le total grimpe (moins de quatre secondes), puis tout s'efface
@@ -13,7 +18,7 @@ import { TrackResultRow } from '../../../gameplay/ui/track-results-list/track-re
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'fixed inset-0 z-40 flex flex-col items-center justify-center gap-8 touch-manipulation cursor-pointer', style: 'background:var(--bg-page)',
-    'aria-hidden': 'true', 'data-testid': 'game-parade', '(click)': 'end()', '(document:keydown)': 'end()',
+    'aria-hidden': 'true', 'data-testid': 'game-parade', '(click)': 'skip()', '(document:keydown)': 'skip($event)', '[class.pointer-events-none]': 'leaving()',
   },
   template: `
     <p class="tabular-nums leading-none text-(--text-hi)" style="font-family:var(--font-score);font-size:4rem;font-weight:900;letter-spacing:-0.02em" data-testid="parade-total">{{ total() | appPoints }}</p>
@@ -29,7 +34,7 @@ import { TrackResultRow } from '../../../gameplay/ui/track-results-list/track-re
             <b class="truncate text-lg text-(--text-hi)">{{ row.artist }}</b>
             <span class="truncate text-sm text-(--text-muted)">{{ row.title }}</span>
           </span>
-          <span class="text-xl font-bold tabular-nums" style="font-family:var(--font-score)" [style.color]="row.score ? 'var(--color-accent-3)' : 'var(--color-fail)'">+{{ row.score ?? 0 | appPoints }}</span>
+          <span class="text-xl font-bold tabular-nums" style="font-family:var(--font-score)" [style.color]="row.score ? 'var(--color-accent-3)' : 'var(--text-muted)'">+{{ row.score ?? 0 | appPoints }}</span>
         </div>
       }
     </div>
@@ -45,7 +50,9 @@ export class GameParadeComponent {
   protected readonly total = signal(0);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private stop: () => void = () => undefined;
-  private ended = false;
+  /** Il s'efface : les touchers vont déjà à la page dessous. */
+  protected readonly leaving = signal(false);
+  private readonly since = performance.now();
 
   constructor() {
     afterNextRender(() => {
@@ -53,7 +60,7 @@ export class GameParadeComponent {
       this.stop = parade({
         cards: Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('[data-motion="parade-card"]')),
         points: rows.map(row => row.score ?? 0),
-        missed: rows.map(row => !row.artistCorrect && !row.titleCorrect),
+        missed: rows.map(row => verdictOf(row) === 'none'),
         onTotal: total => this.total.set(total),
         onEnd: () => this.end(),
       });
@@ -61,17 +68,21 @@ export class GameParadeComponent {
     inject(DestroyRef).onDestroy(() => this.stop());
   }
 
-  protected end(): void {
-    if (this.ended) return;
-    this.ended = true;
+  /** Un toucher ou une touche passe à la fin ; la fin du double toucher sur le bouton d'avant, ou sa touche restée enfoncée, ne compte pas. */
+  protected skip(event?: Event): void {
+    if ((event as KeyboardEvent | undefined)?.repeat || performance.now() - this.since < SKIP_AFTER_MS) return;
+    this.end();
+  }
+
+  private end(): void {
+    if (this.leaving()) return;
+    this.leaving.set(true);
     this.stop();
     this.landed.emit();
     fadeAway(this.host.nativeElement, () => this.closed.emit());
   }
 
-  /** Tout trouvé, rien trouvé, ou l'un des deux. */
   protected ring(row: TrackResultRow): string {
-    if (row.artistCorrect && row.titleCorrect) return '0 0 0 4px var(--color-success)';
-    return `0 0 0 4px ${row.artistCorrect || row.titleCorrect ? 'var(--border-neutral)' : 'var(--color-fail)'}`;
+    return `0 0 0 4px ${COVER_RING[verdictOf(row)]}`;
   }
 }

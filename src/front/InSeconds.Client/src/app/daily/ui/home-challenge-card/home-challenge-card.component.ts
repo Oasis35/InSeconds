@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, afterRenderEffect, inject, computed, input, linkedSignal, output, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { countDown, enterHomeCard, settleIn, turnPage } from '../../../ui/motion/motion';
 import { motionReduced } from '../../../ui/motion/reduced-motion';
@@ -10,6 +10,8 @@ import { HomeLine, ReturnRecap, VALUE_MARKER, dayVariant, homeLine, splitPhrase 
 import { Streak, isStreakProtected, pluralKey } from '../../domain/streak';
 import { StreakIconComponent } from '../streak-icon/streak-icon.component';
 import { StreakPillComponent } from '../streak-pill/streak-pill.component';
+
+const todayOf = () => new Date().toISOString().slice(0, 10);
 
 /** Le nombre d'heures d'un jour de jeu qui commence. */
 const FULL_DAY = 24;
@@ -114,9 +116,10 @@ export class HomeChallengeCardComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
-    afterNextRender(() => {
-      enterHomeCard(this.host.nativeElement);
-      if (this.turns()) this.openDay();
+    afterNextRender(() => enterHomeCard(this.host.nativeElement));
+    // À l'arrivée de la carte, ou quand le jour change pendant qu'elle est là (l'appli rouverte le lendemain).
+    afterRenderEffect(() => {
+      if (this.turns()) untracked(() => this.openDay());
     });
   }
 
@@ -150,9 +153,9 @@ export class HomeChallengeCardComponent {
 
   private readonly turns = computed(() => this.previousTile() !== null && this.dayTile() !== null && !motionReduced());
   /** La page du calendrier a tourné ; avant, la tuile montre hier. */
-  private readonly turned = signal(false);
+  private readonly turned = linkedSignal({ source: this.previousTile, computation: () => false });
   /** Les heures qui descendent depuis 24, le temps de l'animation ; `null` : le vrai reste. */
-  private readonly hours = signal<number | null>(FULL_DAY);
+  private readonly hours = linkedSignal<GameDayTile | null, number | null>({ source: this.previousTile, computation: () => FULL_DAY });
   protected readonly shownTile = computed(() => (this.turns() && !this.turned() ? this.previousTile() : this.dayTile()));
   protected readonly shownRemaining = computed(() => {
     const left = this.remaining(), hours = this.hours();
@@ -185,7 +188,7 @@ export class HomeChallengeCardComponent {
   });
 
   /** Le jour de jeu (`aaaa-mm-jj`, UTC). */
-  private readonly today = computed(() => new Date().toISOString().slice(0, 10));
+  readonly today = input(todayOf());
   /** Un chiffre à montrer à côté du temps : le record, sinon la médiane d'hier. */
   protected readonly hasScore = computed(() => this.bestScore() !== null || this.yesterdayMedian() !== null);
   /** La phrase simple d'un joueur qui n'a ni règle à lire ni situation à dire : une variante par jour de jeu. */
