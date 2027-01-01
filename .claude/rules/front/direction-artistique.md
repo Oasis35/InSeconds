@@ -71,7 +71,7 @@ Tokens dans `:root` de `src/front/InSeconds.Client/src/styles.scss`. Jamais de h
 
 ## Animations
 
-- GSAP passe **uniquement** par la façade `ui/motion/motion.ts`, seul fichier qui importe `gsap` (`revealAnswer`, `pressIn`, `enterHomeCard`, `fillBarsInTurn`, `shake`, `pop`, `explainScore`, `glide`, `land`, `onEachFrame`). Une animation nouvelle s'y ajoute.
+- GSAP passe **uniquement** par la façade `ui/motion/motion.ts`, seul fichier qui importe `gsap` (`revealAnswer`, `pressIn`, `flyInto`, `slideIn`, `enterHomeCard`, `fillBarsInTurn`, `shake`, `pop`, `explainScore`, `glide`, `land`, `onEachFrame`). Une animation nouvelle s'y ajoute.
 - **Joyeux, jamais en travers** (décision du 01/01/2027) : entrées courtes et amorties, sans lueur ; un **rebond léger** est permis sur une réussite ou un moment fort, jamais sur un simple affichage. Rien ne retarde le son ni ne bloque un bouton : l'écran final est en place et utilisable dès la première image, l'animation joue par-dessus. Rien en mouvement réduit (`motionReduced()`).
 - Vibrations par `vibrate()` (`ui/motion/haptics.ts`) : courtes, une par moment fort (la réponse, un jalon, un vote), muettes sur iPhone et en mouvement réduit.
 - `clearProps` limité aux propriétés animées, **jamais `clearProps: 'all'`** : il effacerait les styles posés par Angular.
