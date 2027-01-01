@@ -6,7 +6,7 @@ interface ShellChromeState {
   immersive: boolean;
   /** Pour chaque défi qu'un mode déclare (`ChallengeStatusSource.id`), reste-t-il à jouer ? `null` tant qu'on ne le sait pas. Posé par le mode du défi, lu par la barre (le défi qui s'agite) et les autres modes. */
   challenges: Record<string, boolean | null>;
-  /** La fin de partie défile devant l'accueil (les pochettes, le total). Posé par le mode du défi ; quand elle s'achève, la carte du groupe y fait monter la ligne du joueur. */
+  /** La fin de partie défile devant l'accueil (les pochettes, le total). Posé par le mode du défi ; la barre du bas s'efface (un toucher passe le défilé, il n'ouvre pas un onglet) et, quand elle s'achève, la carte du groupe y fait monter la ligne du joueur. */
   finale: boolean;
   /** Le point « Nouveau » de l'onglet Groupes (l'annonce des groupes, une fois sa carte fermée). Posé par le domaine des groupes, lu par la barre. */
   groupsNew: boolean;

@@ -325,6 +325,15 @@ describe('FriendsHomeCardComponent', () => {
       expect(moved(view(entry('Léa', 1), entry('Moi', 2, true), entry('Tom', 3)))).toEqual([false, true, true]);
     });
 
+    it.each([[false, 1], [true, 0]])('la carte vient à l\'écran, sauf si le joueur a déjà touché la page (%s)', async (touched, times) => {
+      const scroll = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => undefined);
+      moved(view(entry('Moi', 1, true), entry('Tom', 2)));
+      if (touched) window.dispatchEvent(new Event('pointerdown'));
+      await new Promise(resolve => setTimeout(resolve, 1400));
+      expect(scroll).toHaveBeenCalledTimes(times);
+      scroll.mockRestore();
+    });
+
     it('dernier, seul, ou classement pas encore là : rien ne bouge', () => {
       expect(moved(view(entry('Léa', 1), entry('Moi', 2, true)))).toEqual([false, false]);
       TestBed.resetTestingModule();
