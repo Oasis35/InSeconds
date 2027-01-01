@@ -17,9 +17,7 @@
 
     @switch (store.status()) {
       @case ('loading') {
-        <div class="flex-1 flex items-center justify-center">
-          <p class="text-sm animate-pulse text-(--text-faint)">{{ 'daily.common.loading' | translate }}</p>
-        </div>
+        <app-skeleton shape="list" [label]="'daily.common.loading' | translate" />
       }
 
       @case ('error') {

@@ -5,6 +5,11 @@ import { HISTORY } from '../../data-access/testing/fake-daily-api';
 import { HistoryCalendarComponent } from './history-calendar.component';
 
 describe('HistoryCalendarComponent', () => {
+  // Les chiffres se lisent à leur place finale.
+  const flag = globalThis.window as { __disableAnimations?: boolean };
+  beforeEach(() => (flag.__disableAnimations = true));
+  afterEach(() => delete flag.__disableAnimations);
+
   function render(history = HISTORY()) {
     TestBed.configureTestingModule({ imports: [HistoryCalendarComponent], providers: [provideRouter([]), provideTranslateService()] });
     const fixture = TestBed.createComponent(HistoryCalendarComponent);
@@ -53,5 +58,20 @@ describe('HistoryCalendarComponent', () => {
     expect(el.querySelector('[data-testid="history-month-played"] [data-testid="stat-sub"]')?.textContent).toBe('daily.profile.outOf');
     expect(el.querySelector<HTMLElement>('[data-testid="history-month-played"] [data-testid="stat-ring"]')?.style.getPropertyValue('--ratio')).toBe('50%');
     expect(value('history-month-best')).toBe('2140');
+  });
+
+  it('le mois se remplit jour après jour, chaque case reste un lien ; quitter la page remet tout en place', () => {
+    delete flag.__disableAnimations;
+    TestBed.configureTestingModule({ imports: [HistoryCalendarComponent], providers: [provideRouter([]), provideTranslateService()] });
+    const fixture = TestBed.createComponent(HistoryCalendarComponent);
+    fixture.componentRef.setInput('history', HISTORY());
+    fixture.detectChanges();
+    TestBed.tick();
+    const days = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.day')];
+    expect(days.at(-1)!.style.transform).not.toBe('');
+    expect(days.filter(day => day.dataset['best'] === 'true').map(day => day.textContent?.trim())).toEqual(['19']);
+
+    fixture.destroy();
+    expect(days.every(day => day.style.transform === '' && day.style.opacity === '')).toBe(true);
   });
 });

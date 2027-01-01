@@ -107,8 +107,8 @@
                   }
                 }
               } @else {
-                <!-- Les scores du groupe se lisent : une hauteur réservée, pour que l'invitation ne saute pas. -->
-                <p class="text-sm text-center animate-pulse py-6 min-h-40 text-(--text-faint)" data-testid="ranking-loading">{{ 'social.ranking.loading' | translate }}</p>
+                <!-- Les scores du groupe se lisent : autant de lignes que de membres, pour que l'invitation ne saute pas. -->
+                <app-skeleton shape="list" [rows]="group.memberCount" [label]="'social.ranking.loading' | translate" />
               }
 
               <div class="flex items-center justify-between gap-3">
@@ -157,7 +157,7 @@
           }
         }
         @default {
-          <p class="text-sm text-center animate-pulse text-(--text-faint)">{{ 'social.ranking.loading' | translate }}</p>
+          <app-skeleton shape="list" [label]="'social.ranking.loading' | translate" />
         }
       }
     }

@@ -8,6 +8,7 @@ import { AccountLinkComponent } from '../../../core/shell/account-link/account-l
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
+import { SkeletonComponent } from '../../../ui/skeleton/skeleton.component';
 import { HomeLegalLineComponent } from '../../../ui/legal-line/home-legal-line.component';
 import { DeezerBadgeComponent } from '../../../gameplay/ui/deezer-badge/deezer-badge.component';
 import { ReplayStore } from '../../data-access/replay.store';
@@ -32,7 +33,7 @@ interface NowPlaying {
   selector: 'app-replay-page',
   imports: [
     TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, AccountLinkComponent, HomeLegalLineComponent, ButtonComponent,
-    DeezerBadgeComponent, ReplayTrackRowComponent, StatusScreenComponent,
+    DeezerBadgeComponent, ReplayTrackRowComponent, StatusScreenComponent, SkeletonComponent,
   ],
   providers: [ReplayStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
