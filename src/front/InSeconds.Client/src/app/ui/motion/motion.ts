@@ -228,7 +228,7 @@ export function climb(row: HTMLElement, passed: readonly HTMLElement[], delay = 
   const places = [row, ...passed];
   const tops = places.map(place => place.offsetTop);
   gsap.timeline({ delay, onStart })
-    .fromTo(row, { y: tops[tops.length - 1] - tops[0] }, { y: 0, duration: 0.6, ease: 'power3.inOut' }, 0.3)
+    .fromTo(row, { y: (tops.at(-1) ?? 0) - tops[0] }, { y: 0, duration: 0.6, ease: 'power3.inOut' }, 0.3)
     .fromTo(passed, { y: at => tops[at] - tops[at + 1] }, { y: 0, duration: 0.5, ease: 'power3.inOut', clearProps: 'transform' }, 0.3)
     .fromTo(row, { scale: 1 }, { scale: 1.04, duration: 0.14, yoyo: true, repeat: 1, immediateRender: false }, '>')
     .set(row, { clearProps: 'transform' });
