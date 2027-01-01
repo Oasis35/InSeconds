@@ -139,7 +139,7 @@ export function revealAnswer(parts: AnswerReveal): () => void {
 /** La copie d'un élément, posée par-dessus la page à la place de l'original, sans prise au toucher ni aux lecteurs d'écran : elle peut partir pendant que l'original change. */
 function ghostOf(element: HTMLElement, place = element.getBoundingClientRect()): HTMLElement {
   const copy = element.cloneNode(true) as HTMLElement;
-  for (const part of [copy, ...Array.from(copy.querySelectorAll('[data-testid]'))]) part.removeAttribute('data-testid');
+  for (const part of [copy, ...Array.from(copy.querySelectorAll<HTMLElement>('[data-testid]'))]) delete part.dataset['testid'];
   copy.setAttribute('aria-hidden', 'true');
   copy.inert = true;
   Object.assign(copy.style, { position: 'fixed', left: `${place.x}px`, top: `${place.y}px`, width: `${place.width}px`, margin: '0', zIndex: '30', pointerEvents: 'none' });
@@ -236,7 +236,7 @@ export function climb(row: HTMLElement, passed: readonly HTMLElement[], delay = 
   const places = [row, ...passed];
   const tops = places.map(place => place.offsetTop);
   gsap.timeline({ delay, onStart })
-    .fromTo(row, { y: tops[tops.length - 1] - tops[0] }, { y: 0, duration: 0.6, ease: 'power3.inOut' }, 0.3)
+    .fromTo(row, { y: (tops.at(-1) ?? 0) - tops[0] }, { y: 0, duration: 0.6, ease: 'power3.inOut' }, 0.3)
     .fromTo(passed, { y: at => tops[at] - tops[at + 1] }, { y: 0, duration: 0.5, ease: 'power3.inOut', clearProps: 'transform' }, 0.3)
     .fromTo(row, { scale: 1 }, { scale: 1.04, duration: 0.14, yoyo: true, repeat: 1, immediateRender: false }, '>')
     .set(row, { clearProps: 'transform' });
