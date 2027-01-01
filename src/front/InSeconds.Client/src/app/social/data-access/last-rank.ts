@@ -14,13 +14,18 @@ export class LastRank {
   private readonly storage = inject(StoragePort);
 
   /** Les places gagnées depuis la dernière visite (0 à la première, ou s'il n'en a pas gagné) ; cette place devient la dernière vue. */
-  gained(groupId: number, rank: number): number {
+  takeGain(groupId: number, rank: number): number {
     const seen = this.read();
     const before = seen.find(([id]) => id === groupId)?.[1] ?? rank;
     if (before !== rank || seen[0]?.[0] !== groupId) {
       this.storage.set(KEY, JSON.stringify([[groupId, rank], ...seen.filter(([id]) => id !== groupId)].slice(0, KEPT)));
     }
     return Math.max(0, before - rank);
+  }
+
+  /** Plus de compte sur ce navigateur : le suivant ne part pas des places du précédent. */
+  clear(): void {
+    this.storage.remove(KEY);
   }
 
   private read(): readonly (readonly [number, number])[] {

@@ -330,7 +330,8 @@ describe('FriendsHomeCardComponent', () => {
       moved(view(entry('Moi', 1, true), entry('Tom', 2)));
       if (touched) window.dispatchEvent(new Event('pointerdown'));
       await new Promise(resolve => setTimeout(resolve, 1400));
-      expect(scroll).toHaveBeenCalledTimes(times);
+      // Les cartes des tests d'avant, sorties de la page, finissent aussi leur montée.
+      expect(scroll.mock.contexts.filter(card => (card as HTMLElement).isConnected)).toHaveLength(times);
       scroll.mockRestore();
     });
 

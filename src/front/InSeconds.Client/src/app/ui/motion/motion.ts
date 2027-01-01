@@ -3,7 +3,7 @@ import { motionReduced } from './reduced-motion';
 
 /**
  * Les animations du site, sur GSAP : de petits gestes physiques (une carte qui monte, un champ qui tremble, un chiffre qui marque un temps fort),
- * jamais de lueur ; un rebond léger est réservé à une réussite. Seuls `transform` et `opacity` bougent (plus le tracé d'un petit dessin, et
+ * jamais de lueur ; un rebond léger est réservé à une réussite ou à la première ouverture du jour. Seuls `transform` et `opacity` bougent (plus le tracé d'un petit dessin, et
  * l'anneau d'un décompte, `onEachFrame`), et rien ne s'anime entre un clic et le son qu'il lance. En mouvement réduit (et dans les tests de bout en bout), tout est posé sans animation.
  */
 
@@ -13,6 +13,8 @@ const MOVED = 'opacity,transform';
 const MOVED_BY_SCALE = 'transform,transformOrigin';
 /** Le rebond léger d'une réussite : il dépasse un peu sa place, puis s'y pose. */
 const REJOICE = 'back.out(3)';
+/** La première ouverture du jour : un rebond à peine visible. */
+const OPENING = 'back.out(1.6)';
 
 /** Une carte de l'accueil qui monte à sa place, l'une après l'autre (`delay` en secondes). Rien en mouvement réduit. */
 export function enterHomeCard(element: HTMLElement, delay = 0): void {
@@ -245,7 +247,7 @@ export function turnPage(element: HTMLElement, onEdge: () => void): void {
   if (motionReduced()) return onEdge();
   gsap.timeline({ delay: 0.45 })
     .fromTo(element, { rotationX: 0, transformPerspective: 260 }, { rotationX: -90, duration: 0.22, ease: 'power2.in', onComplete: onEdge })
-    .fromTo(element, { rotationX: 90 }, { rotationX: 0, duration: 0.5, ease: REJOICE, immediateRender: false })
+    .fromTo(element, { rotationX: 90 }, { rotationX: 0, duration: 0.5, ease: OPENING, immediateRender: false })
     .set(element, { clearProps: 'transform' });
 }
 
@@ -261,5 +263,5 @@ export function settleIn(element: HTMLElement): void {
   if (motionReduced()) return;
   // Les transitions CSS du bouton (survol) ne doivent pas lisser le mouvement.
   gsap.set(element, { transition: 'none' });
-  gsap.fromTo(element, { y: 22, scale: 0.94 }, { y: 0, scale: 1, duration: 0.5, delay: 0.15, ease: 'back.out(1.6)', clearProps: 'transform,transition' });
+  gsap.fromTo(element, { y: 22, scale: 0.94 }, { y: 0, scale: 1, duration: 0.5, delay: 0.15, ease: OPENING, clearProps: 'transform,transition' });
 }

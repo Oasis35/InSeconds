@@ -137,6 +137,31 @@ describe('DailyHomeCardComponent', () => {
     }
   });
 
+  it('l\'appli rouverte le lendemain change de jour et fait tourner la date ; partie puis revenue, la carte ne la rejoue pas', () => {
+    vi.useFakeTimers({ now: new Date('2027-01-01T08:00:00Z'), toFake: ['Date'] });
+    try {
+      const { fixture, el, store } = setup('welcome');
+      const previous = () => el.querySelector('[data-testid="stub-start"]')?.getAttribute('data-previous') ?? null;
+      fixture.detectChanges();
+      expect(previous()).toBeNull();
+
+      vi.setSystemTime(new Date('2027-01-02T07:00:00Z'));
+      dayTurn.due.mockReturnValueOnce(true);
+      document.dispatchEvent(new Event('visibilitychange'));
+      fixture.detectChanges();
+      expect(previous()).toBe('1');
+      expect(dayTurn.remember).toHaveBeenLastCalledWith('2027-01-02');
+
+      store.screen.set('loading');
+      fixture.detectChanges();
+      store.screen.set('welcome');
+      fixture.detectChanges();
+      expect(previous()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('les ouvertures suivantes du jour : pas de tuile d\'hier', () => {
     const { fixture, el } = setup('welcome');
     fixture.detectChanges();
