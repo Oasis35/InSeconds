@@ -12,8 +12,9 @@ import { TrackResultRow, TrackResultsListComponent } from '../../../gameplay/ui/
 import { trackBar } from '../../../gameplay/ui/track-results-list/track-bar';
 import { DayHighlightComponent } from '../day-highlight/day-highlight.component';
 import { DayHistory, DayStats } from '../../domain/daily';
+import { verdictOf } from '../../../gameplay/domain/round-result';
 import { ScoreVerdict } from '../../../gameplay/domain/verdict';
-import { Streak, streakMilestoneState } from '../../domain/streak';
+import { Streak, countsToday, streakMilestoneState } from '../../domain/streak';
 import { StreakEventLineComponent } from '../streak-event-line/streak-event-line.component';
 import { StreakPillComponent } from '../streak-pill/streak-pill.component';
 
@@ -151,7 +152,7 @@ export class HomeDoneCardComponent {
   /** La série compte déjà la partie du jour, et il y en avait une avant : le nombre d'hier se montre un instant, puis celui d'aujourd'hui. */
   private readonly grows = computed(() => {
     const streak = this.streak();
-    return this.celebrate() && !motionReduced() && streak !== null && streak.streak > 1 && streak.lastPlayedDate?.slice(0, 10) === this.today();
+    return this.celebrate() && !motionReduced() && streak !== null && streak.streak > 1 && countsToday(streak, this.today());
   });
   protected readonly shownStreak = computed(() => {
     const streak = this.streak();
@@ -160,7 +161,7 @@ export class HomeDoneCardComponent {
   protected readonly bursting = computed(() => {
     if (!this.celebrate()) return false;
     const rows = this.rows();
-    const flawless = rows.length > 0 && rows.every(row => row.artistCorrect && row.titleCorrect);
+    const flawless = rows.length > 0 && rows.every(row => verdictOf(row) === 'all');
     return flawless || streakMilestoneState(this.streak(), this.today()) === 'reached';
   });
 

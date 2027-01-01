@@ -18,10 +18,11 @@ function source(load: () => Promise<boolean | null>): ChallengeStatusSource {
 class FakeContributeTabComponent {}
 
 describe('BottomBarComponent', () => {
-  async function render(url: string, state: { immersive?: boolean; dailyDone?: boolean | null }) {
+  async function render(url: string, state: { immersive?: boolean; finale?: boolean; dailyDone?: boolean | null }) {
     TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([{ path: '**', children: [] }])] });
     const chrome = TestBed.inject(ShellChromeStore);
     chrome.setImmersive(state.immersive ?? false);
+    chrome.setFinale(state.finale ?? false);
     chrome.setChallengePending('daily', state.dailyDone === undefined || state.dailyDone === null ? null : !state.dailyDone);
     await TestBed.inject(Router).navigateByUrl(url);
     const fixture = TestBed.createComponent(BottomBarComponent);
@@ -48,6 +49,8 @@ describe('BottomBarComponent', () => {
 
   it('disparaît pendant une manche et hors du jeu', async () => {
     expect((await render('/ranking', { immersive: true })).el.querySelector('[data-testid="bottom-bar"]')).toBeNull();
+    TestBed.resetTestingModule();
+    expect((await render('/', { finale: true })).el.querySelector('[data-testid="bottom-bar"]')).toBeNull();
     TestBed.resetTestingModule();
     expect((await render('/legal', {})).el.querySelector('[data-testid="bottom-bar"]')).toBeNull();
   });

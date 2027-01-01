@@ -22,5 +22,13 @@ export interface RoundResult {
   readonly notFoundCount: number;
 }
 
+/** Ce que vaut une réponse : l'artiste et le titre, l'un des deux, ou rien. */
+export type AnswerVerdict = 'all' | 'half' | 'none';
+
+export function verdictOf({ artistCorrect, titleCorrect }: { readonly artistCorrect: boolean | null; readonly titleCorrect: boolean | null }): AnswerVerdict {
+  if (artistCorrect && titleCorrect) return 'all';
+  return artistCorrect || titleCorrect ? 'half' : 'none';
+}
+
 /** Le joueur a-t-il trouvé quelque chose (l'artiste ou le titre) ? Surligne sa barre, ou la barre « ✗ ». */
 export const foundSomething = (result: RoundResult): boolean => result.artistCorrect || result.titleCorrect;

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
@@ -209,6 +209,7 @@ export class FriendsHomeCardComponent {
   });
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
     // Elle arrive juste après la carte du défi.
@@ -224,8 +225,14 @@ export class FriendsHomeCardComponent {
     const rows = Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('[data-testid="friends-card-row"]'));
     const mine = rows.findIndex(row => row.dataset['me'] === 'true');
     if (mine < 0 || mine === rows.length - 1) return;
+    // Le joueur a déjà la main (un toucher, un défilement) : la page ne bouge pas sous son doigt.
+    let busy = false;
+    const gestures = new AbortController();
+    for (const gesture of ['pointerdown', 'wheel', 'keydown']) window.addEventListener(gesture, () => (busy = true), { signal: gestures.signal, passive: true });
+    this.destroyRef.onDestroy(() => gestures.abort());
     climb(rows[mine], rows.slice(mine + 1), CLIMB_DELAY, () => {
-      if (!this.touched()) this.host.nativeElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      gestures.abort();
+      if (!busy) this.host.nativeElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
   }
 

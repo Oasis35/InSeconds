@@ -84,7 +84,7 @@ export class BottomBarComponent {
     return null;
   });
 
-  protected readonly visible = computed(() => !this.chrome.immersive() && this.section() !== null);
+  protected readonly visible = computed(() => !this.chrome.immersive() && !this.chrome.finale() && this.section() !== null);
 
   /** Quatre entrées pour tous ; « Contribuer » s'y ajoute par son emplacement. */
   protected readonly tabs = computed(() => [

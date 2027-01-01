@@ -78,10 +78,15 @@ export function isStreakMilestone(days: number): boolean {
   return (MILESTONES as readonly number[]).includes(days) || (days > YEAR && days % YEAR === 0);
 }
 
+/** La série compte déjà la partie du jour de jeu `today` (`aaaa-mm-jj`). */
+export function countsToday(streak: Streak, today: string): boolean {
+  return streak.lastPlayedDate?.slice(0, 10) === today;
+}
+
 /**
- * L'état de jalon de la pastille de série :
- * - `reached` : le jalon est atteint par la partie d'aujourd'hui (allumée ce jour-là seulement) ;
- * - `eve` : la partie d'aujourd'hui, pas encore jouée, atteindrait un jalon (contour en pointillés) ;
+ * Où en est la série par rapport à un jalon :
+ * - `reached` : le jalon est atteint par la partie d'aujourd'hui (la fin de partie le fête) ;
+ * - `eve` : la partie d'aujourd'hui, pas encore jouée, atteindrait un jalon (la phrase de la veille) ;
  * - `null` : rien de particulier.
  * `today` est le jour de jeu (`aaaa-mm-jj`).
  */
@@ -89,7 +94,7 @@ export type StreakMilestoneState = 'reached' | 'eve' | null;
 
 export function streakMilestoneState(streak: Streak | null, today: string): StreakMilestoneState {
   if (!streak || streak.streak <= 0) return null;
-  if (streak.lastPlayedDate !== null && streak.lastPlayedDate.slice(0, 10) === today) {
+  if (countsToday(streak, today)) {
     return isStreakMilestone(streak.streak) ? 'reached' : null;
   }
   return streak.status === 'active' && isStreakMilestone(streak.streak + 1) ? 'eve' : null;
