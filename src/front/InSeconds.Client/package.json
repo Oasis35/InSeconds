@@ -41,7 +41,7 @@
     "@fontsource/archivo": "5.3.1",
     "@fontsource/ibm-plex-mono": "5.3.2",
     "@fontsource/inter": "6.0.1",
-    "@fontsource/poppins": "5.3.1",
+    "@fontsource/poppins": "6.0.0",
     "@microsoft/signalr": "11.0.0",
     "@ngrx/signals": "22.0.1",
     "@ngx-translate/core": "18.2.0",
