@@ -50,6 +50,7 @@ export class StreakSheetOpener {
 
   /** « Jouer maintenant » : lance ou reprend la partie du jour, seulement depuis la carte du défi ou de la pause. */
   private playNow(): void {
+    if (this.store.today()?.state === 'admin_locked') return;
     const screen = this.store.screen();
     if (screen === 'welcome' || screen === 'resume_prompt') this.launcher.start();
   }

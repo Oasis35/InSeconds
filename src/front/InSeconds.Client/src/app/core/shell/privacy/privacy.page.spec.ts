@@ -1,9 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
-import fr from '../../../../../public/i18n/fr.json';
+import common from '../../../../../public/i18n/fr.json';
+import texts from '../../../../../public/i18n/privacy/fr.json';
 import { VersionService } from '../../version/version.service';
 import { PrivacyPage } from './privacy.page';
+
+const fr = { ...common, privacy: { ...common.privacy, ...texts.privacy } };
 
 describe('PrivacyPage', () => {
   function render() {

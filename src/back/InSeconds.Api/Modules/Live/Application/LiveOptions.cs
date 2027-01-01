@@ -80,6 +80,11 @@ public sealed class LiveRules(IOptionsMonitor<LiveOptions> options, IRoundRules 
 
     public IReadOnlyList<DurationScore> DurationScores => round.DurationScores;
 
+    /// <summary>Le stock d'indices d'une partie : celui d'un Défi du jour.</summary>
+    public int HintsPerTrip => round.HintsPerChallenge;
+
+    public IReadOnlyList<decimal> HintUnlockSeconds => round.HintUnlockSeconds;
+
     /// <summary>Les faux adversaires demandés en ce moment ; vide quand le réglage est fermé.</summary>
     public CrowdSettings? Crowd
     {

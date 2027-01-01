@@ -49,7 +49,6 @@ export const ADMIN_DOMAINS: readonly AdminDomain[] = [
     sections: [
       { path: 'a-valider', label: 'admin.nav.candidates', counted: 'candidates', hideZero: true },
       { path: 'catalogue', label: 'admin.nav.pool' },
-      { path: 'themes', label: 'admin.nav.themes' },
       { path: 'sources', label: 'admin.nav.sources' },
       { path: 'remplacements', label: 'admin.nav.substitutions' },
     ],

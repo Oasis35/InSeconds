@@ -93,4 +93,12 @@ public class ForcedTrackSelectionTests
         Assert.Empty(selection.TrackIds);
         Assert.Equal(4, selection.EligibleCount);
     }
+
+    [Theory]
+    [InlineData(new[] { 3 }, true)]
+    [InlineData(new[] { 9 }, false)]
+    [InlineData(new int[0], false)]
+    public void UnAdminEstBloque_SeulementSiUnImposeEstDansLeDefi(int[] forced, bool expected) =>
+        Assert.Equal(expected, AdminForcedTrackLock.Applies(forced, [1, 2, 3, 4, 5]));
 }
+

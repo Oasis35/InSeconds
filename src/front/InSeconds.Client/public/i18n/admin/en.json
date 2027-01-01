@@ -1,0 +1,1708 @@
+{
+  "admin": {
+    "notLoggedIn": "Log in first",
+    "notLoggedInBody": "Admin access requires a logged-in account.",
+    "goToLogin": "Log in",
+    "accessDenied": "Access denied",
+    "accessDeniedBody": "This account doesn't have admin rights.",
+    "backToGame": "Back to the game",
+    "logout": "Sign out",
+    "search": {
+      "open": "Search",
+      "title": "Search",
+      "label": "Search a player, a group or a track",
+      "placeholder": "Nickname, group, artist or title",
+      "hint": "Type at least 2 letters: a nickname, a group name, an artist or a title.",
+      "loading": "Reading the lists...",
+      "empty": "Nothing matches.",
+      "error": "One of the lists could not be read: results are incomplete.",
+      "players": "Players",
+      "groups": "Groups",
+      "tracks": "Tracks",
+      "members": "{{count}} members",
+      "hidden": "{{count}} more results: refine your search."
+    },
+    "substitutions": {
+      "title": "Replacements",
+      "filterPlaceholder": "Artist or title",
+      "loading": "Loading replacements…",
+      "empty": "No replacement to review for now.",
+      "noMatch": "No replacement matches these filters.",
+      "usedIn": "Used in",
+      "usedInMore": {
+        "one": "and {{ count }} more",
+        "other": "and {{ count }} more"
+      },
+      "playlist": {
+        "label": "Playlist",
+        "remove": "Remove the playlist filter",
+        "empty": "No track of this playlist has a replacement.",
+        "replaced": {
+          "one": "{{ count }} replaced",
+          "other": "{{ count }} replaced"
+        },
+        "replacedOf": {
+          "one": "{{ count }} replaced out of {{ announced }}",
+          "other": "{{ count }} replaced out of {{ announced }}"
+        },
+        "reviewed": {
+          "one": "{{ count }} reviewed",
+          "other": "{{ count }} reviewed"
+        }
+      },
+      "view": {
+        "all": "All",
+        "toReview": "To review",
+        "reviewed": "Reviewed",
+        "rejected": "Rejected",
+        "chosen": "Chosen"
+      },
+      "closeOnly": "Close versions",
+      "sample": "Sample of 20",
+      "sampleNote": "The sample ignores the search and “Close versions”: the riskiest first, completed at random on each read.",
+      "original": "Track without a preview",
+      "replacement": "Replaced by",
+      "openOnDeezer": "See the original on Deezer",
+      "listen": "Listen to the replacement's preview",
+      "pause": "Pause",
+      "listenFailed": "Preview not found on Deezer",
+      "kind": {
+        "same_isrc": "Same recording",
+        "close_version": "Close version"
+      },
+      "gap": "Gap {{ gap }}",
+      "reason": {
+        "partial_artist": "Shorter or longer artist name",
+        "numbered_part": "Part number",
+        "remaster": "Remaster",
+        "extra_precision": "Extra detail",
+        "large_gap": "Different length"
+      },
+      "reviewed": "Reviewed",
+      "chosen": "Chosen by hand",
+      "rejected": "Rejected",
+      "confirm": "Looks good",
+      "reject": "Reject",
+      "restore": "Restore",
+      "cancel": "Cancel",
+      "rejectTitle": "Reject this replacement?",
+      "rejectBody": "\"{{ artist }} · {{ title }}\" has no preview again for the next draws. This replacement will never be proposed again.",
+      "change": {
+        "button": "Change",
+        "title": "Pick the replacement",
+        "search": "Search on Deezer",
+        "searchButton": "Search",
+        "loading": "Searching on Deezer…",
+        "searchError": "The Deezer search failed: try again.",
+        "empty": "No version with a preview for this search: refine it.",
+        "choose": "Choose"
+      },
+      "pages": "Pages",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "nav": {
+      "label": "Admin navigation",
+      "pilotage": "Control",
+      "contenu": "Content",
+      "communaute": "Community",
+      "day": "Day",
+      "system": "System",
+      "settings": "Settings",
+      "candidates": "To review",
+      "sources": "Sources",
+      "live": "Live",
+      "playlists": "Playlists",
+      "substitutions": "Replaced",
+      "attention": "needs a look",
+      "pool": "Tracks",
+      "players": "Players",
+      "groups": "Groups",
+      "audience": "Audience",
+      "jeux": "Games",
+      "daily": "Challenge"
+    },
+    "pool": {
+      "forced": {
+        "label": "Tracks forced for tomorrow",
+        "title": "Tomorrow: {{ count }} / {{ required }} forced",
+        "clear": "Remove all",
+        "remove": "Remove {{ track }}",
+        "rest": "{{ count }} drawn at random as usual.",
+        "replacedToday": "{{ count }} track(s) forced for today left out of the challenge and replaced by the draw (cooldown, disabled, no preview or too many).",
+        "action": "Force for tomorrow",
+        "blocked": {
+          "notDrawable": "A selected track can't be drawn tomorrow (cooldown, disabled or no preview).",
+          "tooMany": "That would be more tracks than a challenge holds.",
+          "closed": "Tomorrow's challenge is already drawn."
+        }
+      },
+      "selected": "{{ count }} selected",
+      "deselectAll": "Deselect all",
+      "delete": "Delete ({{ count }})",
+      "add": "+ Add",
+      "close": "✕ Close",
+      "searchPlaceholder": "Search artist or title...",
+      "allPreviews": "All previews",
+      "previewOk": "Preview OK",
+      "previewMissing": "Missing",
+      "previewMissingActive": "Missing, active only",
+      "previewMissingLong": "Missing for {{ days }} days or more",
+      "missingSince": "· {{ days }} d",
+      "recheck": "Recheck ({{ count }})",
+      "rechecking": "Checking…",
+      "recheckTitle": "Ask Deezer for the preview again",
+      "replaceTitle": "Replace with a version that has a preview",
+      "replaceTodayTitle": "In today's challenge: can be replaced from tomorrow",
+      "recheckSelectionTitle": "Ask Deezer for the preview again for the selection",
+      "recheckSummary": "Checked with Deezer: {{ available }} with a preview, {{ stillMissing }} still missing, {{ noAnswer }} with no answer from Deezer (state unchanged, try again later).",
+      "recheckError": "The check failed: nothing was changed for the rest of the selection, try again.",
+      "allStatuses": "All statuses",
+      "available": "Available",
+      "used": "Used",
+      "resetFilters": "✕ Reset",
+      "checkingPreviews": "Checking previews...",
+      "empty": "No track in the pool.",
+      "colArtist": "Artist",
+      "colTitle": "Title",
+      "colPreview": "Preview",
+      "colStatus": "Status",
+      "ok": "OK",
+      "listenTitle": "Play the preview",
+      "noPreviewTitle": "No preview: nothing to play",
+      "colActions": "Actions",
+      "tracksCount": "track(s)",
+      "page": "page {{ current }}/{{ total }}",
+      "deleteUsedSelection": "The selection includes a track already used in a challenge: can't be deleted",
+      "disable": "Disable",
+      "enable": "Enable",
+      "disabled": "Disabled",
+      "disabledFilter": "Disabled",
+      "disabledCount": "{{ count }} disabled",
+      "disableTitle": "Already used: remove it from upcoming challenges (it stays in the pool)",
+      "enableTitle": "Put this track back into upcoming challenges",
+      "disableTodayTitle": "In today's challenge: can be disabled from tomorrow",
+      "disableInTodayError": "This track is in today's challenge: it can be disabled from tomorrow.",
+      "disableError": "The change failed, please try again.",
+      "totalCount": "{{ count }} track(s)",
+      "missingPreviewCount": "{{ count }} without preview",
+      "colGenre": "Genre",
+      "allGenres": "All genres",
+      "filters": "Filters",
+      "filtersActive": "Filters ({{ count }})",
+      "summary": {
+        "label": "Pool headcounts",
+        "playable": "Playable",
+        "playableDefinition": "Preview available and track active.",
+        "drawable": "Drawable tomorrow",
+        "drawableDefinition": "Playable and out of the daily challenge cooldown."
+      },
+      "checkPage": "Select all ({{ count }} on this page)",
+      "uncheckPage": "Deselect all ({{ count }} on this page)",
+      "checkPageLabel": "Select the tracks on this page",
+      "sortBy": "Sort by",
+      "sortDirection": "Reverse the sort",
+      "answersCount": "{{ count }} answer(s)",
+      "actionsMenu": {
+        "button": "Actions ({{ count }})",
+        "label": "Actions on the selection"
+      },
+      "rowMore": "More actions for this track",
+      "colFound": "Found in the Challenge",
+      "colLiveFound": "Found in Live",
+      "colLiveListened": "Average Live listening",
+      "liveTooFew": "too few answers ({{ count }})",
+      "liveListened": "{{ duration }} listened on average ({{ count }} answers)",
+      "colVotes": "Live votes",
+      "cardVotes": "Live votes: {{ more }} more, {{ less }} less",
+      "votes": "{{ more }} more, {{ less }} less",
+      "foundHint": "Artist or title, over {{ count }} answers",
+      "hardestFirst": "Least found",
+      "noGenre": "No genre",
+      "countFilters": "Filter by count",
+      "detail": {
+        "listen": "Listen to the preview",
+        "edit": "Edit artist or title",
+        "delete": "Delete",
+        "year": "Year"
+      }
+    },
+    "deleteModal": {
+      "title": "Confirm deletion",
+      "single": "Delete {{ track }} from the pool?",
+      "multiple": "Delete {{ count }} tracks from the pool?",
+      "error": "Error during deletion.",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "deleting": "Deleting..."
+    },
+    "replaceModal": {
+      "title": "Replace with a version that has a preview",
+      "hint": "Deezer no longer has a preview for this track. Pick another version: its ID, names, cover, year and preview are taken over. Other accepted titles are kept.",
+      "loading": "Searching Deezer…",
+      "searchError": "Deezer did not answer: try again in a moment.",
+      "empty": "No other version with a preview among Deezer's first results for this artist and title.",
+      "choose": "Choose",
+      "cancel": "Cancel"
+    },
+    "editModal": {
+      "title": "Edit track",
+      "artist": "Artist",
+      "titleField": "Title",
+      "hint": "Used as the correct answer as soon as it's saved, today's challenge included. Answers already given aren't recalculated.",
+      "todayWarning": "This track is in today's challenge: players who haven't answered yet will be graded against the new name.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving...",
+      "altTitles": "Other accepted titles",
+      "altTitlesHint": "One per line (up to 5), never shown to players: an answer matching any of them is right, like the title above. Useful when Deezer suggests several versions of the title.",
+      "altTitlesError": "At most 5 titles, 300 characters each.",
+      "genre": "Genre",
+      "genreHint": "Deezer is checked for the album genre every month: if it gives one, it replaces the one entered here. If Deezer has none, yours is kept."
+    },
+    "addPanel": {
+      "sheet": {
+        "pool": "Add to the pool",
+        "poolHint": "Playable right away",
+        "vote": "Send to the vote",
+        "voteHint": "In the queue, open to contributors"
+      },
+      "title": "Add a track",
+      "searchPlaceholder": "Search on Deezer...",
+      "searching": "Searching...",
+      "alreadyInPool": "Already in pool (available)",
+      "alreadyUsed": "Already used in a past challenge",
+      "linked": "Linked searches",
+      "unlinked": "Independent searches",
+      "added": "Added",
+      "addError": "Error",
+      "addTrack": "Add"
+    },
+    "deployedAt": "Deployed {{ date }} at {{ time }}",
+    "dashboard": {
+      "loading": "Loading stats...",
+      "noChallengeForDay": "No challenge for this day.",
+      "kpiCompleted": "Finished",
+      "players": "players",
+      "kpiMedian": "Median score",
+      "activity30d": "Daily challenge, last 30 days",
+      "total": "Total",
+      "peak": "Peak",
+      "perDay": "/day",
+      "noCompletedInPeriod": "No completed game in this period.",
+      "median": "Median",
+      "min": "Min",
+      "avg": "Avg.",
+      "max": "Max",
+      "artist": "Artist",
+      "title": "Title",
+      "avgListen": "Avg. listen",
+      "extended": "Extended",
+      "you": "you",
+      "copied": "Copied!",
+      "todayLive": "Today · live",
+      "previousDay": "Previous day",
+      "nextDay": "Next day",
+      "pickDay": "Pick a day",
+      "activityChartLabel": "Players who finished the daily challenge, per day, last 30 days",
+      "kpiNew": "New",
+      "kpiNewHint": "Players whose very first game was today's",
+      "accountCreated": "Account created",
+      "accountsCreated": "Accounts created",
+      "dayTracks": "Challenge detail",
+      "details": "Details",
+      "arrived": "Arrived",
+      "amongFinishers": "Finished",
+      "regulars": "regulars",
+      "newcomer": "newcomer",
+      "newcomers": "newcomers",
+      "frozenAt": "Figures frozen on {{ date }}",
+      "frozen": "Frozen figures",
+      "live": "Live figures",
+      "funnel": {
+        "started": "Games started",
+        "none": "No game started that day.",
+        "of": "of {{ total }}",
+        "completed": "Completed",
+        "abandoned": "Abandoned",
+        "unfinished": "Unfinished",
+        "pending": "In progress"
+      },
+      "actions": {
+        "menu": "Day actions",
+        "liveDay": "Available from tomorrow: today is computed live."
+      },
+      "tomorrow": {
+        "title": "Tomorrow",
+        "badge": {
+          "ready": "ready",
+          "low": "low margin",
+          "insufficient": "not ready",
+          "retrying": "check"
+        },
+        "margin": "{{ margin }} playable tracks beyond the {{ required }} of the challenge.",
+        "insufficient": "{{ count }} drawable tracks for {{ required }} needed: the midnight draw will fail.",
+        "retryAt": "Generation failed, next try at {{ time }}.",
+        "failed": "Generation failed.",
+        "toCandidates": "Add from To review",
+        "toPool": "See tracks",
+        "toSystem": "See System"
+      },
+      "repair": {
+        "generate": "Generate the challenge now",
+        "generating": "Generating…",
+        "regenerate": "Redo the whole challenge",
+        "regenerating": "Redoing…",
+        "replace": "Replace a track",
+        "replacing": "Replacing…",
+        "replacePick": "Which track to replace?",
+        "back": "Back",
+        "blocked": {
+          "played": "Players already have this track.",
+          "in_progress": "Games are in progress.",
+          "sessions_started": "{{count}} game(s) already started."
+        },
+        "confirm": {
+          "no": "Cancel",
+          "generate": {
+            "title": "Generate today's challenge",
+            "body": "There's no challenge today. One will be drawn now with the usual rules (playable pool, cooldown). Nobody has played yet.",
+            "yes": "Generate"
+          },
+          "regenerate": {
+            "title": "Redo the whole challenge",
+            "body": "These tracks will be replaced by a new draw (the same ones won't come back):\n{{tracks}}\nNo game has started. This can't be undone.",
+            "yes": "Redo the challenge"
+          },
+          "replace": {
+            "title": "Replace a track",
+            "body": "This track will be replaced by another one from the pool, at the same position:\n{{track}}\nNobody has played it yet. This can't be undone.",
+            "yes": "Replace"
+          }
+        }
+      },
+      "playersOfDay": {
+        "one": "player, all modes",
+        "other": "players, all modes"
+      },
+      "daily": "Daily challenge"
+    },
+    "challenges": {
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "showChart": "Show the time distribution",
+      "guessTimeTitle": "How long the other players listened",
+      "recomputing": "Recomputing…",
+      "recomputeNotFound": "No challenge for this day.",
+      "colDate": "Date",
+      "colPlayers": "Players",
+      "colMedian": "Median",
+      "colAccounts": "Accounts",
+      "colGuests": "Guests",
+      "colCompleted": "Completed",
+      "scoreChart": "Score distribution",
+      "recomputeLink": "Recompute",
+      "recomputeConfirm": "Recompute this day's stats? The frozen figures will be replaced.",
+      "recomputeYes": "Recompute",
+      "recomputeNo": "Cancel",
+      "recomputeAllLink": "Recompute all",
+      "recomputingAll": "Recomputing all days…",
+      "recomputeAllConfirm": "Recompute the stats of every finished day? The frozen figures of each day will be replaced. This can take a few seconds.",
+      "recomputeAllYes": "Recompute all",
+      "recomputeAllDone": "{{ count }} days recomputed, {{ failed }} failed.",
+      "recomputeAllDoneNone": "No day recomputed, {{ failed }} failed.",
+      "recomputeAllDoneOne": "{{ count }} day recomputed, {{ failed }} failed.",
+      "recomputeAllFailedDays": "Failed: {{ days }}.",
+      "colCompletedShort": "Done",
+      "colAbandoned": "Abandoned",
+      "colAbandonedShort": "Aband.",
+      "colExpired": "Unfinished",
+      "colExpiredShort": "Unfin."
+    },
+    "playlists": {
+      "title": "Playlists",
+      "filterPlaceholder": "Title or submitter pseudo",
+      "loading": "Loading playlists…",
+      "empty": "No playlist submitted yet.",
+      "noMatch": "No playlist matches these filters.",
+      "colPlaylist": "Playlist",
+      "colOrigin": "Origin",
+      "colOwner": "Submitter",
+      "colCounts": "Playable / silent",
+      "colGames": "Games",
+      "colChecked": "Checked",
+      "kind": {
+        "deezer": "Deezer",
+        "spotify": "Spotify",
+        "apple_music": "Apple Music",
+        "hand": "Hand-made"
+      },
+      "view": {
+        "all": "All",
+        "problems": "With problems",
+        "neverPlayed": "Never played",
+        "stale": "Old"
+      },
+      "byOwner": "By submitter",
+      "ownerClear": "Clear the submitter filter",
+      "ownerSearch": "Search a pseudo",
+      "ownersOnlyProblems": "With problems",
+      "ownersEmpty": "No submitter.",
+      "ownerPlaylists": {
+        "one": "{{ count }} playlist",
+        "other": "{{ count }} playlists"
+      },
+      "ownerProblems": {
+        "one": "{{ count }} with problems",
+        "other": "{{ count }} with problems"
+      },
+      "deleted": {
+        "chip": "Deleted",
+        "untitled": "Untitled playlist",
+        "byCreator": "deleted by its creator",
+        "titles": "{{ count }} tracks",
+        "today": "Deleted today",
+        "ago": {
+          "one": "Deleted yesterday",
+          "other": "Deleted {{ count }} days ago"
+        },
+        "erase": {
+          "one": "automatic erasure tomorrow",
+          "other": "automatic erasure in {{ count }} days",
+          "action": "Delete for good"
+        },
+        "eraseLabel": "Delete {{ title }} for good",
+        "confirm": {
+          "title": "Delete \"{{ title }}\" for good?",
+          "body": "The known size, the check journal and the title are erased. Nothing is left of this playlist. If a player adds it again, it starts from scratch.",
+          "cancel": "Cancel"
+        }
+      },
+      "gone": "Gone",
+      "gamesCount": "Games: {{ count }}",
+      "playableCount": "{{ count }} playable",
+      "silentCount": "{{ count }} silent without a fix",
+      "silentSearching": "{{ count }} silent, search in progress",
+      "replacedCount": "{{ count }} replaced in the last draw",
+      "checkedAt": "Checked on {{ date }}",
+      "neverChecked": "Never checked",
+      "detailLoading": "Loading the playlist…",
+      "detail": {
+        "checked": "Last check",
+        "next": "Next",
+        "lastGame": "Last game",
+        "games": "Games",
+        "origin": "Source playlist",
+        "silentOnly": "Silent without a fix only",
+        "challenges": "Draws",
+        "alert": "Creator alert",
+        "menu": {
+          "silent": "Silent tracks",
+          "tracks": "Latest draw",
+          "pool": "Added by hand",
+          "history": "Check history"
+        },
+        "muted": {
+          "search": "Artist or title",
+          "export": "Export silent tracks (CSV)",
+          "exportKo": "Export failed: {{ count }} (CSV)",
+          "none": "No silent track without a fix.",
+          "noMatch": "No track matches.",
+          "unavailable": "This list is not in memory: “Refresh” reads it again.",
+          "pagination": "Silent tracks pagination",
+          "range": "{{ from }} to {{ to }} of {{ total }}",
+          "previous": "Previous",
+          "next": "Next",
+          "more": "Show {{ count }} more",
+          "csvArtist": "Artist",
+          "csvTitle": "Title",
+          "csvStatus": "Status",
+          "reason": {
+            "not_found": "Not found",
+            "refused": "Version refused"
+          }
+        },
+        "refresh": "Refresh",
+        "refreshing": "Checking…",
+        "refreshQueued": "Check started: the page updates in a few seconds.",
+        "conversionQueued": "Check started: the list has to be rebuilt, which can take several minutes. The page updates by itself.",
+        "alertValue": {
+          "one": "{{ count }} track skipped for their friends",
+          "other": "{{ count }} tracks skipped for their friends"
+        },
+        "viewReplacements": {
+          "one": "See its replacement",
+          "other": "See its {{ count }} replacements"
+        },
+        "gap": {
+          "duplicates": {
+            "one": "{{ count }} duplicate track, counted only once.",
+            "other": "{{ count }} duplicate tracks, counted only once."
+          },
+          "overLimit": {
+            "one": "{{ count }} track beyond the reading limit.",
+            "other": "{{ count }} tracks beyond the reading limit."
+          }
+        },
+        "maskedTitle": "Hidden title",
+        "maskTitle": "Hide title",
+        "unmaskTitle": "Restore title",
+        "tracks": "Tracks",
+        "checks": "Checks",
+        "announced": {
+          "one": "{{ count }} track listed",
+          "other": "{{ count }} tracks listed"
+        },
+        "submittedBy": "Submitted by"
+      },
+      "sync": {
+        "title": "Silent tracks sync",
+        "state": {
+          "running": "In progress",
+          "done": "Done",
+          "unavailable": "Stopped",
+          "stalled": "Stopped",
+          "idle": "Not running"
+        },
+        "counts": "{{ replaced }} replaced · {{ without }} without a fix · {{ left }} left",
+        "note": {
+          "running": "Started {{ ago }}. This page refreshes itself.",
+          "done": "Last track handled on {{ date }}.",
+          "unavailable": "Deezer stopped answering: halted on {{ date }}. “Refresh” relaunches it.",
+          "stalled": "No track handled since {{ date }}. “Refresh” relaunches it.",
+          "idle": "No search running. “Refresh” starts it."
+        }
+      },
+      "history": {
+        "empty": "No change since the first check.",
+        "scope": {
+          "source": "Playlist",
+          "pool": "List and previews"
+        },
+        "forced": "requested",
+        "announced": "Announced",
+        "playable": "playable",
+        "silent": "silent",
+        "changedTracks": {
+          "one": "{{ count }} track",
+          "other": "{{ count }} tracks"
+        },
+        "noTracks": "No track involved.",
+        "change": {
+          "added": "Added",
+          "removed": "Removed",
+          "turned_silent": "Turned silent",
+          "playable_again": "Playable again",
+          "replaced": "Replaced",
+          "no_version": "No version"
+        }
+      },
+      "trackState": {
+        "playable": "Playable",
+        "silent": "Silent",
+        "replaced": "Replaced"
+      },
+      "poolState": {
+        "unknown": "Not checked",
+        "playable": "Playable",
+        "silent": "Silent, no fix",
+        "replaced": "Silent, replaceable"
+      },
+      "substitution": {
+        "same_isrc": "same recording",
+        "close_version": "close version"
+      },
+      "figures": {
+        "playable": "playable",
+        "playableOne": "playable",
+        "silent": "silent",
+        "silentOne": "silent",
+        "missing": "missing",
+        "missingOne": "missing",
+        "games": "games",
+        "gamesOne": "game",
+        "finished": "finished",
+        "finishedOne": "finished",
+        "abandoned": "abandoned",
+        "abandonedOne": "abandoned"
+      },
+      "unknown": "This playlist no longer exists."
+    },
+    "groups": {
+      "title": "Groups",
+      "filterPlaceholder": "Filter by name or owner",
+      "loading": "Loading groups...",
+      "empty": "No groups yet.",
+      "noMatch": "No group matches this filter.",
+      "colName": "Name",
+      "colMembers": "Members",
+      "colOwner": "Owner",
+      "membersEmpty": "No members.",
+      "membersLoading": "Loading members...",
+      "membersError": "Could not load the members.",
+      "owner": "Owner",
+      "moderationTitle": "Moderation",
+      "makeOwner": "Make owner",
+      "makeOwnerWarning": "{{ pseudo }} will become the group's owner. {{ owner }} goes back to being a regular member and will only get the role back if {{ pseudo }} names them owner again.",
+      "makeOwnerYes": "Make owner",
+      "openPlayer": "Open the page of {{pseudo}}",
+      "removeMember": "Remove",
+      "removeMemberConfirm": "Remove {{ pseudo }} from the group?",
+      "removeMemberYes": "Remove from group",
+      "removeOwnerWarning": "{{ pseudo }} is the owner: pick who becomes owner before removing them.",
+      "removeOwnerYes": "Name owner and remove",
+      "removeLastWarning": "{{ pseudo }} is the only member: the group will be deleted with all its data.",
+      "removeLastYes": "Delete the group",
+      "successorLabel": "New owner",
+      "successorPlaceholder": "New owner...",
+      "memberCount": "{{ count }} member(s)",
+      "renameLabel": "New group name",
+      "rename": "Rename",
+      "save": "Save",
+      "cancel": "Cancel",
+      "resetName": "Reset name",
+      "resetConfirm": "Replace the name with a neutral one?",
+      "resetYes": "Reset",
+      "delete": "Delete",
+      "deleteConfirm": "Delete this group and its memberships?",
+      "deleteYes": "Delete for good",
+      "unknown": "This group no longer exists.",
+      "loadingOne": "Loading group..."
+    },
+    "permissions": {
+      "catalogue": {
+        "contribute": {
+          "label": "Contributor",
+          "description": "Can propose tracks"
+        }
+      },
+      "players": {
+        "admin": {
+          "label": "Admin",
+          "description": "Runs the game and the players (granted in SQL, removed here)"
+        },
+        "tester": {
+          "label": "Tester",
+          "description": "Access to modes and features in testing"
+        }
+      }
+    },
+    "players": {
+      "notificationsChip": "Notifications",
+      "notificationTest": "Send a test",
+      "notificationReset": "Reset",
+      "notificationResetTitle": "Reset notifications?",
+      "notificationResetBody": "{{pseudo}}’s subscriptions are deleted. A device where this account had turned them on takes a new one next time it opens.",
+      "notificationResetYes": "Reset",
+      "notificationOutcome": {
+        "sent": "sent",
+        "gone": "dead subscription, removed",
+        "failed": "refused or service unreachable"
+      },
+      "notifiedCount": "Notifications · {{count}}",
+      "title": "Registered accounts",
+      "filterPlaceholder": "Filter by username or email",
+      "loading": "Loading players...",
+      "empty": "No registered account yet.",
+      "noMatch": "No player matches this filter.",
+      "colPseudo": "Username",
+      "colEmail": "Email",
+      "emailReveal": "Show email",
+      "emailHide": "Hide email",
+      "colLastSeen": "Last visit",
+      "colPermissions": "Rights",
+      "permissionsTitle": "Rights",
+      "permissionLocked": "Only admin: there must always be one. Grant the right to another account in SQL before removing it.",
+      "permissionCancel": "Cancel",
+      "resetPseudo": "Reset pseudo",
+      "resetPseudoConfirm": "Replace the pseudo with a neutral one?",
+      "resetPseudoYes": "Reset",
+      "resetPseudoCancel": "Cancel",
+      "colGames": "Games",
+      "adminBadge": "Admin",
+      "neverSeen": "Never",
+      "colStreak": "Streak",
+      "colFreezes": "Freezes",
+      "streakProtected": "Streak protected by a freeze",
+      "historyTitle": "Last 30 days",
+      "historyLoading": "Loading history...",
+      "historyError": "Couldn't load the history.",
+      "historyEmpty": "No games in the last 30 days.",
+      "freezesUsed": "{{count}} freeze(s) used",
+      "status": {
+        "Completed": "Completed",
+        "Pending": "In progress",
+        "Abandoned": "Abandoned",
+        "Expired": "Unfinished"
+      },
+      "lastSeenAt": "{{date}} at {{time}}",
+      "gamesCount": "{{ count }} game(s)",
+      "seenOn": "seen {{ date }}",
+      "streaksTitle": "Current streaks",
+      "withStreak": "accounts with a streak",
+      "streak": {
+        "oneDay": "1 day",
+        "short": "2 to 6 days",
+        "long": "7 days or more"
+      },
+      "nextDayReturn": "Come back the next day:",
+      "nextDayReturnHint": "of a day's players (over the last 30 days)",
+      "streakFilters": "Filter by current streak",
+      "allAccounts": "All accounts",
+      "totalCount": "All · {{ count }}",
+      "recentCount": "Recent · {{ count }}",
+      "testerCount": "Testers · {{ count }}",
+      "countFilters": "Filter accounts",
+      "sortCreated": "Newest sign-ups",
+      "colCreated": "Signed up",
+      "createdLabel": "Signed up on",
+      "createdOn": "signed up {{ date }}",
+      "adminNote": "Runs the game and the players. This right is granted in SQL and removed here, never from the last admin.",
+      "contributions": {
+        "title": "Contributions",
+        "proposed": "Proposals",
+        "added": "Added to the pool",
+        "dismissed": "Dismissed",
+        "pending": "Pending",
+        "recent": "Latest proposals",
+        "voted": "Votes given · {{ count }}",
+        "choice": {
+          "yes": "Yes",
+          "no": "No, but I know it",
+          "unknown": "Never heard it"
+        },
+        "all": "Full history",
+        "fewer": "Show less",
+        "error": "Their proposals could not be read.",
+        "loading": "Reading their proposals…",
+        "outcome": {
+          "pending": "pending",
+          "added": "added",
+          "dismissed": "dismissed"
+        }
+      },
+      "contributorCount": "Contributors · {{ count }}",
+      "daily": "Daily challenge",
+      "account": "Account",
+      "unknown": "This account no longer exists.",
+      "neverSeenYet": "never seen",
+      "figures": {
+        "streak": "streak",
+        "streakOne": "streak",
+        "streakProtected": "protected streak",
+        "streakProtectedOne": "protected streak",
+        "games": "games",
+        "gamesOne": "game",
+        "freezes": "freezes",
+        "freezesOne": "freeze",
+        "proposed": "proposed",
+        "proposedOne": "proposed",
+        "added": "added",
+        "addedOne": "added",
+        "voted": "votes",
+        "votedOne": "vote",
+        "created": "challenges created",
+        "createdOne": "challenge created",
+        "atOthers": "on others' challenges",
+        "atOthersOne": "on another's challenge",
+        "liveGames": "games, 90 d",
+        "liveGamesOne": "game, 90 d",
+        "record": "best score",
+        "recordOne": "best score",
+        "activeDays": "days out of 7",
+        "activeDaysOne": "day out of 7"
+      },
+      "seenToday": "seen today at {{ time }}",
+      "recentGames": "Their games, last 30 days",
+      "playlists": {
+        "title": "Playlists",
+        "error": "Could not read their playlists.",
+        "his": "Their challenges",
+        "challenges": {
+          "one": "{{ count }} challenge",
+          "other": "{{ count }} challenges"
+        },
+        "games": {
+          "one": "{{ count }} game",
+          "other": "{{ count }} games"
+        }
+      },
+      "live": {
+        "title": "Live",
+        "error": "Could not read their Live games.",
+        "stops": "{{ count }}/{{ total }} tracks"
+      }
+    },
+    "system": {
+      "deployment": "Deployment",
+      "localBuild": "Local build",
+      "front": "Front",
+      "api": "API",
+      "branchHead": "Latest on {{ branch }}",
+      "verdict": {
+        "aligned": "Front and API up to date",
+        "same": "Front and API on the same commit",
+        "deploying": "Deploying",
+        "pending": "Behind the branch",
+        "mismatch": "Front and API out of sync",
+        "unknown": "Unknown commits (local build)"
+      },
+      "apiTitle": "API",
+      "backups": "Backups",
+      "noAlert": "Nothing to report",
+      "neverBackedUp": "never succeeded",
+      "apiDown": "unreachable",
+      "latency": "{{ ms }} ms",
+      "backup": "Backup",
+      "backupLocal": "Not sent to R2 (local copy only)",
+      "noBackup": "none",
+      "backupFailed": "Failed on {{at}}",
+      "restoreTest": "Restore",
+      "noRestoreTest": "never",
+      "restoreTestFailed": "Check failed on {{at}}",
+      "nightlyJobs": "Nightly jobs",
+      "hangfire": "Hangfire",
+      "jobsLoadError": "Could not read the jobs.",
+      "jobs": {
+        "catalogue-refresh": "Previews",
+        "daily-generate-challenge": "Daily challenge",
+        "daily-close-day": "Day closing",
+        "players-purge-expired-tokens": "GDPR purge",
+        "catalogue-purge-suggestion-index": "Suggestions purge",
+        "playlists-purge-challenges": "Playlists purge",
+        "live-purge-answers": "Live purge",
+        "catalogue-youtube-clips": "YouTube clips"
+      },
+      "jobTone": {
+        "ok": "succeeded",
+        "warn": "to watch",
+        "error": "failed",
+        "running": "running",
+        "none": "never run",
+        "late": "late",
+        "off": "switched off"
+      },
+      "ci": "Continuous integration",
+      "grafana": "Grafana",
+      "ciProd": "Prod",
+      "ciStaging": "Staging",
+      "ciState": {
+        "success": "green",
+        "failure": "red",
+        "running": "running",
+        "unknown": "unknown",
+        "none": "not read"
+      },
+      "browser": "Browser",
+      "statusOk": "All good, see details",
+      "statusAlerts": "{{ count }} alert(s), see details",
+      "alerts": "{{ count }} alert(s)",
+      "catalogue": "Catalogue",
+      "missingPreviews": "Active, no preview",
+      "trackCount": "{{ count }} track",
+      "tracksCount": "{{ count }} tracks",
+      "missingWaveforms": "No waveform",
+      "youtubePending": "YouTube clips waiting",
+      "youtubeQuota": "YouTube quota used up, searching resumes at {{ at }}",
+      "lastSuggestion": "Last suggestion",
+      "lastSuggestionValue": "{{ at }}: {{ added }} added out of {{ seen }} seen",
+      "lastSuggestionFull": "sas full",
+      "services": "External services",
+      "watch": "Watch",
+      "noWatch": "no run yet",
+      "noSourceFailure": "no failure",
+      "sourceReason": {
+        "http": "refused",
+        "network": "network",
+        "timeout": "timed out",
+        "unreadable": "unreadable page"
+      },
+      "nextChallenge": "Tomorrow",
+      "nextChallengeReady": "ready · {{ count }} eligible",
+      "nextChallengeGenerated": "already drawn",
+      "nextChallengeInsufficient": "{{ count }} eligible, {{ required }} needed",
+      "nextChallengeRetryAt": "failed · next try at {{ time }}",
+      "nextChallengeFailed": "failed",
+      "todayChallenge": "Today's challenge",
+      "notifications": {
+        "title": "Notifications",
+        "window24h": "24 h",
+        "window7d": "7 days",
+        "show7d": "Show 7 days",
+        "show24h": "Back to 24 h",
+        "relaunch": "Run again",
+        "next": "Next",
+        "noNext": "paused",
+        "byHand": "by hand",
+        "noPass": "Outside runs",
+        "none": "No run",
+        "failed": "failed",
+        "running": "running",
+        "failedDetail": "Nothing was sent",
+        "removed": {
+          "one": "{{ count }} removed",
+          "other": "{{ count }} removed"
+        },
+        "notSent": {
+          "one": "{{ count }} failure",
+          "other": "{{ count }} failures"
+        },
+        "loadError": "The runs could not be read.",
+        "dialog": {
+          "title": "Run again",
+          "choice": "Run to send again",
+          "toSend": {
+            "one": "{{ count }} device to notify",
+            "other": "{{ count }} devices to notify"
+          },
+          "nobody": "No one to notify",
+          "alreadySent": {
+            "one": "{{ count }} already notified today",
+            "other": "{{ count }} already notified today"
+          },
+          "counting": "Counting...",
+          "cancel": "Cancel",
+          "send": "Send",
+          "sendTo": "Send to {{ count }}"
+        }
+      },
+      "alertsLabel": "Alerts",
+      "alert": {
+        "deployMismatch": "Front and API are not on the same commit",
+        "deployPending": "Deployment behind the branch",
+        "apiDown": "API unreachable",
+        "backupFailed": "Last backup failed",
+        "backupStale": "No backup for more than 26 h",
+        "backupNever": "No backup has ever succeeded",
+        "restoreFailed": "Last restore check failed",
+        "restoreStale": "No restore check for more than 26 h",
+        "restoreNever": "No restore check has ever succeeded",
+        "jobError": "Task failed: {{ subject }}",
+        "jobWarn": "Task to watch: {{ subject }}",
+        "diversityRelaxed": "Daily challenge drawn without all diversity rules (artist, genre, decade)",
+        "jobLate": "Task not run for more than 26 h: {{ subject }}",
+        "ciFailure": "CI failing: {{ subject }}",
+        "notificationsFailed": "Notifications failed: {{ subject }}",
+        "notificationsMissed": "Notifications not sent: {{ subject }}",
+        "watchFailure": "External services watch failed",
+        "watchStale": "External services watch has not run for more than 8 days",
+        "nextChallengeInsufficient": "Not enough tracks for tomorrow's challenge"
+      }
+    },
+    "settings": {
+      "loadError": "Could not read the settings.",
+      "helpToggle": "Show help: {{ label }}",
+      "loading": "Reading the settings…",
+      "search": "Search a setting",
+      "filterAll": "All",
+      "filterModified": "Changed",
+      "empty": "No setting matches.",
+      "save": "Save",
+      "saved": "Saved",
+      "unsavedDot": "Unsaved value",
+      "resetDefaultTo": "Reset to default: {{ value }}",
+      "defaultIs": "Default: {{ value }}",
+      "cancel": "Cancel",
+      "domainsLabel": "Settings areas",
+      "on": "On",
+      "off": "Off",
+      "invalid": "Invalid value.",
+      "invalidInteger": "A whole number from {{ min }} to {{ max }}.",
+      "invalidNumber": "A number from {{ min }} to {{ max }}.",
+      "confirmTitle": "Change this setting?",
+      "confirmBody": "{{ label }} goes from {{ from }} to {{ to }}. This applies to all players, right away or from the next challenge.",
+      "confirmYes": "Change",
+      "confirmNo": "Cancel",
+      "warning": {
+        "purge": "Challenges without a game for longer than this will be deleted with their games at the night purge, and it cannot be undone.",
+        "nextChallenge": "Takes effect with the next challenge, generated at midnight UTC: today's challenge and games already started keep the previous rules.",
+        "hints": "Applies to the daily challenge from the next one, generated at midnight UTC. Live mode applies it at once, even to a game already started.",
+        "youtube": "If it stays closed for more than 30 days, clips are no longer re-checked, which YouTube requires within 30 days.",
+        "suggestionIndex": "If it is closed, all answer search goes back through Deezer: more calls on the shared quota."
+      },
+      "domain": {
+        "deezer": "Deezer",
+        "catalogue": "Catalogue",
+        "game": "Game",
+        "social": "Social",
+        "playlists": "Playlists",
+        "live": "Live",
+        "other": "Other"
+      },
+      "group": {
+        "daily": "Daily challenge",
+        "hints": "Hints",
+        "streaks": "Streak and freezes",
+        "refresh": "Nightly preview check",
+        "waveform": "Waveforms",
+        "contributions": "Contributors",
+        "clips": "YouTube clips",
+        "suggestionIndex": "Answer suggestion index",
+        "substitution": "Preview replacement",
+        "suggestions": "Suggestions",
+        "votes": "Votes",
+        "playlists": "Home blind test",
+        "live": "Live",
+        "social": "Groups",
+        "deezer": "Deezer"
+      }
+    },
+    "live": {
+      "now": "Right now",
+      "aboard": "aboard",
+      "closed": "Live closed",
+      "mostMissed": "Most missed since the start",
+      "leastLiked": "To play less often, since the start",
+      "noTrack": "No track",
+      "missedOutOf": "{{ count }} missed of {{ total }}",
+      "votesOutOf": "{{ count }} votes of {{ total }}"
+    },
+    "activity": {
+      "today": "Today",
+      "games": "games",
+      "finished": "{{ count }} finished",
+      "players": "players",
+      "playersPerDay": "players per day",
+      "created": "challenges created",
+      "gamesOne": "game",
+      "finishedOne": "{{ count }} finished",
+      "playersOne": "player",
+      "createdOne": "challenge created",
+      "answers": "answers",
+      "answersOne": "answer",
+      "gamesByDay": "Games per day",
+      "gamesByMonth": "Games per month"
+    },
+    "stats": {
+      "period": "Period",
+      "periodDays": "{{ days }} d",
+      "loading": "Loading stats...",
+      "periodAll": "All"
+    },
+    "sources": {
+      "instagram": "Instagram",
+      "tiktok": "TikTok",
+      "share": "Shared link",
+      "story": "Story",
+      "direct": "Direct",
+      "other": "Other sites",
+      "search": "Google and other engines",
+      "unknown": "No source recorded"
+    },
+    "actionBar": {
+      "label": "Actions on the selection",
+      "clear": "Clear the selection",
+      "count": "{{ count }} checked"
+    },
+    "candidates": {
+      "title": "To review",
+      "addDone": "{{ queued }} being added to the pool, {{ skipped }} skipped.",
+      "readingCount": "{{ count }} being read from Deezer…",
+      "reread": "Read again",
+      "viewTodo": "To do {{ count }}",
+      "viewDismissed": "Dismissed",
+      "viewVote": "Voting {{ count }}",
+      "priorityAll": "All",
+      "priorityNone": "No priority",
+      "filters": "Filters · {{ count }}",
+      "filterSource": "Origin",
+      "sourceAll": "All",
+      "source": {
+        "suggestion": "Deezer",
+        "contributor": "Contributor",
+        "manual": "Manual"
+      },
+      "filterPriority": "Priority",
+      "select": "Select",
+      "inVote": "Voting",
+      "voteShort": "{{ yes }} yes, {{ no }} no, {{ unknown }} never heard",
+      "figuresHelp": {
+        "label": "What the figures mean",
+        "rank": "#: Deezer rank of the track, the higher the more it is played",
+        "fans": "Person icon: fans of the artist on Deezer",
+        "views": "YouTube: views of the video",
+        "priority": "Order: priority A, then B, then C, then the rest"
+      },
+      "selectAll": "Check all",
+      "clearAll": "Uncheck all",
+      "addBar": "Add ({{ count }})",
+      "addOne": "Add",
+      "restoreOne": "Put back",
+      "pauseTitle": "Pause",
+      "listenFailed": "Preview unreadable, try again",
+      "dismiss": "Dismiss",
+      "restore": "Put back in the list",
+      "reading": "Reading from Deezer…",
+      "adding": "Adding to the pool…",
+      "working": "Working…",
+      "inCatalogue": "Already in the pool",
+      "notFound": "Not found on Deezer",
+      "noPreview": "No preview on Deezer",
+      "empty": "Nothing to review right now.",
+      "emptyDismissed": "No dismissed track.",
+      "emptyVote": "No track in the vote.",
+      "artist": {
+        "similar": "Close to “{{ title }}”",
+        "similarInSas": "Close to “{{ title }}” (awaiting review)",
+        "inPool": "{{ count }} in the catalogue",
+        "compare": "Compare",
+        "see": "View",
+        "nonePool": "Nothing by {{ artist }} in the catalogue",
+        "heading": "{{ artist }} in the catalogue · {{ count }}",
+        "sameTitle": "same title",
+        "sameRecording": "same recording",
+        "inSas": "awaiting review",
+        "lastUsed": "last challenge {{ date }}",
+        "used": "already played",
+        "neverUsed": "never played",
+        "showAll": "Show all ({{ count }})",
+        "loading": "Loading…",
+        "error": "List unavailable.",
+        "retry": "Retry"
+      },
+      "voteOne": "To vote",
+      "withdrawOne": "Withdraw from vote",
+      "voteBar": "Vote ({{ count }})",
+      "withdrawBar": "Withdraw ({{ count }})",
+      "voteDone": "{{ changed }} sent to the vote, {{ skipped }} skipped (cap reached, not read, no preview or already in the vote).",
+      "withdrawDone": "{{ changed }} withdrawn from the vote, {{ skipped }} skipped.",
+      "voteAnswer": {
+        "yes": "Yes · {{ count }}",
+        "no": "No, but I know it · {{ count }}",
+        "unknown": "Never heard it · {{ count }}"
+      },
+      "voteTooFew": "Too few votes to conclude.",
+      "sortBy": "Sort by",
+      "sort": {
+        "default": "Priority, then rank",
+        "rank": "Deezer rank",
+        "fans": "Artist fans",
+        "rate": "Artist rate",
+        "added": "Date added"
+      },
+      "origin": {
+        "contributor": "Proposed by a contributor",
+        "contributorBy": "Proposed by {{ pseudo }}"
+      },
+      "youtube": {
+        "readAt": "read at {{ time }}",
+        "staleLabel": "yesterday's value",
+        "views": "views",
+        "watch": "Watch the video",
+        "notEmbeddable": "The channel does not allow playback outside YouTube: open it on YouTube.",
+        "change": "Change the video",
+        "openOnYoutube": "Open on YouTube",
+        "searchOnYoutube": "Search on YouTube",
+        "openShort": "Open",
+        "searchShort": "Search",
+        "remove": "Remove the video",
+        "ambiguous": "Several videos match: this one is provisional.",
+        "missing": "No clip found for this artist and title. Search for it on YouTube, then paste its address.",
+        "gone": "The noted video can no longer be played on YouTube (deleted or private).",
+        "unavailable": "YouTube is not answering right now: the details of this video cannot be read.",
+        "none": "No video kept for this track.",
+        "loading": "Checking…",
+        "fieldLabel": "Video address or id",
+        "fieldPlaceholder": "youtube.com/watch?v=… or youtu.be/…",
+        "verify": "Check",
+        "cancel": "Cancel",
+        "confirm": "That's the one",
+        "working": "Working…",
+        "pastedVideo": "The pasted video",
+        "deezerPaused": "The Deezer preview is stopped while the video plays."
+      },
+      "dataSource": {
+        "contributors": "Contributors",
+        "players": "Players",
+        "deezer": "Deezer",
+        "youtube": "YouTube",
+        "musicbrainz": "MusicBrainz"
+      },
+      "recording": {
+        "cover": "Cover",
+        "live": "Live",
+        "firstRelease": "First release",
+        "open": "Open",
+        "openLong": "Open on MusicBrainz"
+      },
+      "indicator": {
+        "youtubeMissing": "not found",
+        "youtubeGone": "video unavailable",
+        "youtubeUnavailable": "unavailable for now",
+        "youtubeTitle": {
+          "found": "YouTube",
+          "loading": "YouTube: reading",
+          "ambiguous": "YouTube: several videos",
+          "missing": "YouTube: not found",
+          "gone": "YouTube: video unavailable",
+          "unavailable": "YouTube: unavailable for now"
+        },
+        "percent": "{{ value }}%",
+        "foundDetail": "{{ answers }} answers, {{ tracks }} track(s) in the pool",
+        "rank": "Rank",
+        "fans": "Fans",
+        "playlists": "{{ count }} followed playlist(s)",
+        "proposedByFirst": "Proposed by {{ count }} account(s), {{ pseudo }} first",
+        "proposedByCount": "Proposed by {{ count }} account(s)"
+      }
+    },
+    "pageSize": {
+      "label": "Per page"
+    },
+    "sasSources": {
+      "musicBrainz": {
+        "years": "years",
+        "checkedLabel": "Checked",
+        "last": "{{ date }}: {{ count }} checked",
+        "pool": "Pool: {{ checked }} / {{ total }}",
+        "waiting": "{{ count }} waiting",
+        "candidates": "To review: {{ checked }} / {{ total }}",
+        "verify": "Check the years on MusicBrainz",
+        "verifyShort": "Check",
+        "queued": "{{ count }} pool track(s) queued",
+        "none": "No track waiting",
+        "noCode": "no code"
+      },
+      "settingsLink": "Change in Settings ›",
+      "fans": {
+        "title": "Artist fans",
+        "help": "Candidates in the queue whose artist's fans are unknown are read again from Deezer, in small batches. An artist Deezer does not give is tried again on the next pass.",
+        "reread": "Read the fans again",
+        "queued": "{{ count }} candidate(s) queued: the fans show up in \"To validate\" in a few moments.",
+        "summaryTodo": "{{ count }} candidate(s) without fans",
+        "summaryQueued": "{{ count }} queued, reading",
+        "summaryDone": "Every candidate has its fans"
+      },
+      "clips": {
+        "summary": "Searches today: {{ searches }}",
+        "summaryPending": "Searches today: {{ searches }} · {{ pending }} waiting",
+        "summaryOff": "Feature closed",
+        "summaryQuota": "Quota reached on the last attempt",
+        "summaryNoKey": "No key: the feature is hidden",
+        "noKeyHelp": "No key: the feature is hidden. No YouTube chip or block in \"To validate\", no search.",
+        "enabled": "Main switch",
+        "findEnabled": "Automatic search (every morning)",
+        "open": "On",
+        "closed": "Off",
+        "openF": "On",
+        "closedF": "Off",
+        "searches": "Searches today",
+        "pending": "Candidates waiting for their clip",
+        "find": "Find clips now",
+        "found": "{{ count }} queued: the clips arrive in \"To validate\" in a few moments.",
+        "offHelp": "Feature closed: nothing is searched, no chip in \"To validate\", and the button is inactive.",
+        "quotaClosed": "The YouTube search quota was reached on your last attempt. It renews every day at midnight, Pacific time.",
+        "notConfigured": "YouTube is not configured (no key or switch off).",
+        "findShort": "Search"
+      },
+      "title": "Sources",
+      "help": "Where the proposed tracks come from. Nothing enters the pool without your click.",
+      "balance": {
+        "title": "Pool by years",
+        "summaryOk": "Pool balanced",
+        "summaryShort": "Missing {{ band }}",
+        "empty": "No active track with a year.",
+        "legend": "White mark: the target share. Amber: below target.",
+        "aria": "{{ percent }}% of the pool, {{ target }}% targeted",
+        "band": {
+          "upTo": "≤ {{ to }}",
+          "range": "{{ from }}-{{ to }}",
+          "from": "{{ from }} and +"
+        },
+        "gapTitle": "Gap to target",
+        "gap": "{{ gap }} points short",
+        "hint": "To fill it: follow playlists from those years, or search in Tracks."
+      },
+      "playlists": {
+        "title": "Followed playlists",
+        "count": "Followed: {{ count }}",
+        "none": "No followed playlist: nothing is suggested.",
+        "lastRun": "no. {{ id }} · {{ count }} tracks · pass of {{ date }}: {{ added }} added",
+        "neverRead": "no. {{ id }} · {{ count }} tracks · not read yet",
+        "unfollowShort": "Remove",
+        "unfollow": "Stop following {{ title }}",
+        "inputLabel": "Add a playlist",
+        "placeholder": "Paste a link or an id",
+        "check": "Check",
+        "follow": "Follow",
+        "checked": "\"{{ title }}\", {{ count }} tracks",
+        "checkedFollowed": "\"{{ title }}\", {{ count }} tracks: already followed",
+        "full": "At most {{ max }} followed playlists: remove one to add another."
+      },
+      "rhythm": {
+        "run": "Run now",
+        "offHelp": "Off: Monday's task adds nothing and \"Run now\" is disabled.",
+        "started": "Run started: tracks reach \"To review\" in a few moments.",
+        "runShort": "Run"
+      },
+      "contributors": {
+        "title": "Contributors",
+        "people": "Contributors",
+        "week": "Proposals this week",
+        "votesOpen": "In the vote right now"
+      },
+      "state": {
+        "open": "On",
+        "closed": "Off",
+        "noKey": "No key"
+      },
+      "table": {
+        "title": "What feeds the queue",
+        "source": "Source",
+        "state": "State",
+        "last": "Last pass",
+        "setting": "Setting",
+        "detail": "Details",
+        "playlists": "playlists",
+        "clips": "clips",
+        "lastDeezer": "{{ date }}, {{ added }} added",
+        "neverPassed": "Never run",
+        "perRun": "{{ count }} per pass",
+        "neverRead": "{{ count }} never read",
+        "weekLast": "{{ count }} proposals this week",
+        "people": "{{ count }} contributors",
+        "votesOpen": "{{ count }} up for vote",
+        "players": "Players ›"
+      },
+      "flow": {
+        "sources": "Active sources",
+        "sourcesValue": "{{ active }} of {{ total }}",
+        "lastPass": "last Deezer pass: {{ date }}",
+        "noPass": "no Deezer pass yet",
+        "validate": "To validate",
+        "openSas": "Open the queue ›",
+        "pool": "Active pool",
+        "poolSub": "tracks with a year",
+        "missing": "What's missing",
+        "missingSub": "{{ gap }} points under target",
+        "balanced": "Nothing",
+        "balancedSub": "Pool is balanced"
+      }
+    },
+    "detail": {
+      "close": "Close details",
+      "open": "Details"
+    },
+    "audience": {
+      "notified": "Notifications on: {{count}} player(s), including {{guests}} guest(s)",
+      "perDay": "players per day",
+      "regulars": "regulars",
+      "stayed": "newcomers who stayed, out of {{ total }}",
+      "gap": "{{ gap }} compared with before",
+      "gapNone": "same as before",
+      "stayedBefore": "before: {{ stayed }} out of {{ total }}",
+      "definitions": "Regular: played at least 4 of the last 7 days. Stayed: played again a week after arriving. Today is not counted.",
+      "beforeDefinition": "Before: the previous period of the same length.",
+      "weeksTitle": "Players per week",
+      "weekRegulars": "Regulars",
+      "weekOthers": "Others",
+      "weekNewcomers": "Newcomers",
+      "total": "Total",
+      "weeksHint": "The date is the first day of the week; each player counts once in it. At least four weeks, even over 7 days. Tap or hover over a bar for its values.",
+      "sourcesTitle": "Where newcomers come from",
+      "colSource": "Source",
+      "colArrived": "Arrived",
+      "colDay1": "Back the next day",
+      "colDay7": "A week later",
+      "sourcesHint": "Newcomers who arrived in the period, in people: the total can differ from the \"stayed\" figure above, counted on the day they came back. A dash: nobody has had time to come back yet.",
+      "noArrival": "No newcomer in this period.",
+      "mode": "Game mode",
+      "allModes": "All",
+      "sourcesHintMode": "Only newcomers who played this mode on the day they arrived, in people. A dash: nobody has had time to come back yet.",
+      "noArrivalMode": "No newcomer played this mode on the day they arrived."
+    },
+    "history": {
+      "monthChallenges": "{{ month }} challenges",
+      "monthLoading": "Loading the month...",
+      "monthEmpty": "No challenge this month.",
+      "monthHint": "Tapping a row opens Day on that day."
+    },
+    "common": {
+      "clearFilters": "Clear filters"
+    }
+  },
+  "settings": {
+    "Daily": {
+      "TracksPerChallenge": {
+        "label": "Tracks per challenge",
+        "help": "Size of the next challenges; the challenge already drawn does not change. Keep some margin in \"Tomorrow\": without enough drawable tracks, the midnight draw fails."
+      },
+      "TrackCooldownPoolPercent": {
+        "label": "Pool share in cooldown (%)",
+        "help": "A drawn track waits until this share of the pool has gone by before coming back."
+      },
+      "RetryScorePercent": {
+        "label": "Second attempt score (%)",
+        "help": "Share of the score kept on the second attempt; 0 turns it off."
+      },
+      "HintsPerChallenge": {
+        "label": "Hints per challenge",
+        "help": "Hints a player can take over the whole challenge, to place where they like; 0 turns them off."
+      },
+      "HintUnlockDurationsSeconds": {
+        "label": "Hint listening thresholds (s)",
+        "help": "Listening times that unlock, in order: the decade, the artist's country and initials, the title's initials, then everything together. The list must increase."
+      },
+      "StreakFreezeEveryDays": {
+        "label": "One streak freeze every (days)",
+        "help": "One more freeze at each multiple of this many streak days; 0: no freeze earned."
+      },
+      "StreakFreezeMax": {
+        "label": "Streak freezes kept at most",
+        "help": "Cap on the freezes a player can keep in reserve."
+      },
+      "StreakLostNudgeMinDays": {
+        "label": "Lost streak reminder (days)",
+        "help": "Streak lost for at least this many days: a guest is told about it."
+      }
+    },
+    "Catalogue": {
+      "AppleMusic": {
+        "Enabled": {
+          "label": "Apple Music playlists",
+          "help": "On: Apple Music playlists can be added, 300 tracks at most. Off: no Apple page is read; playlists already added still play."
+        }
+      },
+      "Refresh": {
+        "BatchSize": {
+          "label": "Tracks per batch",
+          "help": "Tracks checked at Deezer in each batch of the nightly check, and spacing of candidate reads. Deezer allows about 50 requests every 5 s."
+        },
+        "BatchDelay": {
+          "label": "Pause between batches (s)",
+          "help": "Delay between two batches, to stay under the Deezer quota."
+        }
+      },
+      "Waveform": {
+        "ComputeOnAdd": {
+          "label": "Compute on add",
+          "help": "Computes the waveform after a track is added. Off on staging, which shares the prod Deezer quota."
+        },
+        "DelayMinutes": {
+          "label": "Delay before computing (min)",
+          "help": "Wait after the last addition: several additions in a row give a single pass."
+        }
+      },
+      "Contributions": {
+        "Enabled": {
+          "label": "Proposals open",
+          "help": "Off: the contributors' search returns an empty list and any proposal is ignored."
+        },
+        "MaxSasToTreat": {
+          "label": "To validate list full from (candidates)",
+          "help": "Beyond this many tracks to treat in To validate, neither automatic suggestions nor contributors' proposals are added any more (the contributor still sees \"Received\")."
+        },
+        "MaxProposalsPerPlayer": {
+          "label": "Max sends per contributor",
+          "help": "Uncancelled sends per contributor; cancelling a send frees a slot."
+        }
+      },
+      "Youtube": {
+        "Enabled": {
+          "label": "YouTube open",
+          "help": "Off: no request goes to YouTube (search, re-check)."
+        },
+        "FindClipsEnabled": {
+          "label": "Automatic search",
+          "help": "The 6:30 UTC task and the search when a candidate is read. The Sources button ignores it."
+        },
+        "MaxSearchesPerRun": {
+          "label": "Searches per pass",
+          "help": "Safeguard: each search costs 100 units of the daily YouTube quota."
+        },
+        "CheckIntervalDays": {
+          "label": "Clip re-check (days)",
+          "help": "Age from which a rated clip is re-checked at YouTube (1 to 28)."
+        }
+      },
+      "Substitution": {
+        "MaxInlinePerRead": {
+          "label": "Searches during a read",
+          "help": "Playable-version searches done at most while a playlist is read (from 1); the rest goes to the background."
+        },
+        "DurationToleranceSeconds": {
+          "label": "Accepted duration gap (s)",
+          "help": "Duration gap accepted between the original and a close version (1 to 60 seconds)."
+        },
+        "MaxPerBackgroundRun": {
+          "label": "Tracks searched per batch",
+          "help": "Size of a background search batch (from 1): batches chain on their own, each search takes one to three calls of the shared Deezer quota."
+        },
+        "BatchPauseSeconds": {
+          "label": "Pause between batches (s)",
+          "help": "Pause between two search batches, to let the game through on the shared Deezer quota (0 to 8)."
+        },
+        "DormantDays": {
+          "label": "Dormant replacement (days)",
+          "help": "A replacement no playlist has read for this long is purged at night (7 to 730); a rejected, reviewed or chosen replacement is kept."
+        }
+      },
+      "SuggestionIndex": {
+        "Enabled": {
+          "label": "Index open",
+          "help": "Off: the search always goes through Deezer; the index neither receives nor returns anything."
+        },
+        "MinLocalResults": {
+          "label": "Enough local results",
+          "help": "Number of suggestions found in the index from which we answer without calling Deezer."
+        },
+        "RetentionDays": {
+          "label": "Row retention (days)",
+          "help": "A row Deezer has not returned for this many days is deleted at night."
+        },
+        "MaxEntries": {
+          "label": "Rows at most",
+          "help": "Beyond this, the nightly task deletes the least recently seen."
+        }
+      },
+      "Suggestions": {
+        "Enabled": {
+          "label": "Suggestions open",
+          "help": "Off: the pass reads nothing at Deezer and adds nothing to the To validate list."
+        },
+        "PerRun": {
+          "label": "Candidates per pass",
+          "help": "Candidates added at most on each pass."
+        },
+        "MinRank": {
+          "label": "Minimum Deezer rank",
+          "help": "Minimum rank of a suggested track; 0: no threshold."
+        },
+        "PerListFetch": {
+          "label": "Chart tracks read",
+          "help": "Chart tracks read at most. A followed playlist is read in full."
+        },
+        "IncludeChart": {
+          "label": "Also read the chart",
+          "help": "Also reads the current Deezer chart."
+        },
+        "YearTargetPercents": {
+          "label": "Target share per year band (%)",
+          "help": "One value per year band of the pool, totalling 100; used by the Sources gauge."
+        }
+      },
+      "Votes": {
+        "MaxOpen": {
+          "label": "Tracks open to vote at once",
+          "help": "Cap on candidates submitted to the vote; the admin opens no more. Lowering it removes no track from the vote."
+        },
+        "MinVotes": {
+          "label": "Minimum votes for a result",
+          "help": "Below this, the admin screen shows no result. The vote is only a hint: nothing enters the pool without the admin's click."
+        }
+      }
+    },
+    "Live": {
+      "Enabled": {
+        "label": "Live open",
+        "help": "Opens the live mode to testers: the home button and the \"/live\" screen."
+      },
+      "TrackSeconds": {
+        "label": "Time per track (seconds)",
+        "help": "Time to answer before the next track (20 to 180). A track already started keeps its own."
+      },
+      "PauseSeconds": {
+        "label": "Break between tracks (seconds)",
+        "help": "The countdown after the last answer (3 to 30)."
+      },
+      "AbsenceSeconds": {
+        "label": "Player away after (seconds)",
+        "help": "With no sign of life for this long, a player is no longer waited for (6 to 60)."
+      },
+      "PushEnabled": {
+        "label": "Real-time Live",
+        "help": "The server starts the tracks and tells phones right away. Off: they reload the state every 2 seconds."
+      },
+      "RevealTogether": {
+        "label": "Reveal together",
+        "help": "The answer shows to everyone when the track ends."
+      },
+      "BotsEnabled": {
+        "label": "Simulated opponents",
+        "help": "Fake players, marked \"(bot)\", play each track with the testers. Off: real players only."
+      },
+      "BotsFill": {
+        "label": "Fill with fake opponents",
+        "help": "They only fill up: the number below becomes the number of players aimed at, and each real player takes a fake one's place."
+      },
+      "BotCount": {
+        "label": "Number of simulated opponents",
+        "help": "From 1 to 6, from the next track on. When filling: the number of players aimed at."
+      },
+      "BotSuccessPercent": {
+        "label": "Simulated opponents' level (%)",
+        "help": "Their average chance of finding the artist, and of finding the title (0 to 100): some are stronger than others. From the next track. A track played often enough follows its real difficulty."
+      }
+    },
+    "Playlists": {
+      "OpenToAll": {
+        "label": "Playlists open to everyone",
+        "help": "On: every account can create playlist challenges. Off: testers only. Playing through a link is always open."
+      },
+      "TracksPerChallenge": {
+        "label": "Tracks per challenge",
+        "help": "Tracks drawn per challenge; a playlist must offer at least as many playable ones."
+      },
+      "MaxChallengesPerPlayer": {
+        "label": "Max challenges per player",
+        "help": "Challenges an account can have at once; only the purge frees them."
+      },
+      "SmallPlaylistTracks": {
+        "label": "\"Small playlist\" threshold",
+        "help": "Below this, the creator is warned they will quickly meet the same tracks; 0: never."
+      },
+      "PurgeAfterDays": {
+        "label": "Purge after (days)",
+        "help": "Days without a game after which a challenge is deleted, with its games, and it cannot be undone (30 to 365)."
+      },
+      "GroupChallengeDays": {
+        "label": "Group challenge length (days)",
+        "help": "Full days after the opening day; does not change challenges already open."
+      }
+    },
+    "Social": {
+      "MaxMembersPerGroup": {
+        "label": "Max members per group",
+        "help": "Creator included (2 to 100). A lowered limit removes nobody."
+      },
+      "MaxGroupsPerPlayer": {
+        "label": "Max groups per player",
+        "help": "Number of groups a player can be in (1 to 50)."
+      },
+      "MaxNameLength": {
+        "label": "Max name length",
+        "help": "Length of a group name (3 to 40)."
+      }
+    },
+    "Deezer": {
+      "CacheSlidingHours": {
+        "label": "Sliding cache duration (h)",
+        "help": "A cache entry is deleted when not read for this many hours. Only affects new entries."
+      },
+      "CacheMaxHours": {
+        "label": "Maximum cache duration (h)",
+        "help": "Ceiling, even if the entry is read often; at least the sliding duration."
+      },
+      "CacheStaleDays": {
+        "label": "Stale playlist kept (days)",
+        "help": "Days a stale playlist stays in the database to be served as a last resort; 0: never."
+      },
+      "RequestsPerWindow": {
+        "label": "Calls per window",
+        "help": "Calls allowed per window; Deezer caps at 50 requests per 5 s per IP, shared with staging."
+      },
+      "BulkRequestsPerWindow": {
+        "label": "Share for bulk reads",
+        "help": "Calls per window a Spotify or Apple Music playlist conversion may take; the rest stays with the game. At most seven tenths of the calls per window (5 at least)."
+      },
+      "MaxQueuedRequests": {
+        "label": "Queued calls at most",
+        "help": "Calls waiting their turn when the budget is spent; beyond this, the call fails at once."
+      },
+      "PreviewMinRemainingMinutes": {
+        "label": "Minimum address validity (min)",
+        "help": "Minimum remaining validity of a kept address (1 to 12; they last 15 min). The higher it is, the shorter an address is kept."
+      }
+    }
+  }
+}

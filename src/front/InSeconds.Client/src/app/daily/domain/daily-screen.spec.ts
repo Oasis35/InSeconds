@@ -13,6 +13,12 @@ describe('screenAfterToday', () => {
   });
 });
 
+describe('admin et morceaux imposés', () => {
+  it("un défi fermé à l'admin garde la carte du jour", () => {
+    expect(screenAfterToday('admin_locked')).toEqual({ screen: 'welcome', abandoned: null });
+  });
+});
+
 describe('refocusContext', () => {
   it("relit l'état du jour depuis l'accueil, la reprise et « pas de défi »", () => {
     const contexts: [DailyScreen, PeekContext | null][] = [

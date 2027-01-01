@@ -31,7 +31,7 @@ public static class GetTracksEndpoint
                     perMode.Any(m => m.Usage.IsUsed),
                     [.. perMode.Select(m => new TrackModeUsage(
                         m.Mode, m.Usage.UsageCount, m.Usage.LastUsedDate, m.Usage.UnlockDate, m.Usage.InCurrentChallenge, m.Usage.AnswerCount, m.Usage.FoundCount))],
-                    row.Genres, row.ThemeIds ?? [], row.AltTitles ?? [], feedbacks.GetValueOrDefault(row.Id), heard.GetValueOrDefault(row.Id));
+                    row.Genres, row.AltTitles ?? [], feedbacks.GetValueOrDefault(row.Id), heard.GetValueOrDefault(row.Id));
             }),
         ];
     }

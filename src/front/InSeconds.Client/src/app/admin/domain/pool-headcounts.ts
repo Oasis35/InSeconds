@@ -1,5 +1,4 @@
 import { PoolTrack, usageOf } from './pool-track';
-import { isPlayableTrack } from './themes';
 
 /** Le mode dont le cooldown décide si un morceau est « tirable » : le Défi du jour. */
 const COOLDOWN_MODE = 'daily';
@@ -9,6 +8,11 @@ const DAY_MS = 86_400_000;
 /** Le jour qui suit `now` en UTC (le jour d'un défi est un jour UTC), `yyyy-MM-dd`. */
 export function tomorrowOf(now: Date): string {
   return new Date(now.getTime() + DAY_MS).toISOString().slice(0, 10);
+}
+
+/** Un morceau que le tirage peut prendre : extrait disponible et morceau pas désactivé. */
+function isPlayableTrack(track: Pick<PoolTrack, 'preview' | 'isDisabled'>): boolean {
+  return !track.isDisabled && track.preview === 'available';
 }
 
 /**

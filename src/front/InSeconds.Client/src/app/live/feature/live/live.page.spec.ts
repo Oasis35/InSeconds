@@ -65,6 +65,19 @@ describe('LivePage', () => {
     expect(q('live-riders')?.textContent).toContain('live.riders.readyMany');
   });
 
+  it('propose les indices sur le morceau en cours, et pas quand la partie n\'en a aucun', async () => {
+    const { q } = await render(LIVE_PLAYING);
+    expect(q('hint-bar')).not.toBeNull();
+    TestBed.resetTestingModule();
+    const without = await render({ ...LIVE_PLAYING, hints: { ...LIVE_PLAYING.hints, perTrip: 0, remaining: 0 } });
+    expect(without.q('hint-bar')).toBeNull();
+  });
+
+  it('réponse partie, résultat retenu : la pastille d\'indice est grisée', async () => {
+    const { el } = await render({ ...LIVE_PLAYING, stop: { ...LIVE_PLAYING.stop!, sent: true, listenedSeconds: 1 } });
+    expect(el.querySelector<HTMLButtonElement>('[data-testid="hint-button"]')!.disabled).toBe(true);
+  });
+
   it('départ ensemble : « Ça part », « Toi » parmi les autres, qui on connaît', async () => {
     const { q } = await render({ ...LIVE_ABOARD, riders: players('Léa*', 'Tom') });
     expect(q('live-departure')?.textContent).toContain('live.starting');

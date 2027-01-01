@@ -5,9 +5,9 @@ import {
 import { provideRouter, withInMemoryScrolling } from '@angular/router';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideServiceWorker } from '@angular/service-worker';
-import { provideTranslateService } from '@ngx-translate/core';
-import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
+import { provideTranslateLoader, provideTranslateService } from '@ngx-translate/core';
 
+import { BundledTranslateLoader } from './core/i18n/bundled-translate.loader';
 import { provideAccount } from './account/feature/provide-account';
 import { provideAdminStatus } from './admin/feature/provide-admin-status';
 import { provideContribution } from './contribution/feature/provide-contribution';
@@ -38,7 +38,7 @@ export const appConfig: ApplicationConfig = {
       withInterceptors([credentialsInterceptor, httpErrorReportingInterceptor, healthCheckInterceptor]),
     ),
     provideTranslateService({
-      loader: provideTranslateHttpLoader({ prefix: 'i18n/', suffix: '.json' }),
+      loader: provideTranslateLoader(BundledTranslateLoader),
     }),
     provideAppInitializer(() => inject(LanguageService).init()),
     provideAppInitializer(() => inject(PageMetaService).init()),

@@ -98,6 +98,12 @@ public sealed class LivePassenger
     /// <summary>Ce que le serveur l'a vu écouter à cet arrêt : le plancher (piège 35).</summary>
     public TrackRound Round { get; private set; } = TrackRound.Start;
 
+    /// <summary>Le niveau de l'indice pris à cet arrêt (0 : aucun), figé à la prise ; vu de lui seul.</summary>
+    public int HintLevel { get; private set; }
+
+    /// <summary>Les indices pris dans cette partie, morceaux manqués compris.</summary>
+    public int HintsUsed { get; private set; }
+
     /// <summary>Son résultat à cet arrêt ; vide tant qu'il n'a pas répondu.</summary>
     public StopResult? ResultAt(int stopNumber) => _results.LastOrDefault(r => r.StopNumber == stopNumber);
 
@@ -117,6 +123,7 @@ public sealed class LivePassenger
         TripId = Guid.NewGuid();
         _results.Clear();
         StopNumber = null;
+        HintLevel = HintsUsed = 0;
     }
 
     internal void Enter(LiveStop stop)
@@ -125,9 +132,16 @@ public sealed class LivePassenger
         LastResult = null;
         Reaction = Vote = null;
         Round = TrackRound.Start;
+        HintLevel = 0;
     }
 
     internal void Listen(decimal seconds) => Round = Round.Listen(seconds);
+
+    internal void TakeHint(int level)
+    {
+        HintLevel = level;
+        HintsUsed++;
+    }
 
     /// <summary>L'arrêt est fini pour tous : ce qu'il a attendu depuis sa réponse est connu.</summary>
     internal void Close(LiveStop stop, DateTimeOffset at)

@@ -1,7 +1,7 @@
 import { LiveStandings, NO_STANDINGS } from '../../domain/live-standings';
 import { LiveBoardPlayer, LiveOther, LivePlayer, LiveReveal, LiveState, LiveStop } from '../../domain/live-state';
 import { RoundSubmission } from '../../../gameplay/domain/track-round';
-import { LiveApi, LiveEntry, LiveOutcome } from '../live.api';
+import { LiveApi, LiveEntry, LiveHintOutcome, LiveOutcome } from '../live.api';
 import { LiveFeed } from '../live.feed';
 
 export const LIVE_REVEAL: LiveReveal = {
@@ -14,7 +14,7 @@ export const LIVE_OTHERS: readonly LiveOther[] = [
 ];
 
 export const LIVE_STOP: LiveStop = {
-  number: 7, remainingSeconds: 60, totalSeconds: 60, playing: true, previewUrl: 'https://cdn.example/a.mp3', waveform: null, listenedSeconds: 0, reveal: null, players: 3, others: [], answered: [], board: [], reaction: null, sent: false, vote: null,
+  number: 7, remainingSeconds: 60, totalSeconds: 60, playing: true, previewUrl: 'https://cdn.example/a.mp3', waveform: null, listenedSeconds: 0, reveal: null, players: 3, others: [], answered: [], board: [], reaction: null, sent: false, vote: null, hint: null,
 };
 
 /** Des joueurs par leur pseudo ; un `*` au bout : un ami. */
@@ -28,6 +28,7 @@ export const LIVE_PARKED: LiveState = {
   phase: 'parked', aboard: false, nextInSeconds: null, pauseSeconds: 5, waitingForOthers: 0, stop: null, trip: null,
   durationScores: [{ seconds: 0.5, score: 1000 }, { seconds: 1, score: 850 }, { seconds: 3, score: 550 }],
   push: false, sequence: 0, riders: [],
+  hints: { perTrip: 2, remaining: 2, unlockSeconds: [1, 3, 5, 10] },
 };
 
 /** Le classement de la partie avant ce morceau. */
@@ -60,6 +61,7 @@ export class FakeLiveApi {
   current: LiveOutcome = ok(LIVE_PARKED);
   boarded: LiveOutcome = ok(LIVE_ABOARD);
   answered: LiveOutcome = ok(LIVE_ANSWERED);
+  hinted: LiveHintOutcome = { kind: 'error' };
   /** Si posée, retient la prochaine relecture (pour la croiser avec une action). */
   holdState: Promise<void> | null = null;
   reads = 0;
@@ -96,6 +98,11 @@ export class FakeLiveApi {
   answer(submission: RoundSubmission): Promise<LiveOutcome> {
     this.calls.push(`answer:${submission.trackId}:${submission.artist ?? ''}`);
     return Promise.resolve(this.answered);
+  }
+
+  hint(stopNumber: number): Promise<LiveHintOutcome> {
+    this.calls.push(`hint:${stopNumber}`);
+    return Promise.resolve(this.hinted);
   }
 
   react(stopNumber: number, reaction: string): Promise<LiveOutcome> {

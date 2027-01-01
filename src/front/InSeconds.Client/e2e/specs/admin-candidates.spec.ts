@@ -216,13 +216,10 @@ test.describe('Admin - sas À valider', () => {
     await expect(page.getByTestId('admin-segments')).toBeVisible();
   });
 
-  test('le rail relie À valider, Morceaux et Thèmes, la page ouverte reste allumée', async ({ page, api }) => {
+  test('le rail relie À valider et Morceaux, la page ouverte reste allumée', async ({ page, api }) => {
     const admin = await openCandidates(page, api);
 
     await expect(admin.tab('À valider')).toHaveAttribute('aria-current', 'page');
-    await admin.tab('Thèmes').click();
-    await expect(page).toHaveURL(/\/admin\/themes/);
-    await expect(admin.tab('Thèmes')).toHaveAttribute('aria-current', 'page');
     await admin.tab('Morceaux').click();
     await expect(page).toHaveURL(/\/admin\/catalogue/);
     await expect(admin.tab('Morceaux')).toHaveAttribute('aria-current', 'page');
@@ -231,7 +228,7 @@ test.describe('Admin - sas À valider', () => {
   test('Sources est un onglet de Contenu : il s\'ouvre depuis chaque page de Contenu et s\'allume comme les autres', async ({ page, api }) => {
     const admin = await openCandidates(page, api);
 
-    for (const [name, path] of [['À valider', 'a-valider'], ['Morceaux', 'catalogue'], ['Thèmes', 'themes']] as const) {
+    for (const [name, path] of [['À valider', 'a-valider'], ['Morceaux', 'catalogue']] as const) {
       await admin.tab(name).click();
       await expect(page).toHaveURL(new RegExp(`/admin/${path}`));
 

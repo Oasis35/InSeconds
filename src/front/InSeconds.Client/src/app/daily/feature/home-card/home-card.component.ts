@@ -58,6 +58,7 @@ export const NO_CHALLENGE_REFRESH_MS = 60_000;
             [recap]="store.recap()"
             [remaining]="remaining()"
             [firstGame]="store.firstGame()"
+            [adminLocked]="store.today()?.state === 'admin_locked'"
             [linked]="store.linked()"
             (startGame)="launcher.start()"
             (openStreak)="streakSheet.open()" />

@@ -45,7 +45,7 @@ public static class GetDailySettingsEndpoint
 /// <summary>
 /// Le défi du jour pour le navigateur courant : lecture seule, ne crée ni joueur, ni cookie, ni partie, et ne génère rien.
 /// </summary>
-/// <param name="State"><c>no_challenge</c> · <c>can_start</c> · <c>resumable</c> · <c>already_played</c> · <c>abandoned</c>.</param>
+/// <param name="State"><c>no_challenge</c> · <c>admin_locked</c> (admin, défi avec un morceau imposé) · <c>can_start</c> · <c>resumable</c> · <c>already_played</c> · <c>abandoned</c>.</param>
 /// <param name="TracksCount">Morceaux du défi (0 sans défi).</param>
 /// <param name="CompletedCount">Morceaux déjà répondus, quand la partie est à reprendre.</param>
 /// <param name="CompletedGames">Parties terminées par le joueur, tous jours confondus (panneau de la série d'un compte, bandeau « crée un compte » d'un invité ; 0 sans joueur).</param>
@@ -67,6 +67,7 @@ public sealed record TodayResponse(
     public const string Resumable = "resumable";
     public const string AlreadyPlayed = "already_played";
     public const string Abandoned = "abandoned";
+    public const string AdminLocked = "admin_locked";
 }
 
 /// <summary>Ses parties d'hier et de la semaine, en chiffres bruts : le front choisit la phrase.</summary>
@@ -90,8 +91,8 @@ public static class GetTodayEndpoint
     /// </summary>
     [WolverineGet("/api/daily/today", OperationId = "getToday")]
     public static async Task<TodayResponse> Get(
-        ICurrentPlayer current, IDailyQueries queries, IDailyStatsQueries stats, IDailyHistoryQueries history, IPlayerDirectory players, IGameCalendar calendar, DailyRules rules,
-        CancellationToken ct)
+        ICurrentPlayer current, IDailyQueries queries, IDailyStatsQueries stats, IDailyHistoryQueries history, IDailyStore store, IPlayerDirectory players, IGameCalendar calendar,
+        DailyRules rules, CancellationToken ct)
     {
         var today = calendar.Today;
         var row = await queries.GetTodayAsync(today, current.PlayerId, ct);
@@ -124,6 +125,9 @@ public static class GetTodayEndpoint
             SessionStatus.Completed => TodayResponse.AlreadyPlayed,
             _ => TodayResponse.Abandoned,
         };
+        if (state == TodayResponse.CanStart && current.IsAdmin
+            && await store.FindChallengeAsync(today, ct) is { } challenge && await AdminForcedTrackLock.AppliesAsync(store, challenge, ct))
+            state = TodayResponse.AdminLocked;
         return new TodayResponse(
             state, row.TracksCount, row.SessionStatus == SessionStatus.Pending ? row.AnswerCount : 0, streakResponse, completedGames, bestScore, yesterdayMedian, recap);
     }

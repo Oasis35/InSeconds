@@ -19,9 +19,23 @@ namespace InSeconds.Api.Modules.Live.Application;
 /// <param name="Push">Le direct est ouvert : le téléphone peut se connecter au hub.</param>
 /// <param name="Sequence">Monte à chaque état rendu : de deux états reçus, le plus petit est le plus ancien.</param>
 /// <param name="Riders">Les autres joueurs à bord, amis de groupe d'abord, donnés aussi à qui n'est pas encore monté.</param>
+/// <param name="Hints">Les indices de sa partie.</param>
 public sealed record LiveStateResponse(
     string Phase, bool Aboard, double? NextInSeconds, int PauseSeconds, int WaitingForOthers, LiveStopResponse? Stop, LiveTripResponse? Trip, IReadOnlyList<DurationScore> Durations, bool Push,
-    long Sequence, IReadOnlyList<LiveRiderResponse> Riders);
+    long Sequence, IReadOnlyList<LiveRiderResponse> Riders, LiveHintStockResponse Hints);
+
+/// <summary>Le stock d'indices d'une partie, comme au Défi du jour.</summary>
+/// <param name="PerTrip">Les indices accordés pour les cinq morceaux (0 : aucun).</param>
+/// <param name="Remaining">Ceux qu'il lui reste.</param>
+/// <param name="UnlockSeconds">Les durées d'écoute qui ouvrent les niveaux 1, 2, 3 puis 4.</param>
+public sealed record LiveHintStockResponse(int PerTrip, int Remaining, IReadOnlyList<decimal> UnlockSeconds);
+
+/// <summary>Un élément révélé par un indice, comme au Défi du jour.</summary>
+public sealed record LiveHintFactResponse(string Kind, string Value);
+
+/// <summary>L'indice qu'il a pris sur un morceau.</summary>
+/// <param name="Level">Le niveau, figé à la prise (1 à 4).</param>
+public sealed record LiveHintResponse(int Level, IReadOnlyList<LiveHintFactResponse> Facts);
 
 /// <summary>Un autre joueur du live : tous les testeurs se voient.</summary>
 /// <param name="Friend">Ils ont un groupe en commun.</param>
@@ -43,9 +57,11 @@ public sealed record LiveRiderResponse(string Pseudo, bool Friend);
 /// <param name="Reaction">La réaction qu'il a envoyée à ce morceau.</param>
 /// <param name="Sent">Il a répondu et son résultat est retenu jusqu'à la fin du morceau (révélation ensemble).</param>
 /// <param name="Vote">Son vote sur ce morceau (<c>more</c> ou <c>less</c>), vu de lui seul.</param>
+/// <param name="Hint">L'indice qu'il a pris sur ce morceau, vu de lui seul.</param>
 public sealed record LiveStopResponse(
     int Number, double RemainingSeconds, int TotalSeconds, bool Playing, string? PreviewUrl, string? Waveform, decimal ListenedSeconds, LiveRevealResponse? Reveal,
-    int Players, IReadOnlyList<LiveOtherResponse> Others, IReadOnlyList<LiveRiderResponse> Answered, IReadOnlyList<LiveBoardResponse> Board, string? Reaction, bool Sent, string? Vote);
+    int Players, IReadOnlyList<LiveOtherResponse> Others, IReadOnlyList<LiveRiderResponse> Answered, IReadOnlyList<LiveBoardResponse> Board, string? Reaction, bool Sent, string? Vote,
+    LiveHintResponse? Hint = null);
 
 /// <summary>Un autre joueur du même morceau : ce qu'il a trouvé, en combien d'écoute et ses points sur ce morceau, jamais ce qu'il a tapé.</summary>
 /// <param name="Done">Faux : il cherche encore (le reste est alors vide).</param>
@@ -98,7 +114,8 @@ public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatch
             rules.DurationScores,
             push,
             sequence,
-            Riders(train.RidersFor(playerId, now, timings), friends));
+            Riders(train.RidersFor(playerId, now, timings), friends),
+            new LiveHintStockResponse(rules.HintsPerTrip, Math.Max(0, rules.HintsPerTrip - (passenger?.HintsUsed ?? 0)), rules.HintUnlockSeconds));
     }
 
     /// <summary>Les amis d'abord, chacun de son côté dans l'ordre alphabétique : ceux qui ne tiennent pas à l'écran sont les moins connus.</summary>
@@ -131,8 +148,13 @@ public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatch
             [.. train.BoardAt(stop, playerId, now, timings).Select(b => new LiveBoardResponse(b.Rider.Pseudo, IsFriend(b.Rider, friends), b.Answered, b.Points, b.Since)).OrderByDescending(b => b.Friend)],
             passenger.Reaction,
             withheld && own is not null,
-            passenger.Vote);
+            passenger.Vote,
+            passenger.HintLevel > 0 ? Hint(passenger.HintLevel, track) : null);
     }
+
+    private static LiveHintResponse Hint(int level, LiveTrack track) =>
+        new(level, [.. TrackHints.Reveal(level, new HintSubject(track.Names.Artist, track.DisplayTitle, track.ReleaseYear, track.ArtistCountry))
+            .Select(f => new LiveHintFactResponse(f.Kind.WireName(), f.Value))]);
 
     private static LiveOtherResponse Other(OtherPlayer other, IReadOnlySet<Guid> friends) => other.Result is { } result
         ? new LiveOtherResponse(other.Rider.Pseudo, IsFriend(other.Rider, friends), true, result.ArtistCorrect, result.TitleCorrect, result.Score, result.ListenedSeconds, other.Reaction)

@@ -4,7 +4,9 @@ paths:
 ---
 # Domaine front `live`
 
-L'écran du train (`/live`, testeurs) ; les règles du jeu vivent côté serveur : `.claude/rules/back/live.md`. Il n'importe que `gameplay` (la manche du défi, sans seconde tentative ni indice).
+L'écran du train (`/live`, testeurs) ; les règles du jeu vivent côté serveur : `.claude/rules/back/live.md`. Il n'importe que `gameplay` (la manche du défi, sans seconde tentative).
+
+- **Indices** (piège 55) : la `HintBarComponent` du Défi du jour, projetée au même endroit (`[roundAids]`), seulement si la partie a un stock. `LiveStore.takeHint` attend que l'écoute choisie soit partie, puis l'état rendu porte l'indice (`stop.hint`) et le stock (`hints.remaining`) ; « plus d'indice » relit l'état, un refus ou une panne se dit sous la rangée et s'oublie au morceau suivant. Aucun chiffre gardé par le store : tout vient du serveur.
 
 - **`LiveStore`** (`data-access/live.store.ts`, fourni par la page avec `TrackRoundStore`) relit `GET /api/live` toutes les 2 s, une relecture à la fois (la suivante part 2 s après la réponse), pile à la fin du compte à rebours pour que les téléphones partent presque ensemble (`refreshDelay`), et tout de suite au retour sur la page. **Le serveur seul fait avancer le train** : les chronos de l'appareil décomptent des durées reçues (`performance.now()`), jamais une heure.
 - **Direct** (`LiveFeed`, `data-access/live.feed.ts`, seule façade de `@microsoft/signalr`, chargé à la demande) : quand l'état dit `push` et que le joueur est à bord, le serveur pousse l'état, et la relecture passe à 4 s (filet et signe de présence, sous le délai d'absence). Connexion impossible ou tombée : relecture à 2 s, redemandée après un délai qui double (2 à 30 s). Un état dont `sequence` est plus petit que celui déjà là est ignoré.

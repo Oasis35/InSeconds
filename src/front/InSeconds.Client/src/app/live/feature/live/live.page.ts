@@ -8,6 +8,7 @@ import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { TrackRoundStore } from '../../../gameplay/data-access/track-round.store';
 import { RoundSubmission } from '../../../gameplay/domain/track-round';
 import { TrackRoundComponent } from '../../../gameplay/feature/track-round/track-round.component';
+import { HintBarComponent } from '../../../gameplay/ui/hint-bar/hint-bar.component';
 import { RoundNextComponent } from '../../../gameplay/ui/round-next/round-next.component';
 import { RoundScoreComponent } from '../../../gameplay/ui/round-score/round-score.component';
 import { BrandComponent } from '../../../ui/brand/brand.component';
@@ -34,12 +35,12 @@ import { LiveRankingComponent } from '../../ui/live-ranking/live-ranking.compone
 
 /**
  * Le live (`/live`, testeurs) : monter, attendre le prochain départ, jouer les mêmes morceaux que les autres au même moment, chacun pour soi. La manche est
- * celle du défi du jour, sans seconde tentative ni indice ; le temps écoulé envoie la saisie telle quelle.
+ * celle du défi du jour, indices compris, sans seconde tentative ; le temps écoulé envoie la saisie telle quelle.
  */
 @Component({
   selector: 'app-live-page',
   imports: [
-    NgTemplateOutlet, TranslatePipe, RouterLink, PointsPipe, SecondsPipe, BrandComponent, ButtonComponent, DecorBackgroundComponent, TrackRoundComponent, RoundScoreComponent, RoundNextComponent,
+    NgTemplateOutlet, TranslatePipe, RouterLink, PointsPipe, SecondsPipe, BrandComponent, ButtonComponent, DecorBackgroundComponent, TrackRoundComponent, RoundScoreComponent, RoundNextComponent, HintBarComponent,
     LiveBadgeComponent, LiveClockComponent, LiveHeaderComponent, LiveRankingComponent, LiveRidersComponent, LiveReactionsComponent, LiveTripEndComponent, LiveVoteComponent,
     LiveArrivalsComponent, LiveBoardComponent, LiveFeedComponent, LiveFoundLineComponent, LiveRosterComponent, LiveStandingsComponent,
   ],

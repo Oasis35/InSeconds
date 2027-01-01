@@ -17,7 +17,7 @@ services:
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__DefaultConnection: "Host=shared-postgres;Port=5432;Database=inseconds;Username=inseconds;Password=${INSECONDS_DB_PASSWORD}"
+      ConnectionStrings__DefaultConnection: "Host=shared-postgres;Port=5432;Database=inseconds;Username=inseconds;Password=${INSECONDS_DB_PASSWORD};Minimum Pool Size=4"
       Brevo__ApiKey: ${BREVO_API_KEY}
       # Clé de l'API YouTube Data (clips des candidats du sas). Vide = la fonction YouTube reste cachée ; jamais de recherche au staging.
       YouTube__ApiKey: ${YOUTUBE_API_KEY:-}

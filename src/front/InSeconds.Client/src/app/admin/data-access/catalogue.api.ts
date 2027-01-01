@@ -8,7 +8,7 @@ import { ArtistTrack, Candidate, CandidatePriority, CandidateSort, CandidateSour
 import { CandidateVideos, ClipState, VideoDetail, VideoOutcome, VideoRefusal } from '../domain/videos';
 import { CheckedPlaylist, FollowedPlaylist, Sources } from '../domain/sources';
 import { Contributor, ContributionsSummary, GivenVote, VoteChoice, VotesSummary, Proposal, ProposalOutcome } from '../domain/contributions';
-import { DeezerResult, ModeUsage, PoolTheme, PoolTrack, PreviewRecheckResult, PreviewState, ThemeAssignment } from '../domain/pool-track';
+import { DeezerResult, ModeUsage, PoolTrack, PreviewRecheckResult, PreviewState } from '../domain/pool-track';
 
 /**
  * Adaptateur de l'API du module Catalogue : seule porte d'entrée vers le client généré
@@ -47,46 +47,6 @@ export class CatalogueApi {
 
   async deleteTrack(id: number): Promise<void> {
     await firstValueFrom(this.client.deleteTrack(id));
-  }
-
-  /** La liste des thèmes de l'admin, avec le nombre de morceaux de chacun. */
-  async listThemes(): Promise<PoolTheme[]> {
-    return (await firstValueFrom(this.client.listThemes())).map(t => ({ id: t.id, name: t.name, trackCount: t.trackCount, icon: t.icon ?? null }));
-  }
-
-  async addTheme(name: string): Promise<void> {
-    await firstValueFrom(this.client.addTheme({ name }));
-  }
-
-  async renameTheme(id: number, name: string): Promise<void> {
-    await firstValueFrom(this.client.renameTheme(id, { name }));
-  }
-
-  /** Donne une icône au thème ; `null` la retire. */
-  async setThemeIcon(id: number, icon: string | null): Promise<void> {
-    await firstValueFrom(this.client.setThemeIcon(id, { icon: icon ?? undefined }));
-  }
-
-  async deleteTheme(id: number): Promise<void> {
-    await firstValueFrom(this.client.deleteTheme(id));
-  }
-
-  /** Vide le thème : le retire de tous les morceaux qui l'ont, en une transaction ; rend le nombre de liens retirés. */
-  async clearTheme(id: number): Promise<number> {
-    return (await firstValueFrom(this.client.clearTheme(id))).removed;
-  }
-
-  /** Remplace les thèmes d'un morceau (jamais de saisie libre : des thèmes de la liste). */
-  async setTrackThemes(id: number, themeIds: readonly number[]): Promise<void> {
-    await firstValueFrom(this.client.setTrackThemes(id, { themeIds: [...themeIds] }));
-  }
-
-  /** Ajoute des morceaux à des thèmes en une requête, sans rien retirer (un lien déjà là est ignoré) ; rend le nombre de liens créés. */
-  async assignTracksToThemes(assignments: readonly ThemeAssignment[]): Promise<number> {
-    const result = await firstValueFrom(this.client.assignTracksToThemes({
-      assignments: assignments.map(a => ({ themeId: a.themeId, trackIds: [...a.trackIds] })),
-    }));
-    return result.added;
   }
 
   /** Les morceaux à comparer à un candidat : ceux de son artiste au pool, et ses proches au sas. */
@@ -238,7 +198,7 @@ export class CatalogueApi {
     return results.filter(result => result.deezerTrackId !== track.deezerTrackId && result.previewUrl);
   }
 
-  /** Reprend un morceau du pool depuis une autre version de Deezer (identifiant, noms, pochette, année, rang, extrait) ; thèmes et titres alternatifs sont gardés. */
+  /** Reprend un morceau du pool depuis une autre version de Deezer (identifiant, noms, pochette, année, rang, extrait) ; les titres alternatifs sont gardés. */
   async replaceSource(id: number, deezerTrackId: number): Promise<void> {
     await firstValueFrom(this.client.updateTrack(id, { deezerTrackId }));
   }
@@ -358,7 +318,6 @@ function toPoolTrack(item: TrackListItem): PoolTrack {
     isUsed: item.isUsed,
     usages: item.usages.map(toModeUsage),
     genres: item.genres,
-    themeIds: item.themeIds ?? [],
     altTitles: item.altTitles ?? [],
     feedback: item.feedback ? { more: item.feedback.more, less: item.feedback.less } : null,
     heard: item.heard ? { answers: item.heard.answers, found: item.heard.found, listenedSeconds: item.heard.listenedSeconds } : null,

@@ -13,12 +13,12 @@ public class CatalogueOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
 
         Assert.Equal(
             [
-                "addCandidates", "addTheme", "addTrack", "assignTracksToThemes", "checkPlaylist", "clearTheme", "confirmSubstitution", "contribCastVote", "contribCountVotes",
+                "addCandidates", "addTrack", "checkPlaylist", "confirmSubstitution", "contribCastVote", "contribCountVotes",
                 "contribListProposals", "contribListVotes", "contribProposalPreview", "contribPropose", "contribSearch", "contribStatus", "contribVotePreview", "contribWithdrawProposal",
-                "deleteTheme", "deleteTrack", "dismissCandidates", "findClips", "followPlaylist", "getCandidateArtistTracks", "getCandidatePreview", "getCatalogueHealth", "getContributionsSummary", "getContributor",
-                "getSources", "getVotesSummary", "listCandidateVideos", "listCandidates", "listSubstitutions", "listThemes", "listTracks", "previewVideo", "recheckTrackPreviews",
-                "rejectSubstitution", "removeCandidateVideo", "renameTheme", "renameTrack", "replaceSubstitution", "rereadCandidateFans", "rereadCandidates", "restoreSubstitution",
-                "runSuggestions", "searchDeezer", "searchTracks", "sendTrackToVote", "setCandidateVideo", "setThemeIcon", "setTrackDisabled", "setTrackThemes", "submitCandidatesToVote",
+                "deleteTrack", "dismissCandidates", "findClips", "followPlaylist", "getCandidateArtistTracks", "getCandidatePreview", "getCatalogueHealth", "getContributionsSummary", "getContributor",
+                "getSources", "getVotesSummary", "listCandidateVideos", "listCandidates", "listSubstitutions", "listTracks", "previewVideo", "recheckTrackPreviews",
+                "rejectSubstitution", "removeCandidateVideo", "renameTrack", "replaceSubstitution", "rereadCandidateFans", "rereadCandidates", "restoreSubstitution",
+                "runSuggestions", "searchDeezer", "searchTracks", "sendTrackToVote", "setCandidateVideo", "setTrackDisabled", "submitCandidatesToVote",
                 "unfollowPlaylist", "updateTrack", "verifyMusicBrainz",
             ],
             OperationIds(document).Order(StringComparer.Ordinal));
