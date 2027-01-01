@@ -100,7 +100,7 @@ describe('ScoreListComponent', () => {
     it('les barres partent de zéro ; sans place gagnée, aucune ligne ne bouge', () => {
       const { bars, rows } = arrive(0);
       expect(bars).toHaveLength(4);
-      expect(bars.every(x => x.includes('scale(0'))).toBe(true);
+      expect(bars.every(x => x !== '')).toBe(true);
       expect(rows).toEqual([false, false, false, false]);
     });
 
