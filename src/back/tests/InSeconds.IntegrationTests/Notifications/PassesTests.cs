@@ -8,6 +8,7 @@ using InSeconds.Api.Modules.Notifications.Contracts;
 using InSeconds.Api.Modules.Notifications.Domain;
 using InSeconds.IntegrationTests.Jobs;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace InSeconds.IntegrationTests.Notifications;
 
@@ -21,10 +22,17 @@ public class PassesTests(PostgresFixture postgres) : IAsyncLifetime
     private static readonly NotificationPass Noon = new("noon", 13, new("Midi", "Noon"));
     private static readonly NotificationPlan Plan = new([.. NotificationPasses.All, Noon]);
 
+    /// <summary>
+    /// Midi le jour même : de 23 h à 5 h à Paris, une relance échoue. La date reste celle d'aujourd'hui, Hangfire datant ses exécutions
+    /// à l'heure réelle et l'admin ne lisant que les dernières.
+    /// </summary>
+    private readonly FakeTimeProvider _time = new(new DateTimeOffset(DateTime.UtcNow.Date.AddHours(12), TimeSpan.Zero));
+
     private ApiFactory _api = null!;
 
     public async ValueTask InitializeAsync() => _api = new ApiFactory(await postgres.CreateDatabaseAsync(),
         services => services
+            .AddSingleton<TimeProvider>(_time)
             .AddSingleton(Plan)
             .AddScoped<INotificationSource, NoonSource>()
             .AddScheduledJob<SendNotificationsJob>(SendNotificationsJob.Id, Plan.Cron, timeZone: NotificationPlan.TimeZone),
