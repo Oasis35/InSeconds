@@ -28,11 +28,11 @@
     <!-- Dessin d'images (licence MIT) : l'aperçu d'un défi sur playlist (InSeconds.ShareImages). Sans police ni fontconfig dans l'image Docker. -->
     <PackageVersion Include="SkiaSharp" Version="4.159.0" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
-    <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="7.4.3" />
-    <PackageVersion Include="WolverineFx.Http" Version="7.4.3" />
-    <PackageVersion Include="WolverineFx.Http.FluentValidation" Version="7.4.3" />
-    <PackageVersion Include="WolverineFx.Postgresql" Version="7.4.3" />
-    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="7.4.3" />
+    <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="7.4.4" />
+    <PackageVersion Include="WolverineFx.Http" Version="7.4.4" />
+    <PackageVersion Include="WolverineFx.Http.FluentValidation" Version="7.4.4" />
+    <PackageVersion Include="WolverineFx.Postgresql" Version="7.4.4" />
+    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="7.4.4" />
   </ItemGroup>
   <ItemGroup Label="Tests">
     <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.1" />
