@@ -21,6 +21,8 @@ interface HomeState {
   results: readonly AnsweredTrack[];
   /** Le nombre de morceaux du défi de la partie qui vient de finir. */
   finishedTrackCount: number;
+  /** La partie vient de finir et sa fête n'a pas encore été jouée (`takeCelebration`). */
+  celebrate: boolean;
   streak: Streak | null;
   /** La partie du jour a été abandonnée (écran « déjà joué »). */
   abandoned: boolean;
@@ -42,6 +44,7 @@ const initialState: HomeState = {
   stale: false,
   results: [],
   finishedTrackCount: 0,
+  celebrate: false,
   streak: null,
   abandoned: false,
   abandonLoading: false,
@@ -248,10 +251,17 @@ export const HomeStore = signalStore(
 
       /** La dernière réponse est rendue : le résultat de la partie, sur l'accueil, avec les statistiques du jour et la série relues. */
       finishGame(results: readonly AnsweredTrack[], trackCount: number): void {
-        patchState(store, { screen: 'done', results, finishedTrackCount: trackCount, stale: false });
+        patchState(store, { screen: 'done', results, finishedTrackCount: trackCount, celebrate: true, stale: false });
         startCountdown();
         void loadStats();
         void refreshStreak();
+      },
+
+      /** La fin de partie à fêter, une seule fois : la carte la prend en arrivant de la manche, un retour sur l'accueil ne la rejoue pas. */
+      takeCelebration(): boolean {
+        const due = store.celebrate();
+        if (due) patchState(store, { celebrate: false });
+        return due;
       },
 
       /** Ferme la tuile « crée un compte » d'un invité et rend la fermeture à mémoriser (la page la garde dans le navigateur). */

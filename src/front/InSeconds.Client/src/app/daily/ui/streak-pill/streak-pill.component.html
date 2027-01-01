@@ -8,7 +8,7 @@
           class="inline-flex items-center px-1 text-sm font-semibold tabular-nums whitespace-nowrap cursor-pointer touch-manipulation"
           [class]="compact() ? 'min-h-9 gap-2' : 'min-h-11 gap-2.5'">
     <span class="flex items-center gap-1.5 text-(--color-accent-3)">
-      <app-streak-icon name="flame" />
+      <app-streak-icon name="flame" data-motion="streak-flame" />
       @if (compact()) {
         <span aria-hidden="true">{{ streak()?.streak ?? 0 }}</span><span class="sr-only">{{ daysKey() | translate: { n: streak()?.streak ?? 0 } }}</span>
       } @else {

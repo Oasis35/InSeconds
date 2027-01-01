@@ -3,7 +3,8 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRe
 import { TranslatePipe } from '@ngx-translate/core';
 import { vibrate } from '../../../ui/motion/haptics';
 import { revealAnswer } from '../../../ui/motion/motion';
-import { RoundResult, foundSomething } from '../../domain/round-result';
+import { RoundResult, foundSomething, verdictOf } from '../../domain/round-result';
+import { COVER_RING } from '../cover-ring';
 import { GuessTimeChartComponent } from '../guess-time-chart/guess-time-chart.component';
 import { MembraneComponent } from '../membrane/membrane.component';
 
@@ -81,14 +82,8 @@ export class RevealCardComponent {
   /** La place du bouton du lecteur à l'écran juste avant la révélation : la pochette en part. `null` : elle se pose sur place. */
   readonly from = input<DOMRect | null>(null);
   protected readonly found = computed(() => foundSomething(this.result()));
-  protected readonly verdict = computed(() => {
-    const { artistCorrect, titleCorrect } = this.result();
-    if (artistCorrect && titleCorrect) return 'all';
-    return this.found() ? 'half' : 'none';
-  });
-  /** Le tour de la pochette : vert si tout est trouvé, rouge si rien, neutre sinon. */
-  protected readonly ring = computed(() =>
-    ({ all: 'var(--color-success)', half: 'var(--border-neutral)', none: 'var(--color-fail)' })[this.verdict()]);
+  protected readonly verdict = computed(() => verdictOf(this.result()));
+  protected readonly ring = computed(() => COVER_RING[this.verdict()]);
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { NewYearPhase } from './new-year';
-import { SparkleBurstComponent } from './sparkle-burst.component';
+import { SparkleBurstComponent } from '../sparkle-burst/sparkle-burst.component';
 
 const SWAP_MS = 4200;
 

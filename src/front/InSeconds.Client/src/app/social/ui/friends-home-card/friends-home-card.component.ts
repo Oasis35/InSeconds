@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
-import { enterHomeCard } from '../../../ui/motion/motion';
+import { climb, enterHomeCard } from '../../../ui/motion/motion';
 import { motionReduced } from '../../../ui/motion/reduced-motion';
 import { Group, avatarOf, initialOf } from '../../domain/group';
 import { GroupLineComponent } from '../group-line/group-line.component';
@@ -12,6 +12,8 @@ import { FRIENDS_TOP_SIZE, FriendPresence, FriendsCardView, playedCountKey, play
 /** Les segments de la barre d'une ligne du classement, et la longueur d'un balayage qui compte. */
 const BAR_SEGMENTS = 14;
 const SWIPE_DISTANCE = 40;
+/** La carte du résultat se pose d'abord (score, flamme), puis la ligne du joueur monte ; en secondes. */
+const CLIMB_DELAY = 1.1;
 
 /**
  * La carte amis de l'accueil, sous la carte du défi, sans cadre. Une petite tuile violette (« joué 2/5 ») ouvre le bloc, à côté du nom du groupe et de « Julie et Max ont joué » ;
@@ -144,6 +146,8 @@ export class FriendsHomeCardComponent {
   readonly groups = input<readonly Group[]>([]);
   /** Où en est le partage du lien du groupe (« Lien copié », « Copie impossible » quelques secondes), rendu par l'entrée qui le fait. */
   readonly inviteState = input<'idle' | 'copied' | 'failed'>('idle');
+  /** Le défilement des groupes attend (la fin de partie se joue encore devant la page). */
+  readonly hold = input(false);
   /** Le joueur touche « Inviter un ami » : le groupe en cours. À traiter dans le clic (le menu de partage refuse un appel après un `await`). */
   readonly invite = output<number>();
   /** Le joueur choisit un autre groupe (son nom ou un balayage). */
@@ -155,7 +159,7 @@ export class FriendsHomeCardComponent {
 
   /** Le défilement tourne : plusieurs groupes, jamais touché, pas de mouvement réduit. */
   private readonly touched = signal(motionReduced());
-  protected readonly turning = computed(() => !this.touched() && this.groups().length > 1);
+  protected readonly turning = computed(() => !this.hold() && !this.touched() && this.groups().length > 1);
   private start: { x: number; y: number } | null = null;
   /** Le geste en cours était un balayage : le clic qui le suit à la souris n'ouvre rien. */
   private swiped = false;
@@ -205,10 +209,31 @@ export class FriendsHomeCardComponent {
   });
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
     // Elle arrive juste après la carte du défi.
     afterNextRender(() => enterHomeCard(this.host.nativeElement, 0.06));
+  }
+
+  /**
+   * Le défi vient d'être fini : la ligne du joueur part du bas de la liste et monte à sa place, les autres descendent d'un cran. Rien tant que le
+   * classement n'est pas là, ni s'il reste dernier. La carte n'est amenée à l'écran que si le joueur n'y a pas encore touché.
+   */
+  climb(): void {
+    if (this.view().kind !== 'revealed') return;
+    const rows = Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('[data-testid="friends-card-row"]'));
+    const mine = rows.findIndex(row => row.dataset['me'] === 'true');
+    if (mine < 0 || mine === rows.length - 1) return;
+    // Le joueur a déjà la main (un toucher, un défilement) : la page ne bouge pas sous son doigt.
+    let busy = false;
+    const gestures = new AbortController();
+    for (const gesture of ['pointerdown', 'wheel', 'keydown']) window.addEventListener(gesture, () => (busy = true), { signal: gestures.signal, passive: true });
+    this.destroyRef.onDestroy(() => gestures.abort());
+    climb(rows[mine], rows.slice(mine + 1), CLIMB_DELAY, () => {
+      gestures.abort();
+      if (!busy) this.host.nativeElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
   }
 
   protected stop(): void {

@@ -44,4 +44,19 @@ describe('SparkleBurstComponent', () => {
     expect(element.querySelectorAll('.sp')).toHaveLength(0);
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it('coup sur coup : quatre gerbes, puis plus rien', () => {
+    vi.useFakeTimers();
+    const fixture = TestBed.createComponent(SparkleBurstComponent);
+    fixture.componentRef.setInput('pace', 'quick');
+    fixture.componentRef.setInput('startAfterMs', 100);
+    fixture.detectChanges();
+    vi.advanceTimersByTime(1100);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('.shot')).toHaveLength(4);
+
+    vi.advanceTimersByTime(5000);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('.shot')).toHaveLength(0);
+  });
 });
