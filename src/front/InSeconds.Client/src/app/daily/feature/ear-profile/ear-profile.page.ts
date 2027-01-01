@@ -6,6 +6,8 @@ import { LanguageService } from '../../../core/i18n/language.service';
 import { AccountLinkComponent } from '../../../core/shell/account-link/account-link.component';
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
+import { SkeletonComponent } from '../../../ui/skeleton/skeleton.component';
+import { GrowDirective } from '../../../ui/motion/grow.directive';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { SecondsPipe } from '../../../ui/format/seconds.pipe';
 import { CountryNamePipe } from '../../../ui/format/country-name.pipe';
@@ -28,7 +30,7 @@ const PERIODS: readonly ProfilePeriod[] = ['8w', '6m', 'all'];
   selector: 'app-ear-profile-page',
   imports: [
     TranslatePipe, RouterLink, PointsPipe, SecondsPipe, CountryNamePipe, DecorBackgroundComponent, BrandComponent, AccountLinkComponent, HomeLegalLineComponent,
-    EarProfileChartComponent, StatusScreenComponent, StatRingComponent,
+    EarProfileChartComponent, StatusScreenComponent, StatRingComponent, SkeletonComponent, GrowDirective,
   ],
   providers: [EarProfileStore],
   changeDetection: ChangeDetectionStrategy.OnPush,

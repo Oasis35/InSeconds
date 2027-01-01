@@ -1,5 +1,5 @@
 import { gsap } from 'gsap';
-import { AnswerReveal, cheer, climb, countDown, enterHomeCard, fadeAway, fillBarsInTurn, fillTogether, flare, glide, land, parade, pressIn, revealAnswer, settleIn, shake, turnPage } from './motion';
+import { AnswerReveal, cheer, climb, countDown, dealIn, enterHomeCard, fadeAway, fillBarsInTurn, fillTogether, fillCalendar, fillRing, flare, glide, growWhenSeen, land, parade, pressIn, revealAnswer, settleIn, shake, tossAside, turnPage } from './motion';
 
 const flag = globalThis.window as { __disableAnimations?: boolean };
 
@@ -257,6 +257,60 @@ describe('motion', () => {
 
       expect(onEnd).toHaveBeenCalledTimes(3);
       expect(gsap.isTweening(element)).toBe(false);
+    });
+  });
+
+  describe('les écrans calmes', () => {
+    const bars = () => {
+      element.innerHTML = '<i style="display:block;height:20px"></i><i style="display:block;height:20px"></i>';
+      return Array.from(element.children) as HTMLElement[];
+    };
+
+    it.each(['up', 'light', 'draw'] as const)('« %s » attend d\'être à l\'écran, puis ne laisse aucun style de mouvement', async growth => {
+      element.style.marginTop = '5000px';
+      const parts = bars();
+      const before = parts[0].style.cssText;
+      growWhenSeen(element, parts, growth);
+      expect(parts[0].style.cssText).not.toBe(before);
+      await new Promise(resolve => setTimeout(resolve, 150));
+      expect(gsap.getTweensOf(parts[0])[0].progress()).toBe(0);
+
+      element.scrollIntoView();
+      await vi.waitFor(() => expect(parts.map(part => part.style.transform + part.style.opacity + part.style.clipPath).join('')).toBe(''), { timeout: 3000 });
+      window.scrollTo(0, 0);
+    });
+
+    it('un anneau arrêté en chemin montre la vraie mesure', () => {
+      const stop = fillRing(element, '62%');
+      expect(element.style.getPropertyValue('--ratio')).toBe('0%');
+      stop();
+      expect(element.style.getPropertyValue('--ratio')).toBe('62%');
+    });
+
+    it('la carte jugée laisse une copie qui part, la suivante se pose', async () => {
+      const [card] = bars();
+      tossAside(card, 'left');
+      const copy = document.body.lastElementChild as HTMLElement;
+      expect(copy).not.toBe(element);
+      expect(copy.inert).toBe(true);
+      dealIn(card);
+      expect(card.style.opacity).toBe('0');
+      await vi.waitFor(() => expect(copy.isConnected).toBe(false));
+      gsap.getTweensOf(card).forEach(tween => tween.progress(1));
+      expect(card.style.opacity + card.style.transform).toBe('');
+    });
+
+    it('en mouvement réduit, tout est déjà dessiné', () => {
+      flag.__disableAnimations = true;
+      const parts = bars();
+      growWhenSeen(element, parts, 'up')();
+      fillCalendar(parts, parts[0])();
+      fillRing(element, '62%')();
+      tossAside(parts[0], 'right');
+      dealIn(parts[0]);
+      expect(element.style.getPropertyValue('--ratio')).toBe('');
+      expect(parts.map(part => part.style.transform).join('')).toBe('');
+      expect(document.body.lastElementChild).toBe(element);
     });
   });
 });

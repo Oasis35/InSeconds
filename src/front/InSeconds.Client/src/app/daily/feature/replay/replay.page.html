@@ -25,7 +25,7 @@
 
     @switch (store.status()) {
       @case ('loading') {
-        <p class="text-sm text-center animate-pulse text-(--text-faint)">{{ 'ui.history.loading' | translate }}</p>
+        <app-skeleton shape="list" [label]="'ui.history.loading' | translate" />
       }
       @case ('error') {
         <app-status-screen titleKey="daily.error.title" bodyKey="daily.error.body" [errorCode]="errorReporting.lastErrorCode()" (retry)="retry()" />

@@ -5,6 +5,7 @@ import { SessionStore } from '../../../core/session/session.store';
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
+import { SkeletonComponent } from '../../../ui/skeleton/skeleton.component';
 import { PendingInvite } from '../../data-access/pending-invite';
 import { SocialApi } from '../../data-access/social.api';
 import { Invitation, isInviteCode } from '../../domain/group';
@@ -22,7 +23,7 @@ const REFUSAL_KEYS: Readonly<Record<string, string>> = {
  */
 @Component({
   selector: 'app-join-group-page',
-  imports: [TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent],
+  imports: [TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './join-group.page.html',
 })

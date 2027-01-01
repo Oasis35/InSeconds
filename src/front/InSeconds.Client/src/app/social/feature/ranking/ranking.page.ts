@@ -12,6 +12,7 @@ import { BrandComponent } from '../../../ui/brand/brand.component';
 import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
+import { SkeletonComponent } from '../../../ui/skeleton/skeleton.component';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { playedCountKey, playedPhrase } from '../../domain/friends-card';
 import { GroupShare } from '../../data-access/group-share';
@@ -45,7 +46,7 @@ const VIEWS: readonly { readonly id: GroupView; readonly labelKey: string }[] = 
   selector: 'app-ranking-page',
   imports: [HomeLegalLineComponent,
     TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, AccountLinkComponent, ButtonComponent,
-    ScoreListComponent, TodayPlayedComponent, BlockTileComponent, GroupLineComponent],
+    ScoreListComponent, TodayPlayedComponent, BlockTileComponent, GroupLineComponent, SkeletonComponent],
   providers: [GroupsStore, GroupShare],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ranking.page.html',

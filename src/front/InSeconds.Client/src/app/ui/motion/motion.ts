@@ -3,7 +3,7 @@ import { motionReduced } from './reduced-motion';
 
 /**
  * Les animations du site, sur GSAP : de petits gestes physiques (une carte qui monte, un champ qui tremble, un chiffre qui marque un temps fort),
- * jamais de lueur ; un rebond léger est réservé à une réussite ou à la première ouverture du jour. Seuls `transform` et `opacity` bougent (plus le tracé d'un petit dessin, et
+ * jamais de lueur ; un rebond léger est réservé à une réussite ou à la première ouverture du jour. Seuls `transform` et `opacity` bougent (plus le tracé d'un petit dessin ou d'une courbe, et
  * l'anneau d'un décompte, `onEachFrame`), et rien ne s'anime entre un clic et le son qu'il lance. En mouvement réduit (et dans les tests de bout en bout), tout est posé sans animation.
  */
 
@@ -136,6 +136,17 @@ export function revealAnswer(parts: AnswerReveal): () => void {
   return () => timeline.kill();
 }
 
+/** La copie d'un élément, posée par-dessus la page à la place de l'original, sans prise au toucher ni aux lecteurs d'écran : elle peut partir pendant que l'original change. */
+function ghostOf(element: HTMLElement, place = element.getBoundingClientRect()): HTMLElement {
+  const copy = element.cloneNode(true) as HTMLElement;
+  for (const part of [copy, ...Array.from(copy.querySelectorAll<HTMLElement>('[data-testid]'))]) delete part.dataset['testid'];
+  copy.setAttribute('aria-hidden', 'true');
+  copy.inert = true;
+  Object.assign(copy.style, { position: 'fixed', left: `${place.x}px`, top: `${place.y}px`, width: `${place.width}px`, margin: '0', zIndex: '30', pointerEvents: 'none' });
+  (element.closest('main') ?? document.body).append(copy);
+  return copy;
+}
+
 /**
  * Une carte s'en va dans un petit trait : c'est une copie qui vole, posée par-dessus la page, sans prise au toucher ni aux lecteurs d'écran. L'original
  * peut donc disparaître tout de suite, et ce qui le remplace n'attend rien.
@@ -143,12 +154,7 @@ export function revealAnswer(parts: AnswerReveal): () => void {
 export function flyInto(card: HTMLElement, target: HTMLElement): void {
   if (motionReduced()) return;
   const from = card.getBoundingClientRect(), to = target.getBoundingClientRect();
-  const copy = card.cloneNode(true) as HTMLElement;
-  for (const element of [copy, ...Array.from(copy.querySelectorAll<HTMLElement>('[data-testid]'))]) delete element.dataset['testid'];
-  copy.setAttribute('aria-hidden', 'true');
-  copy.inert = true;
-  Object.assign(copy.style, { position: 'fixed', left: `${from.x}px`, top: `${from.y}px`, width: `${from.width}px`, margin: '0', zIndex: '30', pointerEvents: 'none' });
-  (card.closest('main') ?? document.body).append(copy);
+  const copy = ghostOf(card, from);
   gsap.to(copy, {
     x: to.x + to.width / 2 - (from.x + from.width / 2), y: to.y + to.height / 2 - (from.y + from.height / 2), scale: 0.04, opacity: 0.2,
     duration: 0.28, ease: 'power1.in',
@@ -264,4 +270,68 @@ export function settleIn(element: HTMLElement): void {
   // Les transitions CSS du bouton (survol) ne doivent pas lisser le mouvement.
   gsap.set(element, { transition: 'none' });
   gsap.fromTo(element, { y: 22, scale: 0.94 }, { y: 0, scale: 1, duration: 0.5, delay: 0.15, ease: OPENING, clearProps: 'transform,transition' });
+}
+
+/** Ce qui vient d'être jugé s'en va du côté de la réponse touchée : une copie, l'original montre déjà le suivant (`dealIn`). */
+export function tossAside(element: HTMLElement, side: 'left' | 'down' | 'right'): void {
+  if (motionReduced()) return;
+  const copy = ghostOf(element);
+  const away = { left: { xPercent: -115, rotation: -8 }, down: { y: 110, scale: 0.9 }, right: { xPercent: 115, rotation: 8 } }[side];
+  gsap.to(copy, { ...away, opacity: 0, duration: 0.32, ease: 'power2.in', onComplete: () => copy.remove() });
+}
+
+/** La carte suivante se pose à la place de celle qui part. */
+export function dealIn(element: HTMLElement): void {
+  if (motionReduced()) return;
+  gsap.fromTo(element, { opacity: 0, scale: 0.88 }, { opacity: 1, scale: 1, duration: 0.35, delay: 0.14, ease: SETTLE, clearProps: MOVED, overwrite: 'auto' });
+}
+
+/** Comment un dessin se fait : des barres poussent vers le haut, des traits s'allument l'un après l'autre, une courbe se trace de gauche à droite. */
+export type Growth = 'up' | 'light' | 'draw';
+const GROWTHS: Readonly<Record<Growth, readonly [gsap.TweenVars, gsap.TweenVars]>> = {
+  up: [{ scaleY: 0, transformOrigin: 'center bottom' }, { scaleY: 1, duration: 0.5, ease: SETTLE, clearProps: MOVED_BY_SCALE }],
+  light: [{ opacity: 0.1, scaleY: 0.3 }, { opacity: 1, scaleY: 1, duration: 0.25, ease: SETTLE, clearProps: MOVED }],
+  draw: [{ clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1, ease: 'power2.inOut', clearProps: 'clipPath' }],
+};
+
+/** Rappelle `onSeen` la première fois que `element` entre à l'écran. Rend de quoi l'oublier. */
+function whenSeen(element: HTMLElement, onSeen: () => void): () => void {
+  const observer = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    observer.disconnect();
+    onSeen();
+  }, { threshold: 0.25 });
+  observer.observe(element);
+  return () => observer.disconnect();
+}
+
+/** `elements` se dessinent quand `root` entre à l'écran. Rend de quoi l'arrêter. */
+export function growWhenSeen(root: HTMLElement, elements: readonly HTMLElement[], growth: Growth): () => void {
+  if (motionReduced() || elements.length === 0) return () => undefined;
+  const [from, to] = GROWTHS[growth];
+  const tween = gsap.fromTo(elements, from, { ...to, stagger: { amount: Math.min(0.5, elements.length * 0.04) }, paused: true });
+  const forget = whenSeen(root, () => tween.play());
+  return () => {
+    forget();
+    tween.kill();
+  };
+}
+
+/** Un anneau se remplit jusqu'à `percent` (sa variable CSS `--ratio`) quand il entre à l'écran ; arrêté, il montre tout de suite la vraie mesure. */
+export function fillRing(ring: HTMLElement, percent: string): () => void {
+  if (motionReduced()) return () => undefined;
+  const tween = gsap.fromTo(ring, { '--ratio': '0%', scale: 0.8 }, { '--ratio': percent, scale: 1, duration: 0.9, ease: 'power2.out', clearProps: 'transform', paused: true });
+  const forget = whenSeen(ring, () => tween.play());
+  return () => {
+    forget();
+    tween.progress(1).kill();
+  };
+}
+
+/** Les jours d'un mois arrivent l'un après l'autre, puis le meilleur marque le coup. */
+export function fillCalendar(days: readonly HTMLElement[], best: HTMLElement | null): () => void {
+  if (motionReduced() || days.length === 0) return () => undefined;
+  const timeline = gsap.timeline().from(days, { scale: 0.3, opacity: 0, duration: 0.3, stagger: { amount: 0.55 }, ease: SETTLE, clearProps: MOVED });
+  if (best) timeline.to(best, { scale: 1.3, duration: 0.16, yoyo: true, repeat: 1 }).set(best, { clearProps: 'transform' });
+  return () => timeline.progress(1).kill();
 }

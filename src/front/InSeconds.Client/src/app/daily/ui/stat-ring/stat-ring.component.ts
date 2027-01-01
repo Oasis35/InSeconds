@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, input, viewChild } from '@angular/core';
+import { fillRing } from '../../../ui/motion/motion';
 
 /**
  * Un chiffre du joueur dans un rond, avec son libellé dessous. Un anneau mesure (`ratio` de 0 à 1 : la part jouée, le score sur le maximum),
@@ -9,7 +10,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col items-center gap-3 min-w-0 text-center' },
   template: `
-    <span class="stat-shape" [class.stat-shape--count]="ratio() === null" [style.--size]="size() + 'px'" [style.--ratio]="percent()" data-testid="stat-ring">
+    <span #ring class="stat-shape" [class.stat-shape--count]="ratio() === null" [style.--size]="size() + 'px'" [style.--ratio]="percent()" data-testid="stat-ring">
       <span class="stat-value" [style.color]="highlight() ? 'var(--color-accent-3)' : 'var(--text-hi)'" data-testid="stat-value">{{ value() }}</span>
     </span>
     <span class="text-[13px] leading-snug text-(--text-muted)">
@@ -44,6 +45,13 @@ export class StatRingComponent {
   readonly ratio = input<number | null>(null);
   readonly highlight = input(false);
   readonly size = input(92);
+
+  private readonly ring = viewChild.required<ElementRef<HTMLElement>>('ring');
+
+  constructor() {
+    // L'anneau se remplit en arrivant à l'écran, et de nouveau quand sa mesure change (un autre mois).
+    afterRenderEffect(onCleanup => onCleanup(fillRing(this.ring().nativeElement, this.percent())));
+  }
 
   protected readonly percent = computed(() => `${Math.min(1, Math.max(0, this.ratio() ?? 0)) * 100}%`);
 }

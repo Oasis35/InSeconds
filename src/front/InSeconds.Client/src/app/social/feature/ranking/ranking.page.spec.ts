@@ -167,7 +167,7 @@ describe('RankingPage', () => {
     await TestBed.inject(Router).navigateByUrl('/ranking?group=7');
     await settle();
     expect(el.querySelectorAll('[data-testid="score-row"]')).toHaveLength(0);
-    expect(find(el, 'ranking-loading')).not.toBeNull();
+    expect(find(el, 'skeleton')).not.toBeNull();
 
     release();
     await settle();

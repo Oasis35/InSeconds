@@ -95,8 +95,9 @@ export const VoterStore = signalStore(
         }
       },
 
-      async vote(track: VoteTrack, choice: VoteChoice): Promise<void> {
-        if (store.sending()) return;
+      /** Pose la voix ; rend `true` si le serveur l'a reçue. */
+      async vote(track: VoteTrack, choice: VoteChoice): Promise<boolean> {
+        if (store.sending()) return false;
         clearTimeout(undoTimer);
         patchState(store, { sending: true, voteError: null, undoId: null, goneTitle: null });
         try {
@@ -104,6 +105,7 @@ export const VoterStore = signalStore(
           sync(store.tracks().map(item => (item.candidateId === track.candidateId ? { ...item, myChoice: choice } : item)));
           patchState(store, { sending: false, editingId: null, undoId: store.tracks().some(item => item.candidateId === track.candidateId) ? track.candidateId : null });
           undoTimer = setTimeout(() => patchState(store, { undoId: null }), UNDO_WINDOW_MS);
+          return true;
         } catch (error) {
           const appError = await toAppError(error);
           if (appError.status === 404) {
@@ -112,6 +114,7 @@ export const VoterStore = signalStore(
           } else {
             patchState(store, { sending: false, voteError: appError });
           }
+          return false;
         }
       },
 
