@@ -130,7 +130,7 @@ import { ButtonComponent } from '../../../ui/button/button.component';
 
         @if (phase === 'revealed') {
           @if (result(); as revealed) {
-            <app-reveal-card [result]="revealed" [bass]="round.bass()" [showStats]="showStats()">
+            <app-reveal-card [result]="revealed" [from]="discAt()" [bass]="round.bass()" [showStats]="showStats()">
               <ng-content select="[roundScore]" ngProjectAs="[roundScore]" />
               <ng-content select="[roundNext]" ngProjectAs="[roundNext]" />
             </app-reveal-card>
@@ -188,12 +188,20 @@ export class TrackRoundComponent {
   /** La réponse proposée touchée, le temps de l'envoi. */
   protected readonly picked = signal<number | null>(null);
 
+  /** La place du bouton du lecteur au moment où la réponse arrive : la pochette en part. */
+  protected readonly discAt = signal<DOMRect | null>(null);
+
   private readonly answerInput = viewChild(AnswerInputComponent, { read: ElementRef });
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
   constructor() {
+    // Un effet de composant passe avant le rafraîchissement du gabarit : le lecteur est encore là quand la phase devient « révélée ».
+    effect(() => {
+      const revealed = this.round.phase() === 'revealed';
+      untracked(() => this.discAt.set(revealed ? (this.host.nativeElement.querySelector('[data-motion="player-disc"]')?.getBoundingClientRect() ?? null) : null));
+    });
     // La réponse arrive : « Valider » et le champ disparaissent avec le focus. Au PC (clavier physique), il passe au bouton de suite du mode, pour
     // enchaîner sans retabuler depuis le haut de la page ; sur écran tactile, rien (pas de focus qui s'affiche, le clavier ne s'ouvre pas).
     effect(() => {
