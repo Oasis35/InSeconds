@@ -34,6 +34,13 @@ La manche d'un morceau (écouter, répondre, voir la réponse), partagée par le
 - Le suivant, quand le mode le connaît, est seulement annoncé (`<link rel="preload" as="audio">`), rien n'est décodé d'avance (le Daily ne le connaît plus pendant le morceau en cours : piège 59, `nextUrl` ne sert plus qu'aux modes à extraits publics). Aucun audio ni pochette Deezer gardé hors du cache HTTP ordinaire (piège 47).
 - **Touches multimédia** : tant qu'une manche existe, lecture / pause (Media Session) est branchée sur ↺ (`TrackRoundStore.replay`, jamais au-delà du palier) ; aucune autre action n'a de gestionnaire. `onPlayPauseKey` rend de quoi retirer ce seul branchement. **Hors d'une manche, la touche revient au navigateur** : `stop()` retire donc l'extrait de l'élément partagé, qui survit à la page ; laissé en place, la touche le relançait en entier, sans palier ni écoute comptée (issue 981). Sans extrait chargé, `stop()` met l'élément en pause mais laisse sa source en place : c'est peut-être le silence du déverrouillage. Le store détruit oublie aussi sa manche (`reset`), pour qu'une adresse renouvelée trop tard ne relance rien. Tests : `html-audio.port.spec.ts`, `track-round.store.spec.ts`.
 
+## La révélation s'anime sans rien retenir
+
+- L'extrait repart à la révélation : l'animation (`revealAnswer` de `ui/motion`, lancée par `RevealCardComponent`) joue à côté et n'attend ni ne retarde le lecteur ; « Piste suivante » répond dès la première image, et la carte détruite arrête tout.
+- `TrackRoundComponent` relève la place du bouton du lecteur (`discAt`) dans un effet de composant, qui passe avant le rafraîchissement du gabarit : le lecteur est encore à l'écran quand la phase devient `revealed`. La pochette en part, avec le disque pour verso. Elle bouge sur l'hôte de `app-membrane`, jamais sur la peau que les basses gonflent.
+- Un score entier monte de 0 ; un score réduit part du barème et descend, expliqué par les lignes de `app-score-breakdown`.
+- Les traits de progression (`ui/progress-segments`, partagés par le Daily et le Blind test maison) prennent la couleur du résultat une fois le morceau répondu.
+
 **Piège 33 : un échec de lecture est `error`, jamais `idle`** - un retour à `idle` relançait l'écoute automatique en boucle. La manche montre « Réessayer / Passer ». Un échec de la lecture complète après la révélation donne `finished`. Tests : `round-player.component.spec.ts`, E2E `audio-error.spec.ts`.
 
 **Piège 40 : « Écouter plus » et relecture** - pendant la lecture, il repousse l'arrêt sans couper ; à l'arrêt, il relit depuis 0 jusqu'au nouveau palier ; pendant le chargement, il est gardé ; la relecture (↺) ne remet pas `wasExtended` à faux. Tests : `html-audio.port.spec.ts`.

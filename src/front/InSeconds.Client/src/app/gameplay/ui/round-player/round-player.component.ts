@@ -192,7 +192,7 @@ interface StepMark {
       </div>
     </ng-template>
     <ng-template #replayButton let-size="size" let-icon="icon">
-      <app-membrane [level]="bass()">
+      <app-membrane [level]="bass()" data-motion="player-disc">
         <!-- Toujours ↺ : le bouton relance le palier depuis 0, même en lecture (jamais le symbole pause, qui promettrait une reprise). -->
         <button type="button" (click)="replay.emit()" [disabled]="locked()" [title]="'gameplay.round.replay' | translate: { seconds: (chosenSeconds() | appSeconds) }"
           [attr.aria-label]="(submitting() ? 'gameplay.round.replayBusy' : 'gameplay.round.replayLabel') | translate: { seconds: (chosenSeconds() | appSeconds) }"

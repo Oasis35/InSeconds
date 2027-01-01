@@ -40,7 +40,7 @@ const WIDE_BAR = 'rgb(var(--rgb-violet) / 0.5)';
               <span class="text-[10px] leading-none tabular-nums whitespace-nowrap" data-testid="bar-count"
                     [style.color]="bar.labelColor">{{ bar.count }}{{ countSuffix() }}</span>
             }
-            <div [class.rounded-full]="!wide()" [class.rounded-[3px]]="wide()" [class.w-full]="wide()" [style.width.px]="wide() ? null : 14" [style.height]="bar.height" [style.background]="bar.barColor"></div>
+            <div data-motion="chart-bar" [class.rounded-full]="!wide()" [class.rounded-[3px]]="wide()" [class.w-full]="wide()" [style.width.px]="wide() ? null : 14" [style.height]="bar.height" [style.background]="bar.barColor"></div>
           </div>
         }
       </div>

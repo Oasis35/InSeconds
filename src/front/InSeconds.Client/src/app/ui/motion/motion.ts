@@ -2,13 +2,16 @@ import { gsap } from 'gsap';
 import { motionReduced } from './reduced-motion';
 
 /**
- * Les animations du site, sur GSAP : de petits gestes physiques (une carte qui monte, un champ qui tremble, un chiffre qui marque un temps fort), jamais de rebond ni de lueur. Seuls `transform` et `opacity` bougent (et l'anneau d'un décompte, `onEachFrame`), et rien ne
- * s'anime entre un clic et le son qu'il lance. En mouvement réduit (et dans les tests de bout en bout), tout est posé sans animation.
+ * Les animations du site, sur GSAP : de petits gestes physiques (une carte qui monte, un champ qui tremble, un chiffre qui marque un temps fort),
+ * jamais de lueur ; un rebond léger est réservé à une réussite. Seuls `transform` et `opacity` bougent (plus le tracé d'un petit dessin, et
+ * l'anneau d'un décompte, `onEachFrame`), et rien ne s'anime entre un clic et le son qu'il lance. En mouvement réduit (et dans les tests de bout en bout), tout est posé sans animation.
  */
 
 /** La courbe des entrées : rapide au départ, posée à l'arrivée. */
 const SETTLE = 'power3.out';
 const MOVED = 'opacity,transform';
+/** Le rebond léger d'une réussite : il dépasse un peu sa place, puis s'y pose. */
+const REJOICE = 'back.out(3)';
 
 /** Une carte de l'accueil qui monte à sa place, l'une après l'autre (`delay` en secondes). Rien en mouvement réduit. */
 export function enterHomeCard(element: HTMLElement, delay = 0): void {
@@ -60,4 +63,72 @@ export function onEachFrame(update: () => void): () => void {
   if (motionReduced()) return () => undefined;
   gsap.ticker.add(update);
   return () => gsap.ticker.remove(update);
+}
+
+/** Un petit trait qui prend sa couleur : il s'épaissit d'un coup, puis reprend sa taille. */
+export function pressIn(element: HTMLElement): void {
+  if (motionReduced()) return;
+  gsap.fromTo(element, { scaleY: 3.4 }, { scaleY: 1, duration: 0.5, ease: SETTLE, clearProps: 'transform', overwrite: 'auto' });
+}
+
+/** Ce que la révélation d'une réponse anime ; une partie absente (pas de pochette, pas de graphique) est vide. */
+export interface AnswerReveal {
+  /** La pochette et, posé dessus, le disque du lecteur dont elle est le verso. */
+  readonly cover: HTMLElement | null;
+  readonly disc: HTMLElement | null;
+  /** La place du bouton du lecteur à l'écran juste avant la révélation ; sans elle, la pochette se pose sur place. */
+  readonly from: DOMRect | null;
+  /** L'artiste puis le titre, et leurs ✓ ou ✕ (des tracés de longueur 1). */
+  readonly lines: readonly HTMLElement[];
+  readonly marks: readonly SVGElement[];
+  readonly bars: readonly HTMLElement[];
+  /** Les anneaux qui partent de la pochette quand tout est trouvé. */
+  readonly rings: readonly HTMLElement[];
+  readonly found: 'all' | 'half' | 'none';
+}
+
+/** L'arrivée de la pochette : le verdict (rebond, secousse) se joue quand elle se pose. */
+const LANDING = 0.45;
+
+/**
+ * La réponse se révèle : le disque du lecteur s'envole, se retourne et devient la pochette ; l'artiste et le titre arrivent, leurs marques se
+ * dessinent ; la pochette réagit au résultat, puis les barres du graphique poussent. Tout est déjà en place et utilisable dessous : rien n'attend
+ * la fin. Rend de quoi l'arrêter (la carte peut partir avant).
+ */
+export function revealAnswer(parts: AnswerReveal): () => void {
+  if (motionReduced()) return () => undefined;
+  const { cover, disc, from, lines, marks, bars, rings, found } = parts;
+  const timeline = gsap.timeline();
+
+  if (cover) {
+    const to = cover.getBoundingClientRect();
+    if (from && disc && to.width > 0) {
+      const start = { x: from.x + from.width / 2 - (to.x + to.width / 2), y: from.y + from.height / 2 - (to.y + to.height / 2), scale: from.width / to.width };
+      gsap.set(disc, { opacity: 1 });
+      timeline
+        .fromTo(cover, { ...start, transformPerspective: 700 }, { x: 0, y: 0, scale: 1, duration: LANDING, ease: 'power3.inOut' }, 0)
+        .fromTo(cover, { rotationY: 0 }, { rotationY: 90, duration: LANDING / 2, ease: 'power1.in' }, 0)
+        .set(disc, { clearProps: 'opacity' }, LANDING / 2)
+        .fromTo(cover, { rotationY: -90 }, { rotationY: 0, duration: LANDING / 2, ease: 'power1.out', immediateRender: false }, LANDING / 2);
+    } else {
+      timeline.from(cover, { scale: 0.7, opacity: 0, duration: LANDING, ease: SETTLE, clearProps: 'opacity' }, 0);
+    }
+    if (found === 'all') {
+      timeline
+        .to(cover, { scale: 1.2, duration: 0.16, ease: 'power2.out' }, LANDING)
+        .to(cover, { scale: 1, duration: 0.5, ease: REJOICE })
+        .fromTo(rings, { scale: 1, opacity: 0.9 }, { scale: 1.9, opacity: 0, duration: 0.7, stagger: 0.16, ease: 'power2.out', immediateRender: false, clearProps: MOVED }, LANDING);
+    } else if (found === 'half') {
+      timeline.fromTo(cover, { scale: 1.1 }, { scale: 1, duration: 0.35, ease: SETTLE, immediateRender: false }, LANDING);
+    } else {
+      timeline.to(cover, { keyframes: { x: [0, -9, 8, -6, 4, 0] }, duration: 0.4, ease: 'power1.inOut' }, LANDING);
+    }
+    timeline.set(cover, { clearProps: 'transform' });
+  }
+
+  timeline
+    .from(lines, { opacity: 0, x: 18, duration: 0.25, stagger: 0.14, ease: SETTLE, clearProps: MOVED }, 0.2)
+    .fromTo(marks, { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.2, stagger: 0.07, ease: 'none', clearProps: 'strokeDasharray,strokeDashoffset' }, 0.34);
+  if (bars.length) timeline.from(bars, { scaleY: 0, transformOrigin: '50% 100%', duration: 0.35, stagger: 0.045, ease: SETTLE, clearProps: 'transform' }, LANDING);
+  return () => timeline.kill();
 }

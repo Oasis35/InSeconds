@@ -1,5 +1,5 @@
 import { gsap } from 'gsap';
-import { enterHomeCard, fillBarsInTurn, glide, land, shake } from './motion';
+import { AnswerReveal, enterHomeCard, fillBarsInTurn, glide, land, pressIn, revealAnswer, shake } from './motion';
 
 const flag = globalThis.window as { __disableAnimations?: boolean };
 
@@ -88,5 +88,74 @@ describe('motion', () => {
 
     expect(bar.style.transform).toBe('');
     expect(bar.style.opacity).toBe('');
+  });
+
+  it('un trait qui prend sa couleur revient à sa taille', () => {
+    pressIn(element);
+    expect(gsap.getProperty(element, 'scaleY')).toBeCloseTo(3.4);
+
+    gsap.getTweensOf(element).forEach(tween => tween.progress(1));
+    expect(element.style.transform).toBe('');
+  });
+
+  describe('la révélation d\'une réponse', () => {
+    let root: HTMLElement;
+
+    function parts(found: AnswerReveal['found'], from: DOMRect | null = new DOMRect(150, 300, 72, 72)): AnswerReveal {
+      root.innerHTML = `
+        <style>.ring, .disc { opacity: 0 }</style>
+        <div class="cover" style="width:84px;height:84px;position:relative"><i class="ring"></i><b class="disc"></b></div>
+        <p class="line">Artiste</p><p class="line">Titre</p>
+        <svg><path pathLength="1" d="M0 0l9 9"></path></svg>
+        <u class="bar"></u><u class="bar"></u>`;
+      const all = <T extends Element>(selector: string) => Array.from(root.querySelectorAll<T>(selector));
+      return {
+        cover: all<HTMLElement>('.cover')[0], disc: all<HTMLElement>('.disc')[0], from,
+        lines: all('.line'), marks: all('path'), bars: all('.bar'), rings: all('.ring'), found,
+      };
+    }
+
+    const moving = () => Array.from(root.querySelectorAll('*')).filter(x => gsap.isTweening(x));
+
+    beforeEach(() => {
+      root = document.createElement('div');
+      document.body.append(root);
+    });
+    afterEach(() => root.remove());
+
+    it('la pochette part de la place du bouton du lecteur, cachée par son disque', () => {
+      const given = parts('all');
+      const place = given.cover!.getBoundingClientRect();
+      const stop = revealAnswer(given);
+
+      expect(gsap.getProperty(given.cover, 'x')).toBeCloseTo(150 + 36 - (place.x + place.width / 2), 0);
+      expect(gsap.getProperty(given.cover, 'scale')).toBeCloseTo(72 / 84, 2);
+      expect(given.disc!.style.opacity).toBe('1');
+      stop();
+    });
+
+    it.each(['all', 'half', 'none'] as const)('à la fin (%s), tout est à sa place, sans style laissé', found => {
+      const given = parts(found);
+      revealAnswer(given);
+      gsap.globalTimeline.getChildren(false).forEach(animation => animation.progress(1));
+
+      expect(given.cover!.style.transform).toBe('');
+      expect(given.cover!.style.position).toBe('relative');
+      expect([...given.lines, ...given.bars].map(x => x.style.transform + x.style.opacity).join('')).toBe('');
+      expect(getComputedStyle(given.marks[0]).strokeDasharray).toBe('none');
+      expect(Number(getComputedStyle(given.disc!).opacity) + Number(getComputedStyle(given.rings[0]).opacity)).toBe(0);
+    });
+
+    it('sans la place du lecteur (reprise, pas de pochette), rien ne casse', () => {
+      const given = parts('half', null);
+      revealAnswer(given)();
+      expect(() => revealAnswer({ ...given, cover: null, disc: null })()).not.toThrow();
+    });
+
+    it('en mouvement réduit, tout est posé', () => {
+      flag.__disableAnimations = true;
+      revealAnswer(parts('all'));
+      expect(moving()).toEqual([]);
+    });
   });
 });

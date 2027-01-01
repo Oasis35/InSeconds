@@ -51,9 +51,9 @@ describe('RevealCardComponent', () => {
   it('marque ✓ ce qui est trouvé et ✕ ce qui est raté, avec le mot pour les lecteurs d\'écran', () => {
     const { element } = render();
     const lines = Array.from(element.querySelectorAll<HTMLElement>('[data-testid="reveal-answer"] > span'));
-    expect(lines[0].textContent).toContain('✓');
+    expect(lines[0].querySelector('svg')?.getAttribute('data-mark')).toBe('found');
     expect(lines[0].querySelector('.sr-only')?.textContent).toContain('gameplay.reveal.found');
-    expect(lines[1].textContent).toContain('✕');
+    expect(lines[1].querySelector('svg')?.getAttribute('data-mark')).toBe('missed');
     expect(lines[1].querySelector('.sr-only')?.textContent).toContain('gameplay.reveal.missed');
   });
 
