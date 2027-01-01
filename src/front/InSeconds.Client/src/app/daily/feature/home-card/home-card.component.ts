@@ -13,6 +13,7 @@ import { HomeStore } from '../../data-access/home.store';
 import { storyData } from '../../domain/story';
 import { StorySheetComponent, StorySheetData } from '../story-sheet/story-sheet.component';
 import { GuestStreakNotice } from '../../data-access/guest-streak-notice';
+import { DayTurnNotice } from '../../data-access/day-turn-notice';
 import { WeekReviewNotice } from '../../data-access/week-review-notice';
 import { WeekReviewStore } from '../../data-access/week-review.store';
 import { isMonday, showWeekCard } from '../../domain/week-review';
@@ -29,6 +30,7 @@ import { DailyResultView, DailyStartup, StreakSheetOpener } from '../daily-shell
 
 /** Le rythme de la relecture de l'état du jour quand le défi n'est pas encore prêt. */
 export const NO_CHALLENGE_REFRESH_MS = 60_000;
+const DAY_MS = 86_400_000;
 
 /**
  * La carte du défi du jour sur l'accueil (`/`), posée par `HomePage` du domaine `home` (jeton `HOME_CHALLENGE`, fourni par `DailyShellComponent`) :
@@ -55,6 +57,7 @@ export const NO_CHALLENGE_REFRESH_MS = 60_000;
           <app-home-challenge-card
             [dateLabel]="dateLabel()"
             [dayTile]="dayTile()"
+            [previousTile]="previousTile()"
             [trackCount]="store.peekTracksCount()"
             [streak]="store.pillStreak()"
             [bestScore]="store.bestScore()"
@@ -195,6 +198,7 @@ export class DailyHomeCardComponent implements OnInit {
   private readonly modal = inject(ModalService);
   private readonly translate = inject(TranslateService);
   private readonly guestNotice = inject(GuestStreakNotice);
+  private readonly dayTurn = inject(DayTurnNotice);
   private readonly weekStore = inject(WeekReviewStore);
   private readonly weekNotice = inject(WeekReviewNotice);
   /** Une carte de tête d'un autre mode est posée au-dessus (la page le dit) : le résultat n'est plus la tuile du moment. */
@@ -211,6 +215,9 @@ export class DailyHomeCardComponent implements OnInit {
   protected readonly dateLabel = computed(() => formatGameDate(todayUtc(new Date()), this.language.current(), 'weekday'));
   /** La tuile du jour de la carte du défi : « ven. » et « 18 ». */
   protected readonly dayTile = computed(() => gameDayTile(todayUtc(new Date()), this.language.current()));
+  /** Première ouverture du jour de jeu sur ce navigateur : la tuile part d'hier. Décidé à l'arrivée sur l'accueil. */
+  protected readonly previousTile = signal(
+    this.dayTurn.due(todayUtc(new Date())) ? gameDayTile(todayUtc(new Date(Date.now() - DAY_MS)), this.language.current()) : null);
   /** Le temps qu'il reste pour jouer le défi, en cyan dans la ligne d'état de la carte (« 6 h restantes »). */
   protected readonly remaining = computed(() => timeLeft(secondsUntilMidnightUtc(new Date())));
 
@@ -232,6 +239,10 @@ export class DailyHomeCardComponent implements OnInit {
     effect(() => {
       const screen = this.store.screen();
       if (screen === 'welcome' || screen === 'resume_prompt') this.launcher.prefetch();
+    });
+    // La date a tourné pour aujourd'hui dès que la carte du défi s'est montrée une fois.
+    effect(() => {
+      if (this.screen() === 'welcome') this.dayTurn.remember(todayUtc(new Date()));
     });
     // Sans défi, la carte relit l'état du jour toutes les minutes : le défi paraît dès qu'il est prêt, sans rien demander au joueur.
     effect(onCleanup => {

@@ -233,3 +233,33 @@ export function climb(row: HTMLElement, passed: readonly HTMLElement[], delay = 
     .fromTo(row, { scale: 1 }, { scale: 1.04, duration: 0.14, yoyo: true, repeat: 1, immediateRender: false }, '>')
     .set(row, { clearProps: 'transform' });
 }
+
+/** Des barres qui se remplissent presque ensemble, de gauche à droite, un léger décalage de l'une à l'autre (un classement qui s'ouvre). */
+export function fillTogether(elements: readonly HTMLElement[]): void {
+  if (motionReduced() || elements.length === 0) return;
+  gsap.fromTo(elements, { scaleX: 0 }, { scaleX: 1, transformOrigin: 'left center', duration: 0.6, stagger: 0.06, ease: 'power2.out', clearProps: MOVED_BY_SCALE, overwrite: 'auto' });
+}
+
+/** Une petite tuile tourne comme une page de calendrier ; `onEdge` quand elle est de profil, le moment de changer ce qu'elle dit. */
+export function turnPage(element: HTMLElement, onEdge: () => void): void {
+  if (motionReduced()) return onEdge();
+  gsap.timeline({ delay: 0.45 })
+    .fromTo(element, { rotationX: 0, transformPerspective: 260 }, { rotationX: -90, duration: 0.22, ease: 'power2.in', onComplete: onEdge })
+    .fromTo(element, { rotationX: 90 }, { rotationX: 0, duration: 0.5, ease: REJOICE, immediateRender: false })
+    .set(element, { clearProps: 'transform' });
+}
+
+/** Un nombre entier qui descend jusqu'à sa valeur (`onEnd` : la vraie valeur reprend la main). */
+export function countDown(from: number, to: number, onValue: (value: number) => void, onEnd: () => void): void {
+  if (motionReduced() || from <= to) return onEnd();
+  const counter = { value: from };
+  gsap.to(counter, { value: to, duration: 0.9, delay: 0.5, ease: 'power2.out', onUpdate: () => onValue(Math.round(counter.value)), onComplete: onEnd });
+}
+
+/** Le bouton de la page se pose avec un rebond léger ; il reste visible et se touche dès la première image. */
+export function settleIn(element: HTMLElement): void {
+  if (motionReduced()) return;
+  // Les transitions CSS du bouton (survol) ne doivent pas lisser le mouvement.
+  gsap.set(element, { transition: 'none' });
+  gsap.fromTo(element, { y: 22, scale: 0.94 }, { y: 0, scale: 1, duration: 0.5, delay: 0.15, ease: 'back.out(1.6)', clearProps: 'transform,transition' });
+}
