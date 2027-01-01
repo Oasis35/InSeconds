@@ -79,4 +79,48 @@ describe('ScoreListComponent', () => {
     expect(rows[0].querySelector('[data-testid="score-days"]')).toBeNull();
     expect(text(rows[0], 'score-value')).toBe('900');
   });
+
+  describe('à l\'ouverture', () => {
+    const flag = globalThis.window as { __disableAnimations?: boolean };
+    afterEach(() => delete flag.__disableAnimations);
+
+    function arrive(gained: number, mine = 1) {
+      TestBed.configureTestingModule({ providers: [provideTranslateService()] });
+      const fixture = TestBed.createComponent(ScoreListComponent);
+      const rows = [1, 2, 3, 4].map((rank, at) => ({ rank, pseudo: `J${rank}`, isMe: at === mine, value: 1000 - 100 * rank, days: null }));
+      fixture.componentRef.setInput('rows', rows);
+      fixture.componentRef.setInput('subject', 4);
+      fixture.componentRef.setInput('gained', gained);
+      fixture.detectChanges();
+      TestBed.tick();
+      const all = (selector: string) => [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(selector)].map(x => x.style.transform);
+      return { bars: all('[data-testid="score-bar"]'), rows: all('[data-testid="score-row"]').map(x => x !== ''), fixture, all, data: rows };
+    }
+
+    it('les barres partent de zéro ; sans place gagnée, aucune ligne ne bouge', () => {
+      const { bars, rows } = arrive(0);
+      expect(bars).toHaveLength(4);
+      expect(bars.every(x => x !== '')).toBe(true);
+      expect(rows).toEqual([false, false, false, false]);
+    });
+
+    it('une place gagnée : la ligne du joueur part de celle qu\'il a dépassée, les autres restent', () => {
+      expect(arrive(1).rows).toEqual([false, true, true, false]);
+    });
+
+    it('les mêmes scores relus ne rejouent rien', () => {
+      const { fixture, all, data } = arrive(0);
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('[data-testid="score-bar"]').forEach(bar => (bar.style.transform = ''));
+      fixture.componentRef.setInput('rows', [...data]);
+      fixture.detectChanges();
+      expect(all('[data-testid="score-row"]').every(x => x === '')).toBe(true);
+    });
+
+    it('en mouvement réduit, tout est en place', () => {
+      flag.__disableAnimations = true;
+      const { bars, rows } = arrive(2);
+      expect(bars.every(x => x === '')).toBe(true);
+      expect(rows).toEqual([false, false, false, false]);
+    });
+  });
 });

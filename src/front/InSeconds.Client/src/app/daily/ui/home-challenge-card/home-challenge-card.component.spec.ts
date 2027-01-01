@@ -180,4 +180,42 @@ describe('HomeChallengeCardComponent', () => {
       expect(render({ recap: RECAP, firstGame: true }).q('home-line')).toBeNull();
     });
   });
+
+  describe('la première ouverture du jour', () => {
+    const flag = globalThis.window as { __disableAnimations?: boolean };
+    const inputs = {
+      dayTile: { weekday: 'ven.', day: '1' }, previousTile: { weekday: 'jeu.', day: '31' }, dateLabel: 'vendredi 1 janvier', remaining: { unit: 'hours', value: 5 },
+    };
+    const tile = (element: HTMLElement) => element.querySelector('[data-testid="block-tile-value"]')?.textContent;
+    afterEach(() => delete flag.__disableAnimations);
+
+    it('la tuile part d\'hier puis tourne jusqu\'à aujourd\'hui ; un lecteur d\'écran lit aujourd\'hui dès le départ', async () => {
+      const { fixture, element, q } = render(inputs);
+      expect(tile(element)).toBe('31');
+      expect(q('welcome-date')?.getAttribute('aria-label')).toBe('vendredi 1 janvier');
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(tile(element)).toBe('1');
+      }, { timeout: 3000 });
+    });
+
+    it('« Commencer » répond dès la première image', () => {
+      const { fixture, q } = render(inputs);
+      const spy = vi.fn();
+      fixture.componentInstance.startGame.subscribe(spy);
+      (q('home-start') as HTMLButtonElement).click();
+      expect(spy).toHaveBeenCalled();
+    });
+
+    it('les autres ouvertures, et le mouvement réduit, montrent aujourd\'hui tout de suite', () => {
+      expect(tile(render({ ...inputs, previousTile: null }).element)).toBe('1');
+      flag.__disableAnimations = true;
+      expect(tile(render(inputs).element)).toBe('1');
+    });
+
+    it('les minutes ne descendent pas depuis 24 : le vrai reste est là', () => {
+      const { q } = render({ ...inputs, remaining: { unit: 'minutes', value: 12 } });
+      expect(q('home-remaining')?.textContent).toContain('daily.homeCard.leftMinutes');
+    });
+  });
 });

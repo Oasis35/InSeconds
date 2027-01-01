@@ -1,5 +1,5 @@
 import { gsap } from 'gsap';
-import { AnswerReveal, cheer, climb, enterHomeCard, fadeAway, fillBarsInTurn, flare, glide, land, parade, pressIn, revealAnswer, shake } from './motion';
+import { AnswerReveal, cheer, climb, countDown, enterHomeCard, fadeAway, fillBarsInTurn, fillTogether, flare, glide, land, parade, pressIn, revealAnswer, settleIn, shake, turnPage } from './motion';
 
 const flag = globalThis.window as { __disableAnimations?: boolean };
 
@@ -223,6 +223,40 @@ describe('motion', () => {
 
       expect(calls).toEqual(['total 700', 'fin', 'flamme', 'effacé']);
       expect(gsap.isTweening(mine) || gsap.isTweening(element)).toBe(false);
+    });
+  });
+
+  describe('la première ouverture du jour', () => {
+    const finish = () => gsap.globalTimeline.getChildren(false).forEach(animation => animation.progress(1));
+
+    it('la page tourne, prévient de profil, les heures descendent, le bouton se pose, sans style laissé', () => {
+      const values: number[] = [];
+      const calls: string[] = [];
+      const button = document.createElement('button');
+      element.append(button);
+      turnPage(element, () => calls.push('profil'));
+      countDown(24, 5, value => values.push(value), () => calls.push('heures'));
+      settleIn(button);
+      fillTogether([button]);
+      expect(calls).toEqual([]);
+      finish();
+
+      expect(calls.sort()).toEqual(['heures', 'profil']);
+      expect(values.at(-1)).toBe(5);
+      expect(element.style.transform).toBe('');
+      expect(button.style.transform + button.style.transition).toBe('');
+    });
+
+    it('en mouvement réduit, ou sans rien à descendre : tout de suite la fin', () => {
+      const onEnd = vi.fn();
+      countDown(24, 24, vi.fn(), onEnd);
+      flag.__disableAnimations = true;
+      turnPage(element, onEnd);
+      countDown(24, 5, vi.fn(), onEnd);
+      settleIn(element);
+
+      expect(onEnd).toHaveBeenCalledTimes(3);
+      expect(gsap.isTweening(element)).toBe(false);
     });
   });
 });

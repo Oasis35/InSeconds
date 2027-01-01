@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { Router, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -10,6 +10,7 @@ import { ManageGroupSheet } from './manage-group.sheet';
 import { PendingInvite } from '../../data-access/pending-invite';
 import { DAILY, DAILY_LOCKED, FakeSocialApi, GROUP, provideFakeSocialApi } from '../../data-access/testing/fake-social-api';
 import { signIn } from '../testing/session';
+import { ScoreListComponent } from '../../ui/score-list/score-list.component';
 import { RankingPage } from './ranking.page';
 import { flushMicrotasks } from '../../../core/testing/settle';
 
@@ -356,5 +357,28 @@ describe('RankingPage', () => {
     el.querySelector<HTMLButtonElement>('[data-testid="ranking-error"] button')!.click();
     await settle();
     expect(find(el, 'score-list')).not.toBeNull();
+  });
+
+  it('une place gagnée sur la semaine depuis la dernière visite se montre une fois, jamais sur « Aujourd\'hui »', async () => {
+    const gained = (fixture: ComponentFixture<RankingPage>) =>
+      (fixture.debugElement.query(node => node.componentInstance instanceof ScoreListComponent).componentInstance as ScoreListComponent).gained();
+    const { fixture } = await render();
+    expect(gained(fixture)).toBe(0);
+    fixture.destroy();
+
+    const [first, mine, last] = DAILY.week;
+    api.scoresByGroup.set(GROUP.id, { groupId: GROUP.id, name: GROUP.name, modes: [{ ...DAILY, week: [{ ...mine, rank: 1 }, { ...first, rank: 2 }, last] }] });
+    const visit = async () => {
+      const next = TestBed.createComponent(RankingPage);
+      next.detectChanges();
+      await flushMicrotasks();
+      await next.whenStable();
+      next.detectChanges();
+      return next;
+    };
+    const second = await visit();
+    expect(gained(second)).toBe(1);
+    second.destroy();
+    expect(gained(await visit())).toBe(0);
   });
 });

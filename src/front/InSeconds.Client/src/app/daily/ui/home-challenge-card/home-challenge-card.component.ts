@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, afterRenderEffect, inject, computed, input, linkedSignal, output, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { enterHomeCard } from '../../../ui/motion/motion';
+import { countDown, enterHomeCard, settleIn, turnPage } from '../../../ui/motion/motion';
+import { motionReduced } from '../../../ui/motion/reduced-motion';
 import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { PointsPipe } from '../../../ui/format/points.pipe';
@@ -9,6 +10,11 @@ import { HomeLine, ReturnRecap, VALUE_MARKER, dayVariant, homeLine, splitPhrase 
 import { Streak, isStreakProtected, pluralKey } from '../../domain/streak';
 import { StreakIconComponent } from '../streak-icon/streak-icon.component';
 import { StreakPillComponent } from '../streak-pill/streak-pill.component';
+
+const todayOf = () => new Date().toISOString().slice(0, 10);
+
+/** Le nombre d'heures d'un jour de jeu qui commence. */
+const FULL_DAY = 24;
 
 /**
  * La carte du défi du jour sur l'accueil de la V4, tant qu'il reste à jouer : la tuile du jour (jour de la semaine et numéro, en ambre : c'est le jour
@@ -26,9 +32,9 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
   template: `
     <section class="flex flex-col pt-1" data-testid="home-challenge">
       <div class="flex items-center gap-3.5">
-        @if (dayTile(); as tile) {
+        @if (shownTile(); as tile) {
           <!-- La tuile du jour : la date en toutes lettres pour les lecteurs d'écran. -->
-          <app-block-tile [top]="tile.weekday" [value]="tile.day" [label]="dateLabel()" data-testid="welcome-date" />
+          <app-block-tile data-motion="day-tile" [top]="tile.weekday" [value]="tile.day" [label]="dateLabel()" data-testid="welcome-date" />
         }
         <div class="min-w-0 text-left">
           <h2 class="text-xl font-extrabold leading-tight" style="font-family:var(--font-display);color:var(--text-hi)">
@@ -55,7 +61,7 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
               <!-- La médiane d'hier (violet : les autres joueurs), pour qui n'a pas encore de record. -->
               <span class="whitespace-nowrap" data-testid="welcome-target">{{ 'daily.homeCard.target' | translate }} <b class="font-bold tabular-nums text-(--text-indigo)">{{ yesterdayMedian() ?? 0 | appPoints }}</b></span>
             }
-            @if (!adminLocked() && remaining(); as left) {
+            @if (!adminLocked() && shownRemaining(); as left) {
               @if (hasScore()) {
                 <span class="mx-2.5" style="color:rgb(var(--rgb-text) / 0.4)" aria-hidden="true">·</span>
               }
@@ -111,6 +117,10 @@ export class HomeChallengeCardComponent {
 
   constructor() {
     afterNextRender(() => enterHomeCard(this.host.nativeElement));
+    // À l'arrivée de la carte, ou quand le jour change pendant qu'elle est là (l'appli rouverte le lendemain).
+    afterRenderEffect(() => {
+      if (this.turns()) untracked(() => this.openDay());
+    });
   }
 
   readonly trackCount = input.required<number>();
@@ -128,6 +138,8 @@ export class HomeChallengeCardComponent {
   readonly dateLabel = input('');
   /** Le jour de la semaine et le numéro du jour de jeu, pour la tuile du jour ; `null` : pas de tuile. */
   readonly dayTile = input<GameDayTile | null>(null);
+  /** La tuile d'hier, à la première ouverture du jour : la date tourne jusqu'à aujourd'hui. `null` : la carte arrive comme d'habitude. */
+  readonly previousTile = input<GameDayTile | null>(null);
   /** Les morceaux déjà joués d'une partie en pause ; `null` : pas de partie en cours (la carte propose « Commencer »). */
   readonly completedCount = input<number | null>(null);
   /** Aucune partie finie : la règle en une phrase sous le titre. */
@@ -138,6 +150,27 @@ export class HomeChallengeCardComponent {
   readonly startGame = output<void>();
   readonly abandon = output<void>();
   readonly openStreak = output<void>();
+
+  private readonly turns = computed(() => this.previousTile() !== null && this.dayTile() !== null && !motionReduced());
+  /** La page du calendrier a tourné ; avant, la tuile montre hier. */
+  private readonly turned = linkedSignal({ source: this.previousTile, computation: () => false });
+  /** Les heures qui descendent depuis 24, le temps de l'animation ; `null` : le vrai reste. */
+  private readonly hours = linkedSignal<GameDayTile | null, number | null>({ source: this.previousTile, computation: () => FULL_DAY });
+  protected readonly shownTile = computed(() => (this.turns() && !this.turned() ? this.previousTile() : this.dayTile()));
+  protected readonly shownRemaining = computed(() => {
+    const left = this.remaining(), hours = this.hours();
+    return left?.unit === 'hours' && this.turns() && hours !== null ? { ...left, value: hours } : left;
+  });
+
+  /** La première ouverture du jour : la date tourne, les heures restantes descendent jusqu'à la vraie, « Commencer » se pose. Il répond dès la première image. */
+  private openDay(): void {
+    const find = (selector: string) => this.host.nativeElement.querySelector<HTMLElement>(selector);
+    const tile = find('[data-motion="day-tile"]'), start = find('[data-testid="home-start"]');
+    if (tile) turnPage(tile, () => this.turned.set(true));
+    if (start) settleIn(start);
+    const left = this.remaining();
+    countDown(FULL_DAY, left?.unit === 'hours' ? left.value : FULL_DAY, value => this.hours.set(value), () => this.hours.set(null));
+  }
 
   protected readonly marker = VALUE_MARKER;
   protected readonly split = splitPhrase;
@@ -155,7 +188,7 @@ export class HomeChallengeCardComponent {
   });
 
   /** Le jour de jeu (`aaaa-mm-jj`, UTC). */
-  private readonly today = computed(() => new Date().toISOString().slice(0, 10));
+  readonly today = input(todayOf());
   /** Un chiffre à montrer à côté du temps : le record, sinon la médiane d'hier. */
   protected readonly hasScore = computed(() => this.bestScore() !== null || this.yesterdayMedian() !== null);
   /** La phrase simple d'un joueur qui n'a ni règle à lire ni situation à dire : une variante par jour de jeu. */

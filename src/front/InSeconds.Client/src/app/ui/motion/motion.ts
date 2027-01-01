@@ -3,7 +3,7 @@ import { motionReduced } from './reduced-motion';
 
 /**
  * Les animations du site, sur GSAP : de petits gestes physiques (une carte qui monte, un champ qui tremble, un chiffre qui marque un temps fort),
- * jamais de lueur ; un rebond léger est réservé à une réussite. Seuls `transform` et `opacity` bougent (plus le tracé d'un petit dessin, et
+ * jamais de lueur ; un rebond léger est réservé à une réussite ou à la première ouverture du jour. Seuls `transform` et `opacity` bougent (plus le tracé d'un petit dessin, et
  * l'anneau d'un décompte, `onEachFrame`), et rien ne s'anime entre un clic et le son qu'il lance. En mouvement réduit (et dans les tests de bout en bout), tout est posé sans animation.
  */
 
@@ -13,6 +13,8 @@ const MOVED = 'opacity,transform';
 const MOVED_BY_SCALE = 'transform,transformOrigin';
 /** Le rebond léger d'une réussite : il dépasse un peu sa place, puis s'y pose. */
 const REJOICE = 'back.out(3)';
+/** La première ouverture du jour : un rebond à peine visible. */
+const OPENING = 'back.out(1.6)';
 
 /** Une carte de l'accueil qui monte à sa place, l'une après l'autre (`delay` en secondes). Rien en mouvement réduit. */
 export function enterHomeCard(element: HTMLElement, delay = 0): void {
@@ -232,4 +234,34 @@ export function climb(row: HTMLElement, passed: readonly HTMLElement[], delay = 
     .fromTo(passed, { y: at => tops[at] - tops[at + 1] }, { y: 0, duration: 0.5, ease: 'power3.inOut', clearProps: 'transform' }, 0.3)
     .fromTo(row, { scale: 1 }, { scale: 1.04, duration: 0.14, yoyo: true, repeat: 1, immediateRender: false }, '>')
     .set(row, { clearProps: 'transform' });
+}
+
+/** Des barres qui se remplissent presque ensemble, de gauche à droite, un léger décalage de l'une à l'autre (un classement qui s'ouvre). */
+export function fillTogether(elements: readonly HTMLElement[]): void {
+  if (motionReduced() || elements.length === 0) return;
+  gsap.fromTo(elements, { scaleX: 0 }, { scaleX: 1, transformOrigin: 'left center', duration: 0.6, stagger: 0.06, ease: 'power2.out', clearProps: MOVED_BY_SCALE, overwrite: 'auto' });
+}
+
+/** Une petite tuile tourne comme une page de calendrier ; `onEdge` quand elle est de profil, le moment de changer ce qu'elle dit. */
+export function turnPage(element: HTMLElement, onEdge: () => void): void {
+  if (motionReduced()) return onEdge();
+  gsap.timeline({ delay: 0.45 })
+    .fromTo(element, { rotationX: 0, transformPerspective: 260 }, { rotationX: -90, duration: 0.22, ease: 'power2.in', onComplete: onEdge })
+    .fromTo(element, { rotationX: 90 }, { rotationX: 0, duration: 0.5, ease: OPENING, immediateRender: false })
+    .set(element, { clearProps: 'transform' });
+}
+
+/** Un nombre entier qui descend jusqu'à sa valeur (`onEnd` : la vraie valeur reprend la main). */
+export function countDown(from: number, to: number, onValue: (value: number) => void, onEnd: () => void): void {
+  if (motionReduced() || from <= to) return onEnd();
+  const counter = { value: from };
+  gsap.to(counter, { value: to, duration: 0.9, delay: 0.5, ease: 'power2.out', onUpdate: () => onValue(Math.round(counter.value)), onComplete: onEnd });
+}
+
+/** Le bouton de la page se pose avec un rebond léger ; il reste visible et se touche dès la première image. */
+export function settleIn(element: HTMLElement): void {
+  if (motionReduced()) return;
+  // Les transitions CSS du bouton (survol) ne doivent pas lisser le mouvement.
+  gsap.set(element, { transition: 'none' });
+  gsap.fromTo(element, { y: 22, scale: 0.94 }, { y: 0, scale: 1, duration: 0.5, delay: 0.15, ease: OPENING, clearProps: 'transform,transition' });
 }

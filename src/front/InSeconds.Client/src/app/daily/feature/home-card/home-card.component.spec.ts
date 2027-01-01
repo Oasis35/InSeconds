@@ -7,6 +7,7 @@ import { LanguageService } from '../../../core/i18n/language.service';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { GuestStreakNotice } from '../../data-access/guest-streak-notice';
 import { HomeStore } from '../../data-access/home.store';
+import { DayTurnNotice } from '../../data-access/day-turn-notice';
 import { WeekReviewNotice } from '../../data-access/week-review-notice';
 import { WeekReviewStore } from '../../data-access/week-review.store';
 import { DailyScreen } from '../../domain/daily-screen';
@@ -22,8 +23,9 @@ import { DailyLauncher } from '../daily-shell/daily-launcher';
 import { DailyResultView, DailyStartup, StreakSheetOpener } from '../daily-shell/daily-view';
 import { DailyHomeCardComponent, NO_CHALLENGE_REFRESH_MS } from './home-card.component';
 
-@Component({ selector: 'app-home-challenge-card', template: '<button data-testid="stub-start" (click)="startGame.emit()"></button>' })
+@Component({ selector: 'app-home-challenge-card', template: '<button data-testid="stub-start" [attr.data-previous]="previousTile()?.day" (click)="startGame.emit()"></button>' })
 class StubChallengeCard {
+  readonly previousTile = input<{ day: string } | null>(null);
   readonly startGame = output<void>();
 }
 @Component({ selector: 'app-home-done-card', template: '<i data-testid="stub-done">{{ focus() ? "focus" : "plain" }}</i>' })
@@ -47,6 +49,8 @@ class StubWeekCard {}
 @Component({ selector: 'app-daily-guest-tile', template: '<i data-testid="stub-guest-tile"></i>' })
 class StubGuestTile {}
 
+const dayTurn = { due: vi.fn(() => false), remember: vi.fn() };
+
 function setup(screen: DailyScreen, extra: Record<string, unknown> = {}, starting = false) {
   const store = {
     screen: signal(screen), today: () => null, stale: () => false, init: vi.fn(), linked: () => false, guestTile: () => null, abandoned: () => false,
@@ -66,6 +70,7 @@ function setup(screen: DailyScreen, extra: Record<string, unknown> = {}, startin
       { provide: StreakSheetOpener, useValue: { open: vi.fn() } },
       { provide: GuestStreakNotice, useValue: { remember: vi.fn() } },
       { provide: WeekReviewNotice, useValue: { dismissedWeek: () => null, remember: vi.fn() } },
+      { provide: DayTurnNotice, useValue: dayTurn },
       { provide: LanguageService, useValue: { current: () => 'fr' } },
       { provide: ErrorReportingService, useValue: { lastErrorCode: () => null } },
       { provide: ModalService, useValue: { confirm: vi.fn() } },
@@ -112,6 +117,55 @@ describe('DailyHomeCardComponent', () => {
     fixture.componentRef.setInput('leading', true);
     fixture.detectChanges();
     expect(el.querySelector('[data-testid="stub-done"]')?.textContent).toBe('plain');
+  });
+
+  it('première ouverture du jour : la tuile part d\'hier, et c\'est retenu dès que la carte se montre', () => {
+    vi.useFakeTimers({ now: new Date('2027-01-01T08:00:00Z'), toFake: ['Date'] });
+    try {
+      dayTurn.due.mockReturnValueOnce(true);
+      dayTurn.remember.mockClear();
+      const { fixture, el, store } = setup('loading');
+      fixture.detectChanges();
+      expect(dayTurn.remember).not.toHaveBeenCalled();
+
+      store.screen.set('welcome');
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid="stub-start"]')?.getAttribute('data-previous')).toBe('31');
+      expect(dayTurn.remember).toHaveBeenCalledWith('2027-01-01');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('l\'appli rouverte le lendemain change de jour et fait tourner la date ; partie puis revenue, la carte ne la rejoue pas', () => {
+    vi.useFakeTimers({ now: new Date('2027-01-01T08:00:00Z'), toFake: ['Date'] });
+    try {
+      const { fixture, el, store } = setup('welcome');
+      const previous = () => el.querySelector('[data-testid="stub-start"]')?.getAttribute('data-previous') ?? null;
+      fixture.detectChanges();
+      expect(previous()).toBeNull();
+
+      vi.setSystemTime(new Date('2027-01-02T07:00:00Z'));
+      dayTurn.due.mockReturnValueOnce(true);
+      document.dispatchEvent(new Event('visibilitychange'));
+      fixture.detectChanges();
+      expect(previous()).toBe('1');
+      expect(dayTurn.remember).toHaveBeenLastCalledWith('2027-01-02');
+
+      store.screen.set('loading');
+      fixture.detectChanges();
+      store.screen.set('welcome');
+      fixture.detectChanges();
+      expect(previous()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('les ouvertures suivantes du jour : pas de tuile d\'hier', () => {
+    const { fixture, el } = setup('welcome');
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="stub-start"]')?.hasAttribute('data-previous')).toBe(false);
   });
 
   describe('la fin de partie', () => {
