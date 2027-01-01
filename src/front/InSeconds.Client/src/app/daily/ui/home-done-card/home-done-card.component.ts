@@ -1,7 +1,10 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PointsPipe } from '../../../ui/format/points.pipe';
-import { enterHomeCard, fillBarsInTurn } from '../../../ui/motion/motion';
+import { vibrate } from '../../../ui/motion/haptics';
+import { cheer, enterHomeCard, fillBarsInTurn, flare } from '../../../ui/motion/motion';
+import { motionReduced } from '../../../ui/motion/reduced-motion';
+import { SparkleBurstComponent } from '../../../ui/sparkle-burst/sparkle-burst.component';
 import { ScoreDistributionChartComponent } from '../../../ui/score-distribution-chart/score-distribution-chart.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { ShareButtonComponent } from '../../../gameplay/ui/share-button/share-button.component';
@@ -10,7 +13,7 @@ import { trackBar } from '../../../gameplay/ui/track-results-list/track-bar';
 import { DayHighlightComponent } from '../day-highlight/day-highlight.component';
 import { DayHistory, DayStats } from '../../domain/daily';
 import { ScoreVerdict } from '../../../gameplay/domain/verdict';
-import { Streak } from '../../domain/streak';
+import { Streak, streakMilestoneState } from '../../domain/streak';
 import { StreakEventLineComponent } from '../streak-event-line/streak-event-line.component';
 import { StreakPillComponent } from '../streak-pill/streak-pill.component';
 
@@ -22,7 +25,7 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
  */
 @Component({
   selector: 'app-home-done-card',
-  imports: [TranslatePipe, PointsPipe, ButtonComponent, ShareButtonComponent, DayHighlightComponent, StreakPillComponent, StreakEventLineComponent, TrackResultsListComponent, ScoreDistributionChartComponent],
+  imports: [TranslatePipe, PointsPipe, SparkleBurstComponent, ButtonComponent, ShareButtonComponent, DayHighlightComponent, StreakPillComponent, StreakEventLineComponent, TrackResultsListComponent, ScoreDistributionChartComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -30,9 +33,12 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
           <h2 class="text-[13px] font-normal" style="font-family:var(--font-body);color:var(--text-muted)">{{ 'daily.result.yourScore' | translate }}</h2>
-          <p data-testid="home-score"
-            class="tabular-nums whitespace-nowrap @max-[19rem]:text-[2.15rem]!"
-            style="font-family:var(--font-score);font-size:clamp(2.4rem, 12vw, 3rem);font-weight:900;line-height:0.95;letter-spacing:-0.02em;color:var(--text-hi)">{{ score() !== null ? (score() ?? 0 | appPoints) : '-' }}</p>
+          <div class="relative w-fit">
+            @if (bursting()) { <app-sparkle-burst pace="quick" [startAfterMs]="150" /> }
+            <p data-testid="home-score"
+              class="tabular-nums whitespace-nowrap @max-[19rem]:text-[2.15rem]!"
+              style="font-family:var(--font-score);font-size:clamp(2.4rem, 12vw, 3rem);font-weight:900;line-height:0.95;letter-spacing:-0.02em;color:var(--text-hi)">{{ score() !== null ? (score() ?? 0 | appPoints) : '-' }}</p>
+          </div>
           @if (maxScore() || verdict()) {
             <p class="flex flex-wrap items-baseline gap-x-1.5 mt-0.5 text-[13px] @max-[19rem]:flex-nowrap @max-[19rem]:whitespace-nowrap @max-[19rem]:text-xs text-(--text-muted)">
               @if (verdict(); as word) {
@@ -68,7 +74,7 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
             </span>
           </button>
         }
-        <app-streak-pill class="ml-auto" [streak]="streak()" [linked]="linked()" [compact]="true" (open)="openStreak.emit()" />
+        <app-streak-pill class="ml-auto" [streak]="shownStreak()" [linked]="linked()" [compact]="true" (open)="openStreak.emit()" />
       </div>
       @if (gelEvent(); as event) {
         <app-streak-event-line [kind]="event" [streak]="streak()?.streak ?? null" [freezesUsed]="freezesUsed()" />
@@ -101,6 +107,7 @@ export class HomeDoneCardComponent {
     afterNextRender(() => {
       enterHomeCard(this.host.nativeElement);
       fillBarsInTurn(Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('[data-motion="score-bar"]')), 0.3);
+      if (this.celebrate()) this.party();
     });
   }
 
@@ -133,6 +140,39 @@ export class HomeDoneCardComponent {
   /** « Partager en story » : la page ouvre le choix de l'image. */
   readonly shareStory = output<void>();
   readonly openStreak = output<void>();
+
+  /** La partie vient de finir : le score marque le coup, la flamme prend son jour de plus, une gerbe pour un sans-faute ou un jalon de série. */
+  readonly celebrate = input(false);
+  /** Le jour de jeu (`aaaa-mm-jj`), pour savoir si la série compte déjà la partie qu'on fête. */
+  readonly today = input('');
+
+  /** La flamme n'a pas encore pris le jour qui vient d'être joué (le temps du premier instant de la fête). */
+  private readonly beforeFlare = signal(true);
+  /** La série compte déjà la partie du jour, et il y en avait une avant : le nombre d'hier se montre un instant, puis celui d'aujourd'hui. */
+  private readonly grows = computed(() => {
+    const streak = this.streak();
+    return this.celebrate() && !motionReduced() && streak !== null && streak.streak > 1 && streak.lastPlayedDate?.slice(0, 10) === this.today();
+  });
+  protected readonly shownStreak = computed(() => {
+    const streak = this.streak();
+    return streak && this.grows() && this.beforeFlare() ? { ...streak, streak: streak.streak - 1 } : streak;
+  });
+  protected readonly bursting = computed(() => {
+    if (!this.celebrate()) return false;
+    const rows = this.rows();
+    const flawless = rows.length > 0 && rows.every(row => row.artistCorrect && row.titleCorrect);
+    return flawless || streakMilestoneState(this.streak(), this.today()) === 'reached';
+  });
+
+  private party(): void {
+    const find = (selector: string) => this.host.nativeElement.querySelector<HTMLElement>(selector);
+    const score = find('[data-testid="home-score"]');
+    if (score) cheer(score);
+    if (this.bursting()) vibrate('success');
+    const flame = this.grows() ? find('[data-motion="streak-flame"]') : null;
+    if (flame) flare(flame, 0.7, () => this.beforeFlare.set(false));
+    else this.beforeFlare.set(false);
+  }
 
   protected readonly detailOpen = signal(false);
   protected readonly bar = trackBar;

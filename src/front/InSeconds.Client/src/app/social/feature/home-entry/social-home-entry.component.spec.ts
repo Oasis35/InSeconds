@@ -10,6 +10,7 @@ import { GroupShare } from '../../data-access/group-share';
 import { GroupsAnnounce } from '../../data-access/groups-announce';
 import { LastGroup } from '../../data-access/last-group';
 import { DAILY, DAILY_LOCKED, FakeSocialApi, GROUP, provideFakeSocialApi } from '../../data-access/testing/fake-social-api';
+import { FriendsHomeCardComponent } from '../../ui/friends-home-card/friends-home-card.component';
 import { SocialHomeEntryComponent } from './social-home-entry.component';
 
 describe('SocialHomeEntryComponent', () => {
@@ -365,5 +366,20 @@ describe('SocialHomeEntryComponent', () => {
     await late;
     await settle(fixture);
     expect(title()).toBe('Famille');
+  });
+
+  it('la fin de partie qui s\'achève devant la page fait monter la ligne du joueur, une seule fois', async () => {
+    const climb = vi.spyOn(FriendsHomeCardComponent.prototype, 'climb');
+    const fixture = await render(player(false), { dailyDone: true });
+    const chrome = TestBed.inject(ShellChromeStore);
+    expect(climb).not.toHaveBeenCalled();
+
+    chrome.setFinale(true);
+    await settle(fixture);
+    expect(climb).not.toHaveBeenCalled();
+
+    chrome.setFinale(false);
+    await settle(fixture);
+    expect(climb).toHaveBeenCalledTimes(1);
   });
 });

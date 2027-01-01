@@ -308,4 +308,29 @@ describe('FriendsHomeCardComponent', () => {
       expect(one(element, 'group-line-fill')?.classList.contains('turn-fill')).toBe(false);
     });
   });
+
+  describe('la ligne du joueur monte après son défi', () => {
+    const entry = (pseudo: string, rank: number, isMe = false) => ({ pseudo, isMe, played: true, rank, score: 3000 - rank });
+    const view = (...top: ReturnType<typeof entry>[]): FriendsCardView => ({ kind: 'revealed', groupId: 1, name: 'Potes', played: top.length, total: top.length, members: top, top }) as FriendsCardView;
+    const moved = (shown: FriendsCardView) => {
+      TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([])] });
+      const fixture = TestBed.createComponent(FriendsHomeCardComponent);
+      fixture.componentRef.setInput('view', shown);
+      fixture.detectChanges();
+      fixture.componentInstance.climb();
+      return all(fixture.nativeElement as HTMLElement, 'friends-card-row').map(row => row.style.transform !== '');
+    };
+
+    it('deuxième sur trois : elle part du bas, celle qu\'elle dépasse descend', () => {
+      expect(moved(view(entry('Léa', 1), entry('Moi', 2, true), entry('Tom', 3)))).toEqual([false, true, true]);
+    });
+
+    it('dernier, seul, ou classement pas encore là : rien ne bouge', () => {
+      expect(moved(view(entry('Léa', 1), entry('Moi', 2, true)))).toEqual([false, false]);
+      TestBed.resetTestingModule();
+      expect(moved(view(entry('Moi', 1, true)))).toEqual([false]);
+      TestBed.resetTestingModule();
+      expect(moved({ kind: 'pending', groupId: 1, name: 'Potes', played: 1, total: 2, members: [{ pseudo: 'Moi', isMe: true, played: true }, { pseudo: 'Léa', isMe: false, played: false }] })).toEqual([false, false]);
+    });
+  });
 });

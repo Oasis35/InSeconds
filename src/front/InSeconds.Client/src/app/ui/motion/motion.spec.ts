@@ -1,5 +1,5 @@
 import { gsap } from 'gsap';
-import { AnswerReveal, enterHomeCard, fillBarsInTurn, glide, land, pressIn, revealAnswer, shake } from './motion';
+import { AnswerReveal, cheer, climb, enterHomeCard, fadeAway, fillBarsInTurn, flare, glide, land, parade, pressIn, revealAnswer, shake } from './motion';
 
 const flag = globalThis.window as { __disableAnimations?: boolean };
 
@@ -156,6 +156,73 @@ describe('motion', () => {
       flag.__disableAnimations = true;
       revealAnswer(parts('all'));
       expect(moving()).toEqual([]);
+    });
+  });
+
+  describe('la fin de partie', () => {
+    const finish = () => gsap.globalTimeline.getChildren(false).forEach(animation => animation.progress(1));
+    const list = () => {
+      element.innerHTML = '<p style="height:40px;margin:0"></p>'.repeat(3);
+      return Array.from(element.children) as HTMLElement[];
+    };
+
+    it('le défilé monte le total jusqu\'à la somme des points, puis prévient', () => {
+      const totals: number[] = [];
+      const onEnd = vi.fn();
+      parade({ cards: list(), points: [1000, 0, 850], missed: [false, true, false], onTotal: total => totals.push(total), onEnd });
+      expect(onEnd).not.toHaveBeenCalled();
+      finish();
+
+      expect(totals.at(-1)).toBe(1850);
+      expect(onEnd).toHaveBeenCalledTimes(1);
+    });
+
+    it('le défilé arrêté ne prévient pas', () => {
+      const onEnd = vi.fn();
+      parade({ cards: list(), points: [1, 2, 3], missed: [false, false, false], onTotal: vi.fn(), onEnd })();
+      finish();
+
+      expect(onEnd).not.toHaveBeenCalled();
+    });
+
+    it('la ligne part du bas de celles qu\'elle dépasse, qui remontent d\'un cran, et tout finit à sa place', () => {
+      const [mine, ...passed] = list();
+      const onStart = vi.fn();
+      climb(mine, passed, 1, onStart);
+
+      expect(gsap.getProperty(mine, 'y')).toBe(80);
+      expect(passed.map(row => gsap.getProperty(row, 'y'))).toEqual([-40, -40]);
+      expect(onStart).not.toHaveBeenCalled();
+      finish();
+      expect([mine, ...passed].map(row => row.style.transform)).toEqual(['', '', '']);
+    });
+
+    it('le score et la flamme reprennent leur taille, et la flamme prévient à son plus haut', () => {
+      const onPeak = vi.fn();
+      cheer(element);
+      expect(gsap.getProperty(element, 'scale')).toBeCloseTo(1.35);
+      finish();
+      flare(element, 0.5, onPeak);
+      expect(onPeak).not.toHaveBeenCalled();
+      finish();
+
+      expect(onPeak).toHaveBeenCalledTimes(1);
+      expect(element.style.transform).toBe('');
+      expect(element.style.color).toBe('red');
+    });
+
+    it('en mouvement réduit, tout est déjà à sa fin', () => {
+      flag.__disableAnimations = true;
+      const calls: string[] = [];
+      const [mine, ...passed] = list();
+      parade({ cards: [mine], points: [700], missed: [false], onTotal: total => calls.push(`total ${total}`), onEnd: () => calls.push('fin') });
+      flare(element, 1, () => calls.push('flamme'));
+      fadeAway(element, () => calls.push('effacé'));
+      climb(mine, passed);
+      cheer(element);
+
+      expect(calls).toEqual(['total 700', 'fin', 'flamme', 'effacé']);
+      expect(gsap.isTweening(mine) || gsap.isTweening(element)).toBe(false);
     });
   });
 });

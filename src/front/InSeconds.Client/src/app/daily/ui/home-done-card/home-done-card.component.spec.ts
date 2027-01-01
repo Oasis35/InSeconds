@@ -125,4 +125,42 @@ describe('HomeDoneCardComponent', () => {
     expect(q('home-score')?.textContent).toContain('-');
     expect(element.querySelector('app-share-button')).toBeNull();
   });
+
+  describe('la fête de la fin de partie', () => {
+    const flag = globalThis.window as { __disableAnimations?: boolean };
+    const streakOf = (streak: number, lastPlayedDate = '2027-01-01') => ({ ...EMPTY_STREAK, streak, lastPlayedDate });
+    const burst = (element: HTMLElement) => element.querySelector('app-sparkle-burst');
+    const pill = (element: HTMLElement) => element.querySelector('[data-testid="streak-pill"] span[aria-hidden="true"]')?.textContent;
+    afterEach(() => delete flag.__disableAnimations);
+
+    it('la flamme montre la série d\'hier, puis prend son jour de plus', async () => {
+      const { fixture, element } = render({ today: '2027-01-01', celebrate: true, streak: streakOf(13) });
+      expect(pill(element)).toBe('12');
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(pill(element)).toBe('13');
+      }, { timeout: 3000 });
+    });
+
+    it.each([
+      ['sans fête', { celebrate: false, streak: streakOf(13) }, '13'],
+      ['premier jour de série', { today: '2027-01-01', celebrate: true, streak: streakOf(1) }, '1'],
+      ['série pas encore relue', { today: '2027-01-01', celebrate: true, streak: streakOf(12, '2020-01-01') }, '12'],
+    ])('%s : le vrai nombre tout de suite', (_, inputs, shown) => {
+      expect(pill(render(inputs).element)).toBe(shown);
+    });
+
+    it('en mouvement réduit : le vrai nombre tout de suite', () => {
+      flag.__disableAnimations = true;
+      expect(pill(render({ today: '2027-01-01', celebrate: true, streak: streakOf(13) }).element)).toBe('13');
+    });
+
+    it('une gerbe pour un sans-faute ou un jalon de série, à la fin de la partie seulement', () => {
+      const flawless = [row(1, true, true), row(2, true, true)];
+      expect(burst(render({ today: '2027-01-01', celebrate: true, rows: flawless }).element)).not.toBeNull();
+      expect(burst(render({ today: '2027-01-01', celebrate: true, streak: streakOf(7) }).element)).not.toBeNull();
+      expect(burst(render({ today: '2027-01-01', celebrate: true, streak: streakOf(8) }).element)).toBeNull();
+      expect(burst(render({ today: '2027-01-01', rows: flawless, streak: streakOf(7) }).element)).toBeNull();
+    });
+  });
 });

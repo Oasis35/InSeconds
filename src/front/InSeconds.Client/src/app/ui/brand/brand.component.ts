@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { DecorBackgroundComponent } from '../decor-background/decor-background.component';
 import { newYearNow } from '../new-year/new-year';
 import { NewYearBadgeComponent } from '../new-year/new-year-badge.component';
-import { SparkleBurstComponent } from '../new-year/sparkle-burst.component';
+import { SparkleBurstComponent } from '../sparkle-burst/sparkle-burst.component';
 
 /**
  * En-tête : le titre IN//SECONDS à gauche, posé sur la grille sans fond ni flou, et à droite ce que la page projette dans `[brandRight]`

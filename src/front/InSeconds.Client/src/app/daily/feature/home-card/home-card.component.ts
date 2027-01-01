@@ -1,12 +1,14 @@
 import { isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, PLATFORM_ID, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, PLATFORM_ID, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ErrorReportingService } from '../../../core/errors/error-reporting.service';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { secondsUntilMidnightUtc, timeLeft, todayUtc } from '../../../core/game-day/game-day';
+import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { ModalService } from '../../../ui/modal/modal.service';
+import { motionReduced } from '../../../ui/motion/reduced-motion';
 import { HomeStore } from '../../data-access/home.store';
 import { storyData } from '../../domain/story';
 import { StorySheetComponent, StorySheetData } from '../story-sheet/story-sheet.component';
@@ -17,6 +19,7 @@ import { isMonday, showWeekCard } from '../../domain/week-review';
 import { WeekReviewCardComponent } from '../../ui/week-review-card/week-review-card.component';
 import { formatGameDate, gameDayTile } from '../../domain/archive';
 import { DailyGuestTileComponent } from '../../ui/guest-tile/daily-guest-tile.component';
+import { GameParadeComponent } from '../../ui/game-parade/game-parade.component';
 import { HomeAbandonedCardComponent } from '../../ui/home-abandoned-card/home-abandoned-card.component';
 import { HomeChallengeCardComponent } from '../../ui/home-challenge-card/home-challenge-card.component';
 import { HomeDoneCardComponent } from '../../ui/home-done-card/home-done-card.component';
@@ -37,7 +40,7 @@ export const NO_CHALLENGE_REFRESH_MS = 60_000;
 @Component({
   selector: 'app-daily-home-card',
   imports: [
-    TranslatePipe, RouterLink, ButtonComponent, HomeChallengeCardComponent, HomeDoneCardComponent, DailyGuestTileComponent, HomeAbandonedCardComponent,
+    TranslatePipe, RouterLink, ButtonComponent, HomeChallengeCardComponent, HomeDoneCardComponent, DailyGuestTileComponent, GameParadeComponent, HomeAbandonedCardComponent,
     StatusScreenComponent, WeekReviewCardComponent,
   ],
   providers: [WeekReviewStore],
@@ -45,6 +48,7 @@ export const NO_CHALLENGE_REFRESH_MS = 60_000;
   // Sans boîte propre : les blocs de la carte sont les enfants de la colonne de la page, comme avant son découpage.
   host: { class: 'contents' },
   template: `
+    @if (parading()) { <app-game-parade [rows]="result.rows()" (landed)="landed()" (closed)="parading.set(false)" /> }
     @switch (screen()) {
       @case ('welcome') {
         <div class="screen-enter flex flex-col gap-3" data-testid="home-v4">
@@ -126,27 +130,31 @@ export const NO_CHALLENGE_REFRESH_MS = 60_000;
       }
       @case ('done') {
         <div class="screen-enter flex flex-col gap-3" data-testid="home-v4" data-fresh="true">
-          <app-home-done-card
-            [maxScore]="store.maxScore()"
-            [verdict]="store.dayVerdict()"
-            [score]="result.displayedTotal()"
-            [rows]="result.rows()"
-            [countdown]="store.countdown()"
-            [betterThanPercent]="store.stats()?.betterThanPercent ?? null"
-            [history]="store.stats()?.history ?? null"
-            [stats]="store.stats()"
-            [focus]="!leading()"
-            [lang]="language.current()"
-            [streak]="store.pillStreak()"
-            [linked]="store.linked()"
-            [gelEvent]="store.toasts().gelEarned ? 'earned' : store.toasts().gelUsed ? 'used' : null"
-            [freezesUsed]="store.freezesUsed()"
-            (openStreak)="streakSheet.open()"
-            [shareCopied]="result.copied()"
-            [shareFailed]="result.failed()"
-            [canShare]="store.canShare()"
-            (share)="result.share()"
-            (shareStory)="openStory()" />
+          @if (!chrome.finale()) {
+            <app-home-done-card
+              [celebrate]="celebrate()"
+              [today]="today()"
+              [maxScore]="store.maxScore()"
+              [verdict]="store.dayVerdict()"
+              [score]="result.displayedTotal()"
+              [rows]="result.rows()"
+              [countdown]="store.countdown()"
+              [betterThanPercent]="store.stats()?.betterThanPercent ?? null"
+              [history]="store.stats()?.history ?? null"
+              [stats]="store.stats()"
+              [focus]="!leading()"
+              [lang]="language.current()"
+              [streak]="store.pillStreak()"
+              [linked]="store.linked()"
+              [gelEvent]="store.toasts().gelEarned ? 'earned' : store.toasts().gelUsed ? 'used' : null"
+              [freezesUsed]="store.freezesUsed()"
+              (openStreak)="streakSheet.open()"
+              [shareCopied]="result.copied()"
+              [shareFailed]="result.failed()"
+              [canShare]="store.canShare()"
+              (share)="result.share()"
+              (shareStory)="openStory()" />
+          }
           @if (weekCard(); as week) {
             <app-week-review-card class="mt-6" [review]="week" [lang]="language.current()" [compact]="true" (closed)="closeWeekCard(week.weekStart)" />
           }
@@ -176,6 +184,7 @@ export const NO_CHALLENGE_REFRESH_MS = 60_000;
 })
 export class DailyHomeCardComponent implements OnInit {
   protected readonly store = inject(HomeStore);
+  protected readonly chrome = inject(ShellChromeStore);
   protected readonly launcher = inject(DailyLauncher);
   protected readonly language = inject(LanguageService);
   protected readonly errorReporting = inject(ErrorReportingService);
@@ -198,11 +207,17 @@ export class DailyHomeCardComponent implements OnInit {
    */
   protected readonly screen = computed(() => (this.launcher.starting() ? 'loading' : this.store.screen()));
 
+  protected readonly today = computed(() => todayUtc(new Date()));
   protected readonly dateLabel = computed(() => formatGameDate(todayUtc(new Date()), this.language.current(), 'weekday'));
   /** La tuile du jour de la carte du défi : « ven. » et « 18 ». */
   protected readonly dayTile = computed(() => gameDayTile(todayUtc(new Date()), this.language.current()));
   /** Le temps qu'il reste pour jouer le défi, en cyan dans la ligne d'état de la carte (« 6 h restantes »). */
   protected readonly remaining = computed(() => timeLeft(secondsUntilMidnightUtc(new Date())));
+
+  /** On arrive de la manche, la partie finie : la fête se joue cette fois seulement (jamais en mouvement réduit). */
+  protected readonly celebrate = signal(false);
+  /** Les pochettes défilent devant la page (jusqu'à son effacement) ; la carte du résultat attend `chrome.finale` pour arriver. */
+  protected readonly parading = signal(false);
 
   /** « La semaine dernière » : le lundi seulement, pour un compte qui a joué la semaine passée et n'a pas fermé la carte. */
   protected readonly weekCard = computed(() => {
@@ -212,6 +227,7 @@ export class DailyHomeCardComponent implements OnInit {
   });
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.chrome.setFinale(false));
     // Le code de la manche se télécharge en tâche de fond dès qu'il y a une partie à lancer ou à reprendre : le clic ne l'attend pas.
     effect(() => {
       const screen = this.store.screen();
@@ -235,7 +251,17 @@ export class DailyHomeCardComponent implements OnInit {
     this.dismissedWeek.set(weekStart);
   }
 
+  /** Les pochettes ont fini (ou un toucher les a passées) : la carte du résultat arrive, et la carte du groupe fait monter le joueur. */
+  protected landed(): void {
+    this.chrome.setFinale(false);
+  }
+
   ngOnInit(): void {
+    if (this.store.takeCelebration() && !motionReduced()) {
+      this.celebrate.set(true);
+      this.parading.set(true);
+      this.chrome.setFinale(true);
+    }
     // On revient de la manche sans l'avoir finie : l'état lu avant la partie est périmé, la carte de reprise vient du serveur.
     if (this.store.stale()) void this.store.init();
   }
