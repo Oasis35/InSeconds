@@ -36,27 +36,30 @@ export interface BarChartSeries {
           }
         </div>
       }
-      <table class="sr-only" data-testid="bar-chart-table">
-        <caption>{{ ariaLabel() | translate }}</caption>
-        <thead>
-          <tr>
-            <th scope="col"></th>
-            @for (item of series(); track $index) {
-              <th scope="col">{{ item.labelKey | translate }}</th>
-            }
-          </tr>
-        </thead>
-        <tbody>
-          @for (label of labels(); track $index; let row = $index) {
+      <!-- sr-only sur une boîte, jamais sur le tableau : un tableau ignore la taille de 1 px et allongerait la page de toute sa hauteur. -->
+      <div class="sr-only">
+        <table data-testid="bar-chart-table">
+          <caption>{{ ariaLabel() | translate }}</caption>
+          <thead>
             <tr>
-              <th scope="row">{{ label }}</th>
+              <th scope="col"></th>
               @for (item of series(); track $index) {
-                <td>{{ item.values[row] ?? '-' }}</td>
+                <th scope="col">{{ item.labelKey | translate }}</th>
               }
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (label of labels(); track $index; let row = $index) {
+              <tr>
+                <th scope="row">{{ label }}</th>
+                @for (item of series(); track $index) {
+                  <td>{{ item.values[row] ?? '-' }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
   `,
 })

@@ -95,7 +95,7 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
           <div class="relative" [class.flex]="wide()" [class.items-start]="wide()">
             @if (wide()) {
               <!-- PC : le rail fixe à gauche (il défile seul s'il dépasse la fenêtre). -->
-              <aside class="sticky-below-banner h-app w-56 shrink-0 overflow-y-auto" style="border-right:1px solid var(--border-subtle)" data-testid="admin-aside">
+              <aside class="sticky-below-banner h-app w-56 shrink-0 overflow-y-auto [color-scheme:dark]" style="border-right:1px solid var(--border-subtle)" data-testid="admin-aside">
                 <app-admin-rail [activeDomain]="domain()?.id ?? null" [page]="page()" [counts]="sectionCounts()" [systemAlerts]="railAlerts()" [attention]="attention()" (searchRequested)="openSearch()">
                   <ng-container *ngTemplateOutlet="sessionFooter" />
                 </app-admin-rail>
