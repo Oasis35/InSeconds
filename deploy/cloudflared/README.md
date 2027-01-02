@@ -67,7 +67,8 @@ Depuis `ssh vpsovh`, jamais depuis le terminal web : arrêter le conteneur coupe
 **Ne jamais supprimer l'application Access avant le tunnel** : l'adresse mènerait alors à `sshd` sans
 contrôle de Cloudflare, et hors de portée de fail2ban (ces connexions viennent de `localhost`).
 
-- **Mettre à jour** : changer la version de l'image dans `docker-compose.yml`, puis `docker compose up -d`.
+- **Mettre à jour** : Dependabot propose chaque mois la nouvelle version de l'image. Une fois la PR en prod
+  (`main`), lancer `docker compose up -d` dans ce dossier sur le serveur.
 - **Couper tout de suite** : `docker compose down` ; sans accès au serveur, supprimer le tunnel dans Cloudflare.
 - **Retirer**, dans cet ordre :
   1. `docker compose down`, puis supprimer dans Cloudflare le tunnel, et ensuite l'application ;

@@ -8,6 +8,14 @@ updates:
     schedule:
       interval: "monthly"
 
+  # L'image du terminal web. Merger ne suffit pas : elle se pose à la main (deploy/cloudflared/README.md).
+  - package-ecosystem: "docker-compose"
+    directory: "/deploy/cloudflared"
+    target-branch: "env/staging"
+    labels: ["dependencies"]
+    schedule:
+      interval: "monthly"
+
   # Minor + patch groupés, majeures une par une (une majeure peut dépasser ce que le reste de la
   # toolchain supporte : typescript 7 / jasmine-core 7 avaient cassé `npm ci`, #119). Versions épinglées
   # exactes dans package.json et Directory.Packages.props : Dependabot les met à jour telles quelles.
