@@ -18,6 +18,14 @@ describe('motion', () => {
     delete flag.__disableAnimations;
   });
 
+  it('le départ d\'un mouvement est posé tout de suite, même si GSAP n\'a pas encore rendu l\'image en cours', () => {
+    gsap.ticker.frame++;
+
+    pressIn(element);
+
+    expect(Number(gsap.getProperty(element, 'scaleY'))).toBeGreaterThan(3);
+  });
+
   it('le champ qui tremble revient à sa place, sans style laissé', async () => {
     shake(element);
     await new Promise(resolve => setTimeout(resolve, 450));

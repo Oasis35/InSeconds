@@ -7,6 +7,9 @@ import { motionReduced } from './reduced-motion';
  * l'anneau d'un décompte, `onEachFrame`), et rien ne s'anime entre un clic et le son qu'il lance. En mouvement réduit (et dans les tests de bout en bout), tout est posé sans animation.
  */
 
+// GSAP remet parfois à l'image suivante le départ d'un mouvement (`lazy`) : ici, il est posé tout de suite, rien ne s'affiche entre-temps à sa place finale.
+gsap.defaults({ lazy: false });
+
 /** La courbe des entrées : rapide au départ, posée à l'arrivée. */
 const SETTLE = 'power3.out';
 const MOVED = 'opacity,transform';
