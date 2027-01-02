@@ -9,13 +9,15 @@ const V6 = ['2001', '41d0', '1', '2', '', '3'].join(':');
 
 test('une adresse publique est refusée, où qu’elle soit dans la ligne', () => {
   for (const ip of [V4, V6]) {
-    for (const line of [ip, `ssh debian@${ip}`, `HOST=${ip}`, `"${ip}",`, `L'adresse est ${ip}.`]) {
+    for (const line of [ip, `ssh debian@${ip}`, `HOST=${ip}`, `"${ip}",`, `L'adresse est ${ip}.`, `${ip}: joignable`, `debian@${ip}:/tmp`, `host:${ip}`, `ip6:${ip}`]) {
       assert.equal(hasPublicIp(line), true, line.replace(ip, '<ip>'));
     }
   }
   assert.equal(hasPublicIp(`http://${V4}:8080/health`), true);
   assert.equal(hasPublicIp(`http://[${V6}]/`), true);
   assert.equal(hasPublicIp(`${V4}/32`), true);
+  assert.equal(hasPublicIp(`v${V4}`), true);
+  assert.equal(hasPublicIp(['vps-1a2b3c4d', 'vps', 'ovh', 'net'].join('.')), true);
 });
 
 test('adresses privées, de documentation et de Cloudflare sont permises', () => {

@@ -750,9 +750,9 @@ jobs:
   # Règles de forme que les hooks de .claude/ portent en local mais qui ne se déclenchent pas toujours (session cloud) :
   # la CI est le seul contrôle qui ne dépend d'aucun outil. Branches de travail : author ET committer de chaque commit
   # (hors merges) = Clément, aucune ligne Co-Authored-By, aucun tiret cadratin dans un message ni dans le diff (les commits
-  # de Dependabot ne sont pas vérifiés). Toutes branches : aucun tiret cadratin dans l'arbre, et l'adresse du
-  # VPS (secret VPS_HOST) absente de tout fichier du dépôt, un secret vide (fork, Dependabot) sautant ce contrôle. L'adresse
-  # n'est jamais affichée : seuls les noms de fichiers le sont. Enfin, les tests des hooks (`node --test`), que rien ne jouait.
+  # de Dependabot ne sont pas vérifiés). Toutes branches : aucun tiret cadratin dans l'arbre, et aucune
+  # adresse IP publique dans un fichier, donc jamais celle du VPS (check-public-ip.mjs, sans secret ; le fichier et la ligne
+  # sont affichés, jamais l'adresse). Enfin, les tests des hooks (`node --test`), que rien ne jouait.
   forme:
     name: "Garde-fous : forme et hooks"
     runs-on: ubuntu-latest
@@ -810,7 +810,7 @@ jobs:
       - name: Aucune adresse IP publique dans le dépôt
         run: |
           node --test .github/scripts/check-public-ip.test.mjs
-          node .github/scripts/check-public-ip.mjs
+          git grep -zlI -e '' | node .github/scripts/check-public-ip.mjs
 
       - name: Tests des hooks
         run: node --test .claude/hooks/tests/hooks.test.mjs
