@@ -28,7 +28,8 @@ Garder une session SSH ouverte jusqu'à la fin des vérifications.
    - Session courte, et rendu dans le navigateur en « SSH ».
    - Second code propre à Cloudflare (« independent MFA ») si l'offre le permet.
 3. **Certificat** : Access controls > Service credentials > SSH, générer le certificat de l'application et
-   copier sa clé **publique** dans `/etc/ssh/cloudflare-access-ca.pub` (droits 644).
+   copier sa clé **publique** dans `/etc/ssh/cloudflare-access-ca.pub` (droits 644). Cloudflare classe ce
+   mécanisme comme ancien ; son remplaçant demande un logiciel sur le poste, ce qu'on veut éviter ici.
 4. **SSH** : copier `sshd-cloudflare-access.conf`, puis vérifier avant de recharger.
 
    ```bash
@@ -40,7 +41,8 @@ Garder une session SSH ouverte jusqu'à la fin des vérifications.
    ```
 
 5. **Tunnel** : Networking > Tunnels, créer le tunnel, puis une route « Published application » du même
-   sous-domaine vers `SSH`, `localhost:22`. Mettre son jeton dans `.env`, puis démarrer.
+   sous-domaine vers `SSH`, `localhost:22`, avec la validation du jeton Access par le tunnel (« Protect with
+   Access ») si la route la propose. Mettre son jeton dans `.env`, puis démarrer.
 
    ```bash
    cp .env.example .env && chmod 600 .env   # puis éditer TUNNEL_TOKEN
@@ -58,8 +60,15 @@ Cloudflare ne coupe pas un terminal déjà ouvert quand la session Access expire
 
 ## Mise à jour et retrait
 
+Depuis `ssh vpsovh`, jamais depuis le terminal web : arrêter le conteneur coupe la session en cours.
+
+**Ne jamais supprimer l'application Access avant le tunnel** : l'adresse mènerait alors à `sshd` sans
+contrôle de Cloudflare, et hors de portée de fail2ban (ces connexions viennent de `localhost`).
+
 - **Mettre à jour** : changer la version de l'image dans `docker-compose.yml`, puis `docker compose up -d`.
-- **Couper tout de suite** : `docker compose down`, ou supprimer l'application dans Cloudflare.
-- **Retirer** : `docker compose down`, supprimer tunnel et application dans Cloudflare, effacer
-  `/etc/ssh/sshd_config.d/20-cloudflare-access.conf` et `/etc/ssh/cloudflare-access-ca.pub`, recharger SSH,
-  puis `sudo rm /etc/sudoers.d/terminal-web && sudo userdel --remove <compte>`.
+- **Couper tout de suite** : `docker compose down` ; sans accès au serveur, supprimer le tunnel dans Cloudflare.
+- **Retirer**, dans cet ordre :
+  1. `docker compose down`, puis supprimer dans Cloudflare le tunnel, et ensuite l'application ;
+  2. effacer `/etc/ssh/sshd_config.d/20-cloudflare-access.conf` et `/etc/ssh/cloudflare-access-ca.pub`,
+     puis `sudo sshd -t && sudo systemctl reload ssh` ;
+  3. `sudo rm /etc/sudoers.d/terminal-web && sudo userdel --remove <compte>`.
