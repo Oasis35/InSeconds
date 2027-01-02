@@ -65,6 +65,16 @@ describe('GameParadeComponent', () => {
     expect(host.querySelector('app-decor-background')).not.toBeNull();
   });
 
+  it('ne saute pas quand la barre du bas revient pendant le fondu', () => {
+    const { host } = render();
+    document.documentElement.classList.add('has-bottom-bar');
+    try {
+      expect(getComputedStyle(host).paddingBottom).toBe('0px');
+    } finally {
+      document.documentElement.classList.remove('has-bottom-bar');
+    }
+  });
+
   it('en mouvement réduit, tout est déjà fini', () => {
     flag.__disableAnimations = true;
     const { events } = render();

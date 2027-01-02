@@ -19,6 +19,8 @@ const SKIP_AFTER_MS = 300;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'da-bg da-bg--flat fixed inset-0 z-40 flex flex-col items-center justify-center gap-8 touch-manipulation cursor-pointer',
+    // La barre du bas revient pendant le fondu : sans cela, `.da-bg` lui ferait une place et le total sauterait.
+    style: 'padding-bottom:0',
     'aria-hidden': 'true', 'data-testid': 'game-parade', '(click)': 'skip()', '(document:keydown)': 'skip($event)', '[class.pointer-events-none]': 'leaving()',
   },
   template: `
