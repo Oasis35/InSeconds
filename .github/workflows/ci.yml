@@ -806,18 +806,11 @@ jobs:
             exit 1
           fi
 
-      - name: Adresse du VPS absente du dépôt
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
+      # L'adresse du VPS ne doit figurer nulle part : toute adresse publique est refusée, sans que la CI connaisse la vraie.
+      - name: Aucune adresse IP publique dans le dépôt
         run: |
-          if [ -z "$VPS_HOST" ]; then
-            echo "::notice::Secret VPS_HOST indisponible : contrôle sauté."
-            exit 0
-          fi
-          if files=$(git grep -lIF -- "$VPS_HOST") && [ -n "$files" ]; then
-            echo "::error::L'adresse du VPS figure dans : $(echo $files)"
-            exit 1
-          fi
+          node --test .github/scripts/check-public-ip.test.mjs
+          node .github/scripts/check-public-ip.mjs
 
       - name: Tests des hooks
         run: node --test .claude/hooks/tests/hooks.test.mjs
