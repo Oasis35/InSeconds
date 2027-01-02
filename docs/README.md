@@ -27,6 +27,7 @@ InSeconds est un blind test musical : un défi du jour, le même pour tout le mo
 | Plan de reprise : que faire quand la prod, la base ou le VPS casse | [`exploitation/plan-de-reprise.md`](exploitation/plan-de-reprise.md) |
 | Postgres partagé, sauvegardes, contrôle de restauration, redémarrage automatique du serveur | [`deploy/infra/README.md`](../deploy/infra/README.md) |
 | Caddy, filtre Cloudflare | [`deploy/caddy/README.md`](../deploy/caddy/README.md) |
+| Terminal SSH dans le navigateur (Cloudflare Access) | [`deploy/cloudflared/README.md`](../deploy/cloudflared/README.md) |
 | Tableaux de bord Grafana | [`deploy/grafana/README.md`](../deploy/grafana/README.md) |
 | **Conformité** | |
 | Conditions de l'API Deezer | [`conformite/conditions-api-deezer.md`](conformite/conditions-api-deezer.md) |

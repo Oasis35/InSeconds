@@ -1,0 +1,18 @@
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2
+    container_name: cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    # Le SSH joint est celui du serveur, pas d'un conteneur : réseau de l'hôte, `localhost:22`.
+    network_mode: host
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?TUNNEL_TOKEN manque dans .env}
+      # Sans cette ligne, l'image écoute sur toutes les interfaces de l'hôte.
+      TUNNEL_METRICS: 127.0.0.1:20241
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m

@@ -39,7 +39,7 @@ Tous les ports en `51xx` (4200 est pris par d'autres projets). Avant d'en change
 ```
 .claude/        hooks, sous-agents, skills, règles par chemin (rules/)
 .github/        workflows (ci.yml, codeql.yml, staging-db-copy.yml, veille.yml, charge-live.yml, mutation.yml), actions (stop-run, vps-ssh), modèle de brief, dependabot
-deploy/         infra (Postgres partagé, sauvegardes), caddy, grafana (tableaux JSON), vps (deploy.sh, smoke-test.sh, copie prod → staging)
+deploy/         infra (Postgres partagé, sauvegardes), caddy, cloudflared, grafana (tableaux JSON), vps (deploy.sh, smoke-test.sh, copie prod → staging)
 docs/           sommaire dans docs/README.md
 src/back/       InSeconds.slnx : Api (modules), Infrastructure, Deezer, MusicBrainz, ShareImages, Waveform, YouTube, Api.Testing, tests/
 src/front/InSeconds.Client/   l'app Angular
@@ -153,7 +153,7 @@ Référence complète : [`docs/exploitation/deploiement.md`](docs/exploitation/d
 
 - **L'IP publique du VPS n'est jamais écrite dans le dépôt** (ni doc, ni code, ni workflow) : elle permettrait de contourner Cloudflare. Elle vit dans `~/.ssh/config` (alias `vpsovh`), le secret `VPS_HOST` et le DNS.
 - **Prod** : push sur `main` → « CI OK » → job `deploy` → `deploy/vps/deploy.sh` (migrations par `--migrate-only` avant de remplacer les conteneurs, test de fumée), puis `prod-smoke` ouvre le site dans Chromium et WebKit. **Staging** : push sur `env/staging` → `deploy-staging`, `ASPNETCORE_ENVIRONMENT=Staging` (jamais `Development` ni `Testing` : l'API est publique), base copiée de la prod et anonymisée, tous les emails redirigés.
-- La CI ne touche **jamais** `deploy/infra` ni `deploy/caddy` (déploiement manuel).
+- La CI ne touche **jamais** `deploy/infra`, `deploy/caddy` ni `deploy/cloudflared` (déploiement manuel).
 - **Promouvoir un admin** : SQL manuel uniquement (piège 5).
 
 ## Conventions Git
