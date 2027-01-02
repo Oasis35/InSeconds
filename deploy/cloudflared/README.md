@@ -21,6 +21,8 @@ Garder une session SSH ouverte jusqu'à la fin des vérifications.
    sudo chmod 440 /etc/sudoers.d/terminal-web && sudo visudo -c
    ```
 
+   L'ajouter aussi à la ligne `AllowUsers` de `/etc/ssh/sshd_config.d/10-hardening.conf`, à côté de `debian`.
+
 2. **Accès Cloudflare, avant le tunnel** (sinon l'adresse répondrait un temps sans contrôle) : Zero Trust >
    Access controls > Applications, application « self-hosted » sur le sous-domaine choisi.
    - Une seule règle « Allow », pour l'adresse email du compte.
@@ -71,4 +73,4 @@ contrôle de Cloudflare, et hors de portée de fail2ban (ces connexions viennent
   1. `docker compose down`, puis supprimer dans Cloudflare le tunnel, et ensuite l'application ;
   2. effacer `/etc/ssh/sshd_config.d/20-cloudflare-access.conf` et `/etc/ssh/cloudflare-access-ca.pub`,
      puis `sudo sshd -t && sudo systemctl reload ssh` ;
-  3. `sudo rm /etc/sudoers.d/terminal-web && sudo userdel --remove <compte>`.
+  3. retirer le compte de `AllowUsers`, puis `sudo rm /etc/sudoers.d/terminal-web && sudo userdel --remove <compte>`.
