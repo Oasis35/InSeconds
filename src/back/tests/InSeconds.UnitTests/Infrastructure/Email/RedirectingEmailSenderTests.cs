@@ -1,4 +1,5 @@
 using InSeconds.Infrastructure.Email;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace InSeconds.UnitTests.Infrastructure.Email;
@@ -62,8 +63,47 @@ public class RedirectingEmailSenderTests
         Assert.Contains("&lt;i&gt;@example.com", RedirectingEmailSender.BuildBanner("DEV", "a@example.com", "<i>@example.com"));
     }
 
-    private RedirectingEmailSender CreateSender() =>
-        new(_inner, Options.Create(new EmailRedirectOptions { To = "moi+staging@example.com" }));
+    [Theory]
+    [InlineData("inconnu@example.com")]
+    [InlineData("joueur+x@example.com")]
+    [InlineData("joueur@example.com.evil.test")]
+    [InlineData("joueur@example.com, contact@example.com")]
+    [InlineData("")]
+    public async Task Envoi_DestinataireHorsListe_RienNePart(string recipient)
+    {
+        await CreateSender().SendAsync(recipient, "Ton lien", "<p>Salut</p>", TestContext.Current.CancellationToken);
+
+        Assert.Empty(_inner.Sent);
+    }
+
+    [Theory]
+    [InlineData("JOUEUR@Example.com")]
+    [InlineData("contact@example.com")]
+    [InlineData("moi+staging@example.com")]
+    public async Task Envoi_DestinataireAutorise_CasseIgnoree_AdresseDeRedirectionComprise(string recipient)
+    {
+        await CreateSender().SendAsync(recipient, "Ton lien", "<p>Salut</p>", TestContext.Current.CancellationToken);
+
+        Assert.Equal("moi+staging@example.com", Assert.Single(_inner.Sent).To);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(",")]
+    public async Task Envoi_ListeVide_SeuleLAdresseDeRedirectionRecoit(string allowed)
+    {
+        var sender = CreateSender(allowed);
+
+        await sender.SendAsync("joueur@example.com", "Ton lien", "<p>Salut</p>", TestContext.Current.CancellationToken);
+        Assert.Empty(_inner.Sent);
+
+        await sender.SendAsync("moi+staging@example.com", "Ton lien", "<p>Salut</p>", TestContext.Current.CancellationToken);
+        Assert.Single(_inner.Sent);
+    }
+
+    private RedirectingEmailSender CreateSender(string allowed = "joueur@example.com, contact@example.com,") =>
+        new(_inner, Options.Create(new EmailRedirectOptions { To = "moi+staging@example.com", AllowedRecipients = allowed }),
+            NullLogger<RedirectingEmailSender>.Instance);
 
     private sealed class RecordingSender : IEmailSender
     {

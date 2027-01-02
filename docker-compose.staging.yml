@@ -25,9 +25,12 @@ services:
       ASPNETCORE_ENVIRONMENT: Staging
       ConnectionStrings__DefaultConnection: "Host=shared-postgres;Port=5432;Database=inseconds_staging;Username=inseconds_staging;Password=${INSECONDS_STAGING_DB_PASSWORD}"
       Brevo__ApiKey: ${BREVO_API_KEY}
-      # Tous les emails du staging partent vers cette seule adresse, avec un bandeau DEV
+      # Les emails du staging partent vers cette seule adresse, avec un bandeau DEV
       # (RedirectingEmailSender). Obligatoire : l'API refuse de démarrer sans.
       EmailRedirect__To: ${STAGING_EMAIL_REDIRECT_TO}
+      # Et seulement ceux destinés à une adresse autorisée : l'API du staging est publique. Le compte gardé par la copie de
+      # la base l'est toujours, les autres s'ajoutent dans STAGING_EMAIL_ALLOWED_RECIPIENTS (séparées par des virgules).
+      EmailRedirect__AllowedRecipients: "${STAGING_KEEP_EMAIL:-},${STAGING_EMAIL_ALLOWED_RECIPIENTS:-}"
       # Certificat qui chiffre les clés Data Protection (PLAN S16), chargé par l'API au démarrage.
       DataProtection__CertificatePath: /run/secrets/dataprotection.pfx
       DataProtection__CertificatePassword: ${DATA_PROTECTION_CERTIFICATE_PASSWORD:?à renseigner dans .env.staging (mot de passe de secrets/dataprotection.pfx)}
