@@ -329,6 +329,8 @@ systemctl list-timers 'inseconds-reboot*'        # prochains passages : 7 h 30 e
 Vérifier que le contrôle `serveur-redemarrage` est apparu dans healthchecks.io (sinon la clé de ping manque), et le régler aussitôt en *Cron* `0 5 * * *` (UTC), **délai de grâce 10 minutes** : avec
 la grâce d'une heure par défaut, un serveur qui ne se rallume pas n'alerterait qu'à 6 h UTC.
 
+L'annonce part en IPv4 : Brevo répond 401 à une adresse absente de ses IP autorisées, et l'IPv6 du serveur n'y est pas.
+
 Suivi : `journalctl -u 'inseconds-reboot*' -n 50`. Annuler un redémarrage annoncé : `rm ~/.local/state/inseconds-reboot/announced` (il sera
 annoncé de nouveau le lendemain). Tout arrêter : `sudo systemctl disable --now inseconds-reboot.timer inseconds-reboot-announce.timer`.
 

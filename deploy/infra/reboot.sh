@@ -95,9 +95,10 @@ send_email() { # send_email <jour UTC du redémarrage>
   printf '{"sender":{"name":"IN//SECONDS","email":%s},"to":[{"email":%s}],"subject":%s,"htmlContent":%s}' \
     "$(json_string "$EMAIL_FROM")" "$(json_string "$EMAIL_TO")" \
     "$(json_string "Redémarrage du serveur demain à $hour h")" "$(json_string "$html")" > "$payload"
+  # En IPv4 : Brevo refuse (401) une adresse qu'il ne connaît pas, et l'IPv6 du serveur n'en fait pas partie.
   # La clé passe à curl par l'entrée standard (absente de `ps`) ; l'adresse n'est jamais journalisée.
   printf 'header = "api-key: %s"\n' "$key" \
-    | curl -fsS -m 15 --retry 3 -o /dev/null -K - -H 'Content-Type: application/json' --data-binary @"$payload" "$BREVO_URL" \
+    | curl -4 -fsS -m 15 --retry 3 -o /dev/null -K - -H 'Content-Type: application/json' --data-binary @"$payload" "$BREVO_URL" \
     || status=$?
   rm -f "$payload"
   return "$status"
