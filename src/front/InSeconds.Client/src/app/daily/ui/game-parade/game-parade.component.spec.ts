@@ -59,6 +59,22 @@ describe('GameParadeComponent', () => {
     expect(events).toEqual([]);
   });
 
+  it('défile sur le fond de l\'accueil, grille comprise', () => {
+    const { host } = render();
+    expect(host.classList).toContain('da-bg--flat');
+    expect(host.querySelector('app-decor-background')).not.toBeNull();
+  });
+
+  it('ne saute pas quand la barre du bas revient pendant le fondu', () => {
+    const { host } = render();
+    document.documentElement.classList.add('has-bottom-bar');
+    try {
+      expect(getComputedStyle(host).paddingBottom).toBe('0px');
+    } finally {
+      document.documentElement.classList.remove('has-bottom-bar');
+    }
+  });
+
   it('en mouvement réduit, tout est déjà fini', () => {
     flag.__disableAnimations = true;
     const { events } = render();
