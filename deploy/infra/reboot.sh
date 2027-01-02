@@ -21,6 +21,7 @@ source "$SCRIPT_DIR/backup-common.sh"
 CHECK=serveur-redemarrage
 MAX_POSTPONED=3 # passages de 5 h repoussés de suite avant l'alerte
 BOOT_TIMEOUT=$(read_env REBOOT_BOOT_TIMEOUT_SECONDS 480) # sous le délai de grâce du contrôle (10 min), compté depuis /start
+BOOT_MIN=$(read_env REBOOT_BOOT_MIN_SECONDS 180) # laissées aux services même si le serveur a mis longtemps à se rallumer
 RETRY_SECONDS=$(read_env REBOOT_RETRY_SECONDS 10)
 
 EMAIL_TO=$(read_env REBOOT_EMAIL_TO)
@@ -34,6 +35,8 @@ STAGING_API_URL=$(read_env REBOOT_STAGING_API_URL https://api-dev.inseconds.cc/h
 RUN_DIR=$(read_env REBOOT_RUN_DIR /run)
 STATE_DIR=$(read_env REBOOT_STATE_DIR "$HOME/.local/state/inseconds-reboot")
 BOOT_ID_FILE=$(read_env REBOOT_BOOT_ID_FILE /proc/sys/kernel/random/boot_id)
+# Verrou pris en partage par deploy/vps/deploy.sh et copy-prod-db-to-staging.sh, en entier ici.
+LOCK_FILE=$(read_env REBOOT_LOCK_FILE "$HOME/.inseconds-vps.lock")
 
 ANNOUNCED="$STATE_DIR/announced"         # jour (UTC) du redémarrage annoncé
 ANNOUNCE_FAILED="$STATE_DIR/announce-failed" # la dernière annonce n'est pas partie
@@ -53,8 +56,9 @@ signal() { # signal <ok|fail|start> <message> : signal à healthchecks.io avec s
 }
 
 give_up() { # give_up <message> : alerte et fin en échec
-  signal fail "$1" || true
-  fail "$1"
+  local message="$1"
+  signal fail "$message" || true
+  fail "$message"
 }
 
 # ---------- annonce ----------
@@ -69,18 +73,18 @@ reasons() { # « noyau Linux, dbus » : les paquets qui demandent le redémarrag
 }
 
 french_date() { # french_date <secondes epoch> : « mercredi 13 janvier », heure de Paris (le VPS n'a pas de locale française)
-  local days=(dimanche lundi mardi mercredi jeudi vendredi samedi) weekday day month
+  local at="$1" days=(dimanche lundi mardi mercredi jeudi vendredi samedi) weekday day month
   local months=(janvier février mars avril mai juin juillet août septembre octobre novembre décembre)
-  read -r weekday day month <<< "$(TZ=Europe/Paris date -d "@$1" '+%w %-d %-m')"
+  read -r weekday day month <<< "$(TZ=Europe/Paris date -d "@$at" '+%w %-d %-m')"
   if [[ "$day" == 1 ]]; then day=1er; fi
   printf '%s %s %s' "${days[$weekday]}" "$day" "${months[$((month - 1))]}"
 }
 
 send_email() { # send_email <jour UTC du redémarrage>
-  local at hour html payload key
+  local target="$1" at hour html payload key status=0
   key=$(read_api_env BREVO_API_KEY)
   [[ -n "$key" && -n "$EMAIL_TO" ]] || { log "REBOOT_EMAIL_TO ou BREVO_API_KEY manquant."; return 1; }
-  at=$(date -u -d "$1 05:00:00 UTC" +%s)
+  at=$(date -u -d "$target 05:00:00 UTC" +%s)
   hour=$(TZ=Europe/Paris date -d "@$at" +%-H)
   html=$(< "$SCRIPT_DIR/reboot-email.html")
   html=${html//$'\n'/ }
@@ -92,7 +96,6 @@ send_email() { # send_email <jour UTC du redémarrage>
     "$(json_string "$EMAIL_FROM")" "$(json_string "$EMAIL_TO")" \
     "$(json_string "Redémarrage du serveur demain à $hour h")" "$(json_string "$html")" > "$payload"
   # La clé passe à curl par l'entrée standard (absente de `ps`) ; l'adresse n'est jamais journalisée.
-  local status=0
   printf 'header = "api-key: %s"\n' "$key" \
     | curl -fsS -m 15 --retry 3 -o /dev/null -K - -H 'Content-Type: application/json' --data-binary @"$payload" "$BREVO_URL" \
     || status=$?
@@ -116,8 +119,8 @@ announce() {
 # ---------- redémarrage ----------
 
 unit_running() { # une tâche `oneshot` en cours est « activating »
-  local state
-  state=$(systemctl show -p ActiveState --value "$1") || return 1
+  local unit="$1" state
+  state=$(systemctl show -p ActiveState --value "$unit") || return 1
   [[ "$state" == activating || "$state" == active ]]
 }
 
@@ -126,10 +129,9 @@ blocker() { # affiche ce qui interdit de redémarrer maintenant, rien si la voie
   for unit in inseconds-backup.service inseconds-backup-verify.service apt-daily-upgrade.service; do
     if unit_running "$unit"; then echo "$unit est en cours"; return; fi
   done
-  if pgrep -f 'deploy/vps/(deploy|copy-prod-db-to-staging)\.sh' > /dev/null; then
-    echo "un déploiement ou une copie de la base est en cours"
-    return
-  fi
+  if pgrep -x 'apt|apt-get|aptitude|dpkg' > /dev/null; then echo "une installation de paquets est en cours"; return; fi
+  # Gardé jusqu'à l'arrêt : un déploiement ou une copie qui commencerait maintenant attend, puis échoue proprement.
+  if ! flock -n 8; then echo "un déploiement ou une copie de la base est en cours"; return; fi
   # La sauvegarde et son contrôle de la nuit, réussis tous les deux : dernier passage de chacun.
   fresh=$(prod_query "SELECT count(*) FROM (SELECT DISTINCT ON (kind) outcome, finished_at FROM infra.backup_runs
     WHERE kind IN ('backup', 'verify') ORDER BY kind, finished_at DESC) last
@@ -138,14 +140,14 @@ blocker() { # affiche ce qui interdit de redémarrer maintenant, rien si la voie
 }
 
 postpone() { # postpone <raison> : le redémarrage attend la prochaine annonce ; alerte s'il attend depuis trop longtemps
-  local count=0
+  local reason="$1" count=0
   if [[ -f "$POSTPONED" ]]; then count=$(< "$POSTPONED"); fi
   count=$((count + 1))
   echo "$count" > "$POSTPONED"
   rm -f "$ANNOUNCED"
-  if (( count >= MAX_POSTPONED )); then give_up "redémarrage repoussé $count fois de suite : $1."; fi
-  log "Redémarrage repoussé : $1."
-  signal ok "Redémarrage repoussé : $1." || true
+  if (( count >= MAX_POSTPONED )); then give_up "redémarrage repoussé $count fois de suite : $reason."; fi
+  log "Redémarrage repoussé : $reason."
+  signal ok "Redémarrage repoussé : $reason." || true
 }
 
 run() {
@@ -158,10 +160,12 @@ run() {
   if [[ -e "$ANNOUNCE_FAILED" ]]; then give_up "redémarrage nécessaire, mais l'email d'annonce n'est pas parti : rien n'est fait."; fi
   if [[ ! -f "$ANNOUNCED" || "$(< "$ANNOUNCED")" != "$(date -u +%F)" ]]; then postpone "il n'a pas été annoncé la veille"; return; fi
   local reason
+  exec 8>> "$LOCK_FILE"
   reason=$(blocker)
   if [[ -n "$reason" ]]; then postpone "$reason"; return; fi
-  # Sans healthchecks.io, personne ne saurait que le serveur ne s'est pas rallumé.
-  if [[ -z "$HEALTHCHECKS_PING_KEY" ]] || ! signal start "Redémarrage ($(reasons))."; then
+  # Sans healthchecks.io, personne ne saurait que le serveur ne s'est pas rallumé. La réussite avant `/start` remet au vert un
+  # contrôle déjà en alerte : healthchecks.io ne prévient qu'au passage au rouge, une panne au retour resterait muette.
+  if [[ -z "$HEALTHCHECKS_PING_KEY" ]] || ! signal ok "Redémarrage imminent." || ! signal start "Redémarrage ($(reasons))."; then
     postpone "healthchecks.io ne répond pas ou n'est pas configuré"
     return
   fi
@@ -177,7 +181,10 @@ run() {
 
 # ---------- au retour ----------
 
-answers() { curl -fsS -m 10 -o /dev/null "$1" 2> /dev/null; }
+answers() { # answers <adresse>
+  local url="$1"
+  curl -fsS -m 10 -o /dev/null "$url" 2> /dev/null
+}
 
 filtered() { # le filtre Cloudflare (deploy/caddy/cloudflare-only.sh) est en place, en IPv4 et en IPv6
   local cmd rules
@@ -204,6 +211,8 @@ after_boot() {
   if [[ "$boot_id" == "$(< "$BOOT_ID_FILE")" ]]; then log "Le serveur n'a pas encore redémarré."; return; fi
   rm -f "$REBOOTING" "$POSTPONED"
   deadline=$((started + BOOT_TIMEOUT))
+  now=$(date -u +%s)
+  if (( deadline < now + BOOT_MIN )); then deadline=$((now + BOOT_MIN)); fi
   while true; do
     missing=$(missing_parts)
     now=$(date -u +%s)

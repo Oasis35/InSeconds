@@ -25,11 +25,13 @@ public sealed class RebootScriptTests : IDisposable
 
     public RebootScriptTests()
     {
+        // Le script et le test lisent chacun la date UTC : pas de test à cheval sur minuit.
+        if (DateTime.UtcNow.TimeOfDay > new TimeSpan(23, 59, 0)) Thread.Sleep(TimeSpan.FromMinutes(1));
         foreach (var directory in new[] { "bin", "run", "state" }) Directory.CreateDirectory(PathOf(directory));
         File.WriteAllText(PathOf("boot_id"), "boot-1\n");
-        Fake("sudo", """[[ "$*" == *reboot ]] && { echo reboot >> "$FAKE/rebooted"; exit 0; }; [[ -e "$FAKE/no-filter" ]] || echo "-A DOCKER-USER -j CF-ONLY" """);
+        Fake("sudo", """[[ "$*" == *reboot ]] && { [[ -e "$FAKE/reboot-refused" ]] && exit 1; echo reboot >> "$FAKE/rebooted"; exit 0; }; [[ -e "$FAKE/no-filter" ]] || echo "-A DOCKER-USER -j CF-ONLY" """);
         Fake("systemctl", """[[ "$*" == *"$(cat "$FAKE/active-unit" 2> /dev/null || echo none)"* ]] && echo activating || echo inactive""");
-        Fake("pgrep", """[[ -e "$FAKE/deploying" ]]""");
+        Fake("pgrep", """[[ -e "$FAKE/installing" ]]""");
         Fake("docker", """[[ "$*" == *backup_runs* ]] && { cat "$FAKE/fresh-backups" 2> /dev/null || echo 2; } || echo 1""");
 
         using (var socket = new TcpListener(IPAddress.Loopback, 0))
@@ -101,13 +103,75 @@ public sealed class RebootScriptTests : IDisposable
 
         Assert.True(result.ExitCode == 0, result.Output);
         Assert.True(Rebooted);
-        Assert.Equal([SignalPath + "/start?create=1"], Paths());
+        // La réussite d'abord : un contrôle déjà en alerte ne préviendrait pas d'une panne au retour.
+        Assert.Equal([SignalPath + "?create=1", SignalPath + "/start?create=1"], Paths());
+    }
+
+    [Fact]
+    public async Task CommandeDeRedemarrageRefusee_Alerte()
+    {
+        RequireReboot("dbus");
+        Announce();
+        await File.WriteAllTextAsync(PathOf("reboot-refused"), "", TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, (await RunAsync("run")).ExitCode);
+
+        Assert.Equal(SignalPath + "/fail?create=1", Paths()[^1]);
+        Assert.False(File.Exists(PathOf("state/rebooting")));
+    }
+
+    [Fact]
+    public async Task AnnonceRelanceeApresUnEchec_LeveLeBlocage()
+    {
+        RequireReboot("dbus");
+        _statuses["/brevo"] = 400;
+        Assert.Equal(1, (await RunAsync("announce")).ExitCode);
+        _statuses["/brevo"] = 201;
+
+        Assert.Equal(0, (await RunAsync("announce")).ExitCode);
+
+        Assert.False(File.Exists(PathOf("state/announce-failed")));
+        Assert.True(File.Exists(PathOf("state/announced")));
+    }
+
+    [Fact]
+    public async Task DeploiementOuCopieEnCours_Repousse()
+    {
+        RequireReboot("dbus");
+        Announce();
+        // Le verrou pris en partage, comme le font deploy.sh et copy-prod-db-to-staging.sh.
+        using var holder = Process.Start(new ProcessStartInfo("flock", ["-s", PathOf("vps.lock"), "sleep", "30"]))!;
+        try
+        {
+            await Task.Delay(500, TestContext.Current.CancellationToken);
+
+            var result = await RunAsync("run");
+
+            Assert.Contains("un déploiement ou une copie de la base est en cours", result.Output, StringComparison.Ordinal);
+            Assert.False(Rebooted);
+        }
+        finally
+        {
+            holder.Kill(entireProcessTree: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("deploy.sh")]
+    [InlineData("copy-prod-db-to-staging.sh")]
+    public async Task ScriptsDuVps_PrennentLeVerrouQueLitLeRedemarrage(string script)
+    {
+        var vps = Path.Combine(BackupScriptsFixture.ScriptDirectory, "..", "vps", script);
+
+        var content = await File.ReadAllTextAsync(vps, TestContext.Current.CancellationToken);
+
+        Assert.Contains("exec 8>> \"$HOME/.inseconds-vps.lock\"\nflock -s ", content.ReplaceLineEndings("\n"), StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData("announced", "1999-01-01", "n'a pas été annoncé la veille")]
     [InlineData("active-unit", "inseconds-backup-verify.service", "inseconds-backup-verify.service est en cours")]
-    [InlineData("deploying", "", "un déploiement ou une copie de la base est en cours")]
+    [InlineData("installing", "", "une installation de paquets est en cours")]
     [InlineData("fresh-backups", "1", "la sauvegarde de la nuit ou son contrôle n'a pas réussi")]
     public async Task Empechement_RepousseSansAlerte(string file, string content, string reason)
     {
@@ -127,7 +191,7 @@ public sealed class RebootScriptTests : IDisposable
     public async Task RepousseTroisFoisDeSuite_Alerte()
     {
         RequireReboot("dbus");
-        await File.WriteAllTextAsync(PathOf("deploying"), "", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(PathOf("installing"), "", TestContext.Current.CancellationToken);
 
         for (var i = 0; i < 3; i++)
         {
@@ -165,6 +229,20 @@ public sealed class RebootScriptTests : IDisposable
         var signal = Assert.Single(_requests, r => r.Path.StartsWith(SignalPath, StringComparison.Ordinal));
         Assert.Equal(SignalPath + "?create=1", signal.Path);
         Assert.Contains("tout est revenu", signal.Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AuRetour_Tardif_LaisseLeTempsAuxServices()
+    {
+        Rebooting(bootId: "boot-0", secondsAgo: 7200);
+        _statuses["/api"] = 503;
+        var run = RunAsync("after-boot", bootMinSeconds: 30);
+        while (!_requests.Any(r => r.Path == "/api")) await Task.Delay(50, TestContext.Current.CancellationToken);
+        _statuses["/api"] = 200;
+
+        Assert.Equal(0, (await run).ExitCode);
+
+        Assert.DoesNotContain(Paths(), p => p.Contains("/fail", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -207,8 +285,8 @@ public sealed class RebootScriptTests : IDisposable
 
     private void Announce() => File.WriteAllText(PathOf("state/announced"), Day(0) + "\n");
 
-    private void Rebooting(string bootId) =>
-        File.WriteAllText(PathOf("state/rebooting"), $"{DateTimeOffset.UtcNow.ToUnixTimeSeconds()} {bootId}\n");
+    private void Rebooting(string bootId, int secondsAgo = 0) =>
+        File.WriteAllText(PathOf("state/rebooting"), $"{DateTimeOffset.UtcNow.ToUnixTimeSeconds() - secondsAgo} {bootId}\n");
 
     private void Fake(string name, string body)
     {
@@ -217,7 +295,7 @@ public sealed class RebootScriptTests : IDisposable
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
     }
 
-    private async Task<ScriptResult> RunAsync(string command)
+    private async Task<ScriptResult> RunAsync(string command, int bootMinSeconds = 0)
     {
         var envFile = PathOf("test.env");
         await File.WriteAllLinesAsync(envFile,
@@ -225,7 +303,7 @@ public sealed class RebootScriptTests : IDisposable
             "INSECONDS_DB_PASSWORD=pw", "HEALTHCHECKS_PING_KEY=ping-key", $"HEALTHCHECKS_URL={_url}", "BREVO_API_KEY=cle",
             $"REBOOT_EMAIL_TO={Recipient}", $"REBOOT_BREVO_URL={_url}/brevo", $"REBOOT_SITE_URL={_url}/site", $"REBOOT_API_URL={_url}/api",
             $"REBOOT_STAGING_API_URL={_url}/staging", $"REBOOT_RUN_DIR={PathOf("run")}", $"REBOOT_STATE_DIR={PathOf("state")}",
-            $"REBOOT_BOOT_ID_FILE={PathOf("boot_id")}", "REBOOT_BOOT_TIMEOUT_SECONDS=2", "REBOOT_RETRY_SECONDS=1",
+            $"REBOOT_BOOT_ID_FILE={PathOf("boot_id")}", "REBOOT_BOOT_TIMEOUT_SECONDS=2", "REBOOT_RETRY_SECONDS=1", $"REBOOT_BOOT_MIN_SECONDS={bootMinSeconds}", $"REBOOT_LOCK_FILE={PathOf("vps.lock")}",
         ]);
         var start = new ProcessStartInfo("bash", [Path.Combine(BackupScriptsFixture.ScriptDirectory, "reboot.sh"), command])
         {

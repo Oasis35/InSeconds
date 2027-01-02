@@ -297,8 +297,8 @@ quand une mise à jour l'exige** (Debian crée alors `/run/reboot-required`), à
 | 5 h 00 | `reboot.sh run` | redémarre si c'est toujours nécessaire, annoncé la veille et sans empêchement |
 | au démarrage | `reboot.sh after-boot` | après ce redémarrage, attend que la prod réponde : site, API, base, filtre Cloudflare |
 
-**Le redémarrage est repoussé**, et annoncé de nouveau à 7 h 30, si une sauvegarde, son contrôle, une mise à jour du système, un déploiement
-ou une copie de la base est en cours, si la sauvegarde de la nuit ou son contrôle n'a pas réussi, s'il n'a pas été annoncé la veille, ou si
+**Le redémarrage est repoussé**, et annoncé de nouveau à 7 h 30, si une sauvegarde, son contrôle, une installation de paquets, un déploiement
+ou une copie de la base est en cours (ces deux-là tiennent le verrou `~/.inseconds-vps.lock`), si la sauvegarde de la nuit ou son contrôle n'a pas réussi, s'il n'a pas été annoncé la veille, ou si
 healthchecks.io ne répond pas (personne ne saurait que le serveur ne s'est pas rallumé).
 
 **Alertes** (contrôle healthchecks.io `serveur-redemarrage`), aucune quand tout va bien :
@@ -307,7 +307,7 @@ healthchecks.io ne répond pas (personne ne saurait que le serveur ne s'est pas 
 |---|---|
 | Rien à faire, redémarrage repoussé, ou serveur revenu | réussite, avec l'explication |
 | L'annonce n'est pas partie (le serveur ne redémarre pas) | `/fail` |
-| La prod ne répond pas 8 minutes après le début | `/fail`, avec ce qui ne répond pas |
+| La prod ne répond pas 8 minutes après le début (3 minutes au moins après le démarrage) | `/fail`, avec ce qui ne répond pas |
 | Redémarrage repoussé trois fois de suite | `/fail` |
 | Le serveur ne se rallume pas | aucun après `/start` : alerte à la fin du délai de grâce |
 
@@ -321,11 +321,12 @@ sudo cp ~/apps/InSeconds/deploy/infra/systemd/inseconds-reboot* /etc/systemd/sys
 sudo systemctl daemon-reload
 sudo systemctl enable inseconds-reboot-check.service
 sudo systemctl enable --now inseconds-reboot-announce.timer inseconds-reboot.timer
+sudo systemctl start inseconds-reboot            # crée le contrôle healthchecks.io ; sans annonce, ne redémarre jamais
 sudo systemctl start inseconds-reboot-announce   # annonce tout de suite si un redémarrage est nécessaire
 systemctl list-timers 'inseconds-reboot*'        # prochains passages : 7 h 30 et 5 h UTC
 ```
 
-Le contrôle healthchecks.io se crée au premier signal. Le régler aussitôt en *Cron* `0 5 * * *` (UTC), **délai de grâce 10 minutes** : avec
+Vérifier que le contrôle `serveur-redemarrage` est apparu dans healthchecks.io (sinon la clé de ping manque), et le régler aussitôt en *Cron* `0 5 * * *` (UTC), **délai de grâce 10 minutes** : avec
 la grâce d'une heure par défaut, un serveur qui ne se rallume pas n'alerterait qu'à 6 h UTC.
 
 Suivi : `journalctl -u 'inseconds-reboot*' -n 50`. Annuler un redémarrage annoncé : `rm ~/.local/state/inseconds-reboot/announced` (il sera

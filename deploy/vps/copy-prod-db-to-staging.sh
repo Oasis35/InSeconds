@@ -56,6 +56,10 @@ pg_staging() {
     -e PGHOST=shared-postgres -e PGUSER=inseconds_staging -e PGDATABASE=inseconds_staging "$PG_IMAGE" "$@"
 }
 
+# Verrou partagé avec le redémarrage automatique du serveur (deploy/infra/reboot.sh), qui ne part jamais pendant une copie.
+exec 8>> "$HOME/.inseconds-vps.lock"
+flock -s -w 60 8 || { echo "ERREUR : le serveur est sur le point de redémarrer, à relancer dans quelques minutes." >&2; exit 1; }
+
 dump=$(mktemp)
 restore_list=$(mktemp)
 
