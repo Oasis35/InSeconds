@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, inject, input, output, signal } from '@angular/core';
 import { PointsPipe } from '../../../ui/format/points.pipe';
+import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { fadeAway, parade } from '../../../ui/motion/motion';
 import { verdictOf } from '../../../gameplay/domain/round-result';
 import { COVER_RING } from '../../../gameplay/ui/cover-ring';
@@ -14,13 +15,14 @@ const SKIP_AFTER_MS = 300;
  */
 @Component({
   selector: 'app-game-parade',
-  imports: [PointsPipe],
+  imports: [DecorBackgroundComponent, PointsPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'fixed inset-0 z-40 flex flex-col items-center justify-center gap-8 touch-manipulation cursor-pointer', style: 'background:var(--bg-page)',
+    class: 'da-bg da-bg--flat fixed inset-0 z-40 flex flex-col items-center justify-center gap-8 touch-manipulation cursor-pointer',
     'aria-hidden': 'true', 'data-testid': 'game-parade', '(click)': 'skip()', '(document:keydown)': 'skip($event)', '[class.pointer-events-none]': 'leaving()',
   },
   template: `
+    <app-decor-background />
     <p class="tabular-nums leading-none text-(--text-hi)" style="font-family:var(--font-score);font-size:4rem;font-weight:900;letter-spacing:-0.02em" data-testid="parade-total">{{ total() | appPoints }}</p>
     <div class="relative h-64 w-full max-w-lg overflow-x-clip">
       @for (row of rows(); track row.position) {

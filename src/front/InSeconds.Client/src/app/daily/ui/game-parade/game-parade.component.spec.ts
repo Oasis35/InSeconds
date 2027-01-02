@@ -59,6 +59,12 @@ describe('GameParadeComponent', () => {
     expect(events).toEqual([]);
   });
 
+  it('défile sur le fond de l\'accueil, grille comprise', () => {
+    const { host } = render();
+    expect(host.classList).toContain('da-bg--flat');
+    expect(host.querySelector('app-decor-background')).not.toBeNull();
+  });
+
   it('en mouvement réduit, tout est déjà fini', () => {
     flag.__disableAnimations = true;
     const { events } = render();
