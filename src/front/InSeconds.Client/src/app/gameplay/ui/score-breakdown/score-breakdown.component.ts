@@ -2,12 +2,12 @@ import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, comp
 import { TranslatePipe } from '@ngx-translate/core';
 import { SecondsPipe } from '../../../ui/format/seconds.pipe';
 import { PointsPipe } from '../../../ui/format/points.pipe';
-import { explainScore } from '../../../ui/motion/motion';
+import { explainScore, fillBarsInTurn } from '../../../ui/motion/motion';
 import { ScoreBreakdown } from '../../domain/score-breakdown';
 
 /**
  * Ce que vaut le morceau, d'un coup d'œil, sous le score de la révélation : une barre (ce qui est gagné sur ce que le palier pouvait donner,
- * le reste en rouge), sa légende (« sur 850 pts possibles », ou « Maximum possible à 1 s » quand tout est gagné) et, toujours visibles quand
+ * le reste en rouge quand quelque chose a été perdu), sa légende (« sur 850 pts possibles », ou « Maximum possible à 1 s » quand tout est gagné) et, toujours visibles quand
  * quelque chose a réduit les points, les pastilles de la cause (« ✕ Titre raté · ÷ 2 »). Tout est aligné à gauche, sous
  * le score ; les lignes se posent l'une après l'autre, puis le score du morceau descend jusqu'à son résultat.
  */
@@ -19,10 +19,10 @@ import { ScoreBreakdown } from '../../domain/score-breakdown';
   template: `
     @if (breakdown(); as b) {
       <div class="flex flex-col items-start gap-1.5" data-testid="score-breakdown">
-        <div class="w-full h-2 rounded-full overflow-hidden flex" style="background:color-mix(in srgb, var(--color-fail) 35%, transparent)"
+        <div class="w-full h-2 rounded-full overflow-hidden flex" [style.background]="reduced() ? 'color-mix(in srgb, var(--color-fail) 35%, transparent)' : 'var(--bg-inactive)'"
           role="img" [attr.aria-label]="'gameplay.round.breakdown.bar' | translate: { score: (b.score | appPoints), base: (b.base | appPoints) }"
           data-motion="breakdown-line" data-testid="breakdown-bar">
-          <div class="h-full bg-(--color-accent-3)" [style.width.%]="percent()"></div>
+          <div data-motion="breakdown-fill" class="h-full bg-(--color-accent-3)" [style.width.%]="percent()"></div>
         </div>
         <p class="m-0 text-[13px] tabular-nums text-(--text-muted)" data-motion="breakdown-line" data-testid="breakdown-base">
           @if (reduced()) {
@@ -64,7 +64,10 @@ export class ScoreBreakdownComponent {
 
   constructor() {
     afterRenderEffect(() => {
-      if (this.breakdown()) explainScore(Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('[data-motion="breakdown-line"]')));
+      if (!this.breakdown()) return;
+      const all = (name: string) => Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>(`[data-motion="${name}"]`));
+      explainScore(all('breakdown-line'));
+      fillBarsInTurn(all('breakdown-fill'), 0.35);
     });
   }
 }

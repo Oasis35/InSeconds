@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, inject, input, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
 import { formatScore, utcDayOf } from '../../../ui/format/day-label';
+import { fillCalendar } from '../../../ui/motion/motion';
 import { MonthNavComponent } from '../../../ui/history/month-nav.component';
 import { CalendarCell, DailyHistory, bestDayOf, calendarWeeks, dayLink } from '../../domain/history';
 import { StatRingComponent } from '../stat-ring/stat-ring.component';
@@ -36,7 +37,7 @@ const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
           @if (cell === null) {
             <span></span>
           } @else if (cell.link) {
-            <a [routerLink]="cell.link" class="day" [attr.data-state]="cell.state" [attr.data-testid]="'history-day-' + cell.date"
+            <a [routerLink]="cell.link" class="day" [attr.data-best]="cell.best ? 'true' : null" [attr.data-state]="cell.state" [attr.data-testid]="'history-day-' + cell.date"
                [style.--cell]="cell.background" [style.color]="cell.color"
                [attr.aria-label]="'daily.history.calendar.' + cell.state | translate: { day: cell.day, score: cell.scoreText }">{{ cell.day }}</a>
           } @else {
@@ -97,6 +98,18 @@ export class HistoryCalendarComponent {
   readonly history = input.required<DailyHistory>();
   readonly lang = input<'fr' | 'en'>('fr');
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly month = computed(() => this.history().month);
+
+  constructor() {
+    // Le mois se remplit jour après jour, à l'ouverture et à chaque mois choisi.
+    afterRenderEffect(onCleanup => {
+      this.month();
+      const host = this.host.nativeElement;
+      onCleanup(untracked(() => fillCalendar(Array.from(host.querySelectorAll<HTMLElement>('.day')), host.querySelector<HTMLElement>('[data-best]'))));
+    });
+  }
+
   protected readonly weekdays = computed(() => WEEKDAYS[this.lang()]);
 
   /** Le jour de jeu (UTC) : sa case mène au défi, même joué (ses réponses ne sont publiées que demain). */
@@ -108,9 +121,10 @@ export class HistoryCalendarComponent {
   /** Le maximum d'un défi du mois (le plus haut, si les réglages ont changé en cours de mois) ; 0 sans défi. */
   protected readonly maxScore = computed(() => Math.max(0, ...this.history().days.map(d => d.maxPossibleScore)));
 
+  private readonly best = computed(() => bestDayOf(this.history().days));
   /** Le quantième de son meilleur score du mois (« 11 », « 1er »), vide sans partie finie. */
   protected readonly bestDay = computed(() => {
-    const best = bestDayOf(this.history().days);
+    const best = this.best();
     return best === null ? '' : bestDayText(best, this.lang());
   });
 
@@ -137,6 +151,7 @@ export class HistoryCalendarComponent {
     const played = cell.state === 'played';
     return {
       ...cell,
+      best: cell.date === this.best(),
       link: dayLink(cell, this.today),
       scoreText: this.format(cell.score),
       background: played ? `rgb(var(--rgb-accent-3) / ${cell.tint})` : null,

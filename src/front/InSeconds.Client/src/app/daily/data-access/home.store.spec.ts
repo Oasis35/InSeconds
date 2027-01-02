@@ -186,6 +186,17 @@ describe('HomeStore', () => {
       store.stopCountdown();
     });
 
+    it('la fin de partie ne se fête qu\'une fois, et seulement en sortant de la manche', async () => {
+      await store.init();
+      expect(store.takeCelebration()).toBe(false);
+
+      store.finishGame([ANSWERED(1)], 1);
+
+      expect(store.takeCelebration()).toBe(true);
+      expect(store.takeCelebration()).toBe(false);
+      store.stopCountdown();
+    });
+
     it('une partie incomplète ne se partage pas', async () => {
       await store.init();
 

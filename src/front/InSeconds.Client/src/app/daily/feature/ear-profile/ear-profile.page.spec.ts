@@ -7,6 +7,11 @@ import { EAR_PROFILE, FakeDailyApi, provideFakeDailyApi } from '../../data-acces
 import { EarProfilePage } from './ear-profile.page';
 
 describe('EarProfilePage', () => {
+  // Les chiffres se lisent à leur place finale.
+  const flag = globalThis.window as { __disableAnimations?: boolean };
+  beforeEach(() => (flag.__disableAnimations = true));
+  afterEach(() => delete flag.__disableAnimations);
+
   async function render(fake = new FakeDailyApi()) {
     TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([]), providePlayersApiFake(fakePlayersApi()), provideFakeDailyApi(fake)] });
     const fixture = TestBed.createComponent(EarProfilePage);

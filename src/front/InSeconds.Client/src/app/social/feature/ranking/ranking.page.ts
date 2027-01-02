@@ -12,11 +12,13 @@ import { BrandComponent } from '../../../ui/brand/brand.component';
 import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
+import { SkeletonComponent } from '../../../ui/skeleton/skeleton.component';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { playedCountKey, playedPhrase } from '../../domain/friends-card';
 import { GroupShare } from '../../data-access/group-share';
 import { GroupsAnnounce } from '../../data-access/groups-announce';
 import { GroupsStore } from '../../data-access/groups.store';
+import { LastRank } from '../../data-access/last-rank';
 import { PendingInvite } from '../../data-access/pending-invite';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { Group } from '../../domain/group';
@@ -44,7 +46,7 @@ const VIEWS: readonly { readonly id: GroupView; readonly labelKey: string }[] = 
   selector: 'app-ranking-page',
   imports: [HomeLegalLineComponent,
     TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, AccountLinkComponent, ButtonComponent,
-    ScoreListComponent, TodayPlayedComponent, BlockTileComponent, GroupLineComponent],
+    ScoreListComponent, TodayPlayedComponent, BlockTileComponent, GroupLineComponent, SkeletonComponent],
   providers: [GroupsStore, GroupShare],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ranking.page.html',
@@ -98,6 +100,9 @@ export class RankingPage {
   protected readonly playedCountKey = playedCountKey;
   /** Les noms des groupes servent de titre : le titre de la page reste pour les lecteurs d'écran. */
   protected readonly titled = computed(() => this.session.isLinked() && this.store.status() === 'ready' && this.store.selected() !== null);
+  /** Les places gagnées sur la semaine depuis la dernière visite de ce groupe : la ligne du joueur les monte, une fois. */
+  protected readonly gained = signal(0);
+  private readonly lastRank = inject(LastRank);
   protected readonly weekRows = weekRows;
   protected readonly todayRows = todayRows;
   protected readonly playLinkOf = playLinkOf;
@@ -107,6 +112,7 @@ export class RankingPage {
   constructor() {
     // Onglet Groupes ouvert : le point « Nouveau » de l'onglet a fait son travail.
     this.announce.markRankingSeen();
+    effect(() => this.followRank());
     effect(() => {
       // L'identité se lit au démarrage de l'app : un invité n'a pas de groupe, on ne demande rien.
       if (!this.session.loaded() || !this.session.isLinked()) return;
@@ -121,6 +127,12 @@ export class RankingPage {
         }
       });
     });
+  }
+
+  private followRank(): void {
+    const groupId = this.store.selectedId();
+    const rank = this.view() === 'week' ? this.modes()?.[0]?.week.find(entry => entry.isMe)?.rank : null;
+    this.gained.set(groupId !== null && rank ? this.lastRank.takeGain(groupId, rank) : 0);
   }
 
   protected retry(): void {

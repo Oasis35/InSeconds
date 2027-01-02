@@ -12,7 +12,7 @@
     </app-brand>
     <header class="pb-2.5">
       @if (store.isPlaying()) {
-        <app-daily-progress [day]="gameDay" [currentIndex]="store.currentIndex()" [trackCount]="store.trackCount()">
+        <app-daily-progress [day]="gameDay" [currentIndex]="store.currentIndex()" [trackCount]="store.trackCount()" [results]="store.results()">
           <!-- Le total de la partie se lit ici, à côté du numéro du morceau, une fois le morceau révélé : il monte des points du morceau quand ceux-ci sont comptés. -->
           @if (store.roundResult()) {
             <span progressTotal class="ml-2 whitespace-nowrap text-(--text-hi)">· {{ 'daily.round.total' | translate }}

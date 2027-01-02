@@ -1,14 +1,19 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, OnInit, afterNextRender, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { errorMessageKey } from '../../../core/errors/error-messages';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
+import { vibrate } from '../../../ui/motion/haptics';
+import { dealIn, tossAside } from '../../../ui/motion/motion';
 import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
 import { VoterStore } from '../../data-access/voter.store';
 import { VoteChoice, VoteTrack, voteSubtitle } from '../../domain/vote';
 import { ContribPlayButtonComponent } from '../contrib-tabs/contrib-play-button.component';
 import { ContribHeaderComponent } from '../contrib-tabs/contrib-header.component';
+
+/** Le côté de chaque réponse, dans l'ordre des boutons. */
+const SIDES: Readonly<Record<VoteChoice, 'left' | 'down' | 'right'>> = { yes: 'left', no: 'down', unknown: 'right' };
 
 /**
  * « À voter » (`/contribuer/voter`) : un morceau à la fois (« 1 sur 3 », grand ▶, « Tu le reconnais ? »), trois réponses de même poids
@@ -38,6 +43,7 @@ export class VoterPage implements OnInit {
   protected readonly choices: readonly VoteChoice[] = ['yes', 'no', 'unknown'];
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
     void this.store.load();
@@ -49,7 +55,22 @@ export class VoterPage implements OnInit {
 
   protected answer(track: VoteTrack, choice: VoteChoice): void {
     this.player.stop();
-    void this.store.vote(track, choice);
+    void this.cast(track, choice);
+  }
+
+  /** La carte ne part (du côté du bouton touché) qu'une fois la voix reçue par le serveur : un refus la laisse en place, avec son message. */
+  private async cast(track: VoteTrack, choice: VoteChoice): Promise<void> {
+    // Le joueur a pu quitter l'écran pendant l'envoi : rien à animer.
+    if (!(await this.store.vote(track, choice)) || this.destroyRef.destroyed) return;
+    vibrate('light');
+    // L'affichage n'a pas encore suivi le store : c'est bien le morceau voté qu'on voit partir.
+    const shown = () => this.host.nativeElement.querySelector<HTMLElement>('[data-motion="voter-track"]');
+    const leaving = shown();
+    if (leaving) tossAside(leaving, SIDES[choice]);
+    afterNextRender(() => {
+      const next = shown();
+      if (next) dealIn(next);
+    }, { injector: this.injector });
   }
 
   /** « Annuler » change de morceau : l'extrait en cours (celui de la carte suivante) se coupe. */

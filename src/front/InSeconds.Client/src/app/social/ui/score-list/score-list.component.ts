@@ -1,12 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, inject, input, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { climb, fillTogether } from '../../../ui/motion/motion';
 import { ScoreRow } from '../../domain/group-scores';
+
+/** La ligne du joueur monte une fois les barres remplies, en secondes. */
+const BARS_FILLED = 0.7;
 
 /**
  * Le classement d'un groupe au Défi du jour, sans cadre : une ligne par membre, toutes pareilles, pour que chacun se compare aux autres. Rang,
  * pseudo, pour la semaine les jours joués (« 6/7 j »), points (la semaine) ou score (le jour) et, dessous, une barre à la mesure du premier.
  * La ligne du joueur est en orange (le joueur), les barres des autres en violet (les autres joueurs) ; un membre sans partie ferme la liste,
- * sans rang ni barre.
+ * sans rang ni barre. À l'ouverture les barres se remplissent, puis la ligne du joueur monte des places gagnées depuis sa dernière visite (`gained`).
  */
 @Component({
   selector: 'app-score-list',
@@ -38,7 +42,7 @@ import { ScoreRow } from '../../domain/group-scores';
             </span>
             @if (row.share !== null) {
               <span class="block h-2.5 rounded-full bg-[rgb(var(--rgb-text)/0.09)]" aria-hidden="true">
-                <span class="block h-full rounded-full" data-testid="score-bar" [style.width.%]="row.share"
+                <span class="block h-full rounded-full" data-testid="score-bar" data-motion="group-bar" [style.width.%]="row.share"
                       [class]="row.isMe ? 'bg-(--color-accent-3)' : 'bg-(--color-violet)'"></span>
               </span>
             }
@@ -54,6 +58,27 @@ export class ScoreListComponent {
   readonly lang = input('fr');
   /** Ce qui remplace la valeur d'un membre qui n'a pas joué (sur la semaine, ou aujourd'hui). */
   readonly unplayedKey = input('social.ranking.unplayed');
+
+  /** Ce que la liste montre (le numéro du groupe) : un autre groupe rejoue l'arrivée, une simple relecture des scores non. */
+  readonly subject = input<number | null>(null);
+  /** Les places gagnées par le joueur depuis sa dernière visite. */
+  readonly gained = input(0);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  constructor() {
+    afterRenderEffect(() => {
+      this.subject();
+      untracked(() => this.arrive());
+    });
+  }
+
+  private arrive(): void {
+    const all = (selector: string) => Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>(selector));
+    fillTogether(all('[data-motion="group-bar"]'));
+    const rows = all('[data-testid="score-row"]');
+    const mine = rows.findIndex(row => row.dataset['me'] === 'true');
+    if (mine >= 0 && this.gained() > 0) climb(rows[mine], rows.slice(mine + 1, mine + 1 + this.gained()), BARS_FILLED);
+  }
 
   protected readonly view = computed(() => {
     const numbers = new Intl.NumberFormat(this.lang());

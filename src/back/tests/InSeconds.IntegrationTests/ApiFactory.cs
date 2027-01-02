@@ -4,6 +4,7 @@ using InSeconds.Api.Testing.YouTube;
 using JasperFx.CommandLine;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -81,6 +82,12 @@ public sealed class ApiFactory(
         NpgsqlConnection.ClearAllPools();
         GC.SuppressFinalize(this);
     }
+
+    /// <summary>Client HTTP qui suit les redirections et garde ses cookies, quelle que soit l'horloge du test.</summary>
+    public new HttpClient CreateClient() => CreateDefaultClient(
+        ClientOptions.BaseAddress,
+        new RedirectHandler(ClientOptions.MaxAutomaticRedirections),
+        new FixedClockCookieHandler());
 
     /// <summary>Client HTTP authentifié comme un joueur (voir <see cref="TestAuthHandler"/>).</summary>
     public HttpClient CreateClient(TestUser user)

@@ -12,6 +12,7 @@ import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
+import { SkeletonComponent } from '../../../ui/skeleton/skeleton.component';
 import { isMonthText, utcDayOf } from '../../../ui/format/day-label';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { HomeLegalLineComponent } from '../../../ui/legal-line/home-legal-line.component';
@@ -33,7 +34,7 @@ import { DAILY_CHALLENGE_ID } from '../provide-daily-status';
   selector: 'app-daily-history-page',
   imports: [
     HomeLegalLineComponent, TranslatePipe, RouterLink, PointsPipe, DecorBackgroundComponent, BrandComponent, AccountLinkComponent,
-    HistoryCalendarComponent, EarProfileCardComponent, StatusScreenComponent, WeekReviewCardComponent, HistoryEntriesComponent, BlockTileComponent,
+    HistoryCalendarComponent, EarProfileCardComponent, StatusScreenComponent, WeekReviewCardComponent, HistoryEntriesComponent, BlockTileComponent, SkeletonComponent,
   ],
   providers: [DailyHistoryStore, EarProfileStore, WeekReviewStore, ReplayStore],
   changeDetection: ChangeDetectionStrategy.OnPush,

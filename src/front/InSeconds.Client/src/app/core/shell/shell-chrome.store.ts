@@ -6,6 +6,8 @@ interface ShellChromeState {
   immersive: boolean;
   /** Pour chaque défi qu'un mode déclare (`ChallengeStatusSource.id`), reste-t-il à jouer ? `null` tant qu'on ne le sait pas. Posé par le mode du défi, lu par la barre (le défi qui s'agite) et les autres modes. */
   challenges: Record<string, boolean | null>;
+  /** La fin de partie défile devant l'accueil (les pochettes, le total). Posé par le mode du défi ; la barre du bas s'efface (un toucher passe le défilé, il n'ouvre pas un onglet) et, quand elle s'achève, la carte du groupe y fait monter la ligne du joueur. */
+  finale: boolean;
   /** Le point « Nouveau » de l'onglet Groupes (l'annonce des groupes, une fois sa carte fermée). Posé par le domaine des groupes, lu par la barre. */
   groupsNew: boolean;
   /** Un défi de groupe attend le joueur (le sien n'est pas joué) : le même point violet sur l'onglet Groupes. Posé par « Tes défis » sur l'accueil, lu par la barre. */
@@ -20,7 +22,7 @@ interface ShellChromeState {
  */
 export const ShellChromeStore = signalStore(
   { providedIn: 'root' },
-  withState<ShellChromeState>({ immersive: false, challenges: {}, groupsNew: false, groupChallengePending: false, adminAlerts: null }),
+  withState<ShellChromeState>({ immersive: false, finale: false, challenges: {}, groupsNew: false, groupChallengePending: false, adminAlerts: null }),
   withComputed(store => {
     /** Combien de défis restent à jouer ; `null` tant qu'aucun mode n'a dit où il en est. */
     const challengesLeft = computed(() => {
@@ -38,6 +40,9 @@ export const ShellChromeStore = signalStore(
   withMethods(store => ({
     setImmersive(immersive: boolean): void {
       patchState(store, { immersive });
+    },
+    setFinale(finale: boolean): void {
+      patchState(store, { finale });
     },
     /** Un mode dit si son défi reste à jouer (`true`), est joué (`false`) ou inconnu (`null`). */
     setChallengePending(id: string, pending: boolean | null): void {

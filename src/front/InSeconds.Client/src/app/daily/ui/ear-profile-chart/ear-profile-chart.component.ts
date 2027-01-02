@@ -14,7 +14,7 @@ import { ProfilePoint, chartBounds, chartLine } from '../../domain/ear-profile';
   host: { class: 'block' },
   template: `
     @if (lines(); as l) {
-      <svg class="w-full block" [attr.height]="height()" [attr.viewBox]="'0 0 ' + width + ' ' + height()" preserveAspectRatio="none" role="img"
+      <svg data-grow class="w-full block" [attr.height]="height()" [attr.viewBox]="'0 0 ' + width + ' ' + height()" preserveAspectRatio="none" role="img"
            [attr.aria-label]="'daily.profile.chartLabel' | translate: { from: l.from, to: l.to }" data-testid="ear-profile-chart">
         @if (l.players) {
           <polyline [attr.points]="l.players" fill="none" style="stroke:var(--color-violet)" stroke-width="1.5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke" />

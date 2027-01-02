@@ -95,9 +95,9 @@
                     <h3 class="text-sm font-semibold pt-1 text-(--text-light)" [attr.data-testid]="'ranking-mode-' + scores.mode">{{ 'social.modes.' + scores.mode | translate }}</h3>
                   }
                   @if (view() === 'week') {
-                    <app-score-list [rows]="weekRows(scores)" [lang]="language.current()" unplayedKey="social.scores.notYet" />
+                    <app-score-list [rows]="weekRows(scores)" [subject]="group.id" [gained]="gained()" [lang]="language.current()" unplayedKey="social.scores.notYet" />
                   } @else if (scores.todayRevealed) {
-                    <app-score-list [rows]="todayRows(scores)" [lang]="language.current()" unplayedKey="social.scores.notYet" />
+                    <app-score-list [rows]="todayRows(scores)" [subject]="group.id" [lang]="language.current()" unplayedKey="social.scores.notYet" />
                   } @else {
                     <!-- Fermé alors que le défi du jour est joué : il a été abandonné sans réponse, il n'y a plus rien à jouer aujourd'hui. -->
                     <app-today-played [entries]="scores.today" [abandoned]="chrome.allChallengesDone()" />
@@ -107,8 +107,8 @@
                   }
                 }
               } @else {
-                <!-- Les scores du groupe se lisent : une hauteur réservée, pour que l'invitation ne saute pas. -->
-                <p class="text-sm text-center animate-pulse py-6 min-h-40 text-(--text-faint)" data-testid="ranking-loading">{{ 'social.ranking.loading' | translate }}</p>
+                <!-- Les scores du groupe se lisent : autant de lignes que de membres, pour que l'invitation ne saute pas. -->
+                <app-skeleton shape="list" [rows]="group.memberCount" [label]="'social.ranking.loading' | translate" />
               }
 
               <div class="flex items-center justify-between gap-3">
@@ -157,7 +157,7 @@
           }
         }
         @default {
-          <p class="text-sm text-center animate-pulse text-(--text-faint)">{{ 'social.ranking.loading' | translate }}</p>
+          <app-skeleton shape="list" [label]="'social.ranking.loading' | translate" />
         }
       }
     }

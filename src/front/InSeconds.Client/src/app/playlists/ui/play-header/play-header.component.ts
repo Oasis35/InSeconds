@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.component';
+import { ProgressSegmentsComponent, SegmentResult } from '../../../gameplay/ui/progress-segments/progress-segments.component';
 
 /**
  * L'en-tête de la manche d'un défi sur playlist, sous le logo : la pochette de la playlist (52 px), son nom, « 1 / 5 » au bout de la ligne et,
@@ -8,7 +9,7 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
  */
 @Component({
   selector: 'app-play-header',
-  imports: [PlaylistCoverComponent],
+  imports: [PlaylistCoverComponent, ProgressSegmentsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -20,11 +21,7 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
           <p class="ml-auto shrink-0 text-[15px] font-semibold tabular-nums text-(--text-muted)" data-testid="play-header-count"
              [attr.data-current]="currentIndex() + 1" [attr.data-total]="trackCount()">{{ currentIndex() + 1 }} / {{ trackCount() }}</p>
         </div>
-        <div class="flex gap-1" aria-hidden="true">
-          @for (i of segments(); track i) {
-            <div class="flex-1 rounded-full" style="height:3px" [style.background]="i <= currentIndex() ? 'var(--fill-primary)' : 'var(--bg-inactive)'"></div>
-          }
-        </div>
+        <app-progress-segments [currentIndex]="currentIndex()" [trackCount]="trackCount()" [results]="results()" />
       </div>
     </div>
   `,
@@ -35,8 +32,6 @@ export class PlayHeaderComponent {
   /** Index 0-based du morceau en cours. */
   readonly currentIndex = input.required<number>();
   readonly trackCount = input.required<number>();
-
-  protected segments(): number[] {
-    return Array.from({ length: this.trackCount() }, (_, i) => i);
-  }
+  /** Les morceaux déjà répondus : leurs traits prennent la couleur du résultat. */
+  readonly results = input<readonly SegmentResult[]>([]);
 }

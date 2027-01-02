@@ -6,7 +6,7 @@
 
     @switch (status()) {
       @case ('loading') {
-        <p class="text-sm text-center animate-pulse py-10 text-(--text-faint)">{{ 'social.ranking.loading' | translate }}</p>
+        <app-skeleton shape="list" [rows]="2" [label]="'social.ranking.loading' | translate" />
       }
       @case ('not_found') {
         <div class="flex-1 flex flex-col items-center justify-center gap-4 text-center" data-testid="join-not-found">

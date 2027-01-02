@@ -12,6 +12,7 @@ import { DAILY_CHALLENGE_ID } from '../provide-daily-status';
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
+import { SkeletonComponent } from '../../../ui/skeleton/skeleton.component';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { HomeLegalLineComponent } from '../../../ui/legal-line/home-legal-line.component';
 import { ScoreChartData, ScoreDistributionChartComponent } from '../../../ui/score-distribution-chart/score-distribution-chart.component';
@@ -32,7 +33,7 @@ import { StatusScreenComponent } from '../../ui/status-screen/status-screen.comp
   selector: 'app-archive-page',
   imports: [
     PointsPipe, TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, HomeLegalLineComponent, AccountLinkComponent, DayFriendsSlotComponent,
-    ArchiveDayHeaderComponent, ArchiveTrackRowComponent, ScoreDistributionChartComponent, StatusScreenComponent, ButtonComponent,
+    ArchiveDayHeaderComponent, ArchiveTrackRowComponent, ScoreDistributionChartComponent, StatusScreenComponent, ButtonComponent, SkeletonComponent,
   ],
   providers: [ArchiveStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,

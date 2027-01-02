@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { HOME_ENTRY_ORDER, HOME_ENTRY_PLACEMENT } from '../../../core/shell/home-mode-entries/home-mode-entries';
 import { SessionStore } from '../../../core/session/session.store';
@@ -6,6 +6,7 @@ import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { GroupShare } from '../../data-access/group-share';
 import { GroupsAnnounce } from '../../data-access/groups-announce';
 import { LastGroup } from '../../data-access/last-group';
+import { LastRank } from '../../data-access/last-rank';
 import { SocialApi } from '../../data-access/social.api';
 import { provideSocialApi } from '../../data-access/social.providers';
 import { FriendsCardView, groupCardView } from '../../domain/friends-card';
@@ -28,7 +29,7 @@ import { FriendsHomeCardComponent } from '../../ui/friends-home-card/friends-hom
   template: `
     @if (shownView(); as view) {
       <div class="pt-(--space-block)">
-        <app-friends-home-card [view]="view" [lang]="lang()" [showNew]="announce.chip()" [groups]="groups()"
+        <app-friends-home-card [view]="view" [lang]="lang()" [showNew]="announce.chip()" [groups]="groups()" [hold]="chrome.finale()"
           [inviteState]="inviteState()" (groupSelected)="select($event)" (autoAdvanced)="advance($event)" (stopped)="stopAdvance()" (invite)="invite($event)" />
       </div>
     } @else if (reserving() && view() === null) {
@@ -42,6 +43,7 @@ export class SocialHomeEntryComponent {
   protected readonly chrome = inject(ShellChromeStore);
   private readonly api = inject(SocialApi);
   private readonly lastGroup = inject(LastGroup);
+  private readonly lastRank = inject(LastRank);
   protected readonly announce = inject(GroupsAnnounce);
   private readonly language = inject(LanguageService);
   private readonly share = inject(GroupShare);
@@ -70,6 +72,7 @@ export class SocialHomeEntryComponent {
   /** La carte d'un compte se lit (deux appels) : sa place est gardée, vide, tant qu'elle n'est pas là. */
   protected readonly reserving = signal(false);
   protected readonly lang = computed<'fr' | 'en'>(() => (this.language.current() === 'en' ? 'en' : 'fr'));
+  private readonly card = viewChild(FriendsHomeCardComponent);
   private latest = 0;
   /** Les touchers de pastille : seul le dernier compte. */
   private selection = 0;
@@ -91,6 +94,13 @@ export class SocialHomeEntryComponent {
       this.chrome.challengesLeft();
       untracked(() => void this.load(linked));
     });
+    // La fin de partie vient de s'achever devant cette page : la ligne du joueur monte, si le classement est déjà là.
+    let playing = false;
+    effect(() => {
+      const ended = playing && !this.chrome.finale();
+      playing = this.chrome.finale();
+      if (ended) untracked(() => this.card()?.climb());
+    });
   }
 
   private async load(linked: boolean): Promise<void> {
@@ -98,6 +108,7 @@ export class SocialHomeEntryComponent {
     // Une lecture de pastille commencée avant ce chargement (autre compte, déconnexion) est périmée.
     this.loaded++;
     if (!linked) {
+      this.lastRank.clear();
       this.announce.setGroups([]);
       this.groups.set([]);
       this.view.set(null);

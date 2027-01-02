@@ -513,6 +513,10 @@ html.has-bottom-bar .da-bg {
   padding-bottom: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom)); /* les liens légaux restent collés au-dessus */
 }
 /* Le lecteur collant de « À réécouter » se cale au-dessus de la barre du bas, jamais dessous. */
+/* Ce que le navigateur amène à l'écran s'arrête au-dessus de la barre du bas, jamais derrière. */
+html.has-bottom-bar {
+  scroll-padding-bottom: calc(var(--bottom-bar-height) + 12px + env(safe-area-inset-bottom));
+}
 html.has-bottom-bar .above-bottom-bar {
   bottom: calc(var(--bottom-bar-height) + 12px + env(safe-area-inset-bottom));
 }

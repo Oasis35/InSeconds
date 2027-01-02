@@ -5,6 +5,11 @@ import { EAR_PROFILE } from '../../data-access/testing/fake-daily-api';
 import { EarProfileCardComponent } from './ear-profile-card.component';
 
 describe('EarProfileCardComponent', () => {
+  // Les chiffres se lisent à leur place finale.
+  const flag = globalThis.window as { __disableAnimations?: boolean };
+  beforeEach(() => (flag.__disableAnimations = true));
+  afterEach(() => delete flag.__disableAnimations);
+
   function render(profile = EAR_PROFILE()) {
     TestBed.configureTestingModule({ imports: [EarProfileCardComponent], providers: [provideRouter([]), provideTranslateService()] });
     const fixture = TestBed.createComponent(EarProfileCardComponent);

@@ -8,10 +8,6 @@
       <span class="text-base font-bold" style="color:var(--text-hi);font-family:var(--font-display)">{{ 'daily.header.title' | translate }}</span>
       <span class="ml-auto whitespace-nowrap text-(--text-muted)" data-testid="daily-progress" [attr.data-current]="currentIndex() + 1" [attr.data-total]="trackCount()">{{ currentIndex() + 1 }} / {{ trackCount() }}<ng-content select="[progressTotal]" /></span>
     </div>
-    <div class="flex gap-1" aria-hidden="true">
-      @for (i of segments(); track i) {
-        <div class="flex-1 rounded-full" style="height:3px" [style.background]="i <= currentIndex() ? 'var(--fill-primary)' : 'var(--bg-inactive)'"></div>
-      }
-    </div>
+    <app-progress-segments [currentIndex]="currentIndex()" [trackCount]="trackCount()" [results]="results()" />
   </div>
 </div>

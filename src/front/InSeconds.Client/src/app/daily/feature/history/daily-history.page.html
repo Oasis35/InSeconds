@@ -44,7 +44,7 @@
     @switch (store.status()) {
       @case ('loading') {
         @if (!store.history()) {
-          <p class="text-sm text-center animate-pulse text-(--text-faint)">{{ 'ui.history.loading' | translate }}</p>
+          <app-skeleton shape="calendar" [label]="'ui.history.loading' | translate" />
         }
       }
       @case ('error') {

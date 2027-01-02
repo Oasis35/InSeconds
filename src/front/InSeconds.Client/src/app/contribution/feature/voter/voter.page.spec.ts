@@ -227,4 +227,43 @@ describe('VoterPage', () => {
     expect(q('voter-gone')).not.toBeNull();
     expect(q('voter-empty')).not.toBeNull();
   });
+
+  describe('la carte part du côté de la réponse', () => {
+    const ghosts = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('main > [aria-hidden="true"][inert]')];
+
+    it('la voix reçue : une copie du morceau voté s\'en va, le suivant est déjà là et se vote tout de suite', async () => {
+      const { el, q, click } = await render();
+      await click('vote-yes');
+
+      expect(ghosts(el)).toHaveLength(1);
+      expect(ghosts(el)[0].textContent).toContain('One More Time');
+      expect(ghosts(el)[0].querySelector('[data-testid]')).toBeNull();
+      expect(q('voter-title')!.textContent).toContain('Sexy Boy');
+      expect((q('vote-no') as HTMLButtonElement).disabled).toBe(false);
+      await vi.waitFor(() => expect(ghosts(el)).toHaveLength(0));
+    });
+
+    it('la voix refusée : la carte ne bouge pas', async () => {
+      const { el, q, click } = await render();
+      api.castVote = () => Promise.reject(apiProblem(500, 'server.error'));
+      await click('vote-yes');
+
+      expect(ghosts(el)).toHaveLength(0);
+      expect(q('voter-title')!.textContent).toContain('One More Time');
+      expect(q('voter-vote-error')).not.toBeNull();
+    });
+
+    it('en mouvement réduit : pas de copie', async () => {
+      const flag = globalThis.window as { __disableAnimations?: boolean };
+      flag.__disableAnimations = true;
+      try {
+        const { el, q, click } = await render();
+        await click('vote-unknown');
+        expect(ghosts(el)).toHaveLength(0);
+        expect(q('voter-title')!.textContent).toContain('Sexy Boy');
+      } finally {
+        delete flag.__disableAnimations;
+      }
+    });
+  });
 });

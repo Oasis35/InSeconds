@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, computed, effect, inject, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
@@ -7,6 +7,7 @@ import { LanguageService } from '../../../core/i18n/language.service';
 import { SessionStore } from '../../../core/session/session.store';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { SoundService } from '../../../core/sound/sound.service';
+import { animateTrackChange } from '../../../gameplay/ui/round-next/track-change';
 import { TrackRoundStore } from '../../../gameplay/data-access/track-round.store';
 import { RoundSubmission } from '../../../gameplay/domain/track-round';
 import { formatSeconds } from '../../../ui/format/format-seconds';
@@ -55,6 +56,8 @@ export class PlayPage {
   protected readonly language = inject(LanguageService);
   protected readonly share = inject(ChallengeShare);
   protected readonly sounds = inject(SoundService);
+  private readonly round = inject(TrackRoundStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly router = inject(Router);
   private readonly modal = inject(ModalService);
   private readonly translate = inject(TranslateService);
@@ -132,6 +135,8 @@ export class PlayPage {
 
   protected nextTrack(): void {
     this.store.nextTrack();
+    // Après le lancement du son. Encore « révélé » : le morceau suivant se fait attendre, sa réponse reste à l'écran et rien ne bouge.
+    if (this.store.isPlaying() && this.round.phase() !== 'revealed') animateTrackChange(this.host.nativeElement);
   }
 
   protected sendResult(): void {

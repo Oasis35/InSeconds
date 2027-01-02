@@ -15,13 +15,26 @@ namespace InSeconds.IntegrationTests.Players;
 public class CookieValidationTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private static readonly DateTimeOffset Start = new(2026, 10, 3, 12, 0, 0, TimeSpan.Zero);
-    private readonly FakeTimeProvider _time = new(Start);
+    private FakeTimeProvider _time = new(Start);
     private ApiFactory _api = null!;
 
     public async ValueTask InitializeAsync() =>
         _api = new ApiFactory(await postgres.CreateDatabaseAsync(), services => services.AddSingleton<TimeProvider>(_time));
 
     public ValueTask DisposeAsync() => _api.DisposeAsync();
+
+    /// <summary>La date figée d'un test vieillit : le client de test garde son cookie, même expiré à l'heure réelle.</summary>
+    [Fact]
+    public async Task HorlogeFigeeDepuisPlusDe90Jours_LeClientDeTestGardeSonCookie()
+    {
+        _time = new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero));
+        await _api.DisposeAsync();
+        await InitializeAsync();
+        var client = _api.CreateClient();
+        await PostGuestAsync(client);
+
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/players/me", Ct)).StatusCode);
+    }
 
     [Fact]
     public async Task Revocation_EffectiveEnMoinsDUneMinute()
