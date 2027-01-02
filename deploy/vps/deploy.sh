@@ -38,6 +38,10 @@ case "$target" in
     ;;
 esac
 
+# Verrou partagé avec le redémarrage automatique du serveur (deploy/infra/reboot.sh), qui ne part jamais pendant un déploiement.
+exec 8>> "$HOME/.inseconds-vps.lock"
+flock -s -w 60 8 || { echo "ERREUR : le serveur est sur le point de redémarrer, à relancer dans quelques minutes." >&2; exit 1; }
+
 compose() { docker compose -f "$compose_file" --env-file "$env_file" "$@"; }
 
 export BUILD_TIME GIT_COMMIT
