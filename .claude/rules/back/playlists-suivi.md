@@ -49,7 +49,7 @@ Le créateur d'une playlist (tout compte, sans condition d'accès au mode ; invi
 
 - **Un mail tout de suite, dans la requête**, à `Playlists:ReportEmail` : « Répondre à » = l'adresse du compte (`IPlayerDirectory.FindContactAsync`), corps = le seul message (échappé), pièce jointe `diagnostic.txt` (`PlaylistReportDiagnostic`, texte pur). **Jamais par la file Wolverine ni en base** : le message du joueur y resterait. Envoi raté ou plus de 15 s : 503 `playlists.report_failed`, le joueur réessaie.
 - **Le diagnostic reprend la lecture de la fiche de l'admin** (`GetAdminPlaylistEndpoint.LoadAsync`, `Summarize`) : mêmes chiffres, `PeekAsync` seulement, aucun appel à Deezer, Spotify ni Apple Music, rien d'écrit. Chaque valeur tient sur une ligne (un titre ne peut pas ajouter de fausses lignes). Jamais de jeton, de mot de passe, d'IP, d'en-tête `User-Agent` complet (seulement le libellé « Safari · iPhone ») ni d'adresse d'extrait signée.
-- **Journaux** 1906 (parti) et 1907 (raté, type d'erreur) : l'identifiant du défi seulement. L'objet du mail, journalisé à l'envoi (1007, 1011), ne porte que ce même identifiant.
+- **Journaux** 1906 (parti) et 1907 (raté, type d'erreur) : l'identifiant du défi seulement. L'objet du mail, journalisé à l'envoi (1007, 1011), ne porte que ce même identifiant. Au staging, rien ne part si `Playlists:ReportEmail` n'est pas un destinataire autorisé (1015, suivi quand même de 1906).
 - Tests : `ReportPlaylistProblemTests` (contenu, droits, débit, panne, journaux), `PlaylistReportDiagnosticTests`, `BrevoEmailSenderTests`, `RedirectingEmailSenderTests`.
 
 ## Le journal des vérifications (`playlists.refresh_runs`, `refresh_run_changes`, `IRefreshJournal`)
