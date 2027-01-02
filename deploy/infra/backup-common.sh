@@ -1,4 +1,5 @@
-# Code commun de backup.sh (la sauvegarde) et de backup-verify.sh (le contrôle de restauration), chargé par `source`.
+# Code commun de backup.sh (la sauvegarde), de backup-verify.sh (le contrôle de restauration) et de reboot.sh (le redémarrage
+# du serveur), chargé par `source`.
 # Mode d'emploi : deploy/infra/README.md § Sauvegardes. Ne se lance pas seul.
 #
 # Réglages : deploy/infra/.env (non commité, cf. .env.example). Les clés healthchecks.io et OTLP (Grafana) sont reprises de
@@ -268,14 +269,16 @@ dump_time() { # dump_time <nom> : heure d'un dump, lue dans son nom (inseconds-2
 # Contrôles créés au premier signal (?create=1) : healthchecks.io prévient (email) dès un /fail, ou si aucun signal
 # n'arrive à l'heure prévue (VPS éteint, timer arrêté). Un /fail emporte la fin du journal du passage, affichée dans
 # l'email et sur la page du contrôle. Jamais bloquant.
-hc_signal() { # hc_signal <contrôle> <ok|fail> [fichier joint]
+hc_signal() { # hc_signal <contrôle> <ok|fail|start> [fichier joint]
+  hc_ping "$@" || log "Signal healthchecks.io impossible."
+}
+hc_ping() { # comme hc_signal, mais échoue si le signal n'est pas parti (reboot.sh ne redémarre pas sans surveillance)
   local check="$1" outcome="$2" body="${3:-/dev/null}" suffix=""
   [[ -n "$HEALTHCHECKS_PING_KEY" ]] || return 0
-  if [[ "$outcome" == fail ]]; then suffix="/fail"; fi
+  if [[ "$outcome" != ok ]]; then suffix="/$outcome"; fi
   # L'adresse contient la clé : passée à curl par un fichier de config sur l'entrée standard, absente de `ps`.
   printf 'url = "%s/%s/%s%s?create=1"\n' "${HEALTHCHECKS_URL%/}" "$HEALTHCHECKS_PING_KEY" "$check" "$suffix" \
-    | curl -fsS -m 10 --retry 3 -o /dev/null -X POST --data-binary @"$body" -K - \
-    || log "Signal healthchecks.io impossible."
+    | curl -fsS -m 10 --retry 3 -o /dev/null -X POST --data-binary @"$body" -K -
 }
 
 # ---------- Grafana (logs OTLP) ----------
