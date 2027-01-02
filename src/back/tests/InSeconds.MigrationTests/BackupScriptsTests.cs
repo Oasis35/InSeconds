@@ -158,11 +158,11 @@ public sealed class BackupScriptsTests(BackupScriptsFixture env) : IClassFixture
         try
         {
             var infra = Directory.CreateDirectory(Path.Combine(staging.FullName, "InSeconds-staging", "deploy", "infra"));
-            foreach (var script in new[] { "backup.sh", "backup-verify.sh", "backup-common.sh" })
+            foreach (var script in new[] { "backup.sh", "backup-verify.sh", "reboot.sh", "backup-common.sh" })
                 File.Copy(Path.Combine(BackupScriptsFixture.ScriptDirectory, script), Path.Combine(infra.FullName, script));
             var bucket = await env.NewTestAsync();
 
-            foreach (var script in new[] { "backup.sh", "backup-verify.sh" })
+            foreach (var script in new[] { "backup.sh", "backup-verify.sh", "reboot.sh" })
             {
                 var result = await env.RunAsync(script, bucket, scriptDirectory: infra.FullName);
                 Assert.Equal(1, result.ExitCode);

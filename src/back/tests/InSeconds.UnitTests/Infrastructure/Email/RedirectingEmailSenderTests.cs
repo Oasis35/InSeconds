@@ -1,4 +1,10 @@
+using System.Net;
 using InSeconds.Infrastructure.Email;
+using InSeconds.UnitTests.Support;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Options;
 
 namespace InSeconds.UnitTests.Infrastructure.Email;
@@ -6,6 +12,7 @@ namespace InSeconds.UnitTests.Infrastructure.Email;
 public class RedirectingEmailSenderTests
 {
     private readonly RecordingSender _inner = new();
+    private readonly CapturingLogger<RedirectingEmailSender> _logger = new();
 
     [Fact]
     public async Task Envoi_PartVersLAdresseDeRedirection_ObjetInchange()
@@ -62,8 +69,103 @@ public class RedirectingEmailSenderTests
         Assert.Contains("&lt;i&gt;@example.com", RedirectingEmailSender.BuildBanner("DEV", "a@example.com", "<i>@example.com"));
     }
 
-    private RedirectingEmailSender CreateSender() =>
-        new(_inner, Options.Create(new EmailRedirectOptions { To = "moi+staging@example.com" }));
+    [Theory]
+    [InlineData("inconnu@example.com")]
+    [InlineData("joueur+x@example.com")]
+    [InlineData("joueur@example.com.evil.test")]
+    [InlineData("joueur@example.com, contact@example.com")]
+    [InlineData("")]
+    public async Task Envoi_DestinataireHorsListe_RienNePart(string recipient)
+    {
+        await CreateSender().SendAsync(recipient, "Ton lien", "<p>Salut</p>", TestContext.Current.CancellationToken);
+
+        Assert.Empty(_inner.Sent);
+    }
+
+    [Theory]
+    [InlineData("JOUEUR@Example.com")]
+    [InlineData("contact@example.com")]
+    [InlineData("moi+staging@example.com")]
+    public async Task Envoi_DestinataireAutorise_CasseIgnoree_AdresseDeRedirectionComprise(string recipient)
+    {
+        await CreateSender().SendAsync(recipient, "Ton lien", "<p>Salut</p>", TestContext.Current.CancellationToken);
+
+        Assert.Equal("moi+staging@example.com", Assert.Single(_inner.Sent).To);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(",")]
+    public async Task Envoi_ListeVide_SeuleLAdresseDeRedirectionRecoit(string allowed)
+    {
+        var sender = CreateSender(allowed);
+
+        await sender.SendAsync("joueur@example.com", "Ton lien", "<p>Salut</p>", TestContext.Current.CancellationToken);
+        Assert.Empty(_inner.Sent);
+
+        await sender.SendAsync("moi+staging@example.com", "Ton lien", "<p>Salut</p>", TestContext.Current.CancellationToken);
+        Assert.Single(_inner.Sent);
+    }
+
+    [Fact]
+    public async Task Refus_JournaliseLObjet_JamaisUneAdresse()
+    {
+        await CreateSender().SendAsync(
+            new EmailMessage("inconnu@example.com", "Ton lien", "<p>Salut</p>", "reponse@example.com"), TestContext.Current.CancellationToken);
+
+        var entry = Assert.Single(_logger.Entries);
+        Assert.Equal(1015, entry.EventId.Id);
+        Assert.Contains("Ton lien", entry.Message);
+        Assert.DoesNotContain("@", entry.Message);
+        Assert.DoesNotContain(entry.Properties, p => p.Value?.ToString()?.Contains('@') == true);
+    }
+
+    [Fact]
+    public async Task EnvoiAutorise_NeJournalisePasDeRefus()
+    {
+        await CreateSender().SendAsync("joueur@example.com", "Ton lien", "<p>Salut</p>", TestContext.Current.CancellationToken);
+
+        Assert.Empty(_logger.Entries);
+    }
+
+    [Theory]
+    [InlineData("garde@example.com,", "garde@example.com", 1)]
+    [InlineData(",autre@example.com", "autre@example.com", 1)]
+    [InlineData(",", "garde@example.com", 0)]
+    public async Task Configuration_LaListeDuComposeEstLue(string allowed, string recipient, int expectedCalls)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Brevo:ApiKey"] = "cle-de-test",
+            ["Brevo:SenderEmail"] = "jeu@example.com",
+            ["EmailRedirect:To"] = "moi+staging@example.com",
+            ["EmailRedirect:AllowedRecipients"] = allowed,
+        }).Build();
+        using var brevo = new CountingHandler();
+        var services = new ServiceCollection().AddLogging().AddSingleton<IConfiguration>(configuration);
+        services.AddInSecondsEmail(configuration, new HostingEnvironment { EnvironmentName = Environments.Staging });
+        services.AddHttpClient<BrevoEmailSender>().ConfigurePrimaryHttpMessageHandler(() => brevo);
+        await using var provider = services.BuildServiceProvider();
+
+        await provider.GetRequiredService<IEmailSender>().SendAsync(recipient, "Ton lien", "<p>Salut</p>", TestContext.Current.CancellationToken);
+
+        Assert.Equal(expectedCalls, brevo.Calls);
+    }
+
+    private sealed class CountingHandler : HttpMessageHandler
+    {
+        public int Calls { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Created) { Content = new StringContent("{}") });
+        }
+    }
+
+    private RedirectingEmailSender CreateSender(string allowed = "joueur@example.com, contact@example.com,") =>
+        new(_inner, Options.Create(new EmailRedirectOptions { To = "moi+staging@example.com", AllowedRecipients = allowed }),
+            _logger);
 
     private sealed class RecordingSender : IEmailSender
     {

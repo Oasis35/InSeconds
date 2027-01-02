@@ -16,4 +16,8 @@ internal static partial class EmailLog
     [LoggerMessage(EventId = 1011, Level = LogLevel.Warning,
         Message = "Échec de l'envoi de l'email « {EmailSubject} » (HTTP {HttpStatus})")]
     public static partial void EmailFailed(ILogger logger, Exception? exception, string emailSubject, int? httpStatus);
+
+    [LoggerMessage(EventId = 1015, Level = LogLevel.Information,
+        Message = "Email « {EmailSubject} » non envoyé : destinataire non autorisé sur cet environnement")]
+    public static partial void EmailNotAllowed(ILogger logger, string emailSubject);
 }

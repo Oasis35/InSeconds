@@ -1,0 +1,16 @@
+# Au démarrage du serveur : après un redémarrage automatique, vérifie que la prod répond (deploy/infra/reboot.sh after-boot).
+# Ne fait rien après un autre démarrage. Installation et suivi : deploy/infra/README.md § Redémarrage automatique.
+[Unit]
+Description=Contrôle de la prod InSeconds après un redémarrage automatique
+Wants=network-online.target
+After=network-online.target docker.service cloudflare-only.service
+
+[Service]
+Type=oneshot
+User=debian
+Group=debian
+ExecStart=/home/debian/apps/InSeconds/deploy/infra/reboot.sh after-boot
+TimeoutStartSec=15min
+
+[Install]
+WantedBy=multi-user.target

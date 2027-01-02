@@ -1,0 +1,11 @@
+# Chaque jour à 5 h UTC : une heure après le contrôle de la sauvegarde (4 h), une heure avant les mises à jour du système (6 h).
+# Pas de Persistent : un passage manqué (VPS éteint) ne doit jamais redémarrer le serveur en pleine journée.
+[Unit]
+Description=Redémarrage quotidien du serveur InSeconds, seulement si nécessaire
+
+[Timer]
+OnCalendar=*-*-* 05:00:00 UTC
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

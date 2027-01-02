@@ -26,6 +26,12 @@ describe('BarChartComponent', () => {
     expect(rows.map(r => Array.from(r.children).map(c => c.textContent).join(' '))).toEqual(['24/11 2 3', '25/11 1 0']);
   });
 
+  it('le tableau lisible est masqué par sa boîte, pas par lui-même (un tableau garde sa hauteur et allongerait la page)', () => {
+    const table = (render(two).nativeElement as HTMLElement).querySelector('[data-testid="bar-chart-table"]')!;
+    expect(table.classList).not.toContain('sr-only');
+    expect(table.parentElement!.classList).toContain('sr-only');
+  });
+
   it("la légende ne s'écrit qu'avec plusieurs séries", () => {
     expect(render(two).nativeElement.querySelector('[data-testid="bar-chart-legend"]')).not.toBeNull();
     TestBed.resetTestingModule();

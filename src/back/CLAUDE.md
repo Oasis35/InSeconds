@@ -119,7 +119,7 @@ Une plage par module, jamais un identifiant réutilisé (les tableaux Grafana et
 | 1000 à 1003, 1005, 1300 à 1317, 1321 | `DailyLog` | parties, indices (1317) ; génération, stats, tâches, réparations admin, tirage aux règles de diversité relâchées (1321) |
 | 1006, 1008 à 1010, 1012, 1013 | `PlayersLog` | connexion, effacement, purge, pseudo remis à zéro, droits donnés ou retirés |
 | 1014 | `RequestMagicLinkLog` | plafond de liens de connexion atteint |
-| 1007, 1011 | `EmailLog` | emails (`InSeconds.Infrastructure`) |
+| 1007, 1011, 1015 | `EmailLog` | emails : parti, échec, destinataire non autorisé au staging (`InSeconds.Infrastructure`) |
 | 11xx | `ClientErrorLog` | erreurs du front et rapports CSP |
 | 14xx | `NotificationsLog` | envois des notifications |
 | 1120 | `OriginLog` | requête qui écrit depuis une origine inconnue (méthode, route masquée, origine tronquée ; `InSeconds.Api/Infrastructure/Security`) |

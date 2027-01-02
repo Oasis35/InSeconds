@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace InSeconds.Infrastructure.Email;
@@ -14,6 +15,17 @@ public sealed class EmailRedirectOptions
     /// <summary>Libellé du bandeau, ex. « DEV ».</summary>
     public string Label { get; set; } = "DEV";
 
+    /// <summary>
+    /// Destinataires pour lesquels un email part (vers <see cref="To"/>), séparés par des virgules ; <see cref="To"/> l'est toujours.
+    /// Pour toute autre adresse, rien n'est envoyé. Comparaison exacte à la casse près : une variante « +x » d'une adresse se liste à part.
+    /// </summary>
+    public string AllowedRecipients { get; set; } = "";
+
+    public bool Allows(string recipient) =>
+        AllowedRecipients.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Append(To.Trim())
+            .Contains(recipient.Trim(), StringComparer.OrdinalIgnoreCase);
+
     public bool Enabled => !string.IsNullOrWhiteSpace(To);
 }
 
@@ -22,14 +34,23 @@ public sealed class EmailRedirectOptions
 /// rappelle l'environnement et le destinataire d'origine. La base du staging est une copie de la
 /// prod : un vrai joueur ne doit jamais recevoir un email du staging. L'objet reste inchangé (Gmail
 /// regroupe les mails d'objet proche et afficherait un préfixe « [DEV] » sur ceux de la prod).
+/// Seuls les destinataires autorisés (<see cref="EmailRedirectOptions.AllowedRecipients"/>) donnent un envoi : l'API du staging est
+/// publique, n'importe qui pourrait sinon remplir la boîte de redirection et vider le quota de Brevo.
 /// </summary>
-public sealed partial class RedirectingEmailSender(IEmailSender inner, IOptions<EmailRedirectOptions> options) : IEmailSender
+public sealed partial class RedirectingEmailSender(
+    IEmailSender inner, IOptions<EmailRedirectOptions> options, ILogger<RedirectingEmailSender> logger) : IEmailSender
 {
     /// <summary>L'adresse de réponse est retirée (le bandeau la rappelle) : « Répondre » depuis le mail reçu écrirait à un vrai joueur. Les pièces jointes suivent.</summary>
     public Task SendAsync(EmailMessage message, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(message);
         var redirect = options.Value;
+        if (!redirect.Allows(message.To))
+        {
+            EmailLog.EmailNotAllowed(logger, message.Subject);
+            return Task.CompletedTask;
+        }
+
         return inner.SendAsync(
             message with { To = redirect.To, ReplyTo = null, HtmlBody = InsertBanner(message.HtmlBody, BuildBanner(redirect.Label, message.To, message.ReplyTo)) }, ct);
     }

@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace InSeconds.Infrastructure.Email;
@@ -37,7 +38,8 @@ public static class EmailServiceCollectionExtensions
 
         if (redirect.Enabled)
             services.AddTransient<IEmailSender>(sp => new RedirectingEmailSender(
-                sp.GetRequiredService<BrevoEmailSender>(), sp.GetRequiredService<IOptions<EmailRedirectOptions>>()));
+                sp.GetRequiredService<BrevoEmailSender>(), sp.GetRequiredService<IOptions<EmailRedirectOptions>>(),
+                sp.GetRequiredService<ILogger<RedirectingEmailSender>>()));
         else
             services.AddTransient<IEmailSender>(sp => sp.GetRequiredService<BrevoEmailSender>());
 

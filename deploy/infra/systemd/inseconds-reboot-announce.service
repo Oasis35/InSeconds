@@ -1,0 +1,13 @@
+# Annonce par email d'un redémarrage nécessaire (deploy/infra/reboot.sh announce), lancée par inseconds-reboot-announce.timer.
+# Installation et suivi : deploy/infra/README.md § Redémarrage automatique.
+[Unit]
+Description=Annonce du redémarrage du serveur InSeconds
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=debian
+Group=debian
+ExecStart=/home/debian/apps/InSeconds/deploy/infra/reboot.sh announce
+TimeoutStartSec=5min

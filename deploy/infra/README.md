@@ -4,7 +4,7 @@ Stack **indépendante** du cycle de vie de n'importe quel projet applicatif (InS
 futur projet) : une seule instance Postgres 17, une base + un utilisateur dédiés par projet.
 Se déploie une fois sur le VPS, tourne en permanence. Elle vit dans le checkout de prod,
 `~/apps/InSeconds/deploy/infra` : c'est là que se trouvent son `.env`, ses scripts et le code
-lancé par les timers de sauvegarde.
+lancé par les timers de sauvegarde et de redémarrage.
 
 ## Premier déploiement
 
@@ -198,6 +198,7 @@ d'échec (alerte immédiate). Le contrôle est créé au premier signal (`?creat
 | `notifications-send` | API, tâche Hangfire (rappels aux abonnés) | 9 h et 20 h, **heure de Paris** |
 | `inseconds-backup` | `backup.sh` (timer systemd) | 3 h 00 |
 | `inseconds-backup-restore` | `backup-verify.sh` (timer systemd), contrôle de restauration | 4 h 00 |
+| `serveur-redemarrage` | `reboot.sh` (timer systemd), cf. [Redémarrage automatique](#redémarrage-automatique) | 5 h 00 |
 
 Un lancement depuis `/jobs` (« Déclencher maintenant ») envoie aussi son signal.
 
@@ -283,3 +284,53 @@ variables R2 et la phrase de passe (depuis KeePass).
 
 Remplacer réellement la base de prod est une opération manuelle, API arrêtée, avec la commande
 de `docs/exploitation/deploiement.md` § « Restaurer un dump PostgreSQL » (`pg_restore --clean --if-exists`).
+
+## Redémarrage automatique
+
+Une mise à jour du noyau ne prend effet qu'après un redémarrage. `reboot.sh` redémarre le serveur, prod et staging ensemble, **seulement
+quand une mise à jour l'exige** (Debian crée alors `/run/reboot-required`), à 5 h UTC, et toujours annoncé par email la veille. L'option
+`Automatic-Reboot` d'`unattended-upgrades` reste éteinte : elle ne prévient pas et ne vérifie rien.
+
+| Heure (UTC) | Commande | Ce qu'elle fait |
+|---|---|---|
+| 7 h 30 | `reboot.sh announce` | si un redémarrage est nécessaire, l'annonce par email (`reboot-email.html`, envoyé par Brevo) pour le lendemain |
+| 5 h 00 | `reboot.sh run` | redémarre si c'est toujours nécessaire, annoncé la veille et sans empêchement |
+| au démarrage | `reboot.sh after-boot` | après ce redémarrage, attend que la prod réponde : site, API, base, filtre Cloudflare |
+
+**Le redémarrage est repoussé**, et annoncé de nouveau à 7 h 30, si une sauvegarde, son contrôle, une installation de paquets, un déploiement
+ou une copie de la base est en cours (ces deux-là tiennent le verrou `~/.inseconds-vps.lock`), si la sauvegarde de la nuit ou son contrôle n'a pas réussi, s'il n'a pas été annoncé la veille, ou si
+healthchecks.io ne répond pas (personne ne saurait que le serveur ne s'est pas rallumé).
+
+**Alertes** (contrôle healthchecks.io `serveur-redemarrage`), aucune quand tout va bien :
+
+| Situation | Signal |
+|---|---|
+| Rien à faire, redémarrage repoussé, ou serveur revenu | réussite, avec l'explication |
+| L'annonce n'est pas partie (le serveur ne redémarre pas) | `/fail` |
+| La prod ne répond pas 8 minutes après le début (3 minutes au moins après le démarrage) | `/fail`, avec ce qui ne répond pas |
+| Redémarrage repoussé trois fois de suite | `/fail` |
+| Le serveur ne se rallume pas | aucun après `/start` : alerte à la fin du délai de grâce |
+
+Le staging n'alerte jamais : s'il ne revient pas, une ligne le dit dans le journal. Les mises à jour de Docker ne sont pas automatiques : les
+passer à la main, environ une fois par mois.
+
+**Installation (une fois, sur le VPS)**, après avoir renseigné `REBOOT_EMAIL_TO` dans `deploy/infra/.env` :
+
+```bash
+sudo cp ~/apps/InSeconds/deploy/infra/systemd/inseconds-reboot* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable inseconds-reboot-check.service
+sudo systemctl enable --now inseconds-reboot-announce.timer inseconds-reboot.timer
+sudo systemctl start inseconds-reboot            # crée le contrôle healthchecks.io ; sans annonce, ne redémarre jamais
+sudo systemctl start inseconds-reboot-announce   # annonce tout de suite si un redémarrage est nécessaire
+systemctl list-timers 'inseconds-reboot*'        # prochains passages : 7 h 30 et 5 h UTC
+```
+
+Vérifier que le contrôle `serveur-redemarrage` est apparu dans healthchecks.io (sinon la clé de ping manque), et le régler aussitôt en *Cron* `0 5 * * *` (UTC), **délai de grâce 10 minutes** : avec
+la grâce d'une heure par défaut, un serveur qui ne se rallume pas n'alerterait qu'à 6 h UTC.
+
+Suivi : `journalctl -u 'inseconds-reboot*' -n 50`. Annuler un redémarrage annoncé : `rm ~/.local/state/inseconds-reboot/announced` (il sera
+annoncé de nouveau le lendemain). Tout arrêter : `sudo systemctl disable --now inseconds-reboot.timer inseconds-reboot-announce.timer`.
+
+**En cas d'alerte** : si le serveur répond en SSH, lire le journal ci-dessus puis `docker ps -a`. Sinon, ouvrir la console KVM de l'espace
+client OVH.
