@@ -99,6 +99,7 @@ Ces clés sont lues **une fois au démarrage** (ou à l'enregistrement d'un clie
 | `Healthchecks:PingKey` / `BaseUrl` | vide / `https://hc-ping.com` | sans clé, aucun signal ; clé propre au staging |
 | `RateLimiting:Enabled` | `true` | `false` en test |
 | `EmailRedirect:To` | vide | obligatoire au staging |
+| `EmailRedirect:AllowedRecipients` | vide | destinataires pour lesquels un email part, séparés par des virgules (`To` l'est toujours) ; pour tout autre, aucun envoi (journal 1015) |
 | `Brevo:ApiKey` / `SenderEmail` / `SenderName` | vide | `ApiKey` et `SenderEmail` vérifiés au démarrage en prod et staging |
 | `DataProtection:CertificatePath` / `CertificatePassword` | vide | exigés en prod et staging (piège 17) |
 | `Database:MigrateOnStartup` | `true` | `false` : migrations par `--migrate-only` seulement |

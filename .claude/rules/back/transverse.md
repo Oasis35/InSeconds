@@ -44,7 +44,7 @@ paths:
 - Clients HTTP Deezer et Spotify : `RemoveAllLoggers()` (le journal de la plateforme écrit l'URL complète, donc le texte d'une recherche, piège 36) ; Deezer ne suit jamais une redirection (`AllowAutoRedirect = false`).
 - CORS (`CorsSetup`) : origines dans `Cors:AllowedOrigins`, aucune par défaut (dev et E2E passent par le proxy d'`ng serve`).
 - En-têtes (`SecurityHeaders`, S15) : posés au démarrage de la réponse, donc aussi sur les erreurs ; `Cache-Control: no-store` partout sauf si la route pose le sien ; `/jobs` a sa propre CSP.
-- Emails (`Email/`) : les modules ne voient que `IEmailSender` (`EmailMessage` : « Répondre à » et pièces jointes facultatifs ; la version courte `SendAsync(to, subject, html)` suffit au reste). `RedirectingEmailSender` obligatoire au staging (`EmailRedirect:To`, l'API refuse de démarrer sans) : il retire aussi le « Répondre à » (une réponse partirait à un joueur) et le dit dans le bandeau ; jamais l'adresse dans un journal, ni celle qu'un message d'erreur de Brevo pourrait citer.
+- Emails (`Email/`) : les modules ne voient que `IEmailSender` (`EmailMessage` : « Répondre à » et pièces jointes facultatifs ; la version courte `SendAsync(to, subject, html)` suffit au reste). `RedirectingEmailSender` obligatoire au staging (`EmailRedirect:To`, l'API refuse de démarrer sans) : il retire aussi le « Répondre à » (une réponse partirait à un joueur) et le dit dans le bandeau, et n'envoie rien pour un destinataire hors de `EmailRedirect:AllowedRecipients` (journal 1015, sans l'adresse) ; jamais l'adresse dans un journal, ni celle qu'un message d'erreur de Brevo pourrait citer.
 
 ## Hangfire (`Jobs/`)
 
